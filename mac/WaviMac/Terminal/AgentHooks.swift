@@ -218,7 +218,9 @@ final class AgentHooks {
     watchdog.observe(signal)
     remote?(signal)
     guard case .event(let envelope) = signal else { return }
-    if case .sessionStart(let agentSessionId?) = envelope.event { onAgentSessionId?(envelope.sessionId, agentSessionId) }
+    if case .sessionStart(let agentSessionId?) = envelope.event {
+      onAgentSessionId?(envelope.sessionId, agentSessionId)
+    }
     status?.handle(envelope.sessionId, envelope.event)
   }
 }

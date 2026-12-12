@@ -50,10 +50,12 @@ private final class KeeperView: NSView {
       defaults: Self.defaults, workAreas: NSScreen.screens.map { WindowCoordinates.electron($0.visibleFrame) },
       minWidth: Self.minSize.width, minHeight: Self.minSize.height)
     if let x = state.x, let y = state.y {
-      window.setFrame(WindowCoordinates.appKit(WindowRect(x: x, y: y, width: state.width, height: state.height)), display: true)
+      window.setFrame(
+        WindowCoordinates.appKit(WindowRect(x: x, y: y, width: state.width, height: state.height)), display: true)
     } else if window.frame.width != state.width || window.frame.height != state.height {
       // No position that is still on a display: the size, centred as a new window is.
-      window.setFrame(NSRect(origin: window.frame.origin, size: NSSize(width: state.width, height: state.height)), display: true)
+      window.setFrame(
+        NSRect(origin: window.frame.origin, size: NSSize(width: state.width, height: state.height)), display: true)
       window.center()
     }
     normal = window.frame

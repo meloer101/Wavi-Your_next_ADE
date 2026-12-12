@@ -57,7 +57,9 @@
         "a daemon that keeps dying is started again after 0.5 s, 1 s, 2 s, … up to 30 s",
         delays == [.milliseconds(500), .seconds(1), .seconds(2), .seconds(30), .seconds(30)], "\(delays)")
 
-      func state(_ kind: AgentKind, _ status: WaviKit.SessionStatus, _ phase: AgentPhase, _ action: String?) -> SessionState {
+      func state(_ kind: AgentKind, _ status: WaviKit.SessionStatus, _ phase: AgentPhase, _ action: String?)
+        -> SessionState
+      {
         var state = SessionState(kind: kind, now: 0, options: SessionState.Options(phase: phase))
         state.status = status
         state.currentAction = action
@@ -87,7 +89,8 @@
         "让 agent 修复 types one line marked as Wavi's with the error in it",
         fix == "（来自 Wavi）刚才出错了（pnpm build 失败）。请先找出原因并修复，然后继续之前的任务。", fix)
 
-      let menu = "Some output\n What do you want to do?\n ❯ 1. Stop and wait for limit to reset\n   2. Upgrade\n"
+      let menu =
+        "Some output\n What do you want to do?\n ❯ 1. Stop and wait for limit to reset\n   2. Upgrade\n"
         + " Enter to confirm · Esc to cancel"
       let trust = "Quick safety check\n❯ 1. Yes, I trust this folder\n  2. No, exit"
       let prompt = "> \n? for shortcuts"
@@ -129,7 +132,8 @@
       let folder = (NSTemporaryDirectory() as NSString).appendingPathComponent("wavi-lifecycle-\(UUID().uuidString)")
       try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
       guard let project = store.addProject(folder),
-        let shell = store.create(NewSessionRequest(project: project, plan: .current, agent: .shell, ui: nil, task: nil)),
+        let shell = store.create(
+          NewSessionRequest(project: project, plan: .current, agent: .shell, ui: nil, task: nil)),
         let claude = store.create(
           NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .cli, task: nil))
       else { return [Result(check: "live", pass: false, detail: "could not add a project and its sessions")] }
@@ -164,7 +168,8 @@
       let snapshot = "RESTORE-MARK-42 \u{1b}[31m红\u{1b}[0m\r\n"
       try? FileManager.default.createDirectory(atPath: TerminalSnapshots.dir, withIntermediateDirectories: true)
       try? OrderedJSON.object(JSONObject([("cols", .number(80)), ("rows", .number(24)), ("data", .string(snapshot))]))
-        .stringify().write(toFile: (TerminalSnapshots.dir as NSString).appendingPathComponent("\(shell).json"), atomically: true,
+        .stringify().write(
+          toFile: (TerminalSnapshots.dir as NSString).appendingPathComponent("\(shell).json"), atomically: true,
           encoding: .utf8)
       await store.prepare(shell)
       guard let request = store.spawnRequest(shell) else {
@@ -185,7 +190,8 @@
       let order = terminalText(shell)
       check(
         "a session the daemon does not hold paints its last screen from disk, then its process starts",
-        painted && running, "painted \(painted), running \(running), text \(order?.prefix(80).debugDescription ?? "none")")
+        painted && running,
+        "painted \(painted), running \(running), text \(order?.prefix(80).debugDescription ?? "none")")
 
       // A second terminal that no pane shows: 全部恢复 starts it too, with no pane.
       let hidden = store.create(NewSessionRequest(project: project, plan: .current, agent: .shell, ui: nil, task: nil))

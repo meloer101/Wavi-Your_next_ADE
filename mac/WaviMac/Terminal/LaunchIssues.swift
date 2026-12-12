@@ -121,7 +121,8 @@ struct LaunchIssueBar: View {
   var body: some View {
     if terminals.lost.contains(session) {
       restartedBar
-    } else if let steps = terminals.issues.issues[session]?.nextSteps(terminal: store.session(session)?.kind == .shell) {
+    } else if let steps = terminals.issues.issues[session]?.nextSteps(terminal: store.session(session)?.kind == .shell)
+    {
       bar(steps.summary) {
         if steps.restart { Button("重新启动") { run { await restart() } } }
       }
