@@ -3,7 +3,8 @@
 // have no process: the modes a program would switch on are fed to them, and what the wheel would write is read back.
 // - mouse reporting on (Claude Code's `"tui": "fullscreen"`: alternate screen, 1000 / 1002 / 1003, SGR 1006): a
 //   wheel notch up sends SGR wheel-up reports, as many as TuiWheel counts, down sends wheel-down, a trackpad's points
-//   send reports in proportion, ⇧ sends none, legacy (non-SGR) encoding is used when SGR is off;
+//   send reports in proportion, ⇧ sends none, legacy (non-SGR) encoding is used when SGR is off, SGR-Pixel gets the
+//   pointer in pixels;
 // - the alternate screen without reporting: ↑ / ↓ per row, `ESC O` under application cursor keys;
 // - the main screen, and X10 reporting (no wheel in it): the scrollback moves and nothing is sent.
 #if DEBUG
@@ -122,6 +123,25 @@
       check(
         "reporting without SGR: legacy wheel-up report", legacy.sent.hasPrefix("\(esc)[M`"),
         legacy.sent.debugDescription)
+
+      // SGR-Pixel (1016): the position in the view's pixels, not the cell SGR (1006) reports for the same event.
+      func position(_ modes: String, _ event: NSEvent) -> [Int] {
+        let view = terminal(modes)
+        view.scrollWheel(with: event)
+        let regex = try? NSRegularExpression(pattern: "^\(esc)\\[<64;(\\d+);(\\d+)M")
+        guard let match = regex?.firstMatch(in: view.sent, range: NSRange(view.sent.startIndex..., in: view.sent))
+        else { return [] }
+        return (1...2).compactMap { Range(match.range(at: $0), in: view.sent).flatMap { Int(view.sent[$0]) } }
+      }
+      if let up = wheelEvent(1) {
+        let pixels = position("\(esc)[?1049h\(esc)[?1000h\(esc)[?1016h", up)
+        let cells = position(fullscreen, up)
+        let bounds = WheelCheckTerminal(columns: 80, rows: 24).bounds
+        check(
+          "SGR-Pixel: the position is in the view's pixels",
+          pixels.count == 2 && cells.count == 2 && pixels != cells && pixels[0] <= Int(bounds.width)
+            && pixels[1] <= Int(bounds.height), "pixels \(pixels) cells \(cells)")
+      }
 
       // The alternate screen without reporting: arrows.
       let alternate = terminal("\(esc)[?1049h")

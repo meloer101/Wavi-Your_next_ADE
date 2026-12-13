@@ -961,8 +961,9 @@ private final class TerminalLinkHover {
 /// The wheel over a terminal, as xterm-surface.ts `attachTuiWheel` and xterm.js route it. SwiftTerm 1.11.2 only scrolls
 /// the scrollback, which the alternate screen does not have, so a full-screen program (Claude Code's `"tui":
 /// "fullscreen"`, vim, less) never moved. With mouse reporting on the program gets one wheel report per row the gesture
-/// covered (TuiWheel), at the cell under the pointer; on the alternate screen without it, ↑ / ↓ per row (xterm.js); with
-/// ⇧ held, X10 reporting (no wheel in it) or on the main screen, SwiftTerm scrolls the scrollback.
+/// covered (TuiWheel), at the cell under the pointer; on the alternate screen without it (X10 reporting has no wheel, so
+/// it counts as none), ↑ / ↓ per row as xterm.js sends them, counted by TuiWheel too where xterm.js has its own count;
+/// with ⇧ held or on the main screen without reporting, SwiftTerm scrolls the scrollback.
 @MainActor
 final class TerminalWheel {
   private var state = TuiWheel.State()
@@ -986,14 +987,16 @@ final class TerminalWheel {
     let up = input.deltaY < 0
     if reporting {
       let point = view.convert(event.locationInWindow, from: nil)
-      let col = cell.width > 0 ? Int(point.x / cell.width) : 0
-      let row = cell.height > 0 ? Int((view.bounds.height - point.y) / cell.height) : 0
+      // Pixels from the top left for SGR-Pixel (1016), as SwiftTerm's own mouse events give them.
+      let x = min(max(point.x, 0), view.bounds.width)
+      let y = view.bounds.height - min(max(point.y, 0), view.bounds.height)
+      let col = cell.width > 0 ? min(max(Int(x / cell.width), 0), terminal.cols - 1) : 0
+      let row = cell.height > 0 ? min(max(Int(y / cell.height), 0), terminal.rows - 1) : 0
       let flags = terminal.encodeButton(
         button: up ? 4 : 5, release: false, shift: false, meta: event.modifierFlags.contains(.option),
         control: event.modifierFlags.contains(.control))
       for _ in 0..<count {
-        terminal.sendEvent(
-          buttonFlags: flags, x: min(max(col, 0), terminal.cols - 1), y: min(max(row, 0), terminal.rows - 1))
+        terminal.sendEvent(buttonFlags: flags, x: col, y: row, pixelX: Int(x), pixelY: Int(y))
       }
     } else {
       let arrow = "\u{1b}" + (terminal.applicationCursor ? "O" : "[") + (up ? "A" : "B")
