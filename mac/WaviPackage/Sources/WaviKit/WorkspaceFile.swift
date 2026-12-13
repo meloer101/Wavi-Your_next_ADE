@@ -235,6 +235,11 @@ public struct GuiPicks: Hashable, Sendable {
   public struct Model: Hashable, Sendable {
     public var value: String
     public var label: String
+
+    public init(value: String, label: String) {
+      self.value = value
+      self.label = label
+    }
   }
 
   public var model: String?
@@ -248,6 +253,8 @@ public struct GuiPicks: Hashable, Sendable {
   public var fast: Bool?
 
   static let maxModels = 300
+
+  public init() {}
 
   public var isEmpty: Bool { self == GuiPicks() }
 

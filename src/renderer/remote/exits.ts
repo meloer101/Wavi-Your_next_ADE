@@ -116,7 +116,7 @@ function openPr(place: Place, state: GitButtonState): RemoteExit | null {
 }
 
 /** The phone's two exits for the button's state. 归档 is its own button there. */
-function exitsOf(place: Place, state: GitButtonState): [RemoteExit | null, RemoteExit | null] {
+export function exitsOf(place: Place, state: GitButtonState): [RemoteExit | null, RemoteExit | null] {
   // Nothing to do (B12): no next step for the phone either.
   const primary = state.idle ? null : state.primary
   const id = primary?.id

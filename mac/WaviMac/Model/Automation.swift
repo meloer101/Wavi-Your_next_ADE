@@ -5,9 +5,8 @@
 // `syncWake` / `syncLoginItem`; both only in a release build, as the TS only when packaged), 运行时阻止 Mac 睡眠
 // (KeepAwake), the window's session list for the phone, the hooks' side of the phone server (`connect`: prompts, holds,
 // answers, each session's hook traffic), and the window's readiness (`mainWindow`: ready once its workspace is loaded,
-// gone when it closes) with the issues sessions already work on. Not here yet: the window side of a fire (a schedule's
-// run, a claimed issue, the phone's window commands), which needs the native launch path (ROADMAP N4 A2): fires wait,
-// the phone's window commands get 「Mac 上没有窗口打开这个会话」.
+// gone when it closes) with the issues sessions already work on. The window side of the phone (its commands, the
+// session list it is pushed, the GUI sessions' asks) is RemoteWindowSide, set by `attach`.
 import AppKit
 import Observation
 import ServiceManagement
@@ -58,6 +57,8 @@ final class Automation {
     /// The window side of a 定时任务 run and of a claimed issue (set by `attach`).
     @MainActor var schedules: ScheduleRunner?
     @MainActor var issues: IssueRunner?
+    /// The window side of the phone (set by `attach`).
+    @MainActor var window: RemoteWindowSide?
   }
 
   private enum Event: Sendable {
@@ -87,7 +88,6 @@ final class Automation {
   @ObservationIgnored private let stream: AsyncStream<Event>
   @ObservationIgnored private let keepAwake = KeepAwake()
   @ObservationIgnored private var started = false
-  @ObservationIgnored private var sentSessions = ""
   @ObservationIgnored private var sentLinked: [String]?
   /// The main window is on screen (MainWindow appeared and has not gone).
   @ObservationIgnored private var windowShown = false
@@ -177,13 +177,19 @@ final class Automation {
         let pairs = answers.entries.map { ($0.key, $0.value) }
         return await MainActor.run { link.hooks?.answer(id, pairs) ?? false }
       },
-      isGuiSession: { id in shared.gui.withLock { $0.contains(id) } }, answerGui: { _, _ in false })
+      isGuiSession: { id in shared.gui.withLock { $0.contains(id) } },
+      answerGui: { id, answer in await MainActor.run { link.window?.answerGui(id, answer) ?? false } })
     remoteService = RemoteService(
       RemoteServiceDeps(
         userData: profile, attachmentsDir: NodePath.join(NSTemporaryDirectory(), "wavi/attachments"),
         version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0",
         settings: { shared.settings.withLock { ($0.remote.enabled, Int($0.remote.port)) } }, lang: { AppLang.lang },
-        windows: RemoteWindows(ask: { _, _ in nil }, status: { events.yield(.remote($0)) }), agents: agents,
+        windows: RemoteWindows(
+          // One window side for every target: the native app's sessions all live in the one workspace.
+          ask: { _, command in
+            guard let window = await link.window else { return nil }
+            return await window.handle(command)
+          }, status: { events.yield(.remote($0)) }), agents: agents,
         reads: reads, listenHost: listenHost))
   }
 
@@ -206,6 +212,7 @@ final class Automation {
     observe(terminals)
     link.schedules?.followAutoArchive()
     link.issues?.follow()
+    link.window?.follow()
     Task { installed = await AgentDetection.detect() }
     let center = NotificationCenter.default
     let woke = NSWorkspace.shared.notificationCenter.addObserver(
@@ -342,7 +349,16 @@ final class Automation {
     #endif
     link.schedules = schedules
     link.issues = issues
+    let window = RemoteWindowSide(store: store, terminals: terminals, guis: driver.guis, gitButtons: gitButtons)
+    window.publish = { [remoteService] list in Task { await remoteService.windowSessionsChanged(list) } }
+    window.guiPrompts = { [remoteService] id, open in Task { await remoteService.guiPromptsChanged(id, open) } }
+    link.window = window
   }
+
+  #if DEBUG
+    /// RemoteWindowsCheck reads what the window side tells the phone server.
+    var remoteWindow: RemoteWindowSide? { link.window }
+  #endif
 
   /// A report from the window side of 自动领取 (批准's 已批准 / 已合并); the state it answers is shown at once.
   func reportIssue(_ raw: OrderedJSON) async {
@@ -357,6 +373,11 @@ final class Automation {
       let id = envelope.sessionId
       let source = link.hooks?.transcriptSource(id).map { FeedSource(agent: $0.agent, path: $0.path) }
       shared.transcripts.withLock { $0[id] = source }
+      if case .agentSettings(let model, let effort, let permission) = envelope.event {
+        link.window?.noteSettings(id, model: model, effort: effort, permission: permission)
+      } else if case .agentExit = envelope.event {
+        link.window?.agentExited(id)
+      }
       send = { await service.activity(id) }
       #if DEBUG
         AutomationProbe.activity.append(id)
@@ -453,7 +474,7 @@ final class Automation {
     syncReady(store)
   }
 
-  /// The roots and folders the services accept, and the phone's session list (the window's `sessions` push).
+  /// The roots and folders the services accept (the phone's session list is RemoteWindowSide's).
   private func sync(_ store: WorkspaceStore) {
     guard store.loaded, !store.isPreview else { return }
     let file = store.file
@@ -476,45 +497,6 @@ final class Automation {
       sentLinked = linked
       let watcher = issueService.watcher
       inOrder { await watcher.setLinked(.array(linked.map(OrderedJSON.string))) }
-    }
-    let worktrees = Dictionary(file.worktrees.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-    var sessions: [OrderedJSON] = []
-    var sessionFolders = JSONObject()
-    for session in file.sessions {
-      guard let worktree = worktrees[session.worktreeId], worktree.archived == nil else { continue }
-      sessions.append(
-        object([
-          ("id", .string(session.id)), ("projectId", .string(worktree.projectId)), ("title", .string(session.title)),
-          ("agent", .string(session.kind.rawValue)),
-          ("status", .string(Self.wire(store.shell.row(session.id)?.status ?? .idle).rawValue)),
-          ("activity", .number(session.lastActivityAt)), ("branch", .string(worktree.branch)),
-        ]))
-      sessionFolders[session.id] = object([
-        ("cwd", .string(worktree.path)), ("base", worktree.baseBranch.map(OrderedJSON.string)),
-        ("agentSession", session.agentSessionId.map(OrderedJSON.string)),
-      ])
-    }
-    var roots = JSONObject()
-    for project in file.projects { roots[project.id] = .string(project.rootPath) }
-    let raw = object([
-      ("projects", .array(file.projects.map { object([("id", .string($0.id)), ("name", .string($0.name))]) })),
-      ("sessions", .array(sessions)), ("folders", .object(sessionFolders)), ("roots", .object(roots)),
-    ])
-    let key = raw.stringify()
-    guard key != sentSessions, let list = Remote.parseWindowSessions(raw) else { return }
-    sentSessions = key
-    Task { [remoteService] in await remoteService.windowSessionsChanged(list) }
-  }
-
-  /// The sidebar's status as the phone's wire names it.
-  private static func wire(_ status: SessionStatus) -> WaviKit.SessionStatus {
-    switch status {
-    case .waiting: .needsYou
-    case .running: .running
-    case .done: .doneUnread
-    case .idle: .idle
-    case .error: .error
-    case .exited: .exited
     }
   }
 }
