@@ -40,7 +40,9 @@
       _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviAcceptanceCheck") else { return }
-      let wanted = defaults.string(forKey: "WaviAcceptanceParts").map { Set($0.split(separator: ",").map(String.init)) }
+      let wanted = defaults.string(forKey: "WaviAcceptanceParts").map {
+        $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+      }
       let repo = defaults.string(forKey: "WaviAcceptanceRepo")
       let node = defaults.string(forKey: "WaviAcceptanceNode")
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
@@ -52,13 +54,24 @@
               results.append(Result(check: "acceptance", pass: false, detail: $0))
             })
           {
+            for name in wanted ?? [] where !parts.contains(name) {
+              run.check("acceptance: part \(name)", false, "no such part (\(parts.joined(separator: ",")))")
+            }
             for part in parts where wanted?.contains(part) ?? true {
               let started = CACurrentMediaTime()
+              let before = run.results.count
               await run.part(part)
+              // A part that stopped early (no shell, no terminal view) measured nothing: that is a failure.
+              if run.results.count == before {
+                run.check("acceptance: part \(part)", false, "measured nothing: it stopped before its first result")
+              }
               NSLog("acceptance part \(part): \(Int(CACurrentMediaTime() - started)) s")
             }
             run.finish()
             results = run.results
+          }
+          if results.isEmpty {
+            results.append(Result(check: "acceptance", pass: false, detail: "no part ran (-WaviAcceptanceParts empty)"))
           }
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
@@ -85,6 +98,8 @@
     let node: String?
     let frames: FrameClock
     private(set) var results: [AcceptanceCheck.Result] = []
+    /// The latency part's sessions, which run the fake agent instead of a shell.
+    var agentSessions: Set<String> = []
     private var markers = 0
     /// The window size every part starts from (Figma 139K's).
     static let size = NSSize(width: 1440, height: 900)
@@ -162,7 +177,7 @@
       case "latency": await splitLatency()
       case "git": await gitGraph()
       case "footprint": await footprint()
-      default: check(name, false, "no such part (\(AcceptanceCheck.parts.joined(separator: ",")))")
+      default: break
       }
     }
 
@@ -341,12 +356,20 @@
         check("footprint", false, "launch with -WaviAcceptanceRepo <checkout> (scripts/footprint.sh)")
         return
       }
-      let script = write("idle.sh", Self.cjkScript)
+      let script = write("fill.sh", Self.cjkScript)
       var added = 0
       while store.file.sessions.count < 20 {
-        guard let id = await shell() else { break }
-        await run(id, "clear; /bin/sh '\(script)' \(added + 1) 1000", seconds: 30)
+        guard await shell() != nil else { break }
         added += 1
+      }
+      // Every shell's scrollback filled to the terminal's limit (10 000 lines), all at once; the agent sessions of
+      // the latency part keep what they streamed.
+      let shells = store.file.sessions.map(\.id).filter { !agentSessions.contains($0) && running($0) }
+      for (index, id) in shells.enumerated() {
+        daemon.terminal(id).write("clear; /bin/sh '\(script)' \(100 + index) \(Self.scrollback)\r")
+      }
+      let filled = await Self.wait(120) {
+        shells.enumerated().allSatisfy { self.screen($0.element).contains("@@CJK8-\(100 + $0.offset)@@") }
       }
       // Every session shown once (its terminal view made, as a user who looked at each one).
       for session in store.file.sessions where terminalView(session.id) == nil {
@@ -387,15 +410,29 @@
         }
       }
       let helpers = byPid.filter { $0.key != me && $0.key != daemonPid }.values.reduce(0, +)
-      let sessions = store.file.sessions.count
+      let live = store.file.sessions.map(\.id).filter(running)
+      let depths = live.map { terminalLines($0)?.count ?? 0 }
+      let full = depths.filter { $0 >= Self.scrollback }.count
+      let agentDepths = live.filter(agentSessions.contains).map { terminalLines($0)?.count ?? 0 }
       check(
-        "footprint: \(sessions) sessions, app + daemon < \(Int(Self.footprintBudgetMb)) MB phys_footprint",
-        total > 0 && total < Self.footprintBudgetMb && sessions >= 20,
+        "footprint: \(live.count) running terminals, \(full) with full scrollback, app + daemon < "
+          + "\(Int(Self.footprintBudgetMb)) MB phys_footprint",
+        total > 0 && total < Self.footprintBudgetMb && live.count >= 20 && filled && full >= shells.count,
         String(
-          format: "total %.1f MB over %d processes (app %.1f, daemon %.1f, other app processes %.1f); %d sessions "
-            + "(%d topped up), %d daemon children left out; budget %.0f MB (PRD §1.3)",
-          total, counted, byPid[me] ?? 0, byPid[daemonPid] ?? 0, helpers, sessions, added, children.count,
-          Self.footprintBudgetMb))
+          format: "total %.1f MB over %d processes (app %.1f, daemon %.1f, other app processes %.1f); %d running "
+            + "terminals (%d topped up), %d shells filled to %d lines (filled %@), %d agent sessions at %@ lines; "
+            + "%d daemon children left out; budget %.0f MB (PRD §1.3)",
+          total, counted, byPid[me] ?? 0, byPid[daemonPid] ?? 0, helpers, live.count, added, full, Self.scrollback,
+          String(filled) as NSString, agentDepths.count,
+          agentDepths.map(String.init).joined(separator: "/") as NSString, children.count, Self.footprintBudgetMb))
+    }
+
+    /// The terminal's scrollback (TerminalSurface: `changeHistorySize(10_000)`).
+    static let scrollback = 10_000
+
+    func running(_ id: String) -> Bool {
+      if case .running = daemon.terminal(id).state { return true }
+      return false
     }
 
     static func processes() -> [(pid: Int32, ppid: Int32, command: String)] {
@@ -474,18 +511,21 @@
   @MainActor
   final class FrameClock: NSObject {
     private var link: CADisplayLink?
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// Each wait and when it began.
+    private var waiting: [(continuation: CheckedContinuation<Void, Never>, since: CFTimeInterval)] = []
     private var fallback: Timer?
     /// Frames the display link delivered.
     private(set) var ticks = 0
+    /// Waits that saw no display frame for 100 ms and were ended by the fallback.
+    private(set) var missed = 0
 
     init(_ view: NSView) {
       super.init()
       let link = view.displayLink(target: self, selector: #selector(frame(_:)))
       link.add(to: .main, forMode: .common)
       self.link = link
-      let fallback = Timer(timeInterval: 0.1, repeats: true) { _ in
-        MainActor.assumeIsolated { self.resume() }
+      let fallback = Timer(timeInterval: 0.02, repeats: true) { _ in
+        MainActor.assumeIsolated { self.expire() }
       }
       RunLoop.main.add(fallback, forMode: .common)
       self.fallback = fallback
@@ -493,24 +533,32 @@
 
     @objc private func frame(_ link: CADisplayLink) {
       ticks += 1
-      resume()
-    }
-
-    private func resume() {
       let now = waiting
       waiting = []
-      for continuation in now { continuation.resume() }
+      for wait in now { wait.continuation.resume() }
+    }
+
+    /// Ends the waits that have had no frame for 100 ms.
+    private func expire() {
+      let now = CACurrentMediaTime()
+      let late = waiting.filter { now - $0.since >= 0.1 }
+      guard !late.isEmpty else { return }
+      waiting.removeAll { now - $0.since >= 0.1 }
+      missed += late.count
+      for wait in late { wait.continuation.resume() }
     }
 
     /// Waits for the next frame.
     func next() async {
-      await withCheckedContinuation { waiting.append($0) }
+      await withCheckedContinuation { waiting.append(($0, CACurrentMediaTime())) }
     }
 
     func stop() {
       link?.invalidate()
       fallback?.invalidate()
-      resume()
+      let now = waiting
+      waiting = []
+      for wait in now { wait.continuation.resume() }
     }
   }
 #endif

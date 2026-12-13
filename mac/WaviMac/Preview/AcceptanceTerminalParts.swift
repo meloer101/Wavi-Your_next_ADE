@@ -112,6 +112,7 @@
       layout.setActive(ids[0])
       await Self.settle(800)
       let ticksBefore = frames.ticks
+      let missedBefore = frames.missed
       var blank: [String] = []
       var minimumBefore = 1.0
       var minimumAfter = 1.0
@@ -147,13 +148,18 @@
         await Self.settle(150)
       }
       let ticks = frames.ticks - ticksBefore
+      // Without the display link the samples are 100 ms apart and a one-frame blank goes unseen: not measured.
+      let missed = frames.missed - missedBefore
       check(
-        "switch: 20 switches between four full terminals composite no blank terminal frame",
-        blank.isEmpty && captured == sampled && minimumBefore > 0.05 && latest <= 2,
+        "switch: 20 switches between four full terminals composite no blank terminal frame (each sample taken at a "
+          + "display frame, else not measured)",
+        blank.isEmpty && captured == sampled && minimumBefore > 0.05 && latest <= 2 && ticks >= sampled && missed == 0,
         String(
-          format: "%d frames after switches read from the window server (%d captured, display link %d ticks); ink "
+          format:
+            "%d frames after switches read from the window server (%d captured; display link %d ticks, %d samples "
+            + "without a display frame, which fail as not measured); ink "
             + "before ≥ %.1f %%, after ≥ %.1f %% (blank < 1 %%); the new terminal in the window by frame %d; blank: %@",
-          sampled, captured, ticks, minimumBefore * 100, minimumAfter * 100, latest,
+          sampled, captured, ticks, missed, minimumBefore * 100, minimumAfter * 100, latest,
           (blank.isEmpty ? "none" : blank.joined(separator: ", ")) as NSString))
     }
 
@@ -412,6 +418,7 @@
         guard let id = await shell() else { return }
         ids.append(id)
       }
+      agentSessions.formUnion(ids)
       layout.load(
         PaneView(
           split: .split(
