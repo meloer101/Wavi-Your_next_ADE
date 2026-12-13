@@ -6,7 +6,8 @@
 //   send reports in proportion, ⇧ sends none, legacy (non-SGR) encoding is used when SGR is off, SGR-Pixel gets the
 //   pointer in pixels;
 // - the alternate screen without reporting: ↑ / ↓ per row, `ESC O` under application cursor keys;
-// - the main screen, and X10 reporting (no wheel in it): the scrollback moves and nothing is sent.
+// - the main screen, and X10 reporting (no wheel in it): the scrollback moves and nothing is sent; a trackpad moves it
+//   by the rows its points cover; output leaves a scrolled-up view in place.
 #if DEBUG
   import AppKit
   import WaviKit
@@ -170,6 +171,28 @@
       check(
         "main screen: the scrollback moves", main.topRow < bottom && main.sent.isEmpty,
         "top \(bottom) → \(main.topRow), sent \(main.sent.debugDescription)")
+
+      // A trackpad on the main screen: the rows its points cover, the remainder carried (not a row or more per event).
+      let swiped = terminal(lines)
+      let swipeBottom = swiped.topRow
+      let small = (0..<12).compactMap { _ in wheelEvent(3, precise: true) }
+      for stroke in small { swiped.scrollWheel(with: stroke) }
+      let points = small.reduce(0.0) { $0 + Double($1.scrollingDeltaY) }
+      let wantRows = Int(points / Double(swiped.rowHeight))
+      check(
+        "main screen: trackpad points move the scrollback by the rows they cover",
+        small.first?.hasPreciseScrollingDeltas == true && wantRows > 0 && swipeBottom - swiped.topRow == wantRows,
+        "\(points) points, row \(swiped.rowHeight): want \(wantRows) rows, moved \(swipeBottom - swiped.topRow)")
+
+      // Output arriving while the scrollback is scrolled up leaves the view where it is.
+      let reading = terminal(lines)
+      if let up = wheelEvent(5) { reading.scrollWheel(with: up) }
+      let readingTop = reading.topRow
+      reading.feed(text: "\r\nnew output 1\r\nnew output 2")
+      check(
+        "main screen: output leaves a scrolled-up view in place",
+        readingTop < swipeBottom && reading.topRow == readingTop,
+        "top \(readingTop) → \(reading.topRow)")
 
       // X10 reporting has no wheel: the scrollback, as with no reporting.
       let x10 = terminal(lines + "\(esc)[?9h")

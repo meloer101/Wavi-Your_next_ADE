@@ -1024,19 +1024,24 @@ private final class TerminalLinkHover {
 /// "fullscreen"`, vim, less) never moved. With mouse reporting on the program gets one wheel report per row the gesture
 /// covered (TuiWheel), at the cell under the pointer; on the alternate screen without it (X10 reporting has no wheel, so
 /// it counts as none), ↑ / ↓ per row as xterm.js sends them, counted by TuiWheel too where xterm.js has its own count;
-/// with ⇧ held or on the main screen without reporting, SwiftTerm scrolls the scrollback.
+/// with ⇧ held or on the main screen without reporting, the scrollback moves by the rows the gesture covered, as
+/// xterm.js turns a wheel event's pixels into rows (SwiftTerm's own handler moved at least a row per event and jumped
+/// 3, 10 or a page by the event's size, so a trackpad swipe ran far past what the fingers covered).
 @MainActor
 final class TerminalWheel {
   private var state = TuiWheel.State()
+  /// Scrollback rows the gesture has covered but not scrolled yet: a trackpad's points arrive in fractions of a row.
+  private var scrollbackRows = 0.0
 
-  /// Whether the wheel went to the program; false leaves it to SwiftTerm.
+  /// Whether the wheel was handled; false leaves it to SwiftTerm (an event with no vertical movement).
   func handle(_ event: NSEvent, in view: TerminalView) -> Bool {
     let terminal = view.getTerminal()
     let reporting = terminal.mouseMode != .off && terminal.mouseMode != .x10
     guard !event.modifierFlags.contains(.shift), reporting || terminal.isCurrentBufferAlternate else {
       state = TuiWheel.State()
-      return false
+      return scrollScrollback(event, in: view)
     }
+    scrollbackRows = 0
     // NSEvent's deltas are positive upward, the DOM's (TuiWheel's) downward; a trackpad's are points, a wheel's lines.
     let input = TuiWheel.Input(
       deltaY: -event.scrollingDeltaY, mode: event.hasPreciseScrollingDeltas ? .pixel : .line,
@@ -1063,6 +1068,21 @@ final class TerminalWheel {
       let arrow = "\u{1b}" + (terminal.applicationCursor ? "O" : "[") + (up ? "A" : "B")
       view.send(data: ArraySlice(String(repeating: arrow, count: count).utf8))
     }
+    return true
+  }
+
+  /// Points from a trackpad or a Magic Mouse, lines from a notched wheel (NSEvent's deltas are positive upward); the
+  /// part of a row left over waits for the next event in the same direction.
+  private func scrollScrollback(_ event: NSEvent, in view: TerminalView) -> Bool {
+    let delta = Double(event.scrollingDeltaY)
+    guard delta != 0 else { return false }
+    let cellHeight = Double(view.cell.height)
+    let rows = event.hasPreciseScrollingDeltas ? (cellHeight > 0 ? delta / cellHeight : 0) : delta
+    if scrollbackRows != 0, (rows > 0) != (scrollbackRows > 0) { scrollbackRows = 0 }
+    scrollbackRows += rows
+    let whole = Int(scrollbackRows)
+    scrollbackRows -= Double(whole)
+    if whole > 0 { view.scrollUp(lines: whole) } else if whole < 0 { view.scrollDown(lines: -whole) }
     return true
   }
 }
@@ -1109,6 +1129,9 @@ final class TerminalWheel {
 
     /// The first row on screen, counted in the buffer with its scrollback.
     var topRow: Int { getTerminal().getTopVisibleRow() }
+
+    /// A row's height in points.
+    var rowHeight: CGFloat { cell.height }
 
     func clearSent() { sent = "" }
 

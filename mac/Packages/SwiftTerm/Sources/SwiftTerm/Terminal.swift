@@ -408,7 +408,6 @@ open class Terminal {
     var refreshEnd = -1
     var scrollInvariantRefreshStart = Int.max
     var scrollInvariantRefreshEnd = -1
-    var userScrolling = false
     var lineFeedMode = false
     
     // We do not implement smooth scrolling here, dubious value, but
@@ -5005,6 +5004,9 @@ open class Terminal {
     public func scroll (isWrapped: Bool = false)
     {
         let buffer = self.buffer
+        // Wavi: a view scrolled up into the scrollback stays where it is while output arrives (xterm.js's
+        // isUserScrolling). This was a stored flag nothing ever set, so each new line pulled the view to the bottom.
+        let userScrolling = buffer.yDisp < buffer.yBase
         let lines = buffer.lines
         let scrollTop = buffer.scrollTop
         let scrollBottom = buffer.scrollBottom

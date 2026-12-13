@@ -8,6 +8,8 @@
 //   (mac/WaviMac/Terminal/TerminalSurface.swift `TerminalWheel`).
 // - A CSI with a prefix or intermediates its handler does not read is ignored (`EscapeSequenceParser.dispatchCsi`):
 //   kitty keyboard's `CSI ? u` restored the cursor. `Tests/SwiftTermTests` covers it (`swift test`, in mac/check.sh).
+// - `Terminal.scroll` leaves a view scrolled up into the scrollback in place while output arrives (its `userScrolling`
+//   flag was never set). `Tests/SwiftTermTests` covers it.
 import PackageDescription
 
 let package = Package(
