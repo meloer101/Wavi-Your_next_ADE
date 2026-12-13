@@ -36,6 +36,12 @@ final class RemoteWindowSide {
   private var lastRunning: [String: GitStepId] = [:]
   private var sentList = ""
   private var sentPrompts: [String: [GuiPrompt]] = [:]
+  /// The sessions whose agent was up at the last pass (a reported setting is the running process's).
+  private var wasReady: Set<String> = []
+  #if DEBUG
+    /// RemoteWindowsCheck counts the asks lists handed to the phone server, by session.
+    private(set) var promptPushes: [String: Int] = [:]
+  #endif
   private var pending: Task<Void, Never>?
   private var following = false
   /// Each session's TUI changes, one after another (session-io.ts `exclusively`).
@@ -61,17 +67,19 @@ final class RemoteWindowSide {
   private func pass() {
     let (list, prompts) = withObservationTracking {
       noteEndings()
+      forgetStaleSettings()
       return (sessions(), guiAsks())
     } onChange: { [weak self] in
       Task { @MainActor in self?.again() }
     }
-    for (id, open) in prompts where sentPrompts[id] != open {
+    // An unchanged list, empty included, is not handed over again.
+    for (id, open) in prompts where (sentPrompts[id] ?? []) != open {
       sentPrompts[id] = open.isEmpty ? nil : open
-      guiPrompts(id, open)
+      pushPrompts(id, open)
     }
     for id in sentPrompts.keys where prompts[id] == nil {
       sentPrompts[id] = nil
-      guiPrompts(id, [])
+      pushPrompts(id, [])
     }
     guard let list else { return }
     let text = list.json.stringify()
@@ -79,6 +87,27 @@ final class RemoteWindowSide {
     sentList = text
     publish(list)
   }
+
+  private func pushPrompts(_ id: String, _ open: [GuiPrompt]) {
+    #if DEBUG
+      promptPushes[id, default: 0] += 1
+    #endif
+    guiPrompts(id, open)
+  }
+
+  /// What an agent reported belongs to its process: forgotten when the session is gone and when its agent stops being
+  /// up (it exited, or is starting again to resume), until the new process reports.
+  private func forgetStaleSettings() {
+    var ready: Set<String> = []
+    for id in store.file.sessions.map(\.id) where status?.state(id)?.phase == .ready { ready.insert(id) }
+    for id in reported.keys where store.session(id) == nil || (wasReady.contains(id) && !ready.contains(id)) {
+      reported[id] = nil
+    }
+    wasReady = ready
+  }
+
+  /// The session's agent exited (AgentEvent `agentExit`): what it reported goes with it.
+  func agentExited(_ id: String) { reported[id] = nil }
 
   /// Changes come in bursts (a status line several times a second): one pass for each 100 ms.
   private func again() {

@@ -375,6 +375,8 @@ final class Automation {
       shared.transcripts.withLock { $0[id] = source }
       if case .agentSettings(let model, let effort, let permission) = envelope.event {
         link.window?.noteSettings(id, model: model, effort: effort, permission: permission)
+      } else if case .agentExit = envelope.event {
+        link.window?.agentExited(id)
       }
       send = { await service.activity(id) }
       #if DEBUG

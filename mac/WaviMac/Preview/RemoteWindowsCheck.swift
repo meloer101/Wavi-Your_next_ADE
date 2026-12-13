@@ -31,6 +31,7 @@
         && UserDefaults.standard.string(forKey: "WaviProfile")?.hasPrefix("/") == true
     }
 
+    private static var activity: NSObjectProtocol?
     private static var bin: String { NodePath.join(AppProfile.dir, "check-bin") }
     /// The repository's root, from this file's place in it.
     private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -41,6 +42,9 @@
     /// when the check is not asked for.
     static func prepareIfRequested() -> String? {
       guard asked else { return nil }
+      // A check opened in the background while the Mac idles must not be napped (its timers deferred for minutes).
+      activity = ProcessInfo.processInfo.beginActivity(
+        options: [.userInitiated, .idleSystemSleepDisabled], reason: "RemoteWindowsCheck")
       let fm = FileManager.default
       let zdot = NodePath.join(AppProfile.dir, "check-zdot")
       let config = NodePath.join(AppProfile.dir, "claude-config")
@@ -195,6 +199,7 @@
         "answer \(sent.text), in the chat \(arrived), photos \(before) → \(after)")
 
       // A GUI ask goes to the phone; the phone's answer goes to the agent.
+      let pushesBefore = window.promptPushes[guiId] ?? 0
       _ = await phone.request(
         "send", [("session", .string(guiId)), ("text", .string("write it")), ("photos", .array([]))])
       let ask = await phone.waitForPrompt(guiId, 15)
@@ -207,6 +212,9 @@
         "a GUI session's ask reaches the phone and its answer goes to the agent",
         !promptId.isEmpty && answered.ok && cleared && gone,
         "prompt \(ask?.stringify().prefix(200) ?? "none"), answer \(answered.text), cleared \(cleared), phone \(gone)")
+
+      try? await Task.sleep(for: .milliseconds(500))
+      let pushesAfterAsk = window.promptPushes[guiId] ?? 0
 
       // Esc stops a running GUI turn.
       _ = await phone.request("send", [("session", .string(guiId)), ("text", .string("slow")), ("photos", .array([]))])
@@ -228,6 +236,13 @@
         "set-setting changes a GUI picker; one it does not offer is refused",
         set.ok && picked && refused.error == RemoteWindowText.noOption.text(window.lang),
         "\(model?.current ?? "none") → \(target): \(set.text), now \(picked); refused \(refused.text)")
+
+      // Turns and picker changes with no ask hand the phone server no new asks list.
+      let pushesLater = window.promptPushes[guiId] ?? 0
+      check(
+        "a GUI session's asks list goes to the phone once per change (the ask, then none), not on every status change",
+        pushesAfterAsk - pushesBefore == 2 && pushesLater == pushesAfterAsk,
+        "before \(pushesBefore), after the ask \(pushesAfterAsk), after two more turns \(pushesLater)")
 
       // 新建会话's 模型 row.
       let models = await phone.request("agent-models", [("agent", .string("claude"))])
@@ -298,6 +313,17 @@
       check(
         "set-setting moves Claude's effort picker and keeps it to the session", effortSet.ok,
         "answer \(effortSet.text), screen \(terminalScreen(cliId)?.suffix(200) ?? "none")")
+
+      // What the agent reported goes with its process.
+      let hadReported = window.reported[cliId] != nil
+      _ = await phone.request(
+        "send", [("session", .string(cliId)), ("text", .string("/exit")), ("photos", .array([]))])
+      let exited = await waitFor(15) { guis.status?.state(cliId)?.phase != .ready }
+      let forgot = await waitFor(5) { window.reported[cliId] == nil }
+      check(
+        "what Claude reported of its settings is forgotten when its process exits", hadReported && exited && forgot,
+        "reported before \(hadReported), phase \(guis.status?.state(cliId)?.phase?.rawValue ?? "none"), forgotten \(forgot)"
+      )
 
       // 新建会话 in a new worktree with a first message.
       let made = await phone.request(
@@ -550,6 +576,7 @@
           if (mode === 'effort' && c === 's') { note = 'Set effort level to ' + EFFORTS[effort][0] + ' for this session only'; mode = 'input'; continue }
           if (mode !== 'input') continue
           if (c === '\r') {
+            if (line === '/exit') process.exit(0)
             if (line === '/effort') mode = 'effort'
             else note = 'You said: ' + line
             line = ''
