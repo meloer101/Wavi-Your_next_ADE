@@ -201,7 +201,7 @@ func terminalScreen(_ id: String) -> String? {
   #if DEBUG
     if EngineView.existing(id) == nil, let view = checkTerminals[id] {
       let terminal = view.getTerminal()
-      return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+      return (0..<terminal.rows).map { terminal.getLine(row: $0)?.screenText ?? "" }
         .joined(separator: "\n")
     }
   #endif
@@ -424,7 +424,7 @@ private final class EngineView: TerminalView {
 
   static func screen(_ id: String) -> String? {
     guard let terminal = views[id]?.getTerminal() else { return nil }
-    return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+    return (0..<terminal.rows).map { terminal.getLine(row: $0)?.screenText ?? "" }
       .joined(separator: "\n")
   }
 
@@ -625,7 +625,7 @@ private final class EngineView: TerminalView {
 
   private func screenLines() -> [String] {
     let terminal = getTerminal()
-    return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+    return (0..<terminal.rows).map { terminal.getLine(row: $0)?.screenText ?? "" }
   }
 
   private func scheduleReading() {
@@ -1101,7 +1101,7 @@ final class TerminalWheel {
     view.feed(text: text)
     func screen() -> [String] {
       let terminal = view.getTerminal()
-      return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+      return (0..<terminal.rows).map { terminal.getLine(row: $0)?.screenText ?? "" }
     }
     let before = screen()
     let size = view.frame.size
@@ -1151,6 +1151,15 @@ final class TerminalWheel {
     func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
   }
 #endif
+
+extension BufferLine {
+  /// A screen row as xterm.js reads it, for the live status and the checks: a wide character once (not followed by its
+  /// second cell), a cell nothing was written to as a space. Claude Code moves past the spaces between its words with
+  /// `CSI n G`, so its footer read `auto\u{0}mode\u{0}on` and matched none of the screen patterns.
+  fileprivate var screenText: String {
+    translateToString(trimRight: true, skipNullCellsFollowingWide: true).replacingOccurrences(of: "\u{0}", with: " ")
+  }
+}
 
 extension TerminalView {
   /// Whether a container of `size` holds at least one row of two columns.
