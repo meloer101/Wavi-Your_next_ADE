@@ -3,8 +3,9 @@
 // need not be in front — writes what each step did and quits (0 when all pass): ⌘, opens it on 外观 where 138N puts
 // its parts; ↑ / ↓ move through the sections and stop at the ends; Tab leaves the list for the pane's controls; each
 // theme applies at once and is stored; 字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on
-// screen; the launch appearance is `-WaviAppearance` when given, else the stored theme; Esc and ⌘W close it, and ⌘,
-// opens it again on the section it was closed on. The stored theme, weight and section are put back at the end.
+// screen; 对话 · 英文字体 is stored and redraws the messages in it while the composer keeps the system font; the launch appearance is `-WaviAppearance` when given, else the stored theme; Esc and ⌘W close it, and ⌘,
+// opens it again on the section it was closed on. The stored theme, weight, chat font and section are put back at the
+// end.
 #if DEBUG
   import AppKit
   import WaviKit
@@ -46,12 +47,14 @@
       let store = UserDefaults.standard
       let savedTheme = store.object(forKey: AppTheme.key)
       let savedWeight = store.object(forKey: ChatWeight.key)
+      let savedChatFont = store.object(forKey: ChatTypeface.latinKey)
       let savedSection = store.object(forKey: SettingsWindow.sectionKey)
       // The first open is on 外观, whatever an earlier run left.
       store.set(SettingsSection.appearance.rawValue, forKey: SettingsWindow.sectionKey)
       defer {
         store.set(savedTheme, forKey: AppTheme.key)
         store.set(savedWeight, forKey: ChatWeight.key)
+        store.set(savedChatFont, forKey: ChatTypeface.latinKey)
         store.set(savedSection, forKey: SettingsWindow.sectionKey)
         NSApp.appearance = launched.flatMap(NSAppearance.init(named:))
       }
@@ -194,6 +197,37 @@
       check(
         "字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on screen",
         redrawn && composerFollows, weights.joined(separator: "; "))
+
+      // 对话 · 英文字体: the user's and the agent's messages redraw in it; the composer keeps the system font. The menu
+      // lists the installed families once they are read.
+      let family = "Georgia"
+      let chatLatin = all(NSPopUpButton.self, in: window.contentView).first {
+        $0.identifier?.rawValue == "appearance.chatLatinFont"
+      }
+      var listed = -1
+      for _ in 0..<20 where listed < 0 {
+        listed = chatLatin?.indexOfItem(withRepresentedObject: family) ?? -1
+        if listed < 0 { await settle(250) }
+      }
+      if let chatLatin, listed >= 0 {
+        ChatFontProbe.messages = [:]
+        chatLatin.selectItem(at: listed)
+        chatLatin.sendAction(chatLatin.action, to: chatLatin.target)
+        await settle()
+        let cjk = store.string(forKey: ChatTypeface.cjkKey) ?? ChatTypeface.defaultCJK
+        let messages = ChatFontProbe.messages["\(family)|\(cjk)"] ?? 0
+        let font = composer?.font
+        check(
+          "对话 · 英文字体 is stored and redraws the messages in it; the composer keeps the system font",
+          store.string(forKey: ChatTypeface.latinKey) == family && messages > 0
+            && font == NSFont.systemFont(ofSize: 13, weight: .regular),
+          "stored \(store.string(forKey: ChatTypeface.latinKey) ?? "nil"), messages redrawn \(messages), "
+            + "composer \(font.map { "\($0.fontName)" } ?? "none")")
+      } else {
+        check(
+          "对话 · 英文字体 is stored and redraws the messages in it; the composer keeps the system font", false,
+          "menu \(chatLatin == nil ? "missing" : "has no \(family)")")
+      }
 
       // Closed on 指令: ⌘, brings it back there.
       window.makeFirstResponder(list)

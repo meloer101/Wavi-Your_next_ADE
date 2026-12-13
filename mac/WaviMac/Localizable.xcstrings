@@ -14722,6 +14722,23 @@
         }
       }
     },
+    "系统字体" : {
+      "comment" : "Settings · Appearance · Chat (Figma 149B): the English font menu's first item, the system font.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "System Font"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统字体"
+          }
+        }
+      }
+    },
     "繁体中文" : {
       "localizations" : {
         "en" : {

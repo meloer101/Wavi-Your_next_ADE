@@ -282,12 +282,12 @@ private struct FoldedBubble: View {
   }
 
   private func probe(_ text: String) -> some View {
-    Text(verbatim: text).chatBodyFont().lineSpacing(ChatFont.bodySpacing).fixedSize()
+    Text(verbatim: text).chatMessageFont().lineSpacing(ChatFont.bodySpacing).fixedSize()
   }
 
   private var words: some View {
     Text(verbatim: text)
-      .chatBodyFont()
+      .chatMessageFont()
       .lineSpacing(ChatFont.bodySpacing)
       .textSelection(.enabled)
       .fixedSize(horizontal: false, vertical: true)

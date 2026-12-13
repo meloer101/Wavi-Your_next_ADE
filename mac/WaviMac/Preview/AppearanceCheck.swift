@@ -2,7 +2,8 @@
 // workspace and starts a terminal in its daemon) checks that 设置 · 外观 takes effect (ROADMAP N4 P4), then quits (0
 // when every check passed). It changes the app's `appearance.*` defaults the way the pane does and puts the values it
 // found back before it quits.
-// - Pure: the Chinese font menu's groups; the preview's rows; the chat's size and column.
+// - Pure: the Chinese font menu's groups; the preview's rows; the chat's size and column; 对话's fonts (English family,
+//   Chinese cascade, system font when empty or missing).
 // - A terminal in a window of its own: 字号, 英文字体, 中文字体, 连字 and 行高 reach it at once (cell, rows, family,
 //   cascade); ⌘+ steps from the new size; 读屏模式 puts it in the accessibility tree with its screen as the value.
 // - 界面语言: English and back at once, for the catalog's strings and the menu bar.
@@ -108,6 +109,32 @@
       } else {
         check("连字 (not checked: none of \(ligatureFamilies) is installed)", true, "")
       }
+
+      // 对话's 英文字体 / 中文字体 (149): Latin in the English family, Chinese in the Chinese one; an empty or missing
+      // English family is the system font at the chosen weight, and the defaults are the system font itself.
+      func runFamilies(_ font: NSFont) -> [String] {
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: "Aa 中文", attributes: [.font: font]))
+        return (CTLineGetGlyphRuns(line) as? [CTRun] ?? []).compactMap { run in
+          ((CTRunGetAttributes(run) as? [NSAttributedString.Key: Any])?[.font] as? NSFont)?.familyName
+        }
+      }
+      let systemFamily = NSFont.systemFont(ofSize: 13).familyName ?? ""
+      let medium = NSFont.systemFont(ofSize: 13, weight: .medium)
+      let pair = ChatTypeface.nsFont(latin: "Georgia", cjk: "Songti SC", size: 13, weight: .regular)
+      let defaults = ChatTypeface.nsFont(
+        latin: ChatTypeface.defaultLatin, cjk: ChatTypeface.defaultCJK, size: 13, weight: .medium)
+      let systemSongti = ChatTypeface.nsFont(latin: "", cjk: "Songti SC", size: 13, weight: .medium)
+      let missing = ChatTypeface.nsFont(latin: "Some Font", cjk: "Some Font", size: 13, weight: .regular)
+      check(
+        "对话's 英文字体 draws Latin and 中文字体 Chinese; the defaults are the system font itself; empty or missing is "
+          + "the system font at the chosen 字重",
+        runFamilies(pair).first == "Georgia" && runFamilies(pair).last == "Songti SC" && defaults == medium
+          && systemSongti.familyName == systemFamily && runFamilies(systemSongti).last == "Songti SC"
+          && NSFontManager.shared.weight(of: systemSongti) == NSFontManager.shared.weight(of: medium)
+          && missing.familyName == systemFamily,
+        "Georgia + Songti SC \(runFamilies(pair)), defaults \(defaults.fontName) (\(medium.fontName)), "
+          + "system + Songti SC \(runFamilies(systemSongti)) weight \(NSFontManager.shared.weight(of: systemSongti)), "
+          + "missing \(missing.familyName ?? "nil")")
 
       let composer = ComposerTextView()
       composer.apply(weight: 400, size: 16)

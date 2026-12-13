@@ -1,6 +1,6 @@
-// 设置 · 外观 (Figma 138N, 141A / 141B; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267): a preview
-// terminal, the interface language and theme, the terminal's type, the chat's size, weight and width, screen reader
-// mode. Every row applies at once (UserDefaults `appearance.*`, defaults as AppSettings.defaults): the language to every
+// 设置 · 外观 (Figma 138N, 141A / 141B, 149A / 149B; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267 /
+// v1.318): a preview terminal, the interface language and theme, the terminal's type, the chat's fonts, size, weight and
+// width, screen reader mode. Every row applies at once (UserDefaults `appearance.*`, defaults as AppSettings.defaults): the language to every
 // window and the menu (AppLang), the theme to the app, the terminal rows to every terminal (TerminalAppearance), the
 // chat rows to every transcript and composer (MainWindow hands them down). The Chinese font menu is grouped by the
 // language each family is drawn for.
@@ -65,6 +65,60 @@ enum ChatWeight {
   }
 }
 
+/// 对话's 英文字体 / 中文字体 (PRD v1.318, Figma 149): the user's and the agent's messages only; tool rows, cards and the
+/// composer keep the system font. An empty English font is the system font; the Chinese one is the fallback for the
+/// characters the English one lacks. The main window hands both down (`chatLatinFont`, `chatCJKFont`).
+enum ChatTypeface {
+  static let latinKey = "appearance.chat.latinFont"
+  static let cjkKey = "appearance.chat.cjkFont"
+  static let defaultLatin = ""
+  static let defaultCJK = "PingFang SC"
+
+  private struct Key: Hashable {
+    let latin: String
+    let cjk: String
+    let size: CGFloat
+    let weight: CGFloat
+  }
+
+  /// Built once per family pair, size and weight: every message row asks on every redraw.
+  @MainActor private static var fonts: [Key: Font] = [:]
+
+  @MainActor
+  static func font(latin: String, cjk: String, size: CGFloat, weight: NSFont.Weight) -> Font {
+    let key = Key(latin: latin, cjk: cjk, size: size, weight: weight.rawValue)
+    if let font = fonts[key] { return font }
+    let font = Font(nsFont(latin: latin, cjk: cjk, size: size, weight: weight) as CTFont)
+    fonts[key] = font
+    return font
+  }
+
+  /// The English family (the system font when empty or not installed) at the weight nearest `weight` it has, with the
+  /// Chinese family first in its cascade. The defaults are the system font as it is: its own PingFang fallback draws
+  /// Chinese narrower than PingFang SC named in a cascade (13 pt: 168 against 172 for 13 characters).
+  static func nsFont(latin: String, cjk: String, size: CGFloat, weight: NSFont.Weight) -> NSFont {
+    let manager = NSFontManager.shared
+    let steps = managerWeight(weight)
+    let system = NSFont.systemFont(ofSize: size, weight: weight)
+    if latin.isEmpty && cjk == defaultCJK { return system }
+    let base = latin.isEmpty ? system : manager.font(withFamily: latin, traits: [], weight: steps, size: size) ?? system
+    guard let fallback = manager.font(withFamily: cjk, traits: [], weight: steps, size: size) else { return base }
+    let descriptor = base.fontDescriptor.addingAttributes([.cascadeList: [fallback.fontDescriptor]])
+    return NSFont(descriptor: descriptor, size: size) ?? base
+  }
+
+  /// NSFontManager's 0–15 weight scale: 3 light, 5 regular, 6 medium, 8 semibold, 9 bold.
+  private static func managerWeight(_ weight: NSFont.Weight) -> Int {
+    switch weight.rawValue {
+    case ..<(-0.2): 3
+    case ..<0.1: 5
+    case ..<0.27: 6
+    case ..<0.35: 8
+    default: 9
+    }
+  }
+}
+
 /// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, one under the setting, so the
 /// default 14 draws 138A's 13 pt (Electron draws its CSS 14 px); lines keep 138A's 19 / 13 leading.
 enum ChatSize {
@@ -95,6 +149,9 @@ enum ChatColumn {
 extension EnvironmentValues {
   /// 设置 · 外观's 字重 (ChatWeight), set by the main window.
   @Entry var chatWeight = 400
+  /// 设置 · 外观's 对话 英文字体 / 中文字体 (ChatTypeface), set by the main window.
+  @Entry var chatLatinFont = ChatTypeface.defaultLatin
+  @Entry var chatCJKFont = ChatTypeface.defaultCJK
   /// 设置 · 外观's 对话字号 (ChatSize), set by the main window.
   @Entry var chatSize = AppSettings.defaults.appearance.chat.fontSize
   /// 设置 · 外观's 对话宽度 (ChatColumn), set by the main window.
@@ -109,6 +166,8 @@ struct AppearancePane: View {
   @AppStorage("appearance.fontSize") private var fontSize = AppSettings.defaults.appearance.fontSize
   @AppStorage("appearance.lineHeight") private var lineHeight = AppSettings.defaults.appearance.lineHeight
   @AppStorage("appearance.ligatures") private var ligatures = AppSettings.defaults.appearance.ligatures
+  @AppStorage(ChatTypeface.latinKey) private var chatLatinFont = ChatTypeface.defaultLatin
+  @AppStorage(ChatTypeface.cjkKey) private var chatCJKFont = ChatTypeface.defaultCJK
   @AppStorage(ChatSize.key) private var chatSize = AppSettings.defaults.appearance.chat.fontSize
   @AppStorage(ChatWeight.key) private var chatWeight = AppSettings.defaults.appearance.chat.fontWeight
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
@@ -150,7 +209,7 @@ struct AppearancePane: View {
           fontMenu("latinFont", selection: $latinFont, families: fonts.latin)
         }
         SettingsRow(label: "中文字体") {
-          cjkMenu
+          cjkMenu("cjkFont", selection: $cjkFont)
         }
         SettingsRow(label: "字号") {
           numberMenu("fontSize", Self.fontSizes(current: fontSize), selection: $fontSize)
@@ -163,6 +222,12 @@ struct AppearancePane: View {
         }
       }
       SettingsGroup(title: "对话") {
+        SettingsRow(label: "英文字体") {
+          chatLatinMenu
+        }
+        SettingsRow(label: "中文字体") {
+          cjkMenu("chatCJKFont", selection: $chatCJKFont)
+        }
         SettingsRow(label: "对话字号") {
           numberMenu("chatSize", Self.chatSizes, selection: $chatSize)
         }
@@ -214,18 +279,35 @@ struct AppearancePane: View {
     }
   }
 
-  /// The Chinese font menu (141B): 简体中文, 繁体中文, 日文, 韩文, 其他, each under its header; a family that is not
+  /// A Chinese font menu (141B): 简体中文, 繁体中文, 日文, 韩文, 其他, each under its header; a family that is not
   /// installed (or not listed) first, in its own group.
-  private var cjkMenu: some View {
-    let families = fonts.cjk.contains(cjkFont) ? fonts.cjk : [cjkFont] + fonts.cjk
+  private func cjkMenu(_ id: String, selection: Binding<String>) -> some View {
+    let current = selection.wrappedValue
+    let families = fonts.cjk.contains(current) ? fonts.cjk : [current] + fonts.cjk
     var entries: [PopUpEntry] = []
     for (group, members) in FontLists.grouped(families) {
       if !entries.isEmpty { entries.append(.separator) }
       entries.append(.header(group.title))
       entries += members.map { .item(id: $0, title: FontLists.display($0)) }
     }
-    return PopUpChoice(identifier: "appearance.cjkFont", entries: entries, selection: cjkFont) { cjkFont = $0 }
-      .frame(width: Self.menuWidth)
+    return PopUpChoice(identifier: "appearance.\(id)", entries: entries, selection: current) {
+      selection.wrappedValue = $0
+    }
+    .frame(width: Self.menuWidth)
+  }
+
+  /// 对话's English font menu (149B): 系统字体 first, then every installed family; one not installed (or not listed)
+  /// right under 系统字体.
+  private var chatLatinMenu: some View {
+    let missing = !chatLatinFont.isEmpty && !fonts.all.contains(chatLatinFont)
+    let families = missing ? [chatLatinFont] + fonts.all : fonts.all
+    let entries: [PopUpEntry] =
+      [.item(id: ChatTypeface.defaultLatin, title: String(ui: "系统字体")), .separator]
+      + families.map { .item(id: $0, title: FontLists.display($0)) }
+    return PopUpChoice(identifier: "appearance.chatLatinFont", entries: entries, selection: chatLatinFont) {
+      chatLatinFont = $0
+    }
+    .frame(width: Self.menuWidth)
   }
 
   /// A menu of numbers, each shown as `number(_:)` writes it.
@@ -277,13 +359,14 @@ struct AppearancePane: View {
   }
 }
 
-/// The installed families the terminal font menus offer: fixed-pitch ones for English, ones covering Simplified
-/// Chinese for Chinese.
+/// The installed families the font menus offer: fixed-pitch ones for the terminal's English, ones covering Chinese,
+/// Japanese or Korean for both Chinese menus, every one for 对话's English.
 struct FontLists: Sendable {
   var latin: [String]
   var cjk: [String]
+  var all: [String]
 
-  static let empty = FontLists(latin: [], cjk: [])
+  static let empty = FontLists(latin: [], cjk: [], all: [])
 
   /// Read off the main thread: matching every installed font takes a moment.
   static func load() async -> FontLists {
@@ -303,10 +386,12 @@ struct FontLists: Sendable {
         }
         .filter { !$0.hasPrefix(".") })
       // PingFang SC, the default, first (fonts.ts `pinFirst`).
-      let sorted = cjk.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+      let byName = { (a: String, b: String) in a.localizedCaseInsensitiveCompare(b) == .orderedAscending }
+      let sorted = cjk.sorted(by: byName)
       return FontLists(
         latin: latin.sorted(),
-        cjk: sorted.contains("PingFang SC") ? ["PingFang SC"] + sorted.filter { $0 != "PingFang SC" } : sorted)
+        cjk: sorted.contains("PingFang SC") ? ["PingFang SC"] + sorted.filter { $0 != "PingFang SC" } : sorted,
+        all: manager.availableFontFamilies.filter { !$0.hasPrefix(".") }.sorted(by: byName))
     }.value
   }
 

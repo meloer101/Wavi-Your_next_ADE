@@ -160,10 +160,41 @@ private struct ChatBodyFont: ViewModifier {
   }
 }
 
+extension View {
+  /// The user's and the agent's messages (PRD v1.318): `chatBodyFont()`'s size and weight in 对话's 英文字体 / 中文字体.
+  func chatMessageFont() -> some View { modifier(ChatMessageFont(points: nil, weight: nil)) }
+
+  /// A heading in the agent's message: its own size and weight in 对话's 英文字体 / 中文字体.
+  func chatMessageFont(points: CGFloat, weight: NSFont.Weight) -> some View {
+    modifier(ChatMessageFont(points: points, weight: weight))
+  }
+}
+
+private struct ChatMessageFont: ViewModifier {
+  let points: CGFloat?
+  let weight: NSFont.Weight?
+  @Environment(\.chatWeight) private var chatWeight
+  @Environment(\.chatSize) private var size
+  @Environment(\.chatLatinFont) private var latin
+  @Environment(\.chatCJKFont) private var cjk
+
+  func body(content: Content) -> some View {
+    #if DEBUG
+      ChatFontProbe.drawn[chatWeight, default: 0] += 1
+      ChatFontProbe.messages["\(latin)|\(cjk)", default: 0] += 1
+    #endif
+    return content.font(
+      ChatTypeface.font(
+        latin: latin, cjk: cjk, size: points ?? ChatSize.points(size), weight: weight ?? ChatWeight.nsFont(chatWeight)))
+  }
+}
+
 #if DEBUG
-  /// How many views drew the chat body at each weight: what SettingsCheck reads after changing 字重.
+  /// How many views drew the chat body at each weight, and the messages in each `英文|中文` font pair: what
+  /// SettingsCheck reads after changing 字重 or 对话's fonts.
   @MainActor
   enum ChatFontProbe {
     static var drawn: [Int: Int] = [:]
+    static var messages: [String: Int] = [:]
   }
 #endif
