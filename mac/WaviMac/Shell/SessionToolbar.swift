@@ -373,9 +373,14 @@ private struct SessionTab: View {
       let _ = StatusPreview.noteDrawn("tab:\(tab.id)")
     #endif
     if sessions.renaming == tab.id {
-      TabNameField(title: tab.title) { name in
+      TabNameField(title: tab.title) { name, refocus in
         sessions.renaming = nil
         if let name { store.renameSession(tab.id, name) }
+        // ↵ / Esc: the keyboard back to the shown session's terminal, not left in the toolbar.
+        if refocus && selected {
+          let cli = store.isCLI(tab.id)
+          DispatchQueue.main.async { focusSessionView(tab.id, cli: cli) }
+        }
       }
     } else {
       button
@@ -447,51 +452,138 @@ private struct SessionTab: View {
   }
 }
 
-/// A tab as a field for the session's name (Figma 140F), the name selected: ↵ or a click elsewhere saves it, Esc keeps
-/// the old one (Tabs.tsx). `done` gets the typed name, or nil for Esc.
+/// A tab as a field for the session's name (Figma 140F): it has the keyboard and the whole name selected as soon as it
+/// shows, so typing replaces the name; ↵ or a click elsewhere saves it, Esc keeps the old one (Tabs.tsx). An AppKit
+/// field, since `@FocusState` did not bring the keyboard to a field in the toolbar. The toolbar stretches a bezeled
+/// field to its glass, which pushed the focus ring past the glass; so the field draws no bezel, the capsule and its
+/// hairline are drawn here, 24 pt high and inset from the strip's ends, and the system focus ring follows the capsule
+/// inside the glass. `done` gets the typed name (nil for Esc) and whether the keyboard should go back to the session
+/// (↵ and Esc; a click elsewhere gave it to what was clicked).
 private struct TabNameField: View {
   let title: String
-  let done: (String?) -> Void
-  @State private var text: String
-  @State private var ended = false
-  /// The field has had the keyboard: only then does losing it save (a menu closing may take it back first).
-  @State private var hadFocus = false
-  @FocusState private var focused: Bool
-
-  init(title: String, done: @escaping (String?) -> Void) {
-    self.title = title
-    self.done = done
-    _text = State(initialValue: title)
-  }
+  let done: (_ name: String?, _ refocus: Bool) -> Void
 
   var body: some View {
-    TextField(text: $text, prompt: Text(verbatim: title)) { EmptyView() }
-      .textFieldStyle(.roundedBorder)
-      .font(.system(size: 13, weight: .medium))
-      .frame(width: max(120, title.reduce(32) { $0 + ($1.isASCII ? 8 : 14) }))
-      .padding(.horizontal, 2)
-      .focused($focused)
-      .onSubmit { end(text) }
-      .onExitCommand { end(nil) }
-      .onChange(of: focused) { _, now in
-        if now {
-          hadFocus = true
-        } else if hadFocus {
-          end(text)
-        } else {
-          focused = true
-        }
-      }
-      .onAppear {
-        focused = true
-        // The whole name selected, so typing replaces it.
-        DispatchQueue.main.async { NSApp.keyWindow?.firstResponder.flatMap { $0 as? NSText }?.selectAll(nil) }
-      }
+    NameField(title: title, done: done)
+      .frame(width: max(120, title.reduce(32) { $0 + ($1.isASCII ? 8 : 14) }), height: 24)
+      .background(Capsule().fill(Color(nsColor: .textBackgroundColor)))
+      .overlay(Capsule().strokeBorder(.separator, lineWidth: 1))
+      .padding(.horizontal, 4)
+      .frame(height: 32)
+  }
+}
+
+private struct NameField: NSViewRepresentable {
+  let title: String
+  let done: (String?, Bool) -> Void
+
+  func makeNSView(context: Context) -> FocusedTextField {
+    let field = FocusedTextField(string: title)
+    field.cell = CenteredCell(textCell: title)
+    field.font = .systemFont(ofSize: 13, weight: .medium)
+    field.isEditable = true
+    field.isBezeled = false
+    field.isBordered = false
+    field.drawsBackground = false
+    field.focusRingType = .exterior
+    field.placeholderString = title
+    field.lineBreakMode = .byClipping
+    field.cell?.usesSingleLineMode = true
+    field.cell?.isScrollable = true
+    field.delegate = context.coordinator
+    return field
   }
 
-  private func end(_ name: String?) {
-    guard !ended else { return }
-    ended = true
-    done(name)
+  func updateNSView(_ field: FocusedTextField, context: Context) {
+    context.coordinator.done = done
+  }
+
+  /// The whole capsule, not the text's own height: the focus ring goes round the field's bounds.
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView: FocusedTextField, context: Context) -> CGSize? {
+    CGSize(width: proposal.width ?? 120, height: proposal.height ?? 24)
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator(done: done) }
+
+  @MainActor
+  final class Coordinator: NSObject, NSTextFieldDelegate {
+    var done: (String?, Bool) -> Void
+    private var ended = false
+
+    init(done: @escaping (String?, Bool) -> Void) { self.done = done }
+
+    func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
+      switch selector {
+      case #selector(NSResponder.insertNewline(_:)): end(textView.string, refocus: true)
+      case #selector(NSResponder.cancelOperation(_:)): end(nil, refocus: true)
+      default: return false
+      }
+      return true
+    }
+
+    /// The field lost the keyboard: a click elsewhere, Tab, or the window closing.
+    func controlTextDidEndEditing(_ notification: Notification) {
+      guard let field = notification.object as? NSTextField else { return }
+      end(field.stringValue, refocus: false)
+    }
+
+    private func end(_ name: String?, refocus: Bool) {
+      guard !ended else { return }
+      ended = true
+      done(name, refocus)
+    }
+  }
+}
+
+/// Takes the keyboard, with its text selected, when it first comes into a window (not again when the toolbar moves it,
+/// which would select what was typed); its focus ring is a capsule round its bounds.
+private final class FocusedTextField: NSTextField {
+  private var focusedOnce = false
+
+  override var focusRingMaskBounds: NSRect { bounds }
+
+  override func drawFocusRingMask() {
+    let radius = bounds.height / 2
+    NSBezierPath(roundedRect: bounds, xRadius: radius, yRadius: radius).fill()
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    guard window != nil, !focusedOnce else { return }
+    focusedOnce = true
+    // A turn later: a menu that chose 重命名 has closed by then and gives the keyboard back first.
+    DispatchQueue.main.async { [weak self] in
+      guard let self, let window = self.window, window.makeFirstResponder(self) else { return }
+      self.currentEditor()?.selectAll(nil)
+    }
+  }
+}
+
+/// The text, and the field editor over it, centred in the capsule's height and clear of its round ends.
+private final class CenteredCell: NSTextFieldCell {
+  override func titleRect(forBounds rect: NSRect) -> NSRect {
+    let inset = rect.insetBy(dx: 8, dy: 0)
+    let height = min(inset.height, cellSize(forBounds: inset).height)
+    return NSRect(x: inset.minX, y: inset.minY + (inset.height - height) / 2, width: inset.width, height: height)
+  }
+
+  override func drawInterior(withFrame cellFrame: NSRect, in controlView: NSView) {
+    super.drawInterior(withFrame: titleRect(forBounds: cellFrame), in: controlView)
+  }
+
+  override func edit(
+    withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate: Any?, event: NSEvent?
+  ) {
+    super.edit(
+      withFrame: titleRect(forBounds: rect), in: controlView, editor: textObj, delegate: delegate, event: event)
+  }
+
+  override func select(
+    withFrame rect: NSRect, in controlView: NSView, editor textObj: NSText, delegate: Any?, start selStart: Int,
+    length selLength: Int
+  ) {
+    super.select(
+      withFrame: titleRect(forBounds: rect), in: controlView, editor: textObj, delegate: delegate, start: selStart,
+      length: selLength)
   }
 }
