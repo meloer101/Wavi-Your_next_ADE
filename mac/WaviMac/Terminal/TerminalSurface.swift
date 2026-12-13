@@ -467,10 +467,11 @@ private final class EngineView: TerminalView {
   private var held: Bool
   /// Whether it takes the keyboard when it comes on screen.
   var takesFocus = true
-  /// The view's own size while a reattach screen is fed at the size it was captured at (`onScreenSize`): the screen
-  /// lands as it was drawn, then the view goes back to this size (`Terminal.resize`, not the view's `resize`, whose
-  /// soft reset would drop the modes the screen just set).
-  private var fitAfterScreen: (cols: Int, rows: Int)?
+  /// A reattach screen is being fed at the size it was captured at (`onScreenSize`): once it lands, the view goes back
+  /// to its own size through SwiftTerm's own size change (`setFrameSize`), which also resets the scroller, the
+  /// selection and search, and tells the session (not the view's `resize`, whose soft reset would drop the modes the
+  /// screen just set).
+  private var fitAfterScreen = false
   /// What the input method is composing, drawn at the caret until it commits.
   private var marked = ""
   private lazy var markedLabel: NSTextField = {
@@ -506,19 +507,16 @@ private final class EngineView: TerminalView {
     session.onScreenSize = { [weak self] cols, rows in
       guard let self, cols > 0, rows > 0 else { return }
       let terminal = getTerminal()
-      fitAfterScreen = (terminal.cols, terminal.rows)
-      if cols != terminal.cols || rows != terminal.rows { terminal.resize(cols: cols, rows: rows) }
+      guard cols != terminal.cols || rows != terminal.rows else { return }
+      terminal.resize(cols: cols, rows: rows)
+      fitAfterScreen = true
     }
     session.onOutput = { [weak self] text in
       guard let self else { return }
       feed(text: text)
-      if let fit = fitAfterScreen {
-        fitAfterScreen = nil
-        let terminal = getTerminal()
-        if fit.cols != terminal.cols || fit.rows != terminal.rows {
-          terminal.resize(cols: fit.cols, rows: fit.rows)
-          setNeedsDisplay(bounds)
-        }
+      if fitAfterScreen {
+        fitAfterScreen = false
+        setFrameSize(frame.size)
       }
       // What is under the pointer may have changed: the link there is looked up again, and stays drawn when it is the
       // same (xterm.js's Linkifier re-asks at the last mouse position when its line is rendered).
@@ -535,6 +533,7 @@ private final class EngineView: TerminalView {
   /// would overwrite the old screen.
   func restart(_ terminal: DaemonTerminal, request: HostSpawnRequest) {
     session.onOutput = nil
+    session.onScreenSize = nil
     session = terminal
     self.request = request
     held = false
