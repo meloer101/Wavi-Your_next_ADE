@@ -175,17 +175,21 @@ struct Sidebar: View {
     .safeAreaInset(edge: .bottom) { footer }
     .toolbar(removing: .sidebarToggle)
     .toolbar {
-      // Two separate capsules 4 pt apart at the sidebar's trailing edge (138A Window/Button), not one shared glass.
-      ToolbarSpacer(.flexible)
-      ToolbarItem(placement: .primaryAction) {
-        HStack(spacing: 4) {
-          SidebarToggle(columns: $columns)
-          WindowButton(title: "新建会话", symbol: "square.and.pencil") { overlays.newSession = true }
+      // In full screen a collapsed sidebar's toolbar items stay in the toolbar, next to the detail's own toggle
+      // (MainWindow.columnsView), so they are dropped with the column instead of left to the system.
+      if columns != .detailOnly {
+        // Two separate capsules 4 pt apart at the sidebar's trailing edge (138A Window/Button), not one shared glass.
+        ToolbarSpacer(.flexible)
+        ToolbarItem(placement: .primaryAction) {
+          HStack(spacing: 4) {
+            SidebarToggle(columns: $columns)
+            WindowButton(title: "新建会话", symbol: "square.and.pencil") { overlays.newSession = true }
+          }
+          // 12 from the sidebar's trailing edge (138A2 Window/Button at x 216–252 of 264); the system puts them at 4.
+          .padding(.trailing, 8)
         }
-        // 12 from the sidebar's trailing edge (138A2 Window/Button at x 216–252 of 264); the system puts them at 4.
-        .padding(.trailing, 8)
+        .sharedBackgroundVisibility(.hidden)
       }
-      .sharedBackgroundVisibility(.hidden)
     }
   }
 
