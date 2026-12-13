@@ -193,6 +193,7 @@ struct WaviMacApp: App {
       WelcomeCheck.scheduleIfRequested(store)
       BrowserCheck.scheduleIfRequested(store, terminals)
       BrowserAgentCheck.scheduleIfRequested(store, terminals, dispatch, gitButtons)
+      AcceptanceCheck.scheduleIfRequested(store, terminals, gitGraphs)
     #endif
   }
 

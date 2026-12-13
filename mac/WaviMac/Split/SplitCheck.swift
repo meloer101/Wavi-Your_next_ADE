@@ -347,7 +347,7 @@
       )
     }
 
-    private struct Latency {
+    struct Latency {
       var p50 = 0
       var p95 = 0
       var max = 0
@@ -357,8 +357,9 @@
     }
 
     /// 40 `k`s at 120 ms into the pane; the agent answers each with `@@key n@@`. Key-down → the display update that
-    /// shows the answer; answers up to 500 ms after the last key count (e2e/split-latency.spec.ts).
-    private static func latency(_ window: NSWindow, _ id: String, typed: inout Int) async -> Latency {
+    /// shows the answer; answers up to 500 ms after the last key count (e2e/split-latency.spec.ts). The acceptance
+    /// check (P14) measures its 2×2 split with it.
+    static func latency(_ window: NSWindow, _ id: String, typed: inout Int) async -> Latency {
       let base = typed
       typed += 40
       var down: [Double] = []
