@@ -15,7 +15,8 @@ settings:
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    # Raise it when the app icon changes: the Dock caches icons by bundle id and build number.
+    CURRENT_PROJECT_VERSION: "2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # The compiler lists the code's localizable strings, so Xcode keeps the String Catalogs in step with the code.
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -98,6 +99,8 @@ targets:
       path: WaviMac/Info.plist
       properties:
         CFBundleDisplayName: Wavi
+        # XcodeGen writes a literal 1 otherwise, so the build number above never reached the app.
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [zh-Hans, en]
         CFBundleDevelopmentRegion: en
     settings:
