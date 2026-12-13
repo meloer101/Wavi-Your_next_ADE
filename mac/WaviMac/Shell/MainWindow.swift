@@ -27,6 +27,9 @@ struct MainWindow: View {
   /// 设置 · 外观's 对话字号 and 对话宽度, handed down to the chat (ChatSize, ChatColumn).
   @AppStorage(ChatSize.key) private var chatSize = AppSettings.defaults.appearance.chat.fontSize
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
+  /// 设置 · 外观's 对话 英文字体 / 中文字体, handed down to the messages (ChatTypeface).
+  @AppStorage(ChatTypeface.latinKey) private var chatLatinFont = ChatTypeface.defaultLatin
+  @AppStorage(ChatTypeface.cjkKey) private var chatCJKFont = ChatTypeface.defaultCJK
   /// The saved session has been put on screen once the workspace was read.
   @State private var restored = false
   /// ⌘F's find bar (one per window).
@@ -216,6 +219,8 @@ struct MainWindow: View {
       .environment(\.locale, AppLang.locale(AppLang.shared.lang))
       .environment(\.chatSize, chatSize)
       .environment(\.chatWidth, chatWidth)
+      .environment(\.chatLatinFont, chatLatinFont)
+      .environment(\.chatCJKFont, chatCJKFont)
       .onAppear {
         sessionTabs.endTerminal = { [terminals, guis, dispatch] id in
           if guis.isGui(id) { guis.close(id) } else { terminals.close(id) }

@@ -6,7 +6,8 @@ import SwiftUI
 import WaviCore
 import WaviKit
 
-/// The agent's words, parsed when the item was made (`AgentText`), at the transcript's reading size.
+/// The agent's words, parsed when the item was made (`AgentText`), at the transcript's reading size in 对话's fonts
+/// (code blocks keep the monospaced face).
 struct AgentTextView: View {
   let text: AgentText
 
@@ -35,7 +36,7 @@ private struct BlockMarkdown: View {
     switch block {
     case .heading(let level, let text):
       Text(text)
-        .font(.system(size: level == 1 ? 17 : level == 2 ? 15 : 13, weight: .semibold))
+        .chatMessageFont(points: level == 1 ? 17 : level == 2 ? 15 : 13, weight: .semibold)
         .textSelection(.enabled)
         .padding(.top, level <= 2 ? 4 : 0)
     case .paragraph(let text):
@@ -51,7 +52,7 @@ private struct BlockMarkdown: View {
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
             } else {
-              Text(verbatim: item.marker).chatBodyFont().foregroundStyle(.secondary).monospacedDigit()
+              Text(verbatim: item.marker).chatMessageFont().foregroundStyle(.secondary).monospacedDigit()
             }
             BodyText(text: item.text)
           }
@@ -76,7 +77,7 @@ private struct BodyText: View {
 
   var body: some View {
     Text(text)
-      .chatBodyFont()
+      .chatMessageFont()
       .lineSpacing(ChatFont.bodySpacing)
       .textSelection(.enabled)
       .fixedSize(horizontal: false, vertical: true)
@@ -104,7 +105,7 @@ private struct MarkdownTable: View {
           }
         }
       }
-      .chatBodyFont()
+      .chatMessageFont()
       .textSelection(.enabled)
       .padding(.vertical, 2)
     }
