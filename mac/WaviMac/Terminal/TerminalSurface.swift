@@ -323,6 +323,53 @@ enum TerminalInput {
   @MainActor
   func terminalRows(_ id: String) -> Int? { EngineView.existing(id)?.getTerminal().rows }
 
+  /// What the acceptance check (P14) reads of a terminal: its caret (column and screen row), grid, whether the
+  /// alternate screen is on, its cell in points and its font.
+  struct TerminalProbe {
+    var column: Int
+    var row: Int
+    var cols: Int
+    var rows: Int
+    var alternate: Bool
+    var cell: CGSize
+    var font: NSFont
+  }
+
+  @MainActor
+  func terminalProbe(_ id: String) -> TerminalProbe? {
+    guard let view = EngineView.existing(id) else { return nil }
+    let terminal = view.getTerminal()
+    let caret = terminal.getCursorLocation()
+    return TerminalProbe(
+      column: caret.x, row: caret.y, cols: terminal.cols, rows: terminal.rows,
+      alternate: terminal.isCurrentBufferAlternate, cell: view.cell, font: view.font)
+  }
+
+  /// Screen row `row`'s cells as the terminal holds them: each cell's character and width (0 for the cell a wide
+  /// character covers), and whether the row continues the one above it (a wrap).
+  @MainActor
+  func terminalCells(_ id: String, row: Int) -> (cells: [(character: Character, width: Int)], wrapped: Bool)? {
+    guard let terminal = EngineView.existing(id)?.getTerminal(), let line = terminal.getLine(row: row) else {
+      return nil
+    }
+    return ((0..<line.count).map { (terminal.getCharacter(for: line[$0]), Int(line[$0].width)) }, line.isWrapped)
+  }
+
+  /// Every line of a terminal's buffer, scrollback first, as drawn: emoji and other clusters whole, the cell a wide
+  /// character covers left out (`terminalText` reads a cluster's cell as its index).
+  @MainActor
+  func terminalLines(_ id: String) -> [String]? {
+    guard let terminal = EngineView.existing(id)?.getTerminal() else { return nil }
+    var lines: [String] = []
+    var row = -terminal.buffer.yDisp
+    while let line = terminal.getLine(screenRow: row) {
+      lines.append(
+        line.translateToString(trimRight: true, skipNullCellsFollowingWide: true) { terminal.getCharacter(for: $0) })
+      row += 1
+    }
+    return lines
+  }
+
   /// The terminal font's family and the families cascaded after it.
   @MainActor
   func terminalFont(_ id: String) -> (family: String, cascade: [String])? {

@@ -1,0 +1,465 @@
+// Debug builds only: AcceptanceCheck's terminal parts (cjk, switch, cjk8, tui, output, latency); see AcceptanceCheck.
+#if DEBUG
+  import AppKit
+  import QuartzCore
+  import WaviCore
+  import WaviKit
+
+  extension AcceptanceRun {
+    // MARK: cjk — Chinese takes 2 cells
+
+    func cjk() async {
+      guard let id = await shell(), let probe = terminalProbe(id) else { return }
+      // Mixed output while the program is still running (no newline yet): the caret is where the text ends.
+      let sample: [(String, Int)] = [("A", 1), ("中", 2), ("文", 2), ("B", 1), ("😀", 2), ("C", 1), ("，", 2), ("。", 2)]
+      let text = sample.map(\.0).joined()
+      daemon.terminal(id).write("clear; printf '@@C''JK@@ \(text)'; sleep 3\r")
+      let shown = await Self.wait(10) { self.screenLines(id).contains { $0.hasPrefix("@@CJK@@ ") } }
+      let caret = terminalProbe(id)
+      let row = screenLines(id).firstIndex { $0.hasPrefix("@@CJK@@ ") } ?? -1
+      let cells = terminalCells(id, row: row)?.cells ?? []
+      let drawn = cells.dropFirst(8).filter { $0.width > 0 }.prefix(sample.count).map {
+        (String($0.character), $0.width)
+      }
+      let expected = 8 + sample.map(\.1).reduce(0, +)
+      check(
+        "cjk: after `A中文B😀C，。` the caret is at column \(expected): Chinese, fullwidth punctuation and emoji 2 cells, "
+          + "ASCII 1",
+        shown && caret?.column == expected && caret?.row == row && drawn.map(\.0) == sample.map(\.0)
+          && drawn.map(\.1) == sample.map(\.1),
+        "caret column \(caret?.column ?? -1) row \(caret?.row ?? -1) (text on row \(row)); cells "
+          + drawn.map { "\($0.0)=\($0.1)" }.joined(separator: " "))
+      // The `sleep 3` ends before the next command.
+      await Self.settle(3200)
+
+      // A wide character that does not fit the last column wraps whole; no row holds more than its columns.
+      let cols = probe.cols
+      let lead = cols % 2 == 0 ? "A" : ""
+      let han = Array("中文字符测试终端宽度")
+      let count = cols / 2 + 2
+      let line = lead + String((0..<count).map { han[$0 % han.count] })
+      await run(id, "clear; printf '@@W''RAP@@\\n%s\\n' '\(line)'")
+      let lines = screenLines(id)
+      let top = (lines.firstIndex { $0 == "@@WRAP@@" } ?? -2) + 1
+      let first = terminalCells(id, row: top)
+      let second = terminalCells(id, row: top + 1)
+      let firstWidth = first?.cells.reduce(0) { $0 + $1.width } ?? 0
+      let lastCell = first?.cells.last
+      let fitting = (cols - lead.count) / 2
+      check(
+        "cjk: a Chinese character that does not fit the last column wraps to the next row whole (\(cols) columns)",
+        first?.cells.count == cols && firstWidth <= cols && lastCell?.width == 1
+          && (lastCell?.character == " " || lastCell?.character == "\u{0}") && second?.wrapped == true
+          && second?.cells.first?.character == han[fitting % han.count] && second?.cells.first?.width == 2,
+        "row 1: \(first?.cells.count ?? 0) cells, widths sum \(firstWidth), last cell "
+          + "\(lastCell.map { "\($0.character.unicodeScalars.map { String($0.value, radix: 16) })=\($0.width)" } ?? "none"); "
+          + "row 2 wrapped \(second?.wrapped ?? false), starts \(second?.cells.first.map { "\($0.character)=\($0.width)" } ?? "none")"
+      )
+
+      // The glyphs the font cascade draws fit the 2 cells they are placed in (SwiftTerm puts each glyph at its cell).
+      let cell = probe.cell
+      func fits(_ glyphs: [String]) -> (advances: String, over: [String]) {
+        var advances: [String] = []
+        var over: [String] = []
+        for glyph in glyphs {
+          let advance = Self.advance(of: glyph, in: probe.font)
+          advances.append("\(glyph) \(String(format: "%.2f", advance))")
+          if advance > 2 * cell.width + 0.5 { over.append(glyph) }
+        }
+        return (advances.joined(separator: ", "), over)
+      }
+      let size = String(
+        format: "cell %.2f × %.2f pt (2 cells %.2f), font %@ %.1f pt", cell.width, cell.height, 2 * cell.width,
+        (probe.font.familyName ?? "?") as NSString, probe.font.pointSize)
+      let letters = fits(["中", "文", "，", "。", "한", "あ"])
+      check(
+        "cjk: the font's Chinese, kana, hangul and fullwidth punctuation glyphs fit the 2 cells they are drawn in",
+        letters.over.isEmpty && cell.width > 0,
+        "\(size); advances \(letters.advances); wider than 2 cells: \(letters.over)")
+      let emoji = fits(["😀", "✅", "🚀"])
+      check(
+        "cjk: emoji glyphs fit the 2 cells they are drawn in", emoji.over.isEmpty && cell.width > 0,
+        "\(size); advances \(emoji.advances); wider than 2 cells: \(emoji.over)")
+    }
+
+    /// The advance the font (its cascade for characters it lacks) gives `text`'s glyphs, in points.
+    static func advance(of text: String, in font: NSFont) -> CGFloat {
+      let ct = CTFontCreateForString(font as CTFont, text as CFString, CFRange(location: 0, length: text.utf16.count))
+      let units = Array(text.utf16)
+      var glyphs = [CGGlyph](repeating: 0, count: units.count)
+      _ = CTFontGetGlyphsForCharacters(ct, units, &glyphs, units.count)
+      // A character outside the BMP gets its glyph in the first of its two slots and 0 in the second.
+      let drawn = glyphs.filter { $0 != 0 }
+      var advances = [CGSize](repeating: .zero, count: drawn.count)
+      return CGFloat(CTFontGetAdvancesForGlyphs(ct, .horizontal, drawn, &advances, drawn.count))
+    }
+
+    // MARK: switch — no blank frame
+
+    /// terminal-flicker.spec.ts: a terminal area with under 1 % ink is a blank frame; before the run it had > 5 %.
+    static let blankInk = 0.01
+
+    func switching() async {
+      var ids: [String] = []
+      for n in 1...4 {
+        guard let id = await shell() else { return }
+        await run(
+          id,
+          "clear; i=1; while [ $i -le 300 ]; do echo \"SW\(n) 第${i}行 中文切换测试 ASCII \(n)\(n)\(n) 0123456789 "
+            + "abcdefghijklmnopqrstuvwxyz ABCDEFGHIJKLMNOPQRSTUVWXYZ\"; i=$((i+1)); done")
+        ids.append(id)
+      }
+      layout.setActive(ids[0])
+      await Self.settle(800)
+      let ticksBefore = frames.ticks
+      var blank: [String] = []
+      var minimumBefore = 1.0
+      var minimumAfter = 1.0
+      var latest = 0
+      var sampled = 0
+      var captured = 0
+      for step in 0..<20 {
+        let from = ids[step % 4]
+        let to = ids[(step + 1) % 4]
+        guard let area = terminalView(from)?.superview, area.window === window else {
+          check("switch", false, "session \(from) is not on screen before the switch")
+          return
+        }
+        let rect = area.convert(area.bounds, to: nil)
+        if let image = WindowSnapshot.image(of: window) {
+          minimumBefore = min(minimumBefore, Self.ink(image, rect, in: window))
+        }
+        layout.setActive(to)
+        var arrived = 0
+        for frame in 1...8 {
+          await frames.next()
+          sampled += 1
+          if arrived == 0, terminalView(to)?.window === window { arrived = frame }
+          guard let image = WindowSnapshot.image(of: window) else { continue }
+          captured += 1
+          let ink = Self.ink(image, rect, in: window)
+          minimumAfter = min(minimumAfter, ink)
+          if ink < Self.blankInk {
+            blank.append("switch \(step + 1) frame \(frame): \(String(format: "%.2f", ink * 100)) %")
+          }
+        }
+        latest = max(latest, arrived == 0 ? 99 : arrived)
+        await Self.settle(150)
+      }
+      let ticks = frames.ticks - ticksBefore
+      check(
+        "switch: 20 switches between four full terminals composite no blank terminal frame",
+        blank.isEmpty && captured == sampled && minimumBefore > 0.05 && latest <= 2,
+        String(
+          format: "%d frames after switches read from the window server (%d captured, display link %d ticks); ink "
+            + "before ≥ %.1f %%, after ≥ %.1f %% (blank < 1 %%); the new terminal in the window by frame %d; blank: %@",
+          sampled, captured, ticks, minimumBefore * 100, minimumAfter * 100, latest,
+          (blank.isEmpty ? "none" : blank.joined(separator: ", ")) as NSString))
+    }
+
+    /// The share of pixels in `rect` (window points, origin bottom-left) that differ from its most common colour.
+    static func ink(_ image: CGImage, _ rect: CGRect, in window: NSWindow) -> Double {
+      let scale = CGFloat(image.width) / window.frame.width
+      let pixels = CGRect(
+        x: rect.minX * scale, y: (window.frame.height - rect.maxY) * scale, width: rect.width * scale,
+        height: rect.height * scale
+      ).integral
+      guard let crop = image.cropping(to: pixels) else { return 0 }
+      // Every second pixel each way is enough for a share.
+      let width = max(1, crop.width / 2)
+      let height = max(1, crop.height / 2)
+      var data = [UInt8](repeating: 0, count: width * height * 4)
+      guard
+        let context = CGContext(
+          data: &data, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+          space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+      else { return 0 }
+      context.interpolationQuality = .none
+      context.draw(crop, in: CGRect(x: 0, y: 0, width: width, height: height))
+      var counts: [Int: Int] = [:]
+      for i in stride(from: 0, to: data.count, by: 4) {
+        counts[Int(data[i] >> 3) << 10 | Int(data[i + 1] >> 3) << 5 | Int(data[i + 2] >> 3), default: 0] += 1
+      }
+      guard let mode = counts.max(by: { $0.value < $1.value })?.key else { return 0 }
+      let background = [(mode >> 10) & 31, (mode >> 5) & 31, mode & 31].map { $0 << 3 | 4 }
+      var inked = 0
+      for i in stride(from: 0, to: data.count, by: 4) {
+        let difference = max(
+          abs(Int(data[i]) - background[0]), abs(Int(data[i + 1]) - background[1]),
+          abs(Int(data[i + 2]) - background[2]))
+        if difference > 40 { inked += 1 }
+      }
+      return Double(inked) / Double(width * height)
+    }
+
+    // MARK: cjk8 — eight sessions printing Chinese at once
+
+    /// Proposed (no Electron budget): the UI may not freeze for more than 100 ms (six frames) while eight sessions
+    /// print at full speed.
+    static let streamStallBudgetMs = 100
+    static let cjkLines = 3000
+
+    func eightSessions() async {
+      let script = write("cjk8.sh", Self.cjkScript)
+      var ids: [String] = []
+      for _ in 1...8 {
+        guard let id = await shell() else { return }
+        ids.append(id)
+      }
+      layout.setActive(ids[0])
+      await Self.settle(800)
+      let stalls = StallMeter()
+      stalls.start()
+      let started = CACurrentMediaTime()
+      for (index, id) in ids.enumerated() {
+        daemon.terminal(id).write("clear; /bin/sh '\(script)' \(index + 1) \(Self.cjkLines)\r")
+      }
+      let done = await Self.wait(120) {
+        ids.enumerated().allSatisfy { self.screen($0.element).contains("@@CJK8-\($0.offset + 1)@@") }
+      }
+      let elapsed = Self.ms(CACurrentMediaTime() - started)
+      let stall = stalls.stop()
+      var problems: [String] = []
+      var verified = 0
+      for (index, id) in ids.enumerated() {
+        let k = index + 1
+        var next = 1
+        var wrong = 0
+        for line in terminalLines(id) ?? [] {
+          guard line.hasPrefix("S\(k) L") else { continue }
+          let trimmed = line.trimmingCharacters(in: .whitespaces)
+          if trimmed == Self.cjkPayload(k, next) {
+            next += 1
+          } else {
+            wrong += 1
+            if wrong <= 2 { problems.append("session \(k) line \(next): \(trimmed.prefix(80))") }
+          }
+        }
+        if next - 1 == Self.cjkLines && wrong == 0 {
+          verified += 1
+        } else {
+          problems.append("session \(k): \(next - 1) of \(Self.cjkLines) lines in order, \(wrong) wrong")
+        }
+      }
+      check(
+        "cjk8: eight sessions printing \(Self.cjkLines) coloured Chinese lines each at once: every line arrives in order "
+          + "and intact",
+        done && verified == 8, "\(verified)/8 sessions complete in \(elapsed) ms; \(problems.joined(separator: "; "))")
+      check(
+        "cjk8: the main thread never stalls more than \(Self.streamStallBudgetMs) ms while they print",
+        done && stall <= Self.streamStallBudgetMs,
+        "longest stall \(stall) ms over \(elapsed) ms; budget \(Self.streamStallBudgetMs) ms (proposed, six frames)")
+    }
+
+    // MARK: tui — full-screen programs
+
+    func tuis() async {
+      guard let id = await shell() else { return }
+      let file = write("tui.txt", (1...400).map { String(format: "line %04d 中文行", $0) }.joined(separator: "\n") + "\n")
+      // vim: `:echo &columns &lines` on its last row after each resize says it took the new size.
+      await tui(
+        id, "vim", launch: "vim -u NONE -N -n -i NONE '\(file)'", ready: { $0.contains("line 0001") },
+        resized: { [self] probe in
+          daemon.terminal(id).write("\u{1b}:echo &columns &lines\r")
+          return await Self.wait(5) {
+            self.screenLines(id)[safe: probe.rows - 1]?.trimmingCharacters(in: .whitespaces)
+              == "\(probe.cols) \(probe.rows)"
+          }
+        }, quit: "\u{1b}:q!\r")
+      // less: the file down to the row above its prompt, the prompt on the last row.
+      await tui(
+        id, "less", launch: "LESS= less '\(file)'", ready: { $0.contains("line 0001") },
+        resized: { [self] probe in
+          await Self.wait(5) {
+            let lines = self.screenLines(id)
+            return lines[safe: probe.rows - 2]?.hasPrefix(String(format: "line %04d", probe.rows - 1)) == true
+              && lines[safe: probe.rows - 1]?.isEmpty == false
+          }
+        }, quit: "q")
+      // top: its header redrawn for the new size.
+      await tui(
+        id, "top", launch: "top -s 1", ready: { $0.contains("PID") && $0.contains("Processes:") },
+        resized: { [self] _ in
+          try? await Task.sleep(for: .milliseconds(1500))
+          return await Self.wait(5) { self.screenLines(id).first?.hasPrefix("Processes:") == true }
+        }, quit: "q")
+      let htop = ["/opt/homebrew/bin/htop", "/usr/local/bin/htop"].first {
+        FileManager.default.isExecutableFile(atPath: $0)
+      }
+      if let htop {
+        await tui(
+          id, "htop", launch: "'\(htop)'", ready: { $0.contains("PID") },
+          resized: { [self] probe in
+            try? await Task.sleep(for: .milliseconds(1500))
+            return await Self.wait(5) { self.screenLines(id).contains { $0.contains("PID") } && probe.alternate }
+          }, quit: "q")
+      } else {
+        check("tui: htop", true, "skipped: htop is not installed (/opt/homebrew/bin, /usr/local/bin)")
+      }
+    }
+
+    /// Runs a full-screen program: it draws on the alternate screen, follows the window getting smaller and larger
+    /// again (`resized` says it redrew for the probe's size), and quitting restores the shell's screen with what was on
+    /// it before.
+    private func tui(
+      _ id: String, _ name: String, launch: String, ready: @escaping (String) -> Bool,
+      resized: @MainActor (TerminalProbe) async -> Bool, quit: String
+    ) async {
+      await run(id, "clear; echo '@@T''UI-\(name)@@'")
+      let marker = "@@TUI-\(name)@@"
+      daemon.terminal(id).write("\(launch)\r")
+      let drawn = await Self.wait(10) { (terminalProbe(id)?.alternate ?? false) && ready(self.screen(id)) }
+      let cols = terminalProbe(id)?.cols ?? 0
+      var sizes: [String] = []
+      var followed = true
+      for size in [NSSize(width: 1100, height: 680), Self.size] {
+        let before = terminalProbe(id)?.cols ?? 0
+        window.setContentSize(size)
+        let changed = await Self.wait(5) { (terminalProbe(id)?.cols ?? before) != before }
+        guard changed, let probe = terminalProbe(id) else {
+          followed = false
+          sizes.append("no resize at \(Int(size.width))×\(Int(size.height))")
+          continue
+        }
+        let ok = await resized(probe)
+        followed = followed && ok
+        sizes.append("\(probe.cols)×\(probe.rows) \(ok ? "redrawn" : "not redrawn")")
+      }
+      daemon.terminal(id).write(quit)
+      let restored = await Self.wait(10) {
+        guard let probe = terminalProbe(id), !probe.alternate else { return false }
+        let lines = self.screenLines(id)
+        guard let at = lines.firstIndex(of: marker) else { return false }
+        return probe.row > at
+      }
+      check(
+        "tui: \(name) draws on the alternate screen, follows a resize and quits back to the shell's screen",
+        drawn && followed && restored,
+        "drawn \(drawn) at \(cols) columns; resized \(sizes.joined(separator: ", ")); restored \(restored); screen "
+          + (restored ? "" : screen(id).suffix(300).debugDescription))
+      if !restored {
+        daemon.terminal(id).write("\u{3}\u{1b}:q!\rq")
+        await Self.settle(1000)
+      }
+    }
+
+    // MARK: output — 10 MB
+
+    /// Proposed (no Electron budget): 10 MB through one shown terminal ends within 15 s and the UI never stops for more
+    /// than 250 ms.
+    static let bigOutputBudgetMs = 15_000
+    static let bigOutputStallBudgetMs = 250
+
+    func bigOutput() async {
+      var text = ""
+      var lines = 0
+      let target = 10 * 1024 * 1024
+      var bytes = 0
+      while bytes < target {
+        lines += 1
+        let line = String(
+          format: "B%07d 中文大输出测试 0123456789 abcdefghijklmnopqrstuvwxyz 全角，标点。\u{1b}[3%dmcolour\u{1b}[0m\n",
+          lines, lines % 6 + 1)
+        bytes += line.utf8.count
+        text += line
+      }
+      let file = write("big.txt", text)
+      guard let id = await shell() else { return }
+      await Self.settle(500)
+      let stalls = StallMeter()
+      stalls.start()
+      let started = CACurrentMediaTime()
+      daemon.terminal(id).write("clear; cat '\(file)'; echo '@@B''IG@@'\r")
+      let done = await Self.wait(120) { self.screen(id).contains("@@BIG@@") }
+      let elapsed = Self.ms(CACurrentMediaTime() - started)
+      let stall = stalls.stop()
+      // The last lines arrived, in order, with nothing missing between them.
+      let tail = (terminalLines(id) ?? [])
+        .compactMap { line -> Int? in
+          guard line.hasPrefix("B"), line.count > 8 else { return nil }
+          return Int(line.dropFirst().prefix(7))
+        }
+      let lastLines = tail.suffix(5000)
+      let contiguous = zip(lastLines, lastLines.dropFirst()).allSatisfy { $1 == $0 + 1 }
+      check(
+        "output: 10 MB (\(lines) lines) through a shown terminal ends within \(Self.bigOutputBudgetMs / 1000) s, nothing "
+          + "lost at the end",
+        done && elapsed <= Self.bigOutputBudgetMs && lastLines.last == lines && contiguous,
+        "\(bytes / 1024) KiB in \(elapsed) ms (\(elapsed > 0 ? bytes / 1024 * 1000 / elapsed / 1024 : 0) MB/s); last line "
+          + "\(lastLines.last ?? -1) of \(lines), the last \(lastLines.count) contiguous \(contiguous); budget "
+          + "\(Self.bigOutputBudgetMs) ms (proposed)")
+      check(
+        "output: the main thread never stalls more than \(Self.bigOutputStallBudgetMs) ms during the 10 MB",
+        done && stall <= Self.bigOutputStallBudgetMs,
+        "longest stall \(stall) ms; budget \(Self.bigOutputStallBudgetMs) ms (proposed)")
+    }
+
+    // MARK: latency — typing in a 2×2 split
+
+    /// PRD §1.3 / F20: input latency < 16 ms (p50, the e2e's measure).
+    static let latencyBudgetMs = 16
+
+    func splitLatency() async {
+      guard let repo, let node else {
+        check(
+          "latency", false,
+          "launch with -WaviAcceptanceRepo <checkout> (e2e/cjk-agent.mjs) and -WaviAcceptanceNode <node>")
+        return
+      }
+      let agent = (repo as NSString).appendingPathComponent("e2e/cjk-agent.mjs")
+      var ids: [String] = []
+      for _ in 1...4 {
+        guard let id = await shell() else { return }
+        ids.append(id)
+      }
+      layout.load(
+        PaneView(
+          split: .split(
+            dir: .row,
+            children: [
+              .split(dir: .column, children: [.pane(id: ids[0]), .pane(id: ids[2])], sizes: [0.5, 0.5]),
+              .split(dir: .column, children: [.pane(id: ids[1]), .pane(id: ids[3])], sizes: [0.5, 0.5]),
+            ], sizes: [0.5, 0.5]),
+          activeSessionId: ids[0]))
+      await Self.settle(1500)
+      for (index, id) in ids.enumerated() {
+        daemon.terminal(id).write("clear; exec '\(node)' '\(agent)' \(index + 1) 40 agent\r")
+      }
+      let ready = await Self.wait(20) {
+        ids.enumerated().allSatisfy { self.screen($0.element).contains("@@ready \($0.offset + 1)@@") }
+      }
+      guard ready else {
+        check(
+          "latency: four panes run the fake agent", false, ids.map { screen($0).suffix(60) }.joined(separator: " | "))
+        return
+      }
+      let focused = ids[0]
+      focusTerminalView(focused)
+      TerminalChanges.watch(focused)
+      var typed = 0
+      let idle = await SplitCheck.latency(window, focused, typed: &typed)
+      for id in ids.dropFirst() { daemon.terminal(id).write("r") }
+      try? await Task.sleep(for: .seconds(5))
+      let load = await SplitCheck.latency(window, focused, typed: &typed)
+      daemon.terminal(focused).write("r")
+      try? await Task.sleep(for: .seconds(3))
+      let busy = await SplitCheck.latency(window, focused, typed: &typed)
+      for id in ids { daemon.terminal(id).write("s") }
+      TerminalChanges.changed = nil
+      let phases = [("idle", idle), ("three streaming", load), ("all four streaming", busy)]
+      check(
+        "latency: typing in a 2×2 split, every key answered, p50 < \(Self.latencyBudgetMs) ms idle and with three or "
+          + "four panes streaming",
+        phases.allSatisfy { $0.1.missing == 0 && $0.1.p50 < Self.latencyBudgetMs },
+        phases.map { name, l in
+          "\(name) p50 \(l.p50) / p95 \(l.p95) / max \(l.max) ms, unanswered \(l.missing), longest stall \(l.stall) ms"
+        }.joined(separator: "; ")
+          + "; key-down → display update; budget p50 < \(Self.latencyBudgetMs) ms (PRD §1.3, F20)")
+      layout.load(PaneView(split: nil, activeSessionId: focused))
+    }
+  }
+
+  extension Array {
+    fileprivate subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+  }
+#endif

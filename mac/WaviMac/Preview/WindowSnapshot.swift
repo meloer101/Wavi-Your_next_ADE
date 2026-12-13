@@ -119,19 +119,23 @@
       client.setMarkedText(text, selectedRange: end, replacementRange: NSRange(location: NSNotFound, length: 0))
     }
 
+    /// One of this app's windows as the window server composites it, at the screen's resolution; nil when the system
+    /// gives nothing (the window is not on screen). The acceptance check reads frames with it.
     @MainActor
-    private static func write(to url: URL) -> Bool {
+    static func image(of window: NSWindow) -> CGImage? {
       // CGWindowListCreateImage is unavailable in the macOS 26 SDK but still exported; ScreenCaptureKit would need
       // the permission this exists to avoid.
-      guard let window = shotWindow,
-        let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage")
-      else { return false }
+      guard let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage") else { return nil }
       let create = unsafeBitCast(symbol, to: CreateImage.self)
       // .optionIncludingWindow, .boundsIgnoreFraming | .bestResolution: one window alone, even when another app's
       // windows cover it; nothing but this app's own windows is ever read.
-      let shoot = { (shown: NSWindow) in
-        create(.null, 1 << 3, UInt32(shown.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
-      }
+      return create(.null, 1 << 3, UInt32(window.windowNumber), 1 << 0 | 1 << 3)?.takeRetainedValue()
+    }
+
+    @MainActor
+    private static func write(to url: URL) -> Bool {
+      guard let window = shotWindow else { return false }
+      let shoot = { (shown: NSWindow) in image(of: shown) }
       guard var image = shoot(window) else { return false }
       if let sheet = window.attachedSheet, let sheetImage = shoot(sheet) {
         // A sheet is its own window: drawn over the window where it sits, in the window's pixels.
