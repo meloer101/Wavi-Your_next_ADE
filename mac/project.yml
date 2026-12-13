@@ -104,6 +104,9 @@ targets:
       base:
         # Development id until the switch (N5) decides the final one; the Electron app is app.wavi.
         PRODUCT_BUNDLE_IDENTIFIER: app.wavi.mac.dev
+        # The app icon (black crystal, PRD v1.319): Assets.xcassets/AppIcon.appiconset, written by
+        # scripts/app-icon/render.py appicon.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Embed WaviDaemon signs the daemon, and codesign inside the user-script sandbox fails ("internal error in Code
         # Signing subsystem") when the checkout's path is not ASCII, as the author's is; it passes on an ASCII path.
         ENABLE_USER_SCRIPT_SANDBOXING: NO

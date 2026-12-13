@@ -363,6 +363,9 @@
   - [x] A2 / B2 review 修复（2026-12-10）：issue 认领在工作区读完之前不 reconcile（之前启动时会把处理中的记录当成会话已不在而丢掉），工作区读完后再看一次；项目关掉时的轮次结束不再在主线程上反复 reconcile；接管的 GUI Claude 会话的权限请求不再留给手机；`wavi-file` 请求拿不到所在页面时不当主框架（不再放行）；worktree 里指向 `.env` / `.git/…` 的符号链接按解析后的真实路径给 404；看板「派给主理人」和 `wavi run --task` 共用一个认领、认领后重读卡片，同一张卡只起一个会话。窗口关掉再开后状态监听仍在（每个工作区一个 StatusStore），由自动化检查覆盖。TS 版有同样的符号链接 dot-file 漏洞（`src/main/browser` 的文件 scheme），Electron 冻结，未修。没做：`wavi-file:` 页面里嵌的 http iframe 仍能读这个 worktree 的文件（scheme handler 只看到顶层文档，WebKit 不告诉是哪个 frame 发的请求）；看板「派给主理人」认领后的重读比 `planRunCard` 窄（只查卡片绑定的会话是否还在）。
 - [ ] iOS 模拟器去掉对 Node 的依赖：把 serve-sim 的 Swift 推流源码（Apache-2.0）直接编进 app；在此之前原生版用登录 PATH 里的 node（≥ 20）跑 app 自带的 `dist/serve-sim.js`，没有可用的 node 时模拟器视图写出原因
 
+- [x] App 图标（2026-12-13，PRD v1.319）：黑水晶里的浮世绘大浪，`scripts/app-icon/render.py appicon` 写出 `mac/WaviMac/Assets.xcassets/AppIcon.appiconset`，`mac/project.yml` 设 `ASSETCATALOG_COMPILER_APPICON_NAME`。已验证：Release 构建并装到 /Applications，`NSWorkspace.icon(forFile:)` 画出的 512 / 64 / 32 px 图标和渲染稿一致，没有被 macOS 26 套上灰色底板。未验证：Dock 里重开后的样子。
+- [ ] 设置里的「App 图标」选择器（黑水晶 / 透明水晶，PRD v1.319）：先出 Figma 稿给作者确认。
+
 ### N5 · 切换
 - [ ] 发版流程（archive、公证、Sparkle）· 追平清单全部通过 · 默认版本换成原生（先问作者）· 删掉 TS 桌面端代码（`site/` 保留） · app 自带的 serve-sim 原生可执行文件（`Contents/Resources/serve-sim/dist`）用 Team ID 和 hardened runtime 重新签名（Electron 版发版时就这样做）
 
