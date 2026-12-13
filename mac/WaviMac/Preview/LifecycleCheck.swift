@@ -7,8 +7,9 @@
 // - Along the real path, with a terminal session shown in a window of its own: its disk snapshot is painted before its
 //   process starts; killing the daemon keeps its screen, marks it lost and starts a new daemon; 全部恢复 starts a new
 //   process in the same view under 「[终端进程已重启]」; a Claude Code session's reported conversation id is saved and
-//   its next launch resumes it; a running session counts for 退出并结束所有会话's question; moving the main window
-//   writes window-state.json.
+//   its next launch resumes it; a running session counts for 退出并结束所有会话's question; its title comes from its
+//   first prompt, then from the agent's own name, never over a rename or on a terminal (PRD F2); moving the main
+//   window writes window-state.json.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -163,6 +164,26 @@
       check(
         "退出并结束所有会话 asks about the sessions running or waiting: none, then the one working",
         before == 0 && during == 1, "before \(before), working \(during)")
+
+      // The title (PRD F2): the first prompt above, then the agent's own name, never over a rename or on a terminal.
+      let fromPrompt = store.session(claude)
+      status.handle(claude, .agentTitle(title: "Fix login API"))
+      let fromAgent = store.session(claude)
+      status.handle(claude, .promptSubmit(prompt: "second prompt"))
+      let afterSecond = store.session(claude)?.title
+      store.renameSession(claude, "我的名字")
+      status.handle(claude, .agentTitle(title: "Another name"))
+      status.handle(shell, .agentTitle(title: "Shell name"))
+      await store.flush()
+      let named = disk()?.sessions.first { $0.id == claude }
+      check(
+        "a session is titled by its first prompt, then by the agent's own name; a rename and a terminal keep theirs",
+        fromPrompt?.title == "work" && fromPrompt?.titleSource == .prompt && fromAgent?.title == "Fix login API"
+          && fromAgent?.titleSource == .agent && afterSecond == "Fix login API" && named?.title == "我的名字"
+          && named?.titleSource == .user && store.session(shell)?.title == WorkspaceStore.defaultTitle(.shell),
+        "prompt \(fromPrompt?.title ?? "nil") \(String(describing: fromPrompt?.titleSource)), agent "
+          + "\(fromAgent?.title ?? "nil"), second \(afterSecond ?? "nil"), saved \(named?.title ?? "nil") "
+          + "\(String(describing: named?.titleSource)), terminal \(store.session(shell)?.title ?? "nil")")
 
       // The cold path: the screen on disk is painted before the process starts.
       let snapshot = "RESTORE-MARK-42 \u{1b}[31m红\u{1b}[0m\r\n"
