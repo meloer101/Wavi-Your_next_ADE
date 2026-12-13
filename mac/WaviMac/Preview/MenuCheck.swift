@@ -1,6 +1,8 @@
 // Debug builds only: `-WaviMenuCheck <out.json>` (with `-WaviProfile <dir>`: it adds a project to that profile's
 // workspace and starts terminals in its daemon) checks the menus and shortcuts (ROADMAP N4 P3), then quits (0 when
-// every check passed). Three parts:
+// every check passed). Four parts:
+// - A tab as the name field (Figma 140F), drawn off screen: it has the keyboard with the name selected, typing replaces
+//   the name, ↵ ends it.
 // - Pure: a typed session name as it is saved; ⌘J's queue; ⌘+ / ⌘- / ⌘0's limits; 设置 · 快捷键 lists only keys the app
 //   binds, with ⌃⌘S and ⌃⌘W; ⌘K's actions name the project and follow the board and the right panel.
 // - The menu bar: every item of Figma 140I–K with its keys, ⌘W only on 关闭会话, no window Close.
@@ -35,6 +37,7 @@
         Task { @MainActor in
           var results = pure()
           shootTabsAndPalette(store, guis, gitButtons)
+          results += await renameField(store)
           results += menus()
           results += await live(store, terminals)
           let encoder = JSONEncoder()
@@ -266,6 +269,45 @@
       store.remove([shell] + [tab].compactMap { $0 })
       await store.flush()
       return results
+    }
+
+    // MARK: Rename field
+
+    /// A tab turned into the name field (Figma 140F) has the keyboard with the whole name selected at once, typing
+    /// replaces the name, and ↵ ends the editing.
+    private static func renameField(_ store: WorkspaceStore) async -> [Result] {
+      let shell = ShellState.preview
+      let status = StatusStore.preview(shell)
+      let tabs = SessionTabs(state: { shell }, status: status)
+      tabs.renaming = "cookie"
+      let title = shell.worktree(of: "cookie").tabs.first { $0.id == "cookie" }?.title ?? ""
+      let window = NSWindow(
+        contentRect: NSRect(x: -3000, y: -3000, width: 520, height: 52), styleMask: [.borderless], backing: .buffered,
+        defer: false)
+      window.isReleasedWhenClosed = false
+      window.contentView = NSHostingView(
+        rootView: SessionTabBar(tabs: shell.worktree(of: "cookie").tabs, selection: .constant("cookie")) { _ in }
+          .padding(8).frame(width: 520, height: 52)
+          .environment(Overlays()).environment(tabs).environment(status).environment(store))
+      window.orderBack(nil)
+      defer { window.close() }
+      let editor = { window.firstResponder as? NSTextView }
+      let focused = await wait(seconds: 3) { editor()?.delegate is NSTextField }
+      let text = editor()?.string ?? ""
+      let selected = editor()?.selectedRange()
+      editor()?.insertText("新名字", replacementRange: NSRange(location: NSNotFound, length: 0))
+      let typed = editor()?.string ?? ""
+      editor()?.doCommand(by: #selector(NSResponder.insertNewline(_:)))
+      let ended = await wait(seconds: 2) { tabs.renaming == nil }
+      return [
+        Result(
+          check: "a tab as the name field has the keyboard with the whole name selected; typing replaces it, ↵ ends it",
+          pass: focused && !title.isEmpty && text == title
+            && selected == NSRange(location: 0, length: (title as NSString).length) && typed == "新名字" && ended,
+          detail:
+            "focused \(focused), text \(text), selected \(String(describing: selected)), typed \(typed), ended \(ended)"
+        )
+      ]
     }
 
     // MARK: Shots
