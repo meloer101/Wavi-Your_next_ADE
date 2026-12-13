@@ -290,6 +290,32 @@ struct MainWindow: View {
       .onChange(of: selection) { _, row in
         if row == .overview { find.dismiss() }
       }
+      // A sidebar row and a tab are two ways to pick the session shown: each follows the other. On `body`, not on the
+      // session screen: with the shown session closed the welcome page replaces that screen, and a row picked then
+      // (the neighbour the close selected, a click) has to reach `selectedTab` to bring the screen back.
+      .onChange(of: selection) { _, row in
+        if case .session(let id) = row, id != selectedTab { selectedTab = id }
+      }
+      .onChange(of: selectedTab) { previous, id in
+        // Picked here but shown in another window: that window comes forward with it, this one stays as it was
+        // (workspace.ts `setActiveSession`).
+        if !id.isEmpty, windows.reveal(id, from: key) {
+          selectedTab = previous
+          selection = previous.isEmpty ? nil : .session(previous)
+          return
+        }
+        // A session shown that no pane has takes the focused pane (or the picker's): reconcileSplit.
+        if let next = panes.reconcile(active: id, previous: previous, listed: listed), next != id {
+          selectedTab = next
+          return
+        }
+        // The find bar is the shown session's: another session shown closes it (TerminalSearch.tsx unmounts with its
+        // terminal).
+        if find.session != nil, find.session != id { find.dismiss() }
+        // A workspace's row stands for its worktree's tab shown last: it follows the tab.
+        store.noteShown(id, main: isMain)
+        if state.row(id) != nil, selection != .overview, selection != .session(id) { selection = .session(id) }
+      }
       // A session shown opens the groups above it, so its row is not folded away (workspace.ts `expandGroups`).
       .onChange(of: selectedTab, initial: true) { _, id in
         guard !id.isEmpty, !sessionTabs.groupByStatus else { return }
@@ -621,30 +647,6 @@ struct MainWindow: View {
       }
     }
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
-    // A sidebar row and a tab are two ways to pick the session shown: each follows the other.
-    .onChange(of: selection) { _, row in
-      if case .session(let id) = row, id != selectedTab { selectedTab = id }
-    }
-    .onChange(of: selectedTab) { previous, id in
-      // Picked here but shown in another window: that window comes forward with it, this one stays as it was
-      // (workspace.ts `setActiveSession`).
-      if !id.isEmpty, windows.reveal(id, from: key) {
-        selectedTab = previous
-        selection = previous.isEmpty ? nil : .session(previous)
-        return
-      }
-      // A session shown that no pane has takes the focused pane (or the picker's): reconcileSplit.
-      if let next = panes.reconcile(active: id, previous: previous, listed: listed), next != id {
-        selectedTab = next
-        return
-      }
-      // The find bar is the shown session's: another session shown closes it (TerminalSearch.tsx unmounts with its
-      // terminal).
-      if find.session != nil, find.session != id { find.dismiss() }
-      // A workspace's row stands for its worktree's tab shown last: it follows the tab.
-      store.noteShown(id, main: isMain)
-      if state.row(id) != nil, selection != .session(id) { selection = .session(id) }
-    }
     .background {
       // ⇧⌘B toggles the right panel, as in the Electron app (SHORTCUTS['toggle-right-panel']); the 显示 menu shows it.
       Button {
