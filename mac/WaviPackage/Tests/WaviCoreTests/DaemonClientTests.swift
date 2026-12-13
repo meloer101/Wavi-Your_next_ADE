@@ -252,6 +252,42 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   }
 }
 
+/// A reattaching view at another size hears the size the screen was captured at before the screen itself, so it can
+/// take the picture as it was drawn (xterm-surface.ts `reattach`), and the process then gets the view's size.
+@MainActor
+@Test func attachAnnouncesTheScreenSizeBeforeTheScreen() async throws {
+  try await withDaemon { daemon in
+    let request = script("sized", "printf 'drawn at 40x8\\n'; read x; stty size; sleep 30", cols: 40, rows: 8)
+    let first = daemon.terminals.terminal("sized")
+    let firstScreen = Screen(first)
+    first.start(request, held: false)
+    try await waitFor("first output") { firstScreen.text.contains("drawn at 40x8") }
+
+    daemon.disconnect()
+    try await daemon.connect()
+    let second = daemon.terminals.terminal("sized")
+    var events: [String] = []
+    second.onScreenSize = { cols, rows in events.append("size \(cols)x\(rows)") }
+    second.onOutput = { [unowned second] data in
+      events.append(data.contains("drawn at 40x8") ? "screen" : "output")
+      second.parsed(data.utf16.count)
+    }
+    var bigger = request
+    bigger.cols = 60
+    bigger.rows = 12
+    second.start(bigger, held: true)
+    try await waitFor("screen") { events.contains("screen") }
+    #expect(events.prefix(2) == ["size 40x8", "screen"])
+    second.write("go\r")
+    var text = ""
+    second.onOutput = { [unowned second] data in
+      text += data
+      second.parsed(data.utf16.count)
+    }
+    try await waitFor("the view's size reaches the process") { text.contains("12 60") }
+  }
+}
+
 @MainActor
 @Test func resizeReachesTheProcess() async throws {
   try await withDaemon { daemon in
