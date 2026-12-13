@@ -769,6 +769,33 @@ final class WorkspaceStore {
     }
   }
 
+  /// A session's title from its agent (status/bridge.ts, PRD F2): the first prompt as a placeholder, then the agent's
+  /// own name for the conversation; a rename in Wavi (`titleSource: user`) always wins. Terminals keep theirs.
+  func applyTitle(_ id: String, _ event: AgentEvent) {
+    guard let session = session(id), session.kind != .shell else { return }
+    switch event {
+    case .promptSubmit(let prompt):
+      guard
+        let title = SessionTitles.fromFirstPrompt(
+          kind: session.kind, title: session.title, source: session.titleSource, prompt: prompt)
+      else { return }
+      updateSession(id) {
+        $0.title = title
+        $0.titleSource = .prompt
+      }
+    case .agentTitle(let agentTitle):
+      guard
+        let title = SessionTitles.fromAgent(
+          kind: session.kind, title: session.title, source: session.titleSource, agentTitle: agentTitle)
+      else { return }
+      updateSession(id) {
+        $0.title = title
+        $0.titleSource = .agent
+      }
+    default: break
+    }
+  }
+
   /// A typed title as it is saved; nil when it is blank.
   static func sessionTitle(_ input: String) -> String? {
     let words = input.split(whereSeparator: \.isWhitespace).joined(separator: " ")
@@ -926,6 +953,7 @@ final class WorkspaceStore {
     self.status = status
     guard !isPreview else { return status }
     status.noticeTitle = { [weak self] id in self?.noticeTitle(id) ?? id }
+    status.onTitle = { [weak self] id, event in self?.applyTitle(id, event) }
     for session in file.sessions { track(session) }
     return status
   }

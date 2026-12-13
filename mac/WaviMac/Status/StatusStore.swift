@@ -91,6 +91,8 @@ final class StatusStore {
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
   /// "项目 · 会话" for a notification.
   @ObservationIgnored var noticeTitle: (String) -> String = { $0 }
+  /// The events that name a session (its first prompt, the agent's own title), for WorkspaceStore.applyTitle.
+  @ObservationIgnored var onTitle: ((String, AgentEvent) -> Void)?
   /// Every change of a session's state, with the signal that made it: dispatch's reports (DispatchHub, PRD F21).
   @ObservationIgnored var onChange: ((String, SessionState, SessionState, Signal) -> Void)?
   /// More listeners of the same changes (自动化's runners), told after `onChange`.
@@ -145,6 +147,10 @@ final class StatusStore {
   }
 
   func handle(_ id: String, _ event: AgentEvent) {
+    switch event {
+    case .agentTitle, .promptSubmit: onTitle?(id, event)
+    default: break
+    }
     facts.take(id, event)
     apply(id, .event(event))
   }
