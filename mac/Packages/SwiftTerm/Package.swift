@@ -4,6 +4,8 @@
 // toolchain or a build plugin (mac/project.yml). Wavi's changes, each marked `// Wavi:` where it is made:
 // - `TerminalView.lineHeight`: the cell's height as a multiple of the font's line (设置 · 外观 · 行高, xterm's
 //   `lineHeight`), with the glyphs centred in the taller cell.
+// - `scrollWheel` is `open`: the app sends the wheel to a program with mouse reporting on or on the alternate screen
+//   (mac/WaviMac/Terminal/TerminalSurface.swift `TerminalWheel`).
 import PackageDescription
 
 let package = Package(

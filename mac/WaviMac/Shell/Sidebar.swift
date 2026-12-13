@@ -150,10 +150,6 @@ struct Sidebar: View {
     // 138A2: 总览 at y 44 of the sidebar, 4 above where the system starts the list.
     .padding(.top, -4)
     .background { SidebarPanel().ignoresSafeArea() }
-    // One colour from top to bottom, as 138A2: the system's default edge under the toolbar (seen in full screen) is the
-    // hard one, an opaque band lighter than the panel with a hairline under the toolbar buttons; the soft edge only fades
-    // rows scrolled under.
-    .scrollEdgeEffectStyle(.soft, for: .top)
     // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
     .focusable()
     .focused($focused)
