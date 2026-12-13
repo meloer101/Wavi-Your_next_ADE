@@ -179,6 +179,23 @@
         file?.newSessionWorkdir[repo.id]?.rawValue == "worktree" && file?.newSessionWorkdir[plain.id] == nil,
         "saved \(file?.newSessionWorkdir.entries.map { "\($0.key) \($0.value.rawValue)" } ?? [])")
 
+      // (4‴) The other project's header + opens on that project, not on the shown session's.
+      NewSessionCheck.form = nil
+      overlays.newSessionProject = plain.id
+      overlays.newSession = true
+      _ = await wait(seconds: 5) { window.attachedSheet != nil && NewSessionCheck.form != nil }
+      let otherHeader = window.attachedSheet
+      let fromOther = NewSessionCheck.form
+      check(
+        "a project header's + opens on that project, not the shown session's",
+        store.project(of: store.activeSession ?? "")?.id == repo.id && fromOther?.projectID == plain.id,
+        "shown in \(store.project(of: store.activeSession ?? "")?.id ?? "nil"), "
+          + "sheet on \(fromOther?.projectID ?? "no sheet")")
+      if let otherHeader {
+        press(otherHeader, code: 53, "\u{1b}")
+        _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      }
+
       // (4′) The project header's + opens on its project; a 界面 chosen there is what the next session the project adds
       // writes to workspace.json.
       NewSessionCheck.form = nil
