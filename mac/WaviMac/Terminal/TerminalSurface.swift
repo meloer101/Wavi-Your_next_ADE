@@ -12,7 +12,8 @@
 // Files dropped on a session's terminal or pasted into it go in as paths (TerminalFileInput, PRD F19). Plain-text URLs
 // and paths of the worktree's files under the pointer are links (PRD F17, xterm-surface.ts's link providers): hovered,
 // they are underlined with the hand pointer and a hint; a click opens them (TerminalLinkActions), a right-click shows
-// their menu. Rows a long line wrapped onto are read as one line.
+// their menu. Rows a long line wrapped onto are read as one line. The wheel goes to a program with mouse reporting on
+// (Claude Code's full-screen TUI, vim) as wheel reports, and to one on the alternate screen as ↑ / ↓ (TerminalWheel).
 import AppKit
 import SwiftTerm
 import SwiftUI
@@ -651,6 +652,19 @@ private final class EngineView: TerminalView {
     linkHover.moved(to: convert(event.locationInWindow, from: nil), command: event.modifierFlags.contains(.command))
   }
 
+  private let wheel = TerminalWheel()
+  /// The wheel reports of one event, gathered so they reach the process as one write (SessionTerminal coalesces them).
+  private var wheelBatch: String?
+
+  override func scrollWheel(with event: NSEvent) {
+    wheelBatch = ""
+    let handled = wheel.handle(event, in: self)
+    let batch = wheelBatch ?? ""
+    wheelBatch = nil
+    if !batch.isEmpty { write(batch) }
+    if !handled { super.scrollWheel(with: event) }
+  }
+
   override func flagsChanged(with event: NSEvent) {
     super.flagsChanged(with: event)
     linkHover.commandChanged(event.modifierFlags.contains(.command))
@@ -944,6 +958,91 @@ private final class TerminalLinkHover {
   }
 }
 
+/// The wheel over a terminal, as xterm-surface.ts `attachTuiWheel` and xterm.js route it. SwiftTerm 1.11.2 only scrolls
+/// the scrollback, which the alternate screen does not have, so a full-screen program (Claude Code's `"tui":
+/// "fullscreen"`, vim, less) never moved. With mouse reporting on the program gets one wheel report per row the gesture
+/// covered (TuiWheel), at the cell under the pointer; on the alternate screen without it (X10 reporting has no wheel, so
+/// it counts as none), ↑ / ↓ per row as xterm.js sends them, counted by TuiWheel too where xterm.js has its own count;
+/// with ⇧ held or on the main screen without reporting, SwiftTerm scrolls the scrollback.
+@MainActor
+final class TerminalWheel {
+  private var state = TuiWheel.State()
+
+  /// Whether the wheel went to the program; false leaves it to SwiftTerm.
+  func handle(_ event: NSEvent, in view: TerminalView) -> Bool {
+    let terminal = view.getTerminal()
+    let reporting = terminal.mouseMode != .off && terminal.mouseMode != .x10
+    guard !event.modifierFlags.contains(.shift), reporting || terminal.isCurrentBufferAlternate else {
+      state = TuiWheel.State()
+      return false
+    }
+    // NSEvent's deltas are positive upward, the DOM's (TuiWheel's) downward; a trackpad's are points, a wheel's lines.
+    let input = TuiWheel.Input(
+      deltaY: -event.scrollingDeltaY, mode: event.hasPreciseScrollingDeltas ? .pixel : .line,
+      timeStamp: event.timestamp * 1000)
+    let cell = view.cell
+    let count = TuiWheel.reportCount(
+      input, &state, metrics: TuiWheel.Metrics(cellHeight: Double(cell.height), rows: terminal.rows))
+    guard count > 0 else { return true }
+    let up = input.deltaY < 0
+    if reporting {
+      let point = view.convert(event.locationInWindow, from: nil)
+      // Pixels from the top left for SGR-Pixel (1016), as SwiftTerm's own mouse events give them.
+      let x = min(max(point.x, 0), view.bounds.width)
+      let y = view.bounds.height - min(max(point.y, 0), view.bounds.height)
+      let col = cell.width > 0 ? min(max(Int(x / cell.width), 0), terminal.cols - 1) : 0
+      let row = cell.height > 0 ? min(max(Int(y / cell.height), 0), terminal.rows - 1) : 0
+      let flags = terminal.encodeButton(
+        button: up ? 4 : 5, release: false, shift: false, meta: event.modifierFlags.contains(.option),
+        control: event.modifierFlags.contains(.control))
+      for _ in 0..<count {
+        terminal.sendEvent(buttonFlags: flags, x: col, y: row, pixelX: Int(x), pixelY: Int(y))
+      }
+    } else {
+      let arrow = "\u{1b}" + (terminal.applicationCursor ? "O" : "[") + (up ? "A" : "B")
+      view.send(data: ArraySlice(String(repeating: arrow, count: count).utf8))
+    }
+    return true
+  }
+}
+
+#if DEBUG
+  /// The wheel check's terminal (`-WaviWheelCheck`): no process; what the wheel would send to it is kept in `sent`.
+  final class WheelCheckTerminal: TerminalView, @preconcurrency TerminalViewDelegate {
+    private let wheel = TerminalWheel()
+    private(set) var sent = ""
+
+    init(columns: Int, rows: Int) {
+      super.init(frame: CGRect(x: 0, y: 0, width: 800, height: 400))
+      terminalDelegate = self
+      getTerminal().resize(cols: columns, rows: rows)
+      getTerminal().changeHistorySize(10_000)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    /// The first row on screen, counted in the buffer with its scrollback.
+    var topRow: Int { getTerminal().getTopVisibleRow() }
+
+    func clearSent() { sent = "" }
+
+    override func scrollWheel(with event: NSEvent) {
+      if !wheel.handle(event, in: self) { super.scrollWheel(with: event) }
+    }
+
+    func send(source: TerminalView, data: ArraySlice<UInt8>) { sent += String(decoding: data, as: UTF8.self) }
+    func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {}
+    func setTerminalTitle(source: TerminalView, title: String) {}
+    func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
+    func scrolled(source: TerminalView, position: Double) {}
+    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {}
+    func bell(source: TerminalView) {}
+    func clipboardCopy(source: TerminalView, content: Data) {}
+    func iTermContent(source: TerminalView, content: ArraySlice<UInt8>) {}
+    func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
+  }
+#endif
+
 extension TerminalView {
   /// One cell's size.
   fileprivate var cell: CGSize {
@@ -1064,6 +1163,14 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
     // The wire carries text. Bytes that are not UTF-8 (legacy mouse reports past column or row 95) are dropped, as the
     // Electron app drops them (it reads xterm's onData, not onBinary).
     guard let text = String(bytes: data, encoding: .utf8) else { return }
+    if let batch = wheelBatch {
+      wheelBatch = batch + text
+      return
+    }
+    write(text)
+  }
+
+  private func write(_ text: String) {
     TerminalInput.typed?(session.id, text)
     session.write(text)
   }

@@ -1390,7 +1390,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         }
     }
     
-    public override func scrollWheel(with event: NSEvent) {
+    // Wavi: open, so the app routes the wheel to a program with mouse reporting on (TerminalWheel).
+    open override func scrollWheel(with event: NSEvent) {
         if event.deltaY == 0 {
             return
         }

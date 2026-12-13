@@ -1,0 +1,972 @@
+{
+  "sequences": [
+    {
+      "name": "trackpad small deltas carry",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.27999999999999997
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.5599999999999999
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.8399999999999999
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 1,
+          "pendingRows": 0.11999999999999988
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.39999999999999986
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.6799999999999998
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.9599999999999997
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 1,
+          "pendingRows": 0.23999999999999977
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.5199999999999998
+        },
+        {
+          "input": {
+            "deltaY": 8,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.7999999999999998
+        }
+      ]
+    },
+    {
+      "name": "trackpad flick uncapped",
+      "metrics": {
+        "cellHeight": 5
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 45,
+            "deltaMode": 0
+          },
+          "reports": 6,
+          "pendingRows": 0.2999999999999998
+        }
+      ]
+    },
+    {
+      "name": "trackpad reverses",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 20,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.7
+        },
+        {
+          "input": {
+            "deltaY": -20,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.7
+        },
+        {
+          "input": {
+            "deltaY": -10,
+            "deltaMode": 0
+          },
+          "reports": 1,
+          "pendingRows": 0.04999999999999982
+        }
+      ]
+    },
+    {
+      "name": "trackpad momentum up",
+      "metrics": {
+        "cellHeight": 17.5,
+        "rows": 52
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": -3,
+            "deltaMode": 0,
+            "timeStamp": 0
+          },
+          "reports": 0,
+          "pendingRows": 0.12
+        },
+        {
+          "input": {
+            "deltaY": -12,
+            "deltaMode": 0,
+            "timeStamp": 16
+          },
+          "reports": 0,
+          "pendingRows": 0.6
+        },
+        {
+          "input": {
+            "deltaY": -40,
+            "deltaMode": 0,
+            "timeStamp": 32
+          },
+          "reports": 2,
+          "pendingRows": 0.19999999999999973
+        },
+        {
+          "input": {
+            "deltaY": -66,
+            "deltaMode": 0,
+            "timeStamp": 48
+          },
+          "reports": 4,
+          "pendingRows": 0.26417776386157854
+        },
+        {
+          "input": {
+            "deltaY": -51,
+            "deltaMode": 0,
+            "timeStamp": 64
+          },
+          "reports": 3,
+          "pendingRows": 0.7332054839040252
+        },
+        {
+          "input": {
+            "deltaY": -33,
+            "deltaMode": 0,
+            "timeStamp": 80
+          },
+          "reports": 2,
+          "pendingRows": 0.05320548390402502
+        },
+        {
+          "input": {
+            "deltaY": -20,
+            "deltaMode": 0,
+            "timeStamp": 96
+          },
+          "reports": 0,
+          "pendingRows": 0.853205483904025
+        },
+        {
+          "input": {
+            "deltaY": -11,
+            "deltaMode": 0,
+            "timeStamp": 112
+          },
+          "reports": 1,
+          "pendingRows": 0.2932054839040248
+        },
+        {
+          "input": {
+            "deltaY": -6,
+            "deltaMode": 0,
+            "timeStamp": 128
+          },
+          "reports": 0,
+          "pendingRows": 0.5332054839040248
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 0,
+            "timeStamp": 144
+          },
+          "reports": 0,
+          "pendingRows": 0.6132054839040247
+        },
+        {
+          "input": {
+            "deltaY": -1,
+            "deltaMode": 0,
+            "timeStamp": 160
+          },
+          "reports": 0,
+          "pendingRows": 0.6532054839040248
+        },
+        {
+          "input": {
+            "deltaY": -0.5,
+            "deltaMode": 0,
+            "timeStamp": 176
+          },
+          "reports": 0,
+          "pendingRows": 0.6732054839040248
+        }
+      ]
+    },
+    {
+      "name": "line notch",
+      "metrics": {},
+      "steps": [
+        {
+          "input": {
+            "deltaY": 1,
+            "deltaMode": 1
+          },
+          "reports": 1,
+          "pendingRows": 0
+        }
+      ]
+    },
+    {
+      "name": "line notch of three",
+      "metrics": {},
+      "steps": [
+        {
+          "input": {
+            "deltaY": 3,
+            "deltaMode": 1,
+            "timeStamp": 1000
+          },
+          "reports": 3,
+          "pendingRows": 0.53594000115385
+        }
+      ]
+    },
+    {
+      "name": "line notches slow",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 0
+          },
+          "reports": 2,
+          "pendingRows": 0.6000000000000001
+        },
+        {
+          "input": {
+            "deltaY": 1,
+            "deltaMode": 1,
+            "timeStamp": 200
+          },
+          "reports": 1,
+          "pendingRows": 0.6000000000000001
+        },
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 400
+          },
+          "reports": 3,
+          "pendingRows": 0.20000000000000018
+        },
+        {
+          "input": {
+            "deltaY": 1,
+            "deltaMode": 1,
+            "timeStamp": 600
+          },
+          "reports": 1,
+          "pendingRows": 0.20000000000000018
+        },
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 800
+          },
+          "reports": 2,
+          "pendingRows": 0.8000000000000003
+        },
+        {
+          "input": {
+            "deltaY": 1,
+            "deltaMode": 1,
+            "timeStamp": 1000
+          },
+          "reports": 1,
+          "pendingRows": 0.8000000000000003
+        }
+      ]
+    },
+    {
+      "name": "line notches fast",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 0
+          },
+          "reports": 2,
+          "pendingRows": 0.6000000000000001
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 10
+          },
+          "reports": 3,
+          "pendingRows": 0.7000000000000002
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 20
+          },
+          "reports": 4,
+          "pendingRows": 0.3000000000000007
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 30
+          },
+          "reports": 4,
+          "pendingRows": 0.40000000000000036
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 40
+          },
+          "reports": 5,
+          "pendingRows": 0
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 50
+          },
+          "reports": 4,
+          "pendingRows": 0.5999999999999996
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 60
+          },
+          "reports": 5,
+          "pendingRows": 0.1999999999999993
+        },
+        {
+          "input": {
+            "deltaY": -2,
+            "deltaMode": 1,
+            "timeStamp": 70
+          },
+          "reports": 4,
+          "pendingRows": 0.7999999999999989
+        }
+      ]
+    },
+    {
+      "name": "line notches at the cadence edges",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 0
+          },
+          "reports": 4,
+          "pendingRows": 0.20000000000000018
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 16
+          },
+          "reports": 4,
+          "pendingRows": 0.9000000000000004
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 32
+          },
+          "reports": 6,
+          "pendingRows": 0.10000000000000053
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 45
+          },
+          "reports": 5,
+          "pendingRows": 0.8000000000000007
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 61
+          },
+          "reports": 7,
+          "pendingRows": 8.881784197001252e-16
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 107
+          },
+          "reports": 4,
+          "pendingRows": 0.20000000000000107
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 110
+          },
+          "reports": 4,
+          "pendingRows": 0.9000000000000012
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 140
+          },
+          "reports": 5,
+          "pendingRows": 0.6172413793103466
+        }
+      ]
+    },
+    {
+      "name": "line notches momentum tail",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 6,
+            "deltaMode": 1,
+            "timeStamp": 0
+          },
+          "reports": 5,
+          "pendingRows": 0.13594000115385008
+        },
+        {
+          "input": {
+            "deltaY": 6,
+            "deltaMode": 1,
+            "timeStamp": 12
+          },
+          "reports": 5,
+          "pendingRows": 0.7718800023077002
+        },
+        {
+          "input": {
+            "deltaY": 4,
+            "deltaMode": 1,
+            "timeStamp": 24
+          },
+          "reports": 4,
+          "pendingRows": 0.9718800023077003
+        },
+        {
+          "input": {
+            "deltaY": 3,
+            "deltaMode": 1,
+            "timeStamp": 36
+          },
+          "reports": 4,
+          "pendingRows": 0.5078200034615499
+        },
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 48
+          },
+          "reports": 3,
+          "pendingRows": 0.10782000346154996
+        },
+        {
+          "input": {
+            "deltaY": 1,
+            "deltaMode": 1,
+            "timeStamp": 60
+          },
+          "reports": 1,
+          "pendingRows": 0.10782000346154996
+        }
+      ]
+    },
+    {
+      "name": "legacy wheel delta slow",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 0
+          },
+          "reports": 4,
+          "pendingRows": 0.7150849518197795
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 200
+          },
+          "reports": 5,
+          "pendingRows": 0.430169903639559
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 400
+          },
+          "reports": 5,
+          "pendingRows": 0.14525485545933847
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 600
+          },
+          "reports": 4,
+          "pendingRows": 0.860339807279118
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 800
+          },
+          "reports": 5,
+          "pendingRows": 0.5754247590988975
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 1000
+          },
+          "reports": 5,
+          "pendingRows": 0.29050971091867694
+        }
+      ]
+    },
+    {
+      "name": "legacy wheel delta fast",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 0
+          },
+          "reports": 4,
+          "pendingRows": 0.7150849518197795
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 10
+          },
+          "reports": 5,
+          "pendingRows": 0.930169903639559
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 20
+          },
+          "reports": 6,
+          "pendingRows": 0.6452548554593385
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 30
+          },
+          "reports": 6,
+          "pendingRows": 0.860339807279118
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 40
+          },
+          "reports": 7,
+          "pendingRows": 0.5754247590988975
+        },
+        {
+          "input": {
+            "deltaY": 100,
+            "deltaMode": 0,
+            "wheelDeltaY": -120,
+            "timeStamp": 50
+          },
+          "reports": 7,
+          "pendingRows": 0.29050971091867694
+        }
+      ]
+    },
+    {
+      "name": "big pixel delta is discrete",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 60,
+            "deltaMode": 0,
+            "timeStamp": 5
+          },
+          "reports": 3,
+          "pendingRows": 0.53594000115385
+        }
+      ]
+    },
+    {
+      "name": "page mode",
+      "metrics": {
+        "rows": 30
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 1,
+            "deltaMode": 2
+          },
+          "reports": 6,
+          "pendingRows": 0
+        },
+        {
+          "input": {
+            "deltaY": -0.5,
+            "deltaMode": 2
+          },
+          "reports": 6,
+          "pendingRows": 0
+        }
+      ]
+    },
+    {
+      "name": "page mode without rows",
+      "metrics": {},
+      "steps": [
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 2
+          },
+          "reports": 2,
+          "pendingRows": 0.6000000000000001
+        }
+      ]
+    },
+    {
+      "name": "zero delta and bad cell height",
+      "metrics": {
+        "cellHeight": 0
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 0,
+            "deltaMode": 0
+          },
+          "reports": 0,
+          "pendingRows": 0
+        },
+        {
+          "input": {
+            "deltaY": 40,
+            "deltaMode": 0
+          },
+          "reports": 1,
+          "pendingRows": 0.75
+        },
+        {
+          "input": {
+            "deltaY": 30,
+            "deltaMode": 0
+          },
+          "reports": 2,
+          "pendingRows": 0.0625
+        }
+      ]
+    },
+    {
+      "name": "negative cell height",
+      "metrics": {
+        "cellHeight": -4
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 32,
+            "deltaMode": 0
+          },
+          "reports": 1,
+          "pendingRows": 0.3999999999999999
+        }
+      ]
+    },
+    {
+      "name": "no timestamp notches",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 3,
+            "deltaMode": 1
+          },
+          "reports": 3,
+          "pendingRows": 0.53594000115385
+        },
+        {
+          "input": {
+            "deltaY": 3,
+            "deltaMode": 1
+          },
+          "reports": 4,
+          "pendingRows": 0.07188000230769998
+        },
+        {
+          "input": {
+            "deltaY": 3,
+            "deltaMode": 1
+          },
+          "reports": 3,
+          "pendingRows": 0.60782000346155
+        },
+        {
+          "input": {
+            "deltaY": 3,
+            "deltaMode": 1
+          },
+          "reports": 4,
+          "pendingRows": 0.14376000461539995
+        }
+      ]
+    },
+    {
+      "name": "clock goes back",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 100
+          },
+          "reports": 2,
+          "pendingRows": 0.6000000000000001
+        },
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 90
+          },
+          "reports": 3,
+          "pendingRows": 0.20000000000000018
+        },
+        {
+          "input": {
+            "deltaY": 2,
+            "deltaMode": 1,
+            "timeStamp": 95
+          },
+          "reports": 3,
+          "pendingRows": 0.30000000000000027
+        }
+      ]
+    },
+    {
+      "name": "huge notch capped",
+      "metrics": {
+        "cellHeight": 20,
+        "rows": 40
+      },
+      "steps": [
+        {
+          "input": {
+            "deltaY": 500,
+            "deltaMode": 1,
+            "timeStamp": 1
+          },
+          "reports": 6,
+          "pendingRows": 0
+        }
+      ]
+    }
+  ],
+  "discrete": [
+    {
+      "input": {
+        "deltaY": 4,
+        "deltaMode": 0
+      },
+      "discrete": false
+    },
+    {
+      "input": {
+        "deltaY": 4,
+        "deltaMode": 0,
+        "wheelDeltaY": -120
+      },
+      "discrete": true
+    },
+    {
+      "input": {
+        "deltaY": 1,
+        "deltaMode": 1
+      },
+      "discrete": true
+    },
+    {
+      "input": {
+        "deltaY": 49.9,
+        "deltaMode": 0
+      },
+      "discrete": false
+    },
+    {
+      "input": {
+        "deltaY": -50,
+        "deltaMode": 0
+      },
+      "discrete": true
+    },
+    {
+      "input": {
+        "deltaY": 3,
+        "deltaMode": 0,
+        "wheelDeltaY": 99
+      },
+      "discrete": false
+    },
+    {
+      "input": {
+        "deltaY": 3,
+        "deltaMode": 2
+      },
+      "discrete": true
+    },
+    {
+      "input": {
+        "deltaY": 3
+      },
+      "discrete": false
+    }
+  ]
+}
