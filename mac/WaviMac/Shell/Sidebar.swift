@@ -296,7 +296,7 @@ struct Sidebar: View {
   }
 
   private func newSession(in group: ProjectGroupState) {
-    overlays.newSessionWorktree = group.folder
+    overlays.newSessionProject = group.id
     overlays.newSession = true
   }
 

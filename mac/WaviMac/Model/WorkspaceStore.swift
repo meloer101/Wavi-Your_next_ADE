@@ -122,6 +122,7 @@ final class WorkspaceStore {
     let file = await disk.load() ?? WorkspaceImport.empty(now: now)
     for entry in file.newSessionWorkdir.entries { NewSessionMemory.workdir[entry.key] = entry.value }
     for entry in file.newSessionAgent.entries { NewSessionMemory.agent[entry.key] = entry.value }
+    for entry in file.newSessionUi.entries { NewSessionMemory.ui[entry.key] = entry.value }
     set(file, save: false)
     loaded = true
     for session in file.sessions { track(session) }
@@ -378,6 +379,12 @@ final class WorkspaceStore {
       var workdirs = json["newSessionWorkdir"]?.object ?? JSONObject()
       workdirs[project.id] = .string(workdir.rawValue)
       json["newSessionWorkdir"] = .object(workdirs)
+    }
+    // Likewise the 界面 (none when the agent forced it, or for a session the sheet did not make).
+    if let ui = NewSessionMemory.ui[project.id] {
+      var uis = json["newSessionUi"]?.object ?? JSONObject()
+      uis[project.id] = .string(ui.rawValue)
+      json["newSessionUi"] = .object(uis)
     }
     guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
     else { return nil }

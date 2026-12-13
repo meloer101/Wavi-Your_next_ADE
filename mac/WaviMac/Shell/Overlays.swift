@@ -14,6 +14,9 @@ final class Overlays {
   /// The worktree folder the new-session sheet preselects as its workdir when it opens (the right panel's
   /// + 新建会话); the sheet clears it.
   var newSessionWorktree: String?
+  /// The project the new-session sheet opens on (a project header's + and 新建会话…): chosen, with the 工作目录 it
+  /// remembers; the sheet clears it.
+  var newSessionProject: String?
   /// 看板 · GitHub's 交给 agent: the item's task the sheet opens with; the sheet clears it.
   var newSessionHand: HandTask?
   /// The project menu's 新建 leader…: the sheet opens with 作为 leader on; the sheet clears it.

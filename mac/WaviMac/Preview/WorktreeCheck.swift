@@ -1,13 +1,14 @@
 // Debug builds only: `-WaviWorktreeCheck <out.json>` with `-WaviProfile <dir>` checks 新建会话's 新 worktree on real
 // data (PRD F4, WaviCore's WorktreeCreateService), then quits (0 when every check passed). The profile's workspace.json
-// has two projects and no sessions: the first a git repository with one commit on `main`, the second a folder that is
-// not one (run with `GIT_CEILING_DIRECTORIES` at the check's folder when that sits inside a checkout). The app runs
+// has two projects and no sessions, and `newSessionUi` CLI for the first: the first a git repository with one commit on
+// `main`, the second a folder that is not one (run with `GIT_CEILING_DIRECTORIES` at the check's folder when that sits inside a checkout). The app runs
 // with `HOME` inside the check's own folder, so worktrees go to `<HOME>/.tr/worktrees/<repo>` there; the check
 // refuses to create anything when `HOME` is not a sibling of the repository. Through the sheet's own
 // controls and ⌘⏎ (keys sent to the window, nothing system-wide): the repository offers 新 worktree and preselects it,
 // the other folder has it off with the reason; ⌘⏎ makes the worktree (`git worktree list`, `branch.<b>.base`), the
 // workspace saves it with the session, which is shown and whose terminal runs in it; 当前目录 is then remembered for
-// the project on the next opening and in workspace.json. The repository's `.tr/settings.toml` has a setup script (its
+// the project on the next opening and in workspace.json. The 界面 is read from and written to workspace.json, and the
+// project header's + (`Overlays.newSessionProject`) opens on the remembered 工作目录. The repository's `.tr/settings.toml` has a setup script (its
 // approval sheet answered by `GitAlerts.answer`), so
 // 准备 names it (RepoScriptsService.hasSetupScript). The right panel's + 新建会话 (`Overlays.newSessionWorktree` on the
 // new worktree) opens the sheet on that worktree: 当前目录 there, and 创建 adds the session to it; the preset is cleared
@@ -99,6 +100,13 @@
           + "branch \(form.branch), plan \(String(describing: form.plan))")
 
       check(
+        "the 界面 workspace.json remembers for the project is the first opening's",
+        form.agent == .agent(.claude) && form.ui?.value == .cli
+          && segments(sheet, "newSession.ui")?.selectedSegment == 1,
+        "agent \(form.agent.rawValue), 界面 \(form.ui.map { "\($0.value)" } ?? "none"), "
+          + "saved \(store.file.newSessionUi[repo.id]?.rawValue ?? "nil")")
+
+      check(
         "the main checkout's .tr/settings.toml setup script is read: 准备 names it",
         form.git?.hasSetup == true && form.prepareText?.contains("运行 setup 脚本") == true,
         "hasSetup \(form.git?.hasSetup ?? false), 准备 \(form.prepareText ?? "nil")")
@@ -170,6 +178,34 @@
         "新 worktree is remembered for the project, the folder that is not a repository is not",
         file?.newSessionWorkdir[repo.id]?.rawValue == "worktree" && file?.newSessionWorkdir[plain.id] == nil,
         "saved \(file?.newSessionWorkdir.entries.map { "\($0.key) \($0.value.rawValue)" } ?? [])")
+
+      // (4′) The project header's + opens on its project; a 界面 chosen there is what the next session the project adds
+      // writes to workspace.json.
+      NewSessionCheck.form = nil
+      overlays.newSessionProject = repo.id
+      overlays.newSession = true
+      _ = await wait(seconds: 5) { window.attachedSheet != nil && NewSessionCheck.form != nil }
+      guard let header = window.attachedSheet, let fromHeader = NewSessionCheck.form else {
+        check("the project header's + opens 新建会话", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { fromHeader.git != nil }
+      pick(popUp(header, "newSession.agent"), AgentKind.agent(.claude).rawValue)
+      await settle()
+      choose(segments(header, "newSession.ui"), 0)
+      await settle()
+      check(
+        "the project header's + preselects its project; 界面 GUI can be chosen",
+        fromHeader.projectID == repo.id && fromHeader.ui?.value == .gui,
+        "project \(fromHeader.projectID ?? "nil"), 界面 \(fromHeader.ui.map { "\($0.value)" } ?? "none")")
+      // What 创建 remembers, without starting Claude Code.
+      _ = fromHeader.create()
+      press(header, code: 53, "\u{1b}")
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      check(
+        "closing the sheet clears the project header's project", overlays.newSessionProject == nil,
+        "left \(overlays.newSessionProject ?? "nil")")
+
       guard let second = await open(window), let reopened = NewSessionCheck.form else {
         check("⌘N opens 新建会话 again", false, "no sheet")
         return results
@@ -188,6 +224,10 @@
       _ = await wait(seconds: 15) { again.git != nil }
       await store.flush()
       let remembered = disk()?.newSessionWorkdir[repo.id]?.rawValue
+      let rememberedUi = disk()?.newSessionUi[repo.id]?.rawValue
+      check(
+        "the 界面 chosen last is saved in workspace.json with the project's next session", rememberedUi == "gui",
+        "saved \(rememberedUi ?? "nil")")
       check(
         "当前目录 is remembered for the project on the next opening",
         again.projectID == repo.id && again.workdir == .current
@@ -197,6 +237,30 @@
           + "second session in main checkout \(store.worktree(of: inMain ?? "")?.isMain ?? false)")
       press(third, code: 53, "\u{1b}")
       _ = await wait(seconds: 5) { window.attachedSheet == nil }
+
+      // (4″) With a session in the main checkout, the project header's + still opens on the remembered 工作目录, not
+      // on the main checkout as a preset (新 worktree remembered here, put back after).
+      NewSessionMemory.workdir[repo.id] = .worktree
+      NewSessionCheck.form = nil
+      overlays.newSessionProject = repo.id
+      overlays.newSession = true
+      _ = await wait(seconds: 5) { window.attachedSheet != nil && NewSessionCheck.form != nil }
+      if let headerAgain = window.attachedSheet, let fromHeaderAgain = NewSessionCheck.form {
+        _ = await wait(seconds: 15) { fromHeaderAgain.git != nil }
+        await settle()
+        check(
+          "the project header's + opens on the remembered 新 worktree while the main checkout has a session",
+          fromHeaderAgain.projectID == repo.id && fromHeaderAgain.presetWorktree == nil
+            && fromHeaderAgain.workdir == .worktree
+            && segments(headerAgain, "newSession.workdir")?.selectedSegment == 0,
+          "project \(fromHeaderAgain.projectID ?? "nil"), 工作目录 \(fromHeaderAgain.workdir), "
+            + "preset \(fromHeaderAgain.presetWorktree?.path ?? "none")")
+        press(headerAgain, code: 53, "\u{1b}")
+        _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      } else {
+        check("the project header's + opens 新建会话 again", false, "no sheet")
+      }
+      NewSessionMemory.workdir[repo.id] = .current
 
       // (5) The right panel's + 新建会话 on the new worktree: the sheet opens on it, 当前目录 is its folder.
       NewSessionCheck.form = nil

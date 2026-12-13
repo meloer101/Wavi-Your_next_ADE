@@ -161,14 +161,15 @@ struct MainWindow: View {
         isPresented: inSheetWindow(\.newSession),
         onDismiss: {
           overlays.newSessionWorktree = nil
+          overlays.newSessionProject = nil
           overlays.newSessionHand = nil
           overlays.newSessionLeader = false
         }
       ) {
         if store.isPreview {
-          NewSessionSheet(state: state, project: state.group(of: selectedTab)?.id)
+          NewSessionSheet(state: state, project: overlays.newSessionProject ?? state.group(of: selectedTab)?.id)
         } else {
-          NewSessionSheet(source: guiSource, project: store.project(of: selectedTab)?.id) { request in
+          NewSessionSheet(source: guiSource, project: sheetProject) { request in
             let hand = overlays.newSessionHand
             let made =
               request.leader
@@ -479,6 +480,9 @@ struct MainWindow: View {
       baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false,
       worktrees: project.map { store.worktreeSessions($0.id) } ?? [])
   }
+
+  /// The project 新建会话 opens on: the project header's, else the shown session's.
+  private var sheetProject: String? { overlays.newSessionProject ?? store.project(of: selectedTab)?.id }
 
   /// What 新建会话 is opened with: 界面 offered, GUI sessions made by GuiSessions (PRD F23).
   private var guiSource: NewSessionSource {

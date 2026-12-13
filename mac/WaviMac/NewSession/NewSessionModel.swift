@@ -228,7 +228,7 @@ enum NewSessionRequests {
 }
 
 /// Per-project choices 新建会话 remembers (workspace.json `newSessionWorkdir` / `newSessionAgent` / `newSessionUi`):
-/// WorkspaceStore reads and writes the 工作目录 and the agent; the 界面 is kept for this run.
+/// WorkspaceStore reads them on launch and writes them with each session it adds.
 @MainActor
 enum NewSessionMemory {
   static var workdir: [String: Workdir] = [:]
