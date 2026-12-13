@@ -34,7 +34,6 @@ struct TerminalSurface: NSViewRepresentable {
     let container = Container()
     engine.removeFromSuperview()
     container.addSubview(engine)
-    container.resizeSubviews(withOldSize: .zero)
     return container
   }
 
@@ -58,7 +57,6 @@ struct FrozenTerminal: NSViewRepresentable {
     if let engine = EngineView.existing(session) {
       engine.removeFromSuperview()
       container.addSubview(engine)
-      container.resizeSubviews(withOldSize: .zero)
     }
     return container
   }
@@ -83,7 +81,12 @@ private final class Container: NSView {
   required init?(coder: NSCoder) { fatalError("not used") }
 
   override func resizeSubviews(withOldSize oldSize: NSSize) {
-    for case let engine as EngineView in subviews {
+    for case let engine as TerminalView in subviews {
+      // Not laid out yet (a new container is zero; SwiftUI sizes it later): the engine keeps its size. Shrunk to it,
+      // SwiftTerm cuts the screen to 2 × 1, and a full-screen program's rows are gone for good: the PTY's size comes
+      // back unchanged, so the program gets no SIGWINCH and never redraws them (xterm-surface.ts `fit` skips a
+      // container with no layout).
+      guard engine.fits(in: bounds.size) else { continue }
       let height = engine.wholeRows(of: bounds.height)
       engine.frame = NSRect(
         x: 0, y: bounds.height - height, width: bounds.width + EngineView.scrollerWidth, height: height)
@@ -417,6 +420,10 @@ private final class EngineView: TerminalView {
   private var held: Bool
   /// Whether it takes the keyboard when it comes on screen.
   var takesFocus = true
+  /// The view's own size while a reattach screen is fed at the size it was captured at (`onScreenSize`): the screen
+  /// lands as it was drawn, then the view goes back to this size (`Terminal.resize`, not the view's `resize`, whose
+  /// soft reset would drop the modes the screen just set).
+  private var fitAfterScreen: (cols: Int, rows: Int)?
   /// What the input method is composing, drawn at the caret until it commits.
   private var marked = ""
   private lazy var markedLabel: NSTextField = {
@@ -449,9 +456,23 @@ private final class EngineView: TerminalView {
   }
 
   private func listen() {
+    session.onScreenSize = { [weak self] cols, rows in
+      guard let self, cols > 0, rows > 0 else { return }
+      let terminal = getTerminal()
+      fitAfterScreen = (terminal.cols, terminal.rows)
+      if cols != terminal.cols || rows != terminal.rows { terminal.resize(cols: cols, rows: rows) }
+    }
     session.onOutput = { [weak self] text in
       guard let self else { return }
       feed(text: text)
+      if let fit = fitAfterScreen {
+        fitAfterScreen = nil
+        let terminal = getTerminal()
+        if fit.cols != terminal.cols || fit.rows != terminal.rows {
+          terminal.resize(cols: fit.cols, rows: fit.rows)
+          setNeedsDisplay(bounds)
+        }
+      }
       // What is under the pointer may have changed: the link there is looked up again, and stays drawn when it is the
       // same (xterm.js's Linkifier re-asks at the last mouse position when its line is rendered).
       linkHover.outputFed()
@@ -502,12 +523,6 @@ private final class EngineView: TerminalView {
       spoken = []
       NSAccessibility.post(element: self, notification: .layoutChanged)
     }
-  }
-
-  /// The largest height up to `height` that is a whole number of rows.
-  func wholeRows(of height: CGFloat) -> CGFloat {
-    let row = cell.height
-    return row > 0 ? (height / row).rounded(.down) * row : height
   }
 
   override func viewDidMoveToWindow() {
@@ -1007,6 +1022,31 @@ final class TerminalWheel {
 }
 
 #if DEBUG
+  /// The layout check (`-WaviTerminalLayoutCheck`): a terminal with a full alternate screen moves into a new container
+  /// as a reused session view does (TerminalSurface `makeNSView`), the container is laid out at zero and then at its
+  /// size; returns the screen's rows before and after.
+  @MainActor
+  func terminalLayoutRoundTrip(alternate: Bool) -> (before: [String], after: [String], size: String) {
+    let view = WheelCheckTerminal(columns: 80, rows: 24)
+    var text = alternate ? "\u{1b}[?1049h\u{1b}[H" : ""
+    for row in 1...view.getTerminal().rows {
+      text += "row \(row) 中文 " + String(repeating: "x", count: 30) + (row < view.getTerminal().rows ? "\r\n" : "")
+    }
+    view.feed(text: text)
+    func screen() -> [String] {
+      let terminal = view.getTerminal()
+      return (0..<terminal.rows).map { terminal.getLine(row: $0)?.translateToString(trimRight: true) ?? "" }
+    }
+    let before = screen()
+    let size = view.frame.size
+    let container = Container()
+    container.addSubview(view)
+    container.resizeSubviews(withOldSize: .zero)
+    container.setFrameSize(NSSize(width: size.width - EngineView.scrollerWidth, height: size.height))
+    let terminal = view.getTerminal()
+    return (before, screen(), "\(terminal.cols)x\(terminal.rows)")
+  }
+
   /// The wheel check's terminal (`-WaviWheelCheck`): no process; what the wheel would send to it is kept in `sent`.
   final class WheelCheckTerminal: TerminalView, @preconcurrency TerminalViewDelegate {
     private let wheel = TerminalWheel()
@@ -1044,6 +1084,18 @@ final class TerminalWheel {
 #endif
 
 extension TerminalView {
+  /// Whether a container of `size` holds at least one row of two columns.
+  fileprivate func fits(in size: NSSize) -> Bool {
+    let cell = cell
+    return cell.height > 0 && size.height >= cell.height && size.width >= 2 * cell.width
+  }
+
+  /// The largest height up to `height` that is a whole number of rows.
+  fileprivate func wholeRows(of height: CGFloat) -> CGFloat {
+    let row = cell.height
+    return row > 0 ? (height / row).rounded(.down) * row : height
+  }
+
   /// One cell's size.
   fileprivate var cell: CGSize {
     let terminal = getTerminal()

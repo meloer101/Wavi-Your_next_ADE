@@ -122,6 +122,10 @@ public final class DaemonTerminal {
   public private(set) var state = State.idle
   /// Text for the view to parse, in order. Call `parsed(_:)` with its UTF-16 length once the view has taken it.
   public var onOutput: ((String) -> Void)?
+  /// The size a reattach screen was captured at (the PTY's), just before that screen comes through `onOutput`: the view
+  /// takes it so the picture lands as it was drawn, then goes back to its own size, which the process gets next
+  /// (xterm-surface.ts `reattach`).
+  public var onScreenSize: ((_ cols: Int, _ rows: Int) -> Void)?
   /// The request was refused before it reached the daemon (`DaemonTerminals` forgets the terminal and reports it).
   var onRefused: ((String) -> Void)?
   /// The same text as `onOutput`, first, without the reattach screen (`DaemonTerminals.onText`).
@@ -236,6 +240,7 @@ public final class DaemonTerminal {
     case .attached(let attached):
       let screen = Self.reattachPayload(attached.screen)
       screenUnits += screen.utf16.count
+      onScreenSize?(attached.screen.cols, attached.screen.rows)
       // A picture of the screen, not output: nothing in it is news for `onText`.
       emit(screen, live: false)
       covered = attached.seq
