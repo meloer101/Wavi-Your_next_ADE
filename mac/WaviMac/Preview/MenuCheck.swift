@@ -2,7 +2,7 @@
 // workspace and starts terminals in its daemon) checks the menus and shortcuts (ROADMAP N4 P3), then quits (0 when
 // every check passed). Four parts:
 // - A tab as the name field (Figma 140F), drawn off screen: it has the keyboard with the name selected, typing replaces
-//   the name, ↵ ends it.
+//   the name, ↵ ends it, and so does Esc.
 // - Pure: a typed session name as it is saved; ⌘J's queue; ⌘+ / ⌘- / ⌘0's limits; 设置 · 快捷键 lists only keys the app
 //   binds, with ⌃⌘S and ⌃⌘W; ⌘K's actions name the project and follow the board and the right panel.
 // - The menu bar: every item of Figma 140I–K with its keys, ⌘W only on 关闭会话, no window Close.
@@ -292,20 +292,36 @@
       window.orderBack(nil)
       defer { window.close() }
       let editor = { window.firstResponder as? NSTextView }
-      let focused = await wait(seconds: 3) { editor()?.delegate is NSTextField }
+      let field = { editor()?.delegate as? NSTextField }
+      let focused = await wait(seconds: 3) { field() != nil }
+      let first = field()
       let text = editor()?.string ?? ""
       let selected = editor()?.selectedRange()
       editor()?.insertText("新名字", replacementRange: NSRange(location: NSNotFound, length: 0))
       let typed = editor()?.string ?? ""
       editor()?.doCommand(by: #selector(NSResponder.insertNewline(_:)))
-      let ended = await wait(seconds: 2) { tabs.renaming == nil }
+      func hasField(_ view: NSView?) -> Bool {
+        guard let view else { return false }
+        return view is NSTextField || view.subviews.contains { hasField($0) }
+      }
+      // Gone from the window, not only from the state: set again at once, the same field would stay.
+      let ended = await wait(seconds: 2) { tabs.renaming == nil && !hasField(window.contentView) }
+      // Esc, on a field opened again: it takes the keyboard, so ↵ left no editor behind for the field that went.
+      tabs.renaming = "cookie"
+      let refocused = await wait(seconds: 3) { field().map { $0 !== first } ?? false }
+      editor()?.insertText("不要", replacementRange: NSRange(location: NSNotFound, length: 0))
+      editor()?.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
+      let cancelled = await wait(seconds: 2) { tabs.renaming == nil }
       return [
         Result(
-          check: "a tab as the name field has the keyboard with the whole name selected; typing replaces it, ↵ ends it",
+          check:
+            "a tab as the name field has the keyboard with the whole name selected; typing replaces it, ↵ ends it, so does Esc",
           pass: focused && !title.isEmpty && text == title
-            && selected == NSRange(location: 0, length: (title as NSString).length) && typed == "新名字" && ended,
+            && selected == NSRange(location: 0, length: (title as NSString).length) && typed == "新名字" && ended
+            && refocused && cancelled,
           detail:
-            "focused \(focused), text \(text), selected \(String(describing: selected)), typed \(typed), ended \(ended)"
+            "focused \(focused), text \(text), selected \(String(describing: selected)), typed \(typed), ended \(ended), "
+            + "Esc: focused \(refocused), ended \(cancelled)"
         )
       ]
     }

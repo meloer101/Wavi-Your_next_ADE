@@ -535,8 +535,11 @@ private struct NameField: NSViewRepresentable {
   }
 }
 
-/// Takes the keyboard, with its text selected, once it is in a window; its focus ring is a capsule round its bounds.
+/// Takes the keyboard, with its text selected, when it first comes into a window (not again when the toolbar moves it,
+/// which would select what was typed); its focus ring is a capsule round its bounds.
 private final class FocusedTextField: NSTextField {
+  private var focusedOnce = false
+
   override var focusRingMaskBounds: NSRect { bounds }
 
   override func drawFocusRingMask() {
@@ -546,7 +549,8 @@ private final class FocusedTextField: NSTextField {
 
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
-    guard window != nil else { return }
+    guard window != nil, !focusedOnce else { return }
+    focusedOnce = true
     // A turn later: a menu that chose 重命名 has closed by then and gives the keyboard back first.
     DispatchQueue.main.async { [weak self] in
       guard let self, let window = self.window, window.makeFirstResponder(self) else { return }
