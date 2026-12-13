@@ -368,8 +368,20 @@ public class EscapeSequenceParser {
         }
     }
 
+    // Wavi: the finals whose handler below reads no prefix or intermediates (`J` and `K` stay: `CSI ? J` / `CSI ? K`,
+    // the selective erases, erase as the plain ones do).
+    static let withoutPrefixOnly: Set<UInt8> = Set("@ABCDEFGHILMPSXZ`abdefgsu".utf8)
+
     func dispatchCsi(code: UInt8, pars: [Int], collect: cstring) {
         guard let terminal = terminal else {
+            csiHandlerFallback(pars, collect, code)
+            return
+        }
+        // Wavi: a sequence with a prefix or intermediates (`?`, `>`, `<`, `=`, ` `, `$`, ...) whose handler reads
+        // neither is not that handler's sequence, and is ignored, as xterm.js dispatches by prefix, intermediates and
+        // final together. Without it kitty keyboard's `CSI ? u` (Claude Code's startup query), `CSI > 1 u` and `CSI < u`
+        // restored the cursor and XTSAVE's `CSI ? Ps s` saved it.
+        if !collect.isEmpty && EscapeSequenceParser.withoutPrefixOnly.contains(code) {
             csiHandlerFallback(pars, collect, code)
             return
         }

@@ -82,6 +82,16 @@ for bundle in DerivedData/Build/Products/Debug/*Tests.xctest; do
   fi
 done
 
+echo "== swift test (vendored SwiftTerm: Wavi's patches)"
+log=DerivedData/swiftterm-test.log
+if (cd Packages/SwiftTerm && swift test) >"$log" 2>&1; then
+  grep -E 'Executed [0-9]+ tests' "$log" | tail -1
+else
+  grep -E 'error:|failed' "$log" || tail -30 "$log"
+  echo "swift test (SwiftTerm) failed; full log: mac/$log"
+  exit 1
+fi
+
 echo "== swift format lint"
 swift format lint --strict --recursive WaviMac WaviPackage/Package.swift WaviPackage/Sources WaviPackage/Tests
 

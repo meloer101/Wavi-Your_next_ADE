@@ -6,12 +6,17 @@
 //   `lineHeight`), with the glyphs centred in the taller cell.
 // - `scrollWheel` is `open`: the app sends the wheel to a program with mouse reporting on or on the alternate screen
 //   (mac/WaviMac/Terminal/TerminalSurface.swift `TerminalWheel`).
+// - A CSI with a prefix or intermediates its handler does not read is ignored (`EscapeSequenceParser.dispatchCsi`):
+//   kitty keyboard's `CSI ? u` restored the cursor. `Tests/SwiftTermTests` covers it (`swift test`, in mac/check.sh).
 import PackageDescription
 
 let package = Package(
   name: "SwiftTerm",
   platforms: [.macOS(.v13)],
   products: [.library(name: "SwiftTerm", targets: ["SwiftTerm"])],
-  targets: [.target(name: "SwiftTerm", path: "Sources/SwiftTerm")],
+  targets: [
+    .target(name: "SwiftTerm", path: "Sources/SwiftTerm"),
+    .testTarget(name: "SwiftTermTests", dependencies: ["SwiftTerm"], path: "Tests/SwiftTermTests"),
+  ],
   swiftLanguageVersions: [.v5]
 )
