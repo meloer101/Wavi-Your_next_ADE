@@ -181,15 +181,23 @@ async function startDaemon(command: string, args: string[], env: Record<string, 
   return { process: child, client, welcome, profile, dir, socketPath, token, exited }
 }
 
-function stop(daemon: Running | null): void {
+/**
+ * Shuts the daemon down, waits for it to exit (SIGKILL after 2 s), then removes its profile. Removing the folder while
+ * the daemon is still shutting down fails with ENOTEMPTY (it is still writing there), and a daemon left running keeps
+ * vitest's fork worker (its stderr) alive, so the whole run never exits.
+ */
+async function stop(daemon: Running | null): Promise<void> {
   if (!daemon) return
   daemon.client.send({ type: 'shutdown', killSessions: true })
   daemon.client.close()
-  setTimeout(() => daemon.process.kill('SIGKILL'), 1000).unref()
+  const kill = setTimeout(() => daemon.process.kill('SIGKILL'), 2000)
+  await Promise.race([daemon.exited, sleep(5000)])
+  clearTimeout(kill)
   // A temp profile's hook socket can be too long for its folder and go under /tmp instead (hookDirFor).
   const hookSocket = (daemon.welcome.hooks as { socketPath?: string } | null)?.socketPath
-  if (hookSocket?.startsWith('/tmp/tr-')) rmSync(dirname(hookSocket), { recursive: true, force: true })
-  rmSync(daemon.profile, { recursive: true, force: true })
+  const remove = { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }
+  if (hookSocket?.startsWith('/tmp/tr-')) rmSync(dirname(hookSocket), remove)
+  rmSync(daemon.profile, remove)
 }
 
 /** The primary screen: scrollback, CJK and emoji, wide characters at the wrap column, colours and styles, links, titles. */
@@ -494,66 +502,75 @@ async function aliveAfter(daemon: Running, ms: number): Promise<boolean> {
 
 async function idleScenario(launch: Launch): Promise<unknown> {
   const daemon = await launch({ TR_PTYD_IDLE_MS: '300' })
-  const spawned = daemon.client.wait((m) => m.type === 'spawned')
-  daemon.client.send({ type: 'spawn', id: 's', cwd: '/tmp', command: '/bin/sh', args: ['-c', 'read x; exit 0'], cols: 40, rows: 8 })
-  await spawned
-  daemon.client.close()
-  const withProcess = await aliveAfter(daemon, 900)
-  const { client } = await Client.open(daemon.socketPath, daemon.token)
-  // Attached again, so its exit is reported.
-  const attached = client.wait((m) => m.type === 'attached')
-  client.send({ type: 'attach', id: 's' })
-  await attached
-  const exited = client.wait((m) => m.type === 'exit')
-  client.send({ type: 'write', id: 's', data: '\r' })
-  await exited
-  const withApp = await aliveAfter(daemon, 900)
-  client.close()
-  const idle = !(await aliveAfter(daemon, 5000))
-  stop(daemon)
-  return { withProcess, withApp, idle }
+  try {
+    const spawned = daemon.client.wait((m) => m.type === 'spawned')
+    daemon.client.send({ type: 'spawn', id: 's', cwd: '/tmp', command: '/bin/sh', args: ['-c', 'read x; exit 0'], cols: 40, rows: 8 })
+    await spawned
+    daemon.client.close()
+    const withProcess = await aliveAfter(daemon, 900)
+    const { client } = await Client.open(daemon.socketPath, daemon.token)
+    // Attached again, so its exit is reported.
+    const attached = client.wait((m) => m.type === 'attached')
+    client.send({ type: 'attach', id: 's' })
+    await attached
+    const exited = client.wait((m) => m.type === 'exit')
+    client.send({ type: 'write', id: 's', data: '\r' })
+    await exited
+    const withApp = await aliveAfter(daemon, 900)
+    client.close()
+    const idle = !(await aliveAfter(daemon, 5000))
+    return { withProcess, withApp, idle }
+  } finally {
+    await stop(daemon)
+  }
 }
 
 async function wakeScenario(launch: Launch): Promise<unknown> {
   const daemon = await launch({ TR_PTYD_IDLE_MS: '300' })
-  const app = join(daemon.profile, 'Fake.app')
-  mkdirSync(app)
-  // Due in an hour, never reached here: nothing is opened, but the daemon stays for it.
-  daemon.client.send({ type: 'wake', at: Date.now() + 3_600_000, app })
-  daemon.client.close()
-  const pending = await aliveAfter(daemon, 1000)
-  const { client } = await Client.open(daemon.socketPath, daemon.token)
-  // An app that is not there is no wake.
-  client.send({ type: 'wake', at: Date.now() + 3_600_000, app: join(daemon.profile, 'Missing.app') })
-  await sleep(100)
-  client.close()
-  const missing = !(await aliveAfter(daemon, 5000))
-  stop(daemon)
-  return { pending, missing }
+  try {
+    const app = join(daemon.profile, 'Fake.app')
+    mkdirSync(app)
+    // Due in an hour, never reached here: nothing is opened, but the daemon stays for it.
+    daemon.client.send({ type: 'wake', at: Date.now() + 3_600_000, app })
+    daemon.client.close()
+    const pending = await aliveAfter(daemon, 1000)
+    const { client } = await Client.open(daemon.socketPath, daemon.token)
+    // An app that is not there is no wake.
+    client.send({ type: 'wake', at: Date.now() + 3_600_000, app: join(daemon.profile, 'Missing.app') })
+    await sleep(100)
+    client.close()
+    const missing = !(await aliveAfter(daemon, 5000))
+    return { pending, missing }
+  } finally {
+    await stop(daemon)
+  }
 }
 
 async function snapshotScenario(launch: Launch): Promise<unknown> {
   const daemon = await launch({ TR_PTYD_SNAPSHOT_QUIET_MS: '200' })
-  const { client } = daemon
-  const spawned = client.wait((m) => m.type === 'spawned')
-  client.send({
-    type: 'spawn',
-    id: 'snap',
-    cwd: '/tmp',
-    command: '/bin/sh',
-    args: ['-c', 'read x; printf "typed %s\\n" "$x"; exec sleep 60'],
-    cols: 40,
-    rows: 8
-  })
-  await spawned
-  client.send({ type: 'detach', id: 'snap' })
-  client.send({ type: 'write', id: 'snap', data: 'late\r' })
-  const file = join(daemon.profile, 'terminal-snapshots', 'snap.json')
-  for (let i = 0; i < 100 && !existsSync(file); i++) await sleep(50)
-  const text = readFileSync(file, 'utf8')
-  const json = JSON.parse(text) as Screen
-  stop(daemon)
-  return { keys: Object.keys(json), cols: json.cols, rows: json.rows, state: await snapshotState({ ...json, modes: '' }) }
+  try {
+    const { client } = daemon
+    const spawned = client.wait((m) => m.type === 'spawned')
+    client.send({
+      type: 'spawn',
+      id: 'snap',
+      cwd: '/tmp',
+      command: '/bin/sh',
+      args: ['-c', 'read x; printf "typed %s\\n" "$x"; exec sleep 60'],
+      cols: 40,
+      rows: 8
+    })
+    await spawned
+    client.send({ type: 'detach', id: 'snap' })
+    client.send({ type: 'write', id: 'snap', data: 'late\r' })
+    const file = join(daemon.profile, 'terminal-snapshots', 'snap.json')
+    for (let i = 0; i < 100 && !existsSync(file); i++) await sleep(50)
+    const text = readFileSync(file, 'utf8')
+    const json = JSON.parse(text) as Screen
+    return { keys: Object.keys(json), cols: json.cols, rows: json.rows, state: await snapshotState({ ...json, modes: '' }) }
+  } finally {
+    await stop(daemon)
+  }
 }
 
 describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
@@ -575,9 +592,9 @@ describe.skipIf(!enabled)('Swift pty daemon against the TS daemon', () => {
     ts = await startDaemon(process.execPath, [tsBundle])
   }, 600_000)
 
-  afterAll(() => {
-    stop(swift)
-    stop(ts)
+  afterAll(async () => {
+    // Both, even when one fails: a daemon left running keeps the run from exiting.
+    await Promise.allSettled([stop(swift), stop(ts)])
     if (scripts) rmSync(scripts, { recursive: true, force: true })
   })
 

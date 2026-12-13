@@ -365,9 +365,12 @@ struct Sidebar: View {
   /// Closes rows, asking first when that interrupts an agent or closes several (SessionTabs.request); the picks stay
   /// for a cancelled confirmation, and closed rows leave them by themselves.
   private func close(_ ids: [String]) {
-    if let next = sessions.request(ids, selected: current), next != current, !next.isEmpty {
-      selection = .session(next)
+    guard let next = sessions.request(ids, selected: current) else {
+      // The last session closed: nothing is left to show, so the welcome page (AppShell.tsx `EmptyMain`).
+      selection = nil
+      return
     }
+    if next != current, !next.isEmpty { selection = .session(next) }
   }
 
   // MARK: - 移除项目

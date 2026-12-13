@@ -375,10 +375,11 @@ struct SessionKeys: ViewModifier {
     window.makeKeyAndOrderFront(nil)
   }
 
-  /// Shows a session in the session screen; with none left, the overview.
+  /// Shows a session in the session screen; with none left, the welcome page (AppShell.tsx `EmptyMain`).
   private func show(_ id: String?) {
     guard let id else {
-      if tabs.all.isEmpty { selection = .overview }
+      // ⌘1–⌘9 with nothing to show keep the overview where it is.
+      if tabs.all.isEmpty, selection != .overview { selection = nil }
       return
     }
     selectedTab = id
