@@ -1,0 +1,4497 @@
+{
+  "gui": [
+    {
+      "config": [],
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "off",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "approval",
+          "category": "permission",
+          "label": "approval",
+          "current": "read-only",
+          "values": [
+            {
+              "value": "read-only",
+              "label": "只读"
+            },
+            {
+              "value": "full-access",
+              "label": "完全访问"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "off",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "permission",
+              "current": "read-only",
+              "values": [
+                {
+                  "value": "read-only",
+                  "label": "只读"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "full-access",
+                  "label": "完全访问"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "permission",
+              "current": "read-only",
+              "values": [
+                {
+                  "value": "read-only",
+                  "label": "只读"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "full-access",
+                  "label": "完全访问"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "perm",
+          "category": "permission",
+          "label": "perm",
+          "current": "ask",
+          "values": [
+            {
+              "value": "ask",
+              "label": "询问"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "ask",
+                  "label": "询问"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "ask",
+                  "label": "询问"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": []
+        }
+      ],
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "m0",
+          "values": [
+            {
+              "value": "m0",
+              "label": "Model 0"
+            },
+            {
+              "value": "m1",
+              "label": "Model 1"
+            },
+            {
+              "value": "m2",
+              "label": "Model 2"
+            },
+            {
+              "value": "m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "label": "Model 3"
+            },
+            {
+              "value": "m4",
+              "label": "Model 4名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"
+            },
+            {
+              "value": "m5",
+              "label": "Model 5"
+            },
+            {
+              "value": "m6",
+              "label": "Model 6"
+            },
+            {
+              "value": "m7",
+              "label": "Model 7"
+            },
+            {
+              "value": "m8",
+              "label": "Model 8"
+            },
+            {
+              "value": "m9",
+              "label": "Model 9"
+            },
+            {
+              "value": "m10",
+              "label": "Model 10"
+            },
+            {
+              "value": "m11",
+              "label": "Model 11"
+            },
+            {
+              "value": "m12",
+              "label": "Model 12"
+            },
+            {
+              "value": "m13",
+              "label": "Model 13"
+            },
+            {
+              "value": "m14",
+              "label": "Model 14"
+            },
+            {
+              "value": "m15",
+              "label": "Model 15"
+            },
+            {
+              "value": "m16",
+              "label": "Model 16"
+            },
+            {
+              "value": "m17",
+              "label": "Model 17"
+            },
+            {
+              "value": "m18",
+              "label": "Model 18"
+            },
+            {
+              "value": "m19",
+              "label": "Model 19"
+            },
+            {
+              "value": "m20",
+              "label": "Model 20"
+            },
+            {
+              "value": "m21",
+              "label": "Model 21"
+            },
+            {
+              "value": "m22",
+              "label": "Model 22"
+            },
+            {
+              "value": "m23",
+              "label": "Model 23"
+            },
+            {
+              "value": "m24",
+              "label": "Model 24"
+            },
+            {
+              "value": "m25",
+              "label": "Model 25"
+            },
+            {
+              "value": "m26",
+              "label": "Model 26"
+            },
+            {
+              "value": "m27",
+              "label": "Model 27"
+            },
+            {
+              "value": "m28",
+              "label": "Model 28"
+            },
+            {
+              "value": "m29",
+              "label": "Model 29"
+            },
+            {
+              "value": "m30",
+              "label": "Model 30"
+            },
+            {
+              "value": "m31",
+              "label": "Model 31"
+            },
+            {
+              "value": "m32",
+              "label": "Model 32"
+            },
+            {
+              "value": "m33",
+              "label": "Model 33"
+            },
+            {
+              "value": "m34",
+              "label": "Model 34"
+            },
+            {
+              "value": "m35",
+              "label": "Model 35"
+            },
+            {
+              "value": "m36",
+              "label": "Model 36"
+            },
+            {
+              "value": "m37",
+              "label": "Model 37"
+            },
+            {
+              "value": "m38",
+              "label": "Model 38"
+            },
+            {
+              "value": "m39",
+              "label": "Model 39"
+            },
+            {
+              "value": "m40",
+              "label": "Model 40"
+            },
+            {
+              "value": "m41",
+              "label": "Model 41"
+            },
+            {
+              "value": "m42",
+              "label": "Model 42"
+            },
+            {
+              "value": "m43",
+              "label": "Model 43"
+            },
+            {
+              "value": "m44",
+              "label": "Model 44"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "m0",
+              "values": [
+                {
+                  "value": "m0",
+                  "label": "Model 0"
+                },
+                {
+                  "value": "m1",
+                  "label": "Model 1"
+                },
+                {
+                  "value": "m2",
+                  "label": "Model 2"
+                },
+                {
+                  "value": "m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "label": "Model 3"
+                },
+                {
+                  "value": "m4",
+                  "label": "Model 4名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"
+                },
+                {
+                  "value": "m5",
+                  "label": "Model 5"
+                },
+                {
+                  "value": "m6",
+                  "label": "Model 6"
+                },
+                {
+                  "value": "m7",
+                  "label": "Model 7"
+                },
+                {
+                  "value": "m8",
+                  "label": "Model 8"
+                },
+                {
+                  "value": "m9",
+                  "label": "Model 9"
+                },
+                {
+                  "value": "m10",
+                  "label": "Model 10"
+                },
+                {
+                  "value": "m11",
+                  "label": "Model 11"
+                },
+                {
+                  "value": "m12",
+                  "label": "Model 12"
+                },
+                {
+                  "value": "m13",
+                  "label": "Model 13"
+                },
+                {
+                  "value": "m14",
+                  "label": "Model 14"
+                },
+                {
+                  "value": "m15",
+                  "label": "Model 15"
+                },
+                {
+                  "value": "m16",
+                  "label": "Model 16"
+                },
+                {
+                  "value": "m17",
+                  "label": "Model 17"
+                },
+                {
+                  "value": "m18",
+                  "label": "Model 18"
+                },
+                {
+                  "value": "m19",
+                  "label": "Model 19"
+                },
+                {
+                  "value": "m20",
+                  "label": "Model 20"
+                },
+                {
+                  "value": "m21",
+                  "label": "Model 21"
+                },
+                {
+                  "value": "m22",
+                  "label": "Model 22"
+                },
+                {
+                  "value": "m23",
+                  "label": "Model 23"
+                },
+                {
+                  "value": "m24",
+                  "label": "Model 24"
+                },
+                {
+                  "value": "m25",
+                  "label": "Model 25"
+                },
+                {
+                  "value": "m26",
+                  "label": "Model 26"
+                },
+                {
+                  "value": "m27",
+                  "label": "Model 27"
+                },
+                {
+                  "value": "m28",
+                  "label": "Model 28"
+                },
+                {
+                  "value": "m29",
+                  "label": "Model 29"
+                },
+                {
+                  "value": "m30",
+                  "label": "Model 30"
+                },
+                {
+                  "value": "m31",
+                  "label": "Model 31"
+                },
+                {
+                  "value": "m32",
+                  "label": "Model 32"
+                },
+                {
+                  "value": "m33",
+                  "label": "Model 33"
+                },
+                {
+                  "value": "m34",
+                  "label": "Model 34"
+                },
+                {
+                  "value": "m35",
+                  "label": "Model 35"
+                },
+                {
+                  "value": "m36",
+                  "label": "Model 36"
+                },
+                {
+                  "value": "m37",
+                  "label": "Model 37"
+                },
+                {
+                  "value": "m38",
+                  "label": "Model 38"
+                },
+                {
+                  "value": "m39",
+                  "label": "Model 39"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "m0",
+              "values": [
+                {
+                  "value": "m0",
+                  "label": "Model 0"
+                },
+                {
+                  "value": "m1",
+                  "label": "Model 1"
+                },
+                {
+                  "value": "m2",
+                  "label": "Model 2"
+                },
+                {
+                  "value": "m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                  "label": "Model 3"
+                },
+                {
+                  "value": "m4",
+                  "label": "Model 4名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"
+                },
+                {
+                  "value": "m5",
+                  "label": "Model 5"
+                },
+                {
+                  "value": "m6",
+                  "label": "Model 6"
+                },
+                {
+                  "value": "m7",
+                  "label": "Model 7"
+                },
+                {
+                  "value": "m8",
+                  "label": "Model 8"
+                },
+                {
+                  "value": "m9",
+                  "label": "Model 9"
+                },
+                {
+                  "value": "m10",
+                  "label": "Model 10"
+                },
+                {
+                  "value": "m11",
+                  "label": "Model 11"
+                },
+                {
+                  "value": "m12",
+                  "label": "Model 12"
+                },
+                {
+                  "value": "m13",
+                  "label": "Model 13"
+                },
+                {
+                  "value": "m14",
+                  "label": "Model 14"
+                },
+                {
+                  "value": "m15",
+                  "label": "Model 15"
+                },
+                {
+                  "value": "m16",
+                  "label": "Model 16"
+                },
+                {
+                  "value": "m17",
+                  "label": "Model 17"
+                },
+                {
+                  "value": "m18",
+                  "label": "Model 18"
+                },
+                {
+                  "value": "m19",
+                  "label": "Model 19"
+                },
+                {
+                  "value": "m20",
+                  "label": "Model 20"
+                },
+                {
+                  "value": "m21",
+                  "label": "Model 21"
+                },
+                {
+                  "value": "m22",
+                  "label": "Model 22"
+                },
+                {
+                  "value": "m23",
+                  "label": "Model 23"
+                },
+                {
+                  "value": "m24",
+                  "label": "Model 24"
+                },
+                {
+                  "value": "m25",
+                  "label": "Model 25"
+                },
+                {
+                  "value": "m26",
+                  "label": "Model 26"
+                },
+                {
+                  "value": "m27",
+                  "label": "Model 27"
+                },
+                {
+                  "value": "m28",
+                  "label": "Model 28"
+                },
+                {
+                  "value": "m29",
+                  "label": "Model 29"
+                },
+                {
+                  "value": "m30",
+                  "label": "Model 30"
+                },
+                {
+                  "value": "m31",
+                  "label": "Model 31"
+                },
+                {
+                  "value": "m32",
+                  "label": "Model 32"
+                },
+                {
+                  "value": "m33",
+                  "label": "Model 33"
+                },
+                {
+                  "value": "m34",
+                  "label": "Model 34"
+                },
+                {
+                  "value": "m35",
+                  "label": "Model 35"
+                },
+                {
+                  "value": "m36",
+                  "label": "Model 36"
+                },
+                {
+                  "value": "m37",
+                  "label": "Model 37"
+                },
+                {
+                  "value": "m38",
+                  "label": "Model 38"
+                },
+                {
+                  "value": "m39",
+                  "label": "Model 39"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "config": [
+        {
+          "id": "mode",
+          "category": "mode",
+          "label": "mode",
+          "current": "a",
+          "values": [
+            {
+              "value": "a",
+              "label": "A"
+            }
+          ]
+        },
+        {
+          "id": "fast",
+          "category": "fast",
+          "label": "fast",
+          "current": "on",
+          "values": [
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    }
+  ],
+  "changes": [
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        }
+      ],
+      "kind": "model",
+      "value": "sonnet",
+      "out": [
+        {
+          "option": "model",
+          "value": "sonnet"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        }
+      ],
+      "kind": "model",
+      "value": "gpt",
+      "out": null
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        }
+      ],
+      "kind": "model",
+      "value": "",
+      "out": null
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        }
+      ],
+      "kind": "effort",
+      "value": "max",
+      "out": [
+        {
+          "option": "effort",
+          "value": "max"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        }
+      ],
+      "kind": "effort",
+      "value": "max",
+      "out": null
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "off",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "plan",
+      "out": [
+        {
+          "option": "plan",
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "plan",
+      "out": null
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "opus",
+          "values": [
+            {
+              "value": "opus",
+              "label": "Opus 5.5"
+            },
+            {
+              "value": "sonnet",
+              "label": "Sonnet 5.5"
+            },
+            {
+              "value": "",
+              "label": "empty value"
+            },
+            {
+              "value": "haiku",
+              "label": ""
+            }
+          ]
+        },
+        {
+          "id": "effort",
+          "category": "thought_level",
+          "label": "effort",
+          "current": "high",
+          "values": [
+            {
+              "value": "low",
+              "label": "低"
+            },
+            {
+              "value": "high",
+              "label": "高"
+            },
+            {
+              "value": "max",
+              "label": "最高"
+            }
+          ]
+        },
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "off",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "auto",
+      "out": [
+        {
+          "option": "permission",
+          "value": "auto"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "auto",
+      "out": [
+        {
+          "option": "plan",
+          "value": "off"
+        },
+        {
+          "option": "permission",
+          "value": "auto"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "nope",
+      "out": null
+    },
+    {
+      "config": [
+        {
+          "id": "permission",
+          "category": "permission",
+          "label": "permission",
+          "current": "default",
+          "values": [
+            {
+              "value": "default",
+              "label": "询问"
+            },
+            {
+              "value": "acceptEdits",
+              "label": "接受编辑"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "plan",
+      "out": [
+        {
+          "option": "plan",
+          "value": "on"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "plan",
+          "category": "plan",
+          "label": "plan",
+          "current": "on",
+          "values": [
+            {
+              "value": "off",
+              "label": "off"
+            },
+            {
+              "value": "on",
+              "label": "on"
+            }
+          ]
+        }
+      ],
+      "kind": "permission",
+      "value": "default",
+      "out": null
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "m0",
+          "values": [
+            {
+              "value": "m0",
+              "label": "Model 0"
+            },
+            {
+              "value": "m1",
+              "label": "Model 1"
+            },
+            {
+              "value": "m2",
+              "label": "Model 2"
+            },
+            {
+              "value": "m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "label": "Model 3"
+            },
+            {
+              "value": "m4",
+              "label": "Model 4名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"
+            },
+            {
+              "value": "m5",
+              "label": "Model 5"
+            },
+            {
+              "value": "m6",
+              "label": "Model 6"
+            },
+            {
+              "value": "m7",
+              "label": "Model 7"
+            },
+            {
+              "value": "m8",
+              "label": "Model 8"
+            },
+            {
+              "value": "m9",
+              "label": "Model 9"
+            },
+            {
+              "value": "m10",
+              "label": "Model 10"
+            },
+            {
+              "value": "m11",
+              "label": "Model 11"
+            },
+            {
+              "value": "m12",
+              "label": "Model 12"
+            },
+            {
+              "value": "m13",
+              "label": "Model 13"
+            },
+            {
+              "value": "m14",
+              "label": "Model 14"
+            },
+            {
+              "value": "m15",
+              "label": "Model 15"
+            },
+            {
+              "value": "m16",
+              "label": "Model 16"
+            },
+            {
+              "value": "m17",
+              "label": "Model 17"
+            },
+            {
+              "value": "m18",
+              "label": "Model 18"
+            },
+            {
+              "value": "m19",
+              "label": "Model 19"
+            },
+            {
+              "value": "m20",
+              "label": "Model 20"
+            },
+            {
+              "value": "m21",
+              "label": "Model 21"
+            },
+            {
+              "value": "m22",
+              "label": "Model 22"
+            },
+            {
+              "value": "m23",
+              "label": "Model 23"
+            },
+            {
+              "value": "m24",
+              "label": "Model 24"
+            },
+            {
+              "value": "m25",
+              "label": "Model 25"
+            },
+            {
+              "value": "m26",
+              "label": "Model 26"
+            },
+            {
+              "value": "m27",
+              "label": "Model 27"
+            },
+            {
+              "value": "m28",
+              "label": "Model 28"
+            },
+            {
+              "value": "m29",
+              "label": "Model 29"
+            },
+            {
+              "value": "m30",
+              "label": "Model 30"
+            },
+            {
+              "value": "m31",
+              "label": "Model 31"
+            },
+            {
+              "value": "m32",
+              "label": "Model 32"
+            },
+            {
+              "value": "m33",
+              "label": "Model 33"
+            },
+            {
+              "value": "m34",
+              "label": "Model 34"
+            },
+            {
+              "value": "m35",
+              "label": "Model 35"
+            },
+            {
+              "value": "m36",
+              "label": "Model 36"
+            },
+            {
+              "value": "m37",
+              "label": "Model 37"
+            },
+            {
+              "value": "m38",
+              "label": "Model 38"
+            },
+            {
+              "value": "m39",
+              "label": "Model 39"
+            },
+            {
+              "value": "m40",
+              "label": "Model 40"
+            },
+            {
+              "value": "m41",
+              "label": "Model 41"
+            },
+            {
+              "value": "m42",
+              "label": "Model 42"
+            },
+            {
+              "value": "m43",
+              "label": "Model 43"
+            },
+            {
+              "value": "m44",
+              "label": "Model 44"
+            }
+          ]
+        }
+      ],
+      "kind": "model",
+      "value": "m39",
+      "out": [
+        {
+          "option": "model",
+          "value": "m39"
+        }
+      ]
+    },
+    {
+      "config": [
+        {
+          "id": "model",
+          "category": "model",
+          "label": "model",
+          "current": "m0",
+          "values": [
+            {
+              "value": "m0",
+              "label": "Model 0"
+            },
+            {
+              "value": "m1",
+              "label": "Model 1"
+            },
+            {
+              "value": "m2",
+              "label": "Model 2"
+            },
+            {
+              "value": "m3xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+              "label": "Model 3"
+            },
+            {
+              "value": "m4",
+              "label": "Model 4名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名名"
+            },
+            {
+              "value": "m5",
+              "label": "Model 5"
+            },
+            {
+              "value": "m6",
+              "label": "Model 6"
+            },
+            {
+              "value": "m7",
+              "label": "Model 7"
+            },
+            {
+              "value": "m8",
+              "label": "Model 8"
+            },
+            {
+              "value": "m9",
+              "label": "Model 9"
+            },
+            {
+              "value": "m10",
+              "label": "Model 10"
+            },
+            {
+              "value": "m11",
+              "label": "Model 11"
+            },
+            {
+              "value": "m12",
+              "label": "Model 12"
+            },
+            {
+              "value": "m13",
+              "label": "Model 13"
+            },
+            {
+              "value": "m14",
+              "label": "Model 14"
+            },
+            {
+              "value": "m15",
+              "label": "Model 15"
+            },
+            {
+              "value": "m16",
+              "label": "Model 16"
+            },
+            {
+              "value": "m17",
+              "label": "Model 17"
+            },
+            {
+              "value": "m18",
+              "label": "Model 18"
+            },
+            {
+              "value": "m19",
+              "label": "Model 19"
+            },
+            {
+              "value": "m20",
+              "label": "Model 20"
+            },
+            {
+              "value": "m21",
+              "label": "Model 21"
+            },
+            {
+              "value": "m22",
+              "label": "Model 22"
+            },
+            {
+              "value": "m23",
+              "label": "Model 23"
+            },
+            {
+              "value": "m24",
+              "label": "Model 24"
+            },
+            {
+              "value": "m25",
+              "label": "Model 25"
+            },
+            {
+              "value": "m26",
+              "label": "Model 26"
+            },
+            {
+              "value": "m27",
+              "label": "Model 27"
+            },
+            {
+              "value": "m28",
+              "label": "Model 28"
+            },
+            {
+              "value": "m29",
+              "label": "Model 29"
+            },
+            {
+              "value": "m30",
+              "label": "Model 30"
+            },
+            {
+              "value": "m31",
+              "label": "Model 31"
+            },
+            {
+              "value": "m32",
+              "label": "Model 32"
+            },
+            {
+              "value": "m33",
+              "label": "Model 33"
+            },
+            {
+              "value": "m34",
+              "label": "Model 34"
+            },
+            {
+              "value": "m35",
+              "label": "Model 35"
+            },
+            {
+              "value": "m36",
+              "label": "Model 36"
+            },
+            {
+              "value": "m37",
+              "label": "Model 37"
+            },
+            {
+              "value": "m38",
+              "label": "Model 38"
+            },
+            {
+              "value": "m39",
+              "label": "Model 39"
+            },
+            {
+              "value": "m40",
+              "label": "Model 40"
+            },
+            {
+              "value": "m41",
+              "label": "Model 41"
+            },
+            {
+              "value": "m42",
+              "label": "Model 42"
+            },
+            {
+              "value": "m43",
+              "label": "Model 43"
+            },
+            {
+              "value": "m44",
+              "label": "Model 44"
+            }
+          ]
+        }
+      ],
+      "kind": "model",
+      "value": "m40",
+      "out": null
+    }
+  ],
+  "terminal": [
+    {
+      "reported": {},
+      "running": false,
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "reported": {},
+      "running": true,
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "reported": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high",
+        "permission": "plan"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "sonnet",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "sonnet",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "claude-sonnet-5-5",
+        "effort": "high",
+        "permission": "plan"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "sonnet",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "sonnet",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet 5.5"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "high",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "plan",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "claude-opus-5-5"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "claude-opus-5-5"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus 5.5"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "claude-haiku-4-5-20251001",
+        "effort": "xhigh"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "haiku",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku 4.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "xhigh",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "haiku",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku 4.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "xhigh",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "claude-haiku-4-5-20251001",
+        "effort": "xhigh"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "haiku",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku 4.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "xhigh",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "haiku",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku 4.5"
+                }
+              ]
+            },
+            {
+              "kind": "effort",
+              "current": "xhigh",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "opus"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "opus"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "opus",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Fable"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "gpt-6",
+        "effort": "medium",
+        "permission": "acceptEdits"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "medium",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "acceptEdits",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "medium",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "acceptEdits",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "gpt-6",
+        "effort": "medium",
+        "permission": "acceptEdits"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "medium",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "acceptEdits",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "medium",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "acceptEdits",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    },
+    {
+      "reported": {
+        "effort": "minimal",
+        "permission": "bypassPermissions"
+      },
+      "running": false,
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "reported": {
+        "effort": "minimal",
+        "permission": "bypassPermissions"
+      },
+      "running": true,
+      "out": {
+        "zh": null,
+        "en": null
+      }
+    },
+    {
+      "reported": {
+        "model": "",
+        "effort": "max",
+        "permission": "auto"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "max",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "auto",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "max",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "auto",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "",
+        "effort": "max",
+        "permission": "auto"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "max",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "低"
+                },
+                {
+                  "value": "medium",
+                  "label": "中"
+                },
+                {
+                  "value": "high",
+                  "label": "高"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "更高"
+                },
+                {
+                  "value": "max",
+                  "label": "最高"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "auto",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "effort",
+              "current": "max",
+              "values": [
+                {
+                  "value": "low",
+                  "label": "Low"
+                },
+                {
+                  "value": "medium",
+                  "label": "Medium"
+                },
+                {
+                  "value": "high",
+                  "label": "High"
+                },
+                {
+                  "value": "xhigh",
+                  "label": "Extra high"
+                },
+                {
+                  "value": "max",
+                  "label": "Max"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "auto",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "Claude-FABLE-5-1",
+        "permission": "default"
+      },
+      "running": false,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "fable",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Claude-FABLE-5-1"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ]
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "fable",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Claude-FABLE-5-1"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "reported": {
+        "model": "Claude-FABLE-5-1",
+        "permission": "default"
+      },
+      "running": true,
+      "out": {
+        "zh": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "fable",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Claude-FABLE-5-1"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "询问"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "接受编辑"
+                },
+                {
+                  "value": "plan",
+                  "label": "计划"
+                },
+                {
+                  "value": "auto",
+                  "label": "自动"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        },
+        "en": {
+          "items": [
+            {
+              "kind": "model",
+              "current": "fable",
+              "values": [
+                {
+                  "value": "opus",
+                  "label": "Opus"
+                },
+                {
+                  "value": "fable",
+                  "label": "Claude-FABLE-5-1"
+                },
+                {
+                  "value": "sonnet",
+                  "label": "Sonnet"
+                },
+                {
+                  "value": "haiku",
+                  "label": "Haiku"
+                }
+              ]
+            },
+            {
+              "kind": "permission",
+              "current": "default",
+              "values": [
+                {
+                  "value": "default",
+                  "label": "Ask"
+                },
+                {
+                  "value": "acceptEdits",
+                  "label": "Accept edits"
+                },
+                {
+                  "value": "plan",
+                  "label": "Plan"
+                },
+                {
+                  "value": "auto",
+                  "label": "Auto"
+                }
+              ]
+            }
+          ],
+          "locked": "running"
+        }
+      }
+    }
+  ],
+  "labels": [
+    {
+      "id": "claude-opus-5-5",
+      "label": "Opus 5.5",
+      "family": "opus"
+    },
+    {
+      "id": "claude-fable-5-1",
+      "label": "Fable 5.1",
+      "family": "fable"
+    },
+    {
+      "id": "claude-sonnet-4-20250514",
+      "label": "Sonnet 4",
+      "family": "sonnet"
+    },
+    {
+      "id": "claude-haiku-4-5-20251001",
+      "label": "Haiku 4.5",
+      "family": "haiku"
+    },
+    {
+      "id": "claude-opus-5-123",
+      "label": "Opus 5",
+      "family": "opus"
+    },
+    {
+      "id": "claude-opus-5-",
+      "label": "Opus 5",
+      "family": "opus"
+    },
+    {
+      "id": "claude-opus",
+      "label": "Claude-opus",
+      "family": "opus"
+    },
+    {
+      "id": "claude--5",
+      "label": "Claude--5",
+      "family": null
+    },
+    {
+      "id": "xclaude-sonnet-5-5-1",
+      "label": "Sonnet 5.5",
+      "family": "sonnet"
+    },
+    {
+      "id": "anthropic/claude-sonnet-5-5",
+      "label": "Sonnet 5.5",
+      "family": "sonnet"
+    },
+    {
+      "id": "claude-Opus-5-5",
+      "label": "Claude-Opus-5-5",
+      "family": "opus"
+    },
+    {
+      "id": "sonnet",
+      "label": "Sonnet",
+      "family": "sonnet"
+    },
+    {
+      "id": "éclair",
+      "label": "Éclair",
+      "family": null
+    },
+    {
+      "id": "",
+      "label": "",
+      "family": null
+    },
+    {
+      "id": "opus[1m]",
+      "label": "Opus[1m]",
+      "family": "opus"
+    }
+  ],
+  "screens": [
+    {
+      "screen": "  Select model\n  Switch between Claude models. Your pick becomes the default for new sessions.\n  ❯ 1. Default (recommended) ✔  Use the default model (currently Opus 5.5) · $4/$20 per Mtok\n    2. Opus                     Opus 5.5 · Best for everyday, complex tasks · $4/$20 per Mtok\n    3. Fable                    Fable 5.1 · Most capable for your hardest and longest-running tasks\n    4. Sonnet                   Sonnet 5.5 · Efficient for routine tasks · $2/$10 per Mtok\n    5. Haiku                    Haiku 5.5 · Fastest for quick answers · $0.10/$0.50 per Mtok ($0.50/$2.50 for prompts\n                                over 100k)\n  ◐ Medium effort (default) ←/→ to adjust\n  Enter to set as default · s to use this session only · Esc to cancel",
+      "permission": null,
+      "rows": {
+        "names": [
+          "default",
+          "opus",
+          "fable",
+          "sonnet",
+          "haiku"
+        ],
+        "cursor": 0
+      },
+      "moves": [
+        "\u001b[B",
+        "\u001b[B\u001b[B\u001b[B",
+        "\u001b[B\u001b[B\u001b[B\u001b[B",
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  Select model\n  Switch between Claude models. Your pick becomes the default for new sessions.\n    1. Default (recommended) ✔  Use the default model (currently Opus 5.5) · $4/$20 per Mtok\n    2. Opus                     Opus 5.5 · Best for everyday, complex tasks · $4/$20 per Mtok\n    3. Fable                    Fable 5.1 · Most capable for your hardest and longest-running tasks\n    4. Sonnet                   Sonnet 5.5 · Efficient for routine tasks · $2/$10 per Mtok\n  ❯ 5. Haiku                    Haiku 5.5 · Fastest for quick answers · $0.10/$0.50 per Mtok ($0.50/$2.50 for prompts\n                                over 100k)\n  ◐ Medium effort (default) ←/→ to adjust\n  Enter to set as default · s to use this session only · Esc to cancel",
+      "permission": null,
+      "rows": {
+        "names": [
+          "default",
+          "opus",
+          "fable",
+          "sonnet",
+          "haiku"
+        ],
+        "cursor": 4
+      },
+      "moves": [
+        "\u001b[A\u001b[A\u001b[A",
+        "\u001b[A",
+        "",
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  Select model\n  Switch between Claude models. Your pick becomes the default for new sessions.\n    1. Default (recommended) ✔  Use the default model (currently Opus 5.5) · $4/$20 per Mtok\n    2. Opus                     Opus 5.5 · Best for everyday, complex tasks · $4/$20 per Mtok\n    3. Fable                    Fable 5.1 · Most capable for your hardest and longest-running tasks\n    4. Sonnet                   Sonnet 5.5 · Efficient for routine tasks · $2/$10 per Mtok\n    5. Haiku                    Haiku 5.5 · Fastest for quick answers · $0.10/$0.50 per Mtok ($0.50/$2.50 for prompts\n                                over 100k)\n  ◐ Medium effort (default) ←/→ to adjust\n  Enter to set as default · s to use this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "Select model\n ❯ 3. Sonnet  x\n 4.Haiku\n 5. ",
+      "permission": null,
+      "rows": {
+        "names": [
+          "sonnet"
+        ],
+        "cursor": 0
+      },
+      "moves": [
+        null,
+        "",
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n                             ▲\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": "low",
+      "effortMoves": [
+        "",
+        "\u001b[C",
+        "\u001b[C\u001b[C\u001b[C\u001b[C",
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n                                       ▲\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": "medium",
+      "effortMoves": [
+        "\u001b[D",
+        "",
+        "\u001b[C\u001b[C\u001b[C",
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n                                                 ▲\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": "high",
+      "effortMoves": [
+        "\u001b[D\u001b[D",
+        "\u001b[D",
+        "\u001b[C\u001b[C",
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n                                                          ▲\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": "xhigh",
+      "effortMoves": [
+        "\u001b[D\u001b[D\u001b[D",
+        "\u001b[D\u001b[D",
+        "\u001b[C",
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n                                                                    ▲\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": "max",
+      "effortMoves": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D",
+        "\u001b[D\u001b[D\u001b[D",
+        "",
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n                                                                                                                                                                                                        ▲\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": "max",
+      "effortMoves": [
+        "\u001b[D\u001b[D\u001b[D\u001b[D",
+        "\u001b[D\u001b[D\u001b[D",
+        "",
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "   Effort\n                             Faster                             Smarter\n\n                             low     medium     high     xhigh      max      Tab to toggle\n   ←/→ to adjust · Enter to confirm · s for this session only · Esc to cancel",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "below\n  lowmedium high\n  ▲\n  low medium highx",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "▲\nslow  medium  high",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  SL\n  ⏵⏵ accept edits on (shift+tab to cycle)",
+      "permission": "acceptEdits",
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  ⏸ plan mode on (shift+tab to cycle)",
+      "permission": "plan",
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  ⏵⏵ auto mode on (shift+tab to cycle)",
+      "permission": "auto",
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  ⏸ manual mode on · ← for agents",
+      "permission": "default",
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "  ⏸ plan mode on\n1\n2\n3\n4\n5\n6",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "❯ hello",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "Switch model?\n 1. Yes\n 2. No",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": true
+    },
+    {
+      "screen": "Kept Sonnet for this session only",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    },
+    {
+      "screen": "",
+      "permission": null,
+      "rows": null,
+      "moves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "effort": null,
+      "effortMoves": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "switchModel": false
+    }
+  ]
+}

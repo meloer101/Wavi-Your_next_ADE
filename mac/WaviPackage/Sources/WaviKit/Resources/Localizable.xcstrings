@@ -7717,6 +7717,314 @@
           }
         }
       }
+    },
+    "Mac 上没有安装这个智能体" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This agent isn’t installed on the Mac"
+          }
+        }
+      }
+    },
+    "找不到这个基线分支" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t find this base branch"
+          }
+        }
+      }
+    },
+    "正在读取 PR…" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the PR…"
+          }
+        }
+      }
+    },
+    "这个仓库的 archive 脚本要先在 Mac 上批准一次" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This repository’s archive script must be approved once on the Mac"
+          }
+        }
+      }
+    },
+    "这个出口现在不能用" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This exit can’t be used right now"
+          }
+        }
+      }
+    },
+    "这个 worktree 已经有一步在进行" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A step is already running for this worktree"
+          }
+        }
+      }
+    },
+    "这个出口已经结束了" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This exit has already ended"
+          }
+        }
+      }
+    },
+    "正在执行，不能取消" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Running, can’t cancel"
+          }
+        }
+      }
+    },
+    "%@；可以在 Mac 上选择仍然归档" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@; you can choose to archive anyway on the Mac"
+          }
+        }
+      }
+    },
+    "在 Mac 上%@" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ on the Mac"
+          }
+        }
+      }
+    },
+    "%@；%@" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@; %2$@"
+          }
+        }
+      }
+    },
+    "这个会话没有这个选项" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session has no such option"
+          }
+        }
+      }
+    },
+    "agent 没有接受这个设置" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent didn’t accept this setting"
+          }
+        }
+      }
+    },
+    "这个会话不能在手机上改" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This session can’t be changed from the phone"
+          }
+        }
+      }
+    },
+    "这一轮结束后可以改" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can change after this turn"
+          }
+        }
+      }
+    },
+    "agent 还没准备好" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent isn’t ready yet"
+          }
+        }
+      }
+    },
+    "没有这个模型" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No such model"
+          }
+        }
+      }
+    },
+    "模型选择没有打开" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model picker didn’t open"
+          }
+        }
+      }
+    },
+    "Claude 没有列出这个模型" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude doesn’t list this model"
+          }
+        }
+      }
+    },
+    "没有选中这个模型" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t select this model"
+          }
+        }
+      }
+    },
+    "模型没有换成" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The model didn’t change"
+          }
+        }
+      }
+    },
+    "没有这个思考程度" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No such effort"
+          }
+        }
+      }
+    },
+    "思考程度没有打开" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The effort picker didn’t open"
+          }
+        }
+      }
+    },
+    "没有读到现在的思考程度" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the current effort"
+          }
+        }
+      }
+    },
+    "思考程度没有换成" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The effort didn’t change"
+          }
+        }
+      }
+    },
+    "没有这个权限" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No such permission"
+          }
+        }
+      }
+    },
+    "没有读到现在的权限" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t read the current permission"
+          }
+        }
+      }
+    },
+    "Claude 的权限里没有这一项" : {
+      "comment" : "RemoteWindowText: the phone's window side",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude’s permissions don’t include this one"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

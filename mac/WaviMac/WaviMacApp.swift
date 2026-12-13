@@ -41,7 +41,9 @@ struct WaviMacApp: App {
       // A flag without a value (`-WaviPreview`) would leave the next word unpaired, and AppKit opens unpaired words as
       // documents, which keeps the main window from opening.
       UserDefaults.standard.register(defaults: ["NSTreatUnknownArgumentsAsOpen": "NO"])
-      let phoneHost = AutomationPhoneCheck.prepareIfRequested() ?? AutomationFireCheck.prepareIfRequested()
+      let phoneHost =
+        AutomationPhoneCheck.prepareIfRequested() ?? AutomationFireCheck.prepareIfRequested()
+        ?? RemoteWindowsCheck.prepareIfRequested()
     #else
       let phoneHost: String? = nil
     #endif
@@ -173,6 +175,7 @@ struct WaviMacApp: App {
       GuiCheck.scheduleIfRequested(store, terminals, guis, chats, prompts)
       AutomationPhoneCheck.scheduleIfRequested(overlays, automation, store)
       AutomationFireCheck.scheduleIfRequested(automation, store, terminals, ports)
+      RemoteWindowsCheck.scheduleIfRequested(store, automation, terminals, guis, gitButtons)
       GitButtonCheck.scheduleIfRequested(store, gitButtons)
       ArchiveCheck.scheduleIfRequested(store, gitButtons, overlays)
       DispatchCheck.scheduleIfRequested(store, terminals, chats, dispatch)
