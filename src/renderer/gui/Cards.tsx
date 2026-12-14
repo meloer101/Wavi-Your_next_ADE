@@ -77,7 +77,7 @@ export function PromptCard(props: Omit<CardProps<GuiPrompt>, 'prompt'> & { promp
 
 function Card({ label, title, aside, children, testId }: { label: string; title: ReactNode; aside?: ReactNode; children: ReactNode; testId: string }) {
   return (
-    <section className={styles.card} aria-label={label} data-testid={testId}>
+    <section className={styles.card} aria-label={label} data-testid={testId} data-gui-card>
       <header className={styles.cardHeader}>
         <StatusGlyph status="needs_you" />
         <h3 className={styles.cardTitle}>{title}</h3>
@@ -157,15 +157,15 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
     setFocused(index)
     if (next.kind === 'other') requestAnimationFrame(() => otherRef.current?.focus())
   }
-  const submit = (): boolean => {
+  const submit = (all = choices): boolean => {
     if (pending) return false
     if (step < prompt.questions.length - 1) {
-      if (!question || !choice) return false
+      if (!question || !all[step]) return false
       setStep(step + 1)
       setFocused(0)
       return true
     }
-    const answers = questionAnswers(prompt.questions, choices)
+    const answers = questionAnswers(prompt.questions, all)
     if (!answers) return false
     answer({ kind: 'question', id: prompt.id, answers })
     return true
@@ -284,7 +284,11 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
           if (e.key === 'Enter') {
             e.preventDefault()
             e.stopPropagation()
-            submit()
+            // ⏎ here means what is written here, not an option picked since.
+            const text = typed[step]
+            const all = text?.trim() ? Object.assign([...choices], { [step]: { kind: 'other' as const, text } }) : choices
+            setChoices(all)
+            submit(all)
           } else if (e.key === 'Escape') {
             e.preventDefault()
             e.stopPropagation()

@@ -472,6 +472,8 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(refused).toHaveCount(refusedBefore + 1, WITHIN)
     await expect(wrote).toHaveCount(before)
     await settled()
+    // Answered by ⏎, the composer does not take the focus: a second ⏎ must not answer a card not yet seen.
+    await expect(input()).not.toBeFocused()
     // A question's options are the exception: the highlight follows the focus, and ⏎ takes it.
     const question = page.getByTestId('gui-question')
     await send('ask me')
@@ -494,6 +496,25 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.keyboard.press('1')
     await page.keyboard.press('Enter')
     await expect(feed().getByText('Answered SQLite / lint')).toBeVisible(WITHIN)
+    await settled()
+    // A card's button goes with the card: the composer has the focus back.
+    await send('please write a file')
+    await expect(card).toBeVisible(WITHIN)
+    await card.getByRole('button', { name: '拒绝' }).click()
+    await expect(card).toHaveCount(0, WITHIN)
+    await expect(input()).toBeFocused(WITHIN)
+    await settled()
+    // ⏎ in 其他 answers with what is written there, not an option picked since.
+    await send('ask me and tell back')
+    const other = question.getByLabel('其他', { exact: true })
+    await other.fill('mypy')
+    await question.getByRole('radio', { name: 'SQLite' }).click()
+    await other.press('Enter')
+    await expect(question).toContainText('2/2')
+    await question.getByRole('checkbox', { name: 'lint' }).click()
+    await question.getByRole('button', { name: '提交' }).click()
+    await expect(feed().getByText('Answered mypy / lint')).toBeVisible(WITHIN)
+    await expect(input()).toBeFocused(WITHIN)
     await settled()
   })
 

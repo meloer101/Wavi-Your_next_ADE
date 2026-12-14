@@ -165,11 +165,14 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
   // The model option's own id (an ACP agent names it in its configOptions).
   const modelId = config.find((o) => o.category === 'model')?.id
 
-  // Asked to take the keyboard (selected, a file added, text inserted): never from a dialog in front.
+  // Asked to take the keyboard (selected, a file added, text inserted): never from a dialog in front (one that holds
+  // this editor, the overview's session overlay, is not in front of it).
   useEffect(() => {
     if (focusRequest === 0) return
     const editor = editorRef.current
-    if (!editor || editor.view.dom.ownerDocument.querySelector('[role="dialog"][aria-modal="true"]')) return
+    if (!editor) return
+    const dom = editor.view.dom
+    if ([...dom.ownerDocument.querySelectorAll('[role="dialog"][aria-modal="true"]')].some((dialog) => !dialog.contains(dom))) return
     editor.commands.focus('end', { scrollIntoView: false })
   }, [focusRequest])
 

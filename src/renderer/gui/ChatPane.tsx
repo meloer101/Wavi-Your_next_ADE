@@ -27,7 +27,7 @@ import type { WorkflowAsk } from './WorkflowCard'
 import type { WorkflowRun } from '@shared/workflow-run'
 import { cardKey, chatIsEmpty, currentTodos, projectChoices, runRowOf, shortAgentName, userCount, waitingToolId, withPendingSend, type PendingSend, type Point } from './model'
 import { ProjectChip } from './ProjectChip'
-import { addAttachments, clearComposer, insertIntoDraft, notePick, setDraft, setGuiState, useGuiSessions } from './store'
+import { addAttachments, clearComposer, insertIntoDraft, notePick, requestComposerFocus, setDraft, setGuiState, useGuiSessions } from './store'
 import { popupMenu } from '../ui/menu'
 import { useMessages } from '../ui/i18n'
 import styles from './Chat.module.css'
@@ -184,6 +184,16 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, willQueue, users]
   )
   const interrupt = useCallback(() => void window.tr.gui.interrupt(sessionId).catch(() => {}), [sessionId])
+  // A card's button clicked goes with the card and takes the focus with it: the composer gets it back. Not after ⏎ —
+  // a second one would answer the next card unseen.
+  const clickedCard = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const clicked = clickedCard.current
+    if (!clicked || clicked === prompt?.id) return
+    clickedCard.current = undefined
+    const doc = rootRef.current?.ownerDocument
+    if (active && doc && doc.activeElement === doc.body) requestComposerFocus(sessionId)
+  }, [prompt?.id, active, sessionId])
   const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
 
   // Figma 90G′: edited messages' earlier versions, read from the transcript (main parses it whole): once when the chat
@@ -314,6 +324,10 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
       data-testid="gui-chat"
       data-gui-chat
       data-empty={empty || undefined}
+      onClickCapture={(event) => {
+        if (event.detail > 0 && (event.target as HTMLElement).closest('[data-gui-card] button')) clickedCard.current = prompt?.id
+      }}
+      onKeyDownCapture={() => (clickedCard.current = undefined)}
       onKeyDown={(event) => {
         // A waiting card answers from the keyboard. The composer routes its own keys (Composer); typing elsewhere
         // (其他…, a queued message) keeps its keys.
