@@ -135,6 +135,11 @@ test.describe('F4 新建会话', () => {
     await expect(createButton()).toBeEnabled()
     await expect(sheet().getByRole('textbox', { name: '任务' })).toBeFocused()
     await expect(createButton()).toHaveText('创建')
+    // In the middle of the window, not hung from its top.
+    const box = (await sheet().boundingBox())!
+    const window = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }))
+    expect(Math.abs(box.x + box.width / 2 - window.width / 2)).toBeLessThanOrEqual(1)
+    expect(Math.abs(box.y + box.height / 2 - window.height / 2)).toBeLessThanOrEqual(1)
     await shoot('15a-default')
   })
 
