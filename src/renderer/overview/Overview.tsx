@@ -365,10 +365,14 @@ function StatusCard({ row, selected, onClick }: RowProps) {
         <AgentIcon kind={row.session.kind} size={16} />
         <span className={styles.cardTitle}>{row.title}</span>
       </span>
-      {row.summary && <span className={styles.cardSummary}>{row.summary}</span>}
+      {(row.summary || row.stat) && (
+        <span className={styles.cardLine}>
+          {row.summary && <span className={styles.cardSummary}>{row.summary}</span>}
+          {row.stat && <span className={styles.cardStat}>{row.stat}</span>}
+        </span>
+      )}
       {row.session.status === 'done_unread' && <TurnChecksTag sessionId={id} />}
       <PortTags sessionId={id} />
-      {row.stat && <span className={styles.cardStat}>{row.stat}</span>}
       <span className={styles.cardWhere}>
         {/* A long branch is cut short; the time stays whole. */}
         <span className={styles.cardPlace}>{[row.projectName, row.branch].filter(Boolean).join(' · ')}</span>

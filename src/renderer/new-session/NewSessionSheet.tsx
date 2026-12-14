@@ -1,8 +1,8 @@
 // 新建会话 (PRD F4, Figma 15 Section 170:7853): one row per choice, each with a default, so ⌘↵ alone starts a session.
 // 项目 · 工作目录 (新 worktree / 当前目录, remembered per project) · 基于 · 智能体 · 高级 (分支名 · 文件夹 · 准备).
-// No task description: the user types the first message in the terminal — except when 看板 · GitHub hands an issue or
-// PR over (Figma 77E): then the project is fixed, a 任务 row holds the first message (editable), the branch is named
-// after the item and 创建并发送 sends it. Text appears only when something is limited or wrong (15E, 15F). Glass
+// 任务 (Figma 138F): the first message, optional; with one, 创建 reads 创建并发送 and sends it. Not for 终端 or a
+// leader. When 看板 · GitHub hands an issue or PR over (Figma 77E) the project is fixed, 任务 is filled in (editable)
+// and the branch is named after the item. Text appears only when something is limited or wrong (15E, 15F). Glass
 // material from PRD §5; solid under "reduce transparency".
 // 智能体 (Figma 24A, PRD F4 v1.68): a pop-up menu — 已安装 (Claude Code and Codex always, the other CLIs when found, each
 // with its version) and 其他 (终端); remembered per project; the hint says how many are not installed.
@@ -33,8 +33,8 @@ import { Segmented } from '../ui/Segmented'
 import { useWorkspace } from '../state/workspace'
 import { leaderOf } from '../state/workspace-model'
 import { runCreatePlan } from './creation'
-import { handTask } from './hand-task'
-import { branchProblemText, folderFor, isElsewhere, listedAgents, planCreate, prepareText, selectedBase, tilde, uiRow, type UiRow } from './model'
+import { handTask, sendFirstMessage } from './hand-task'
+import { branchProblemText, folderFor, isElsewhere, listedAgents, planCreate, prepareText, TASK_MAX, selectedBase, tilde, uiRow, type UiRow } from './model'
 import { binaryInstalled } from '@shared/gui-agents'
 import { closeNewSessionSheet, useNewSessionSheet, type SheetTask } from './sheet-store'
 import { SheetMenu, type SheetMenuSection } from './SheetMenu'
@@ -83,6 +83,7 @@ const M = defineMessages({
     copied: '已复制',
     copyInstall: '复制安装命令',
     task: '任务',
+    taskTooLong: `任务太长：最多 ${TASK_MAX} 个字符`,
     advanced: '高级',
     branchName: '分支名',
     folder: '文件夹',
@@ -130,6 +131,7 @@ const M = defineMessages({
     copied: 'Copied',
     copyInstall: 'Copy install command',
     task: 'Task',
+    taskTooLong: `The task is too long: ${TASK_MAX} characters at most`,
     advanced: 'Advanced',
     branchName: 'Branch name',
     folder: 'Folder',
@@ -203,6 +205,7 @@ function Sheet() {
   const projectLeader = useWorkspace((s) => (projectId ? leaderOf(s, projectId) : null))
 
   const sheetRef = useRef<HTMLDivElement>(null)
+  const taskRef = useRef<HTMLTextAreaElement>(null)
   const titleId = useId()
 
   useEffect(() => {
@@ -217,7 +220,8 @@ function Sheet() {
     }
   }, [project, infos])
 
-  useEffect(() => sheetRef.current?.focus(), [])
+  // Typing goes straight into 任务; a filled-in GitHub task leaves the focus on the sheet, so nothing is typed into it.
+  useEffect(() => (task ? sheetRef.current : (taskRef.current ?? sheetRef.current))?.focus(), [task])
 
   useEffect(() => {
     let cancelled = false
@@ -269,7 +273,10 @@ function Sheet() {
   const problem = result?.problem ?? null
   const branchProblem = problem === 'exists' || problem === 'invalid' || problem === 'empty' ? problem : null
   const showAdvanced = !!info?.repo && workdir === 'worktree' && !elsewhere
-  const canCreate = leader ? !!project && leaderKind !== null : !!result?.plan
+  const takesTask = kind !== 'shell' && !leader
+  const sends = takesTask && taskText.trim() !== ''
+  const taskTooLong = sends && taskText.length > TASK_MAX
+  const canCreate = !taskTooLong && (leader ? !!project && leaderKind !== null : !!result?.plan)
   const advancedOpen = advanced || branchProblem !== null
   const shownKind = leader ? (leaderKind ?? kind) : kind
   const ui: UiRow | null = leader ? LEADER_UI : uiRow(kind, uiChoice ?? initialUi(rememberedUis, projectId ?? ''), binaryInstalled(found))
@@ -286,8 +293,6 @@ function Sheet() {
     setUiChoice(null)
   }
 
-  const sends = task !== null && kind !== 'shell' && taskText.trim() !== ''
-
   const create = (): void => {
     if (leader) {
       if (!project || !leaderKind) return
@@ -296,13 +301,15 @@ function Sheet() {
       if (id) useWorkspace.getState().setActiveSession(id)
       return
     }
-    if (!project || !result?.plan) return
+    if (!project || !result?.plan || taskTooLong) return
     closeNewSessionSheet(false)
     // A PR's worktree starts at the PR head main fetched; the chosen base stays what it merges into.
     const plan = task?.startAt && result.plan.type === 'worktree' ? { ...result.plan, request: { ...result.plan.request, startAt: task.startAt } } : result.plan
     // A choice made before the git state arrived still counts; only a folder known not to be a repo is not remembered.
     const id = runCreatePlan(project.id, plan, kind, workdir, !notRepo, ui?.value ?? 'cli', ui?.forced ?? false)
-    if (id && task) handTask(id, task, kind, ui?.value ?? 'cli', sends ? taskText : null)
+    if (!id) return
+    if (task) handTask(id, task, kind, ui?.value ?? 'cli', sends ? taskText : null)
+    else if (sends) sendFirstMessage(id, kind, ui?.value ?? 'cli', taskText)
   }
 
   const onKeyDown = (event: KeyboardEvent): void => {
@@ -507,14 +514,15 @@ function Sheet() {
             </div>
           )}
 
-          {task && (
-            <Field label={m.task}>
+          {takesTask && (
+            <Field label={m.task} error={taskTooLong ? m.taskTooLong : null}>
               <textarea
+                ref={taskRef}
                 className={styles.task}
                 aria-label={m.task}
                 value={taskText}
                 spellCheck={false}
-                rows={9}
+                rows={task ? 9 : 4}
                 onChange={(event) => setTaskText(event.currentTarget.value)}
               />
             </Field>

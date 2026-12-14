@@ -234,7 +234,15 @@
   color: var(--text-primary);
 }
 
+.cardLine {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  font: var(--text-footnote);
+}
+
 .cardSummary {
+  min-width: 0;
   font: var(--text-footnote);
   color: var(--text-secondary);
   overflow: hidden;
@@ -274,10 +282,15 @@
   font-weight: 600;
 }
 
+/* A diff count stays whole after the summary, which then keeps to one line. */
 .cardStat {
-  font: var(--text-footnote);
-  color: var(--text-tertiary);
+  flex: none;
+  color: var(--text-secondary);
   white-space: nowrap;
+}
+
+.cardLine:has(.cardStat) .cardSummary {
+  -webkit-line-clamp: 1;
 }
 
 /* Picked for a batch action (⌘ / ⇧ click): a check in front of the status, and the selected fill. */

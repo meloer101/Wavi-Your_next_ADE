@@ -75,8 +75,8 @@ export async function openGuiSession(sessionId: SessionId, cwd: string, agent: C
   if (!session) return false
   const dispatch = resumeAgentSessionId ? undefined : takeDispatchLaunch(sessionId)
   // Figma 65: only a new session the user starts takes what its agent last ran with. A conversation resumed keeps its
-  // own model; a dispatched one (its task is the first message) starts as the agent does by default.
-  const fresh = !resumeAgentSessionId && !dispatch && session.dispatchedBy === undefined
+  // own model; a dispatched or scheduled one (its task is the first message) starts as the agent does by default.
+  const fresh = !resumeAgentSessionId && (!dispatch || dispatch.byUser === true) && session.dispatchedBy === undefined
   const picks = fresh ? (guiPicks[agent] ?? {}) : {}
   const launch = guiLaunch({
     sessionId,

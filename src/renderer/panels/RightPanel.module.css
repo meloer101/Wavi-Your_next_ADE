@@ -1,4 +1,4 @@
-/* Right panel card (Figma 28G / 131E): at the same level as the terminal's, under the header row (--pane-header-height) and
+/* Right panel card (Figma 28G / 131E): under the header row (--pane-header-height), --space-4 lower than the terminal's (Figma 138H), and
    --card-gap in from the window's right and bottom edges. The active session's tools are in the header row above it
    (SessionHeader part="tools"), the view's own first row (PaneHeader, the browser's address bar) is the card's first.
    No dividers inside. */

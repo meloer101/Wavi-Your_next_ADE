@@ -131,7 +131,8 @@ function toRow(session: Session, worktree: Worktree | undefined, project: Projec
     projectName,
     branch,
     summary: summaryOf(session, worktree),
-    stat: added + removed > 0 ? `+${added} −${removed}` : '',
+    // What a finished turn changed; it ends the done card's second line (Figma 138G). Other cards leave it out.
+    stat: session.status === 'done_unread' && added + removed > 0 ? `+${added} −${removed}` : '',
     ...timeFields(sessionTime(session, status, now, 'bare'))
   }
 }

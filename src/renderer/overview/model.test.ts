@@ -64,7 +64,7 @@ describe('buildOverview', () => {
       card: 'attention',
       where: 'acme-web › jacob/cookie',
       summary: '等你确认：运行 pnpm prisma migrate dev',
-      stat: '+42 −18',
+      stat: '',
       time: '3 分钟'
     })
     expect(groups[0]?.rows[1]).toMatchObject({ statusLabel: '等你处理', where: 'terminal-reborn › jacob/graph', stat: '' })
@@ -84,7 +84,7 @@ describe('buildOverview', () => {
       ],
       now: NOW
     })
-    expect(g.find((x) => x.key === 'done_unread')?.rows[0]).toMatchObject({ summary: '修好了登录', time: '4 分钟' })
+    expect(g.find((x) => x.key === 'done_unread')?.rows[0]).toMatchObject({ summary: '修好了登录', stat: '+42 −18', time: '4 分钟' })
     expect(g.find((x) => x.key === 'needs_you')?.rows[0]).toMatchObject({ time: '6 分钟', timeEmphasis: true })
   })
 

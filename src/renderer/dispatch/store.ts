@@ -76,6 +76,8 @@ export interface DispatchLaunch {
   /** A card leader's attachment folder (PRD F9 v1.275), for Claude's `--add-dir`. */
   addDir?: string
   permission?: CliPermission
+  /** The message is the user's own (新建会话's 任务), so a GUI agent still starts with what it last ran with (Figma 65). */
+  byUser?: boolean
 }
 
 export function setLaunch(id: SessionId, launch: DispatchLaunch): void {
