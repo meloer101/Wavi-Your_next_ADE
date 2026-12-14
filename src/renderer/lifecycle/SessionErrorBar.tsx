@@ -69,12 +69,12 @@ function Bar({ sessionId, summary, canFix, retryKind }: { sessionId: SessionId; 
         {failure && <p className={styles.detail}>{m.failed(failure)}</p>}
       </div>
       {retryKind && (
-        <button type="button" className={styles.secondary} disabled={busy} onClick={() => run(() => retry(sessionId, retryKind))}>
+        <button type="button" className={styles.button} disabled={busy} onClick={() => run(() => retry(sessionId, retryKind))}>
           {retryKind === 'continue' ? m.retryTurn : m.restart}
         </button>
       )}
       {canFix && (
-        <button type="button" className={styles.primary} disabled={busy} onClick={() => run(() => askToFix(sessionId, summary))}>
+        <button type="button" className={styles.button} disabled={busy} onClick={() => run(() => askToFix(sessionId, summary))}>
           {m.fix}
         </button>
       )}

@@ -1,44 +1,55 @@
 /* Layout ---------------------------------------------------------------- */
-/* Figma 138N: a group is a small title over one pale box of rows, 36 high. */
+/* Figma 139: the pane's name in bold 13, then groups 10 apart — a small title over one pale box of rows, 36 high. */
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space-4) + var(--space-6));
+  box-sizing: border-box;
+  max-width: calc(616px + 4 * var(--space-24) + 2 * var(--space-4));
+  padding: calc(var(--space-16) + var(--space-2)) calc(var(--space-24) + var(--space-4)) calc(var(--space-24) + var(--space-4));
+}
+
+.title {
+  /* 16 high, then 24 down to the first group's title (the page's 10 and 14 more). */
+  order: -2;
+  margin: 0 0 calc(var(--space-12) + var(--space-2));
+  font: var(--text-body-heading);
+  color: var(--text-primary);
+}
 
 .section {
   display: flex;
   flex-direction: column;
-  margin-top: var(--space-24);
+  gap: calc(var(--space-4) + var(--space-6));
 }
 
-.section:first-child {
-  margin-top: 0;
+/* 26 from a box down to the next group's title: the page's 10 and 16 more. */
+.section + .section {
+  margin-top: var(--space-16);
 }
 
 .sectionTitle {
-  margin: 0 0 var(--space-6);
-  font: var(--text-caption);
+  margin: 0;
+  font: var(--text-caption-strong);
   color: var(--text-secondary);
+}
+
+.box {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4) 0;
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-16);
+  gap: var(--space-12);
   min-height: 36px;
-  padding: var(--space-4) calc(var(--space-12) + var(--space-2));
-  background: var(--fill-quinary);
-}
-
-/* The box's corners: on the first and last row under the title (a div after the h2). */
-.row:first-of-type {
-  padding-top: var(--space-6);
-  border-radius: var(--radius-box) var(--radius-box) 0 0;
-}
-
-.row:last-child {
-  padding-bottom: var(--space-6);
-  border-radius: 0 0 var(--radius-box) var(--radius-box);
-}
-
-.row:first-of-type:last-child {
-  border-radius: var(--radius-box);
+  padding: var(--space-2) calc(var(--space-12) + var(--space-2));
+  box-sizing: border-box;
 }
 
 .rowLabel {
@@ -106,6 +117,11 @@
   width: 180px;
 }
 
+/* A number (字号, 行高): the short pop-up button of Figma 141A. */
+.selectRoot[data-narrow='true'] {
+  width: 80px;
+}
+
 /* The pop-up button (Figma 138N): a pale fill, the value, the double chevron. */
 .select {
   display: flex;
@@ -147,13 +163,25 @@
   right: 0;
   display: flex;
   flex-direction: column;
-  width: 320px;
+  width: 220px;
   max-height: 340px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-overlay);
+  border-radius: var(--radius-popover);
+  background: var(--float-bg);
+  box-shadow: var(--float-edge), var(--shadow-glass-menu);
   overflow: hidden;
+  animation: menu-in var(--duration-pop) var(--ease-out);
+}
+
+/* Font menus show a sample beside each name. */
+.menu:has(.optionSample) {
+  width: 320px;
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
 }
 
 .menuSearch {
@@ -161,6 +189,7 @@
   height: 32px;
   padding: 0 var(--space-12);
   border: 0;
+  border-bottom: 1px solid var(--border-subtle);
   background: transparent;
   font: var(--text-body);
   color: var(--text-primary);
@@ -183,26 +212,29 @@
   overflow-y: auto;
 }
 
+/* Figma 141B: rows 24 high; the row under the pointer or the arrow keys on the tint. */
 .option {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  min-height: 30px;
+  gap: var(--space-6);
+  min-height: 24px;
   padding: 0 var(--space-8) 0 var(--space-4);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font: var(--text-body);
   color: var(--text-primary);
   /* Long font lists: only lay out what is on screen. */
   content-visibility: auto;
-  contain-intrinsic-size: auto 30px;
+  contain-intrinsic-size: auto 24px;
 }
 
 .option[data-active='true'] {
-  background: var(--bg-hover);
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
-.option[aria-selected='true'] {
-  background: var(--bg-selected);
+.option[data-active='true'] .optionCheck,
+.option[data-active='true'] .optionSample {
+  color: inherit;
 }
 
 .optionCheck {
@@ -229,15 +261,18 @@
   white-space: nowrap;
 }
 
-/* Group heading inside a long menu (Chinese fonts by language). Text and space, no line. */
+/* Group heading inside a long menu (Chinese fonts by language, Figma 141B): a hairline above every group but the
+   first, then its name in the third label colour. */
 .optionGroup {
-  padding: var(--space-8) var(--space-8) var(--space-4) 28px;
-  font: var(--text-caption-strong);
+  padding: var(--space-4) var(--space-8) var(--space-2) calc(var(--space-16) + var(--space-8) + var(--space-2));
+  font: var(--text-body);
   color: var(--text-tertiary);
 }
 
 .optionGroup:not(:first-child) {
-  margin-top: var(--space-8);
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  padding-top: var(--space-8);
 }
 
 .menuEmpty {
@@ -248,7 +283,7 @@
 
 .menuCustom {
   flex-shrink: 0;
-  height: 30px;
+  height: 24px;
   margin: 0 var(--space-4) var(--space-4);
   padding: 0 var(--space-8);
   border: 0;
@@ -261,58 +296,44 @@
 }
 
 .menuCustom:hover {
-  background: var(--bg-hover);
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .toggleKnob {
     transition: none;
   }
+
+  .menu {
+    animation: none;
+  }
 }
 
-/* Page with a live preview: 外观 (Figma 123D) ----------------------------------------------------------- */
-
-.page {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: calc(var(--space-24) * 2);
-  row-gap: var(--space-32);
-  /* Titlebar height above, 40px on the other sides; the form and its preview sit in the middle (Figma 36E). */
-  justify-content: center;
-  padding: var(--titlebar-height) var(--space-40) var(--space-40);
-}
+/* Page with a live preview: 外观 (Figma 141A) ----------------------------------------------------------- */
 
 .form {
   display: flex;
   flex-direction: column;
-  flex: 0 1 460px;
-  min-width: 360px;
+  gap: calc(var(--space-4) + var(--space-6));
 }
 
-.title {
-  margin: 0;
-  font: var(--text-title-l);
-  letter-spacing: var(--tracking-title-l);
-  color: var(--text-primary);
-}
-
+/* Drawn under the pane's name, above the form. */
 .previewColumn {
+  order: -1;
   display: flex;
   flex-direction: column;
-  gap: calc(var(--space-4) + var(--space-6));
-  flex: 1 1 320px;
-  min-width: 320px;
-  /* Aligns the 预览 label with the first section label (title 28 + gap 28). */
-  padding-top: calc(var(--space-24) + var(--space-32));
-  position: sticky;
-  top: 0;
+  gap: var(--space-6);
 }
 
+/* Names the preview for a screen reader; Figma 141A draws no label. */
 .previewTitle {
-  margin: 0;
-  font: var(--text-caption-strong);
-  color: var(--text-tertiary);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .caption {
@@ -324,21 +345,21 @@
   text-overflow: ellipsis;
 }
 
-/* A quiet filled button, 28 high. */
+/* Push button (Figma 139, Bordered Neutral): the pop-up button's fill, 24 high. */
 .button {
   flex: none;
-  height: 28px;
+  height: 24px;
   padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
+  background: var(--bg-hover);
   font: var(--text-body);
   color: var(--text-primary);
   cursor: default;
 }
 
 .button:hover:not(:disabled) {
-  background: var(--border-default);
+  background: var(--bg-selected);
 }
 
 .button:focus-visible {
@@ -350,18 +371,23 @@
   color: var(--text-disabled);
 }
 
-/* A segmented row (Figma 138N): the chosen segment on the tint. */
-.rowControl > [role='radiogroup'] button {
+/* A segmented row (Figma 138N, 139B 统计周期): the chosen segment on the tint. */
+.rowControl > :is([role='radiogroup'], [role='tablist']) button {
   min-width: 70px;
   font: var(--text-body);
   color: var(--text-primary);
 }
 
-.rowControl > [role='radiogroup'] button[data-selected='true'] {
+/* 统计周期's four (Figma 139B): 214 wide in all. */
+.rowControl > [role='tablist'] button {
+  min-width: 52px;
+}
+
+.rowControl > :is([role='radiogroup'], [role='tablist']) button[data-selected='true'] {
   background: var(--tint);
   color: var(--on-tint);
 }
 
-.rowControl > [role='radiogroup'] > span {
+.rowControl > :is([role='radiogroup'], [role='tablist']) > span {
   display: none;
 }

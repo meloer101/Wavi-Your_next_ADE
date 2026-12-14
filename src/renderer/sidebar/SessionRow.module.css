@@ -62,6 +62,23 @@
   box-shadow: inset 0 0 0 1px var(--border-default);
 }
 
+/* Its context menu is up (Figma 141E): the 2px accent ring of the row it acts on; the selection stays where it was.
+   menu.ts puts data-menu-open on the row right-clicked. A picked row's menu acts on the whole pick, which keeps its tint
+   (Figma 141F). */
+.row[data-menu-open]:not([data-picked='true']),
+.row[data-menu-open]:not([data-picked='true']):hover {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--tint);
+}
+
+/* The todo progress line (Figma 142C, drawn by session-meta's TodoLine): the done part only, along the row's bottom edge. */
+.row > [data-testid='todo-line'] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: transparent;
+}
+
 .row:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;

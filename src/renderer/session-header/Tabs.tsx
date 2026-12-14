@@ -130,6 +130,7 @@ export function Tabs({ sessionId, renaming, onRename }: { sessionId: SessionId; 
               data-active={active}
               data-elsewhere={!active && elsewhere.split('\n').includes(tab.id)}
               data-session-tab={tab.id}
+              data-editing={editing || undefined}
               tabIndex={active ? 0 : -1}
               onClick={() => useWorkspace.getState().setActiveSession(tab.id)}
               onDoubleClick={() => onRename(tab.id)}

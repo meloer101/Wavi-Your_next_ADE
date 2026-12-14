@@ -1,4 +1,4 @@
-// Settings content (Figma 07 · 设置 · 外观), shown inside SettingsDialog over the main window.
+// Settings content (Figma 139: the floating nav, one pane beside it), shown inside SettingsDialog over the main window.
 import { useRef, type KeyboardEvent } from 'react'
 import { Clock, Command, Contrast, Cpu, FileText, Gauge, GitBranch, Smartphone, X, type IconComponent } from '../ui/icons'
 import { create } from 'zustand'
@@ -90,7 +90,9 @@ export function SettingsApp({ onClose }: { onClose(): void }) {
               className={styles.item}
               onClick={() => setPane(id)}
             >
-              <Icon size={16} aria-hidden />
+              <span className={styles.icon}>
+                <Icon size={16} aria-hidden />
+              </span>
               <span>{m.nav[id]}</span>
             </button>
           ))}

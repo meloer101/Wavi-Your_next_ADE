@@ -1,5 +1,6 @@
-/* Figma 115A4 / 115A4′ Note: a status-coloured block (card/*), the glass finish from --tile-edge plus a hairline, so
-   the other materials still draw an edge; 220 × 94, 118 with the segment row. */
+/* Figma 139P Note: a status-coloured block (card/*) with the card's hairline and small shadow, radius 12; the content
+   sits a little above the middle (16 over, 12 under in the frame). The box stays 220 × 94, 118 with the segment row
+   (layout.ts DIMS, shared with the native port's vectors). */
 .card {
   --note-bg: var(--card-idle);
   --note-meta: var(--card-idle-meta);
@@ -7,12 +8,13 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: calc(var(--space-12) + var(--space-2)) var(--space-16);
-  border-radius: var(--radius-note);
+  justify-content: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-12) 0;
+  border-radius: var(--radius-box);
   background: var(--note-bg);
   color: var(--text-primary);
-  box-shadow: var(--tile-edge), inset 0 0 0 1px var(--border-subtle), var(--note-shadow);
+  box-shadow: var(--tile-edge), var(--card-edge), var(--card-shadow);
   cursor: default;
   user-select: none;
   /* Lift and tilt while held (PRD v1.250 ④): the board sets --tilt from the pointer's speed; letting go springs back. */
@@ -54,7 +56,7 @@
 .card[data-dragging='true'] {
   --lift: 1.02;
   z-index: 2;
-  box-shadow: var(--tile-edge), inset 0 0 0 1px var(--border-subtle), var(--shadow-glass-menu);
+  box-shadow: var(--tile-edge), var(--card-edge), var(--shadow-glass-menu);
   transition:
     background-color var(--motion-status) ease,
     transform var(--motion-lift) var(--ease-out),
@@ -75,25 +77,28 @@
   flex: none;
 }
 
+/* Figma 139P: one spacer row of 4 over the segments. */
 .segments {
   gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
-.mono {
-  font: var(--text-mono-s);
+/* 「#12 · 18 分钟」 and 「1/3」 in the card's meta colour. */
+.metaText,
+.count {
+  font: var(--text-callout);
   color: var(--note-meta);
   white-space: nowrap;
   transition: color var(--motion-status) ease;
 }
 
-.spacer {
-  flex: 1;
-  min-width: 0;
+.count {
+  font: var(--text-caption);
 }
 
 .title {
   flex: none;
-  font: var(--text-body-strong);
+  font: var(--text-tab);
   line-height: 18px;
   height: 18px;
   overflow: hidden;
@@ -104,17 +109,13 @@
 .action {
   flex: none;
   height: 16px;
-  font: var(--text-caption);
+  font: var(--text-callout);
   line-height: 16px;
   color: var(--note-meta);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   transition: color var(--motion-status) ease;
-}
-
-.action[data-attention='true'] {
-  color: var(--status-attention);
 }
 
 /* A failure says why: two rows before anything is cut, the card as much taller (layout.ts `wrap`). */
@@ -126,14 +127,13 @@
   max-height: 32px;
   white-space: normal;
   overflow-wrap: anywhere;
-  color: var(--status-error);
 }
 
 .segment {
-  width: 18px;
+  width: 16px;
   height: 4px;
   border-radius: var(--radius-xs);
-  background: var(--border-default);
+  background: var(--status-idle);
   transition: background-color var(--motion-status) ease;
 }
 
@@ -161,12 +161,12 @@
   transform: translateX(-50%);
   display: grid;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   box-sizing: border-box;
   border-radius: 50%;
   background: var(--bg-raised);
-  box-shadow: inset 0 0 0 1px var(--border-subtle), var(--note-pin-shadow);
+  box-shadow: inset 0 0 0 1px var(--border-subtle), var(--card-shadow);
 }
 
 /* Zoomed out (Figma 115A4b): one line, 156 × 28. */
@@ -176,7 +176,7 @@
   gap: var(--space-8);
   padding: 0 calc(var(--space-8) + var(--space-2));
   border-radius: var(--radius-note);
-  box-shadow: var(--tile-edge), inset 0 0 0 1px var(--border-subtle), var(--card-shadow);
+  box-shadow: var(--tile-edge), var(--card-edge), var(--card-shadow);
 }
 
 .chipTitle {

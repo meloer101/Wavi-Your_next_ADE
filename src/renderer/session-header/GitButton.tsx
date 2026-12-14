@@ -1,5 +1,5 @@
 // The session header's git button (PRD F16 v1.257, Figma 120′): the label is the worktree's next git step and runs it;
-// ⌄ opens every step in a fixed order. With nothing to do the label is 提交, greyed, and the ⌄ still opens. No divider: each of the two lights up on its own. The result of a step is one
+// ⌄ opens every step in a fixed order, each with its symbol, left-aligned under the button (Figma 150A). With nothing to do the label is 提交, greyed, and the ⌄ still opens. No divider: each of the two lights up on its own. The result of a step is one
 // line under the button, right-aligned with it.
 import { useEffect, useRef, useState } from 'react'
 import { gitStepOf, withApproval, type GitStep, type GitStepId } from '@shared/git-button'
@@ -90,6 +90,7 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
           type: 'item',
           id: step.id,
           label: step.label,
+          icon: STEP_ICON[step.id],
           enabled: step.blocker === null,
           ...(step.blocker ? { reason: step.blocker } : {}),
           ...(step.id === 'abort' ? { danger: true } : {}),
@@ -105,7 +106,7 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
 
   return (
     <span className={styles.wrap}>
-      <div ref={box} className={styles.button} data-menu-align="end" role="group" aria-label={m.group} data-testid="git-button">
+      <div ref={box} className={styles.button} role="group" aria-label={m.group} data-testid="git-button">
         <button
           type="button"
           className={styles.main}

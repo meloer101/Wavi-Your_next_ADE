@@ -1,23 +1,50 @@
-/* Find bar (B18): floats at the terminal's top right, above the scrollbar. */
+/* Find bar (B18, Figma 140G): a 36 high strip across the top of the terminal, a hairline under it — the search field,
+   the count, ‹ ›, then 完成 on the right. It lies over the terminal's top padding instead of pushing the grid down, so
+   opening it never resizes the PTY. */
 .bar {
   position: absolute;
-  top: var(--space-8);
-  right: var(--space-16);
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-8);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-card);
+  gap: var(--space-8);
+  height: 36px;
+  padding: 0 var(--space-20);
+  border-bottom: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-window) var(--radius-window) 0 0;
+  background: var(--tr-term-surface, var(--term-bg));
   cursor: default;
   user-select: none;
 }
 
+/* Search Field (140G): 280 × 24, the magnifier inside on the left, the clear button on the right once there is text. */
+.field {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 280px;
+  height: 24px;
+  padding: 0 var(--space-4) 0 var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+  color: var(--text-secondary);
+}
+
+.field:focus-within {
+  box-shadow: 0 0 0 1px var(--focus-ring), 0 0 0 3px var(--bg-selected);
+}
+
+.field > svg {
+  flex: none;
+}
+
 .input {
-  width: 200px;
+  flex: 1;
+  min-width: 0;
   height: 24px;
   padding: 0;
   border: 0;
@@ -31,11 +58,59 @@
   color: var(--text-tertiary);
 }
 
-.count {
-  min-width: 48px;
-  padding-right: var(--space-4);
-  font: var(--text-mono-s);
+.clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--text-tertiary);
-  text-align: right;
+  cursor: default;
+}
+
+.clear:hover {
+  color: var(--text-secondary);
+}
+
+.count {
+  flex: none;
+  font: var(--text-body);
+  color: var(--text-secondary);
   white-space: nowrap;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Push Button · Bordered Neutral: ‹ › are 42 wide, 完成 fits its word. */
+.button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 42px;
+  height: 24px;
+  padding: 0 var(--space-12);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--toolbar-button-bg);
+  box-shadow: var(--toolbar-button-finish);
+  color: var(--text-primary);
+  font: var(--text-body-strong);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.button:active {
+  background: var(--bg-selected);
+}
+
+.button:focus-visible,
+.clear:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }

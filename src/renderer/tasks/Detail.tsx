@@ -83,11 +83,11 @@ function SubtaskRow({ card, now }: { card: Card<Session>; now: number }) {
   return (
     <li className={styles.subtask}>
       <StatusGlyph status={GLYPH_OF[card.state]} />
-      <span className={styles.mono}>#{card.task.seq}</span>
+      <span className={styles.subseq}>#{card.task.seq}</span>
       <span className={styles.subtitle}>{card.task.title}</span>
       <span className={styles.subaction}>{text}</span>
       {card.session && <AgentIcon kind={card.session.kind} />}
-      <span className={styles.mono}>{time}</span>
+      <span className={styles.subtime}>{time}</span>
     </li>
   )
 }
@@ -190,7 +190,7 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
       >
         <header className={styles.bar}>
           <StatusGlyph status={GLYPH_OF[state]} />
-          <span className={styles.mono}>#{task.seq}</span>
+          <span className={styles.seq}>#{task.seq}</span>
           {editing === 'title' ? (
             <Editor value={task.title} multiline={false} label={m.title} className={styles.titleEditor!} onDone={(next, refocus) => save('title', next, refocus)} />
           ) : (
@@ -215,7 +215,7 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
               <button type="button" className={styles.button} onClick={() => void stop()}>
                 {m.stop}
               </button>
-              <button type="button" className={styles.primary} onClick={() => enterSession(session.id)}>
+              <button type="button" className={styles.button} onClick={() => enterSession(session.id)}>
                 {m.enter}
               </button>
             </>
@@ -226,11 +226,13 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
         </header>
         <div className={styles.body}>
           <p className={styles.status}>
-            <span>{n.states[state]}</span>
-            {time && <span className={styles.dim}>{time}</span>}
+            <span>
+              {n.states[state]}
+              {time && ` · ${time}`}
+            </span>
             {session && <AgentIcon kind={session.kind} />}
-            {model && <span className={styles.mono}>{model}</span>}
-            {worktree && <span className={styles.mono}>{worktree.branch}</span>}
+            {model && <span>{model}</span>}
+            {worktree && <span className={styles.dim}>{worktree.branch}</span>}
           </p>
           {editing === 'body' ? (
             <Editor value={task.body} multiline label={m.body} className={styles.bodyEditor!} onDone={(next, refocus) => save('body', next, refocus)} />
@@ -252,7 +254,7 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
           {children.length > 0 && (
             <section className={styles.section}>
               <h3 className={styles.heading}>
-                {m.subtasks} <span className={styles.dim}>{children.length}</span>
+                {m.subtasks} {children.length}
               </h3>
               <ul className={styles.list}>
                 {children.map((c) => (
@@ -264,19 +266,19 @@ export function Detail({ card, children, edit, onDispatch, onDelete, projectName
           {said && (
             <section className={styles.section}>
               <h3 className={styles.heading}>{m.recent}</h3>
-              <p className={styles.text}>{said}</p>
+              <p className={styles.said}>{said}</p>
             </section>
           )}
-          <section className={styles.section}>
+          <section className={styles.inline}>
             <h3 className={styles.heading}>{m.dispatch}</h3>
-            <p className={styles.text}>{task.createdBy === 'user' || !dispatcher ? m.byYou : m.byAgent(dispatcher.title)}</p>
+            <p className={styles.said}>{task.createdBy === 'user' || !dispatcher ? m.byYou : m.byAgent(dispatcher.title)}</p>
           </section>
           <footer className={styles.footer}>
-            <button type="button" className={styles.button} onClick={() => void window.tr.tasks.update(task.id, { manual: task.manual === 'canceled' ? 'todo' : 'canceled' })}>
+            <button type="button" className={styles.plain} onClick={() => void window.tr.tasks.update(task.id, { manual: task.manual === 'canceled' ? 'todo' : 'canceled' })}>
               {task.manual === 'canceled' ? m.restore : m.cancel}
             </button>
             <span className={styles.spacer} />
-            <button type="button" className={styles.danger} onClick={onDelete}>
+            <button type="button" className={styles.plain} onClick={onDelete}>
               {m.delete}
             </button>
           </footer>

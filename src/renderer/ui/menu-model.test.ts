@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { anchorOf, formatAccelerator, heldReason, isActionable, MENU_GAP, MENU_INSET, MENU_MARGIN, originToward, placeMenu, stepIndex, type MenuEntry } from './menu-model'
+import { anchorOf, formatAccelerator, heldReason, isActionable, MENU_DROP, MENU_GAP, MENU_INSET, MENU_MARGIN, originToward, placeMenu, stepIndex, type MenuEntry } from './menu-model'
 
 const viewport = { width: 1000, height: 800 }
 const size = { width: 200, height: 120 }
@@ -12,9 +12,9 @@ describe('placeMenu', () => {
 
   it('opens under a control, left-aligned, or right-aligned / above when that does not fit', () => {
     const box = { left: 40, top: 10, right: 64, bottom: 34 }
-    expect(placeMenu(size, { kind: 'below', box }, viewport)).toEqual({ left: 40, top: 34 + MENU_GAP })
+    expect(placeMenu(size, { kind: 'below', box }, viewport)).toEqual({ left: 40, top: 34 + MENU_DROP })
     const corner = { left: 960, top: 760, right: 984, bottom: 784 }
-    expect(placeMenu(size, { kind: 'below', box: corner }, viewport)).toEqual({ left: 784, top: 760 - MENU_GAP - 120 })
+    expect(placeMenu(size, { kind: 'below', box: corner }, viewport)).toEqual({ left: 784, top: 760 - MENU_DROP - 120 })
   })
 
   it('opens a submenu beside its row, on the left when the right side is full', () => {

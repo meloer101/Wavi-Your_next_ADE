@@ -1,9 +1,9 @@
-// 设置 · 快捷键 (Figma 97E): every shortcut, grouped by where it works; the action on the left, the keys on the right.
+// 设置 · 快捷键 (Figma 97E, drawn as 139G): every shortcut, grouped by where it works; the action on the left, the keys on the right.
 // Read-only (no rebinding). Elsewhere the hints show only on hover (PRD v1.210), so this page is where they are all seen.
 import { Fragment } from 'react'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
-import { Section } from './controls'
+import { Page, Section } from './controls'
 import { SHORTCUT_GROUPS, keyText, type ShortcutGroupId, type ShortcutRowId } from './shortcut-list'
 import styles from './ShortcutsPane.module.css'
 
@@ -127,29 +127,26 @@ const M = defineMessages<Strings>({
 export function ShortcutsPane() {
   const m = useMessages(M)
   return (
-    <div className={styles.page}>
-      <div className={styles.form}>
-        <h1 className={styles.title}>{m.title}</h1>
-        {SHORTCUT_GROUPS.map((group) => (
-          <Section key={group.id} title={m.groups[group.id]}>
-            <dl className={styles.list}>
-              {group.rows.map((row) => (
-                <div key={row.id} className={styles.row}>
-                  <dt className={styles.label}>{m.rows[row.id]}</dt>
-                  <dd className={styles.keys}>
-                    {row.keys.map((key, i) => (
-                      <Fragment key={key}>
-                        {i > 0 && 'range' in row && <span aria-hidden> – </span>}
-                        <kbd className={styles.key}>{keyText(key, m)}</kbd>
-                      </Fragment>
-                    ))}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-        ))}
-      </div>
-    </div>
+    <Page title={m.title}>
+      {SHORTCUT_GROUPS.map((group) => (
+        <Section key={group.id} title={m.groups[group.id]}>
+          <dl className={styles.list}>
+            {group.rows.map((row) => (
+              <div key={row.id} className={styles.row}>
+                <dt className={styles.label}>{m.rows[row.id]}</dt>
+                <dd className={styles.keys}>
+                  {row.keys.map((key, i) => (
+                    <Fragment key={key}>
+                      {i > 0 && 'range' in row && <span aria-hidden> – </span>}
+                      <kbd className={styles.key}>{keyText(key, m)}</kbd>
+                    </Fragment>
+                  ))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      ))}
+    </Page>
   )
 }

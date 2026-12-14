@@ -1,46 +1,13 @@
-/* 设置 · 额度 (Figma 69″ / 69′A): an 868 column centred right of the nav (Figma 36E). Plan windows one vendor under
-   the other, 400 wide (Figma 118C); then the statistics (usage/UsageStats); hairlines set the plans, the statistics and
-   提醒 apart. */
-.page {
-  display: flex;
-  justify-content: center;
-  padding: var(--titlebar-height) var(--space-40) var(--space-40);
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  flex: 0 1 868px;
-  min-width: 0;
-}
-
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-16);
-  margin-bottom: var(--space-24);
-}
-
-.title {
-  margin: 0;
-  font: var(--text-title-l);
-  letter-spacing: var(--tracking-title-l);
-  color: var(--text-primary);
-}
+/* 设置 · 额度 (Figma 139B / 142J): 统计周期 in a box, the plan windows (session-meta's UsageVendorBlock, 400 wide as
+   Figma 118C), then the statistics (usage/UsageStats) and 提醒, all on the page's 10 gap. */
 
 .plans {
   display: flex;
   flex-direction: column;
-  gap: var(--space-32);
+  gap: var(--space-24);
   width: 400px;
   max-width: 100%;
-}
-
-.rule {
-  height: 1px;
-  margin: var(--space-32) 0;
-  background: var(--border-subtle);
+  margin-top: var(--space-6);
 }
 
 .note {
@@ -52,5 +19,10 @@
 .stats {
   display: flex;
   flex-direction: column;
-  gap: var(--space-40);
+  gap: calc(var(--space-4) + var(--space-6));
+  margin-top: var(--space-6);
+}
+
+.stats + section {
+  margin-top: var(--space-16);
 }

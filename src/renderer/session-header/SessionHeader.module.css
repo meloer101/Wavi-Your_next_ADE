@@ -37,39 +37,76 @@
   }
 }
 
-/* leader · 本小时叫醒 N 次 (PRD F21 v1.198, Figma 81E): in 由「…」派出's place and type, not a button. */
-.leaderMeta {
-  flex-shrink: 0;
-  padding: 0 var(--space-4);
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+/* 由定时任务「…」开出 and 自动领取 #N (Figma 142K / 146E): a toolbar label button — the capsule, its symbol, 13 medium. */
+.labelButton {
+  composes: capsule from '../ui/capsule.module.css';
+  gap: var(--space-4);
+  min-width: 0;
+  padding: 0 var(--space-12);
+  color: var(--text-primary);
+  font: var(--text-tab);
   white-space: nowrap;
+  cursor: default;
 }
 
-/* 由「…」派出 (PRD F21): quiet; the name ellipsizes before anything else in the header. */
-.dispatchedBy {
+.labelButton:hover {
+  background: var(--capsule-selected);
+}
+
+.labelButton > svg {
+  flex: none;
+}
+
+/* leader · 本小时叫醒 N 次 and 由「…」派出 (Figma 148C / 148E Session Badge): a faint pill of the capsule's height, 12 px. */
+.badge {
+  flex: none;
   display: inline-flex;
   align-items: center;
+  gap: var(--space-4);
   min-width: 0;
-  padding: 0 var(--space-4);
+  height: var(--capsule-height);
+  padding: 0 var(--space-12) 0 calc(var(--space-8) + var(--space-2));
   border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  border-radius: var(--radius-capsule);
+  background: var(--fill-quinary);
+  color: var(--text-primary);
+  font: var(--text-callout);
   white-space: nowrap;
   cursor: default;
   -webkit-app-region: no-drag;
 }
 
-.dispatchedBy:hover {
-  background: var(--bg-hover);
+button.badge {
+  flex: 0 1 auto;
+}
+
+button.badge:hover {
+  background: var(--fill-quaternary);
+}
+
+.badge > svg {
+  flex: none;
+}
+
+/* The frame sets the name in semibold; 12 px has no semibold token, so it keeps the text weight and the primary colour. */
+.badgeName {
+  color: var(--text-primary);
+}
+
+.badgeDetail {
   color: var(--text-secondary);
 }
 
-.dispatchedBy:focus-visible {
+.labelButton:focus-visible,
+.badge:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+  outline-offset: -2px;
+}
+
+/* One run of text, so the icon's gap does not open inside 「…」; the name ellipsizes before anything else. */
+.sentence {
+  display: flex;
+  min-width: 0;
 }
 
 .dispatchedByName {

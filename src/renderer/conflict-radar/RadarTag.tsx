@@ -3,7 +3,7 @@
 // arrow for a base that moved on) and so does the text; only the icon has color. Every pair and file is in the tooltip
 // and the accessible name.
 import { memo } from 'react'
-import { ArrowDown, OctagonAlert } from '../ui/icons'
+import { AlertTriangleFill, ArrowDown } from '../ui/icons'
 import type { RadarMark } from '@shared/conflict-radar'
 import { defineMessages } from '@shared/i18n'
 import { useLang, useMessages } from '../ui/i18n'
@@ -21,7 +21,7 @@ export function RadarTag({ mark, short = false }: { mark: RadarMark; short?: boo
   const m = useMessages(M)
   return (
     <span className={styles.tag} data-tone={mark.tone} data-testid="radar-tag" title={mark.detail} aria-label={mark.detail}>
-      <span className={styles.icon}>{mark.tone === 'conflict' ? <OctagonAlert {...MARK_ICON} /> : <ArrowDown {...MARK_ICON} />}</span>
+      <span className={styles.icon}>{mark.tone === 'conflict' ? <AlertTriangleFill {...MARK_ICON} /> : <ArrowDown {...MARK_ICON} />}</span>
       <span className={styles.label}>{short ? m.short[mark.tone] : mark.label}</span>
     </span>
   )

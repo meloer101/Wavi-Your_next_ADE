@@ -1,5 +1,5 @@
-/* Context / dropdown menu (ui/MenuHost.tsx): the floating surface of the glass shell (PRD §5), shaped like the
-   new-session sheet's glass menus. No backdrop blur: in the see-through window it darkens the glass around the menu. */
+/* Context / dropdown menu (ui/MenuHost.tsx), Figma 150A / 150B: the toolbar's Liquid Glass drawn solid (the capsule's
+   fill and finish), 24-high rows with a symbol each, the row under the pointer filled with the tint. */
 .panel {
   position: fixed;
   z-index: 300;
@@ -11,8 +11,8 @@
   padding: var(--space-4);
   overflow-y: auto;
   border-radius: var(--radius-popover);
-  background: var(--float-bg);
-  box-shadow: var(--float-edge), var(--shadow-glass-menu);
+  background: var(--capsule-bg);
+  box-shadow: var(--capsule-finish);
   color: var(--text-primary);
   outline: none;
   user-select: none;
@@ -51,16 +51,21 @@
   flex: none;
   align-items: center;
   gap: var(--space-8);
-  height: 28px;
+  height: 24px;
   padding: 0 var(--space-8);
   border-radius: var(--radius-button-glass);
-  font: var(--text-body);
+  font: var(--text-tab);
   cursor: default;
 }
 
+/* The row under the pointer or the arrow keys (150A 提交): tint fill, everything on it in white. */
 .item[data-active='true'] {
-  background: var(--bg-selected);
-  box-shadow: var(--state-ring);
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+.item[data-active='true'] :is(.icon, .shortcut, .detail, .check, .chevron) {
+  color: var(--on-tint);
 }
 
 .item[aria-disabled='true'] {
@@ -68,7 +73,7 @@
 }
 
 /* An item that throws work away (Figma 120′C6). */
-.item[data-danger]:not([aria-disabled='true']) {
+.item[data-danger]:not([aria-disabled='true'], [data-active='true']) {
   color: var(--status-error);
 }
 
@@ -78,18 +83,25 @@
   z-index: 301;
   max-width: 320px;
   padding: var(--space-6) var(--space-8);
-  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--bg-raised);
+  background: var(--capsule-bg);
+  box-shadow: var(--capsule-finish);
   color: var(--text-secondary);
   font: var(--text-caption);
   pointer-events: none;
 }
 
+/* The symbol slot is 12 wide (150A); the 16 box of the symbol overhangs it evenly. */
 .icon {
   display: flex;
   flex: none;
-  color: var(--text-secondary);
+  justify-content: center;
+  width: var(--space-12);
+  color: var(--text-primary);
+}
+
+.icon > svg {
+  flex: none;
 }
 
 .item[aria-disabled='true'] .icon {
@@ -107,18 +119,17 @@
 .shortcut {
   flex: none;
   margin-left: var(--space-16);
-  font: var(--text-mono-s);
-  color: var(--text-tertiary);
+  color: var(--text-disabled);
 }
 
-/* Why a disabled item cannot run now (Figma 73B): the label keeps its room, the reason takes what is left. */
+/* A short trailing fact (↑2, why a disabled item cannot run now): the label keeps its room, the fact takes what is left;
+   drawn like a shortcut (150A 推送). */
 .detail {
   flex: 0 1 auto;
   min-width: 0;
   margin-left: var(--space-16);
   overflow: hidden;
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  color: var(--text-disabled);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -136,7 +147,7 @@
   flex: none;
   margin-right: calc(-1 * var(--space-4));
   margin-left: var(--space-16);
-  color: var(--text-tertiary);
+  color: var(--text-primary);
 }
 
 /* A section label (Figma 53C 「分组」): caption, tertiary, on the items' text line. */
@@ -168,12 +179,12 @@
   overflow-y: auto;
 }
 
-/* A hairline between groups. */
+/* A hairline between groups: 11 high in all, across the text column (150A); the vibrant secondary fill, solid. */
 .separator {
   flex: none;
   height: 1px;
-  margin: var(--space-4) var(--space-8);
-  background: var(--border-subtle);
+  margin: calc(var(--space-4) + var(--space-2) / 2) calc(var(--space-6) + var(--space-2) / 2);
+  background: var(--capsule-selected);
 }
 
 /* Chosen like any item, drawn like a disabled one (an agent that is not installed, Figma 58C). */

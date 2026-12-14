@@ -1,17 +1,19 @@
-// Dispatch in a GUI dispatcher's chat (PRD F21 / F23, Figma 68′). Where the agent ran `wavi run`, the fan-out graph:
-// the dispatcher on the left, a curve to each session it started (any vendor), their own children one level further;
-// a running curve flows outward, a node's ring is its state, a report travels back along its curve. While requests
-// wait for 开始 the graph is the confirm (dashed nodes, 拒绝 / 开始 N 个): a GUI dispatcher has no terminal strip.
+// Dispatch in a GUI dispatcher's chat (PRD F21 / F23, Figma 68′, 148F–148I). Where the agent ran `wavi run`, the
+// fan-out graph in a card: the dispatcher's box on the left (its state and title), an elbow to each session it started
+// (any vendor) — a box of two lines, its state and title over its agent, changes, time and word — and their own children
+// one level further; a running wire flows outward, a report travels back along its wire. While requests wait for 开始
+// the graph is the confirm (dashed boxes tagged 新开 / 接管, 拒绝 / 开始 N 个): a GUI dispatcher has no terminal strip.
 // Above the composer, the strip keeps every session in view after the graph scrolled away. Wavi's own messages — a
 // report, the notice of what the user decided — are drawn as such, never as the user's bubble.
-import { memo, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
-import { ChevronDown, ChevronRight, Split } from '../ui/icons'
+import { memo, useEffect, useMemo, useState, type MouseEvent } from 'react'
+import { ChevronDown, ChevronRight, PersonFill } from '../ui/icons'
 import { agentLabel, DISPATCH_LIMITS, pendingShown, type PendingStart } from '@shared/dispatch'
 import { defineMessages, pick } from '@shared/i18n'
 import type { AgentKind, SessionId, SessionStatus } from '@shared/types'
 import { decideCalls } from '../dispatch/handler'
 import { useDispatch } from '../dispatch/store'
 import { dispatcherChildIds, dispatchView, stripShown, undrawnWaiting, type DispatchNode, type DispatchView, type NodeState } from '../dispatch/view'
+import { glyphStatus } from '../lifecycle/present'
 import { useWorkspace } from '../state/workspace'
 import { AgentIcon } from '../ui/AgentIcon'
 import { StatusGlyph } from '../ui/StatusGlyph'
@@ -26,14 +28,17 @@ const M = defineMessages({
     waited: (time: string) => `已等 ${time}`,
     dispatch: '派活',
     wants: (count: number) => `想开 ${count} 个会话`,
+    wantsAdopt: (count: number) => `想接管 ${count} 个会话`,
     noneOpened: (count: number) => `没有开 ${count} 个会话`,
     dispatched: (count: number) => `派出 ${count} 个会话`,
     basedOn: '基于',
     snapshot: '当前改动的快照',
     grand: (count: number) => `另有 ${count} 个是它们再派的`,
-    dispatcher: '派活方',
     deny: '拒绝',
     start: (count: number) => `开始 ${count} 个`,
+    adopt: (count: number) => `接管 ${count} 个`,
+    fresh: '新开',
+    takeOver: '接管',
     youDeclined: '你拒绝了',
     noAnswer: '没有回答，没开',
     reportBack: '· 报告已送回',
@@ -42,7 +47,6 @@ const M = defineMessages({
     gone: '已不在工作区的会话',
     allEnded: (count: number) => `${count} 个会话都结束了`,
     reports: (count: number) => `${count} 份报告`,
-    session: '会话',
     error: '出错',
     wantsAction: (action: string) => `要${action}`,
     needsYou: '等你处理',
@@ -61,14 +65,17 @@ const M = defineMessages({
     waited: (time: string) => `waiting ${time}`,
     dispatch: 'Dispatch',
     wants: (count: number) => (count === 1 ? 'Wants to open 1 session' : `Wants to open ${count} sessions`),
+    wantsAdopt: (count: number) => (count === 1 ? 'wants to take over 1 session' : `wants to take over ${count} sessions`),
     noneOpened: (count: number) => (count === 1 ? 'Didn’t open 1 session' : `Didn’t open ${count} sessions`),
     dispatched: (count: number) => (count === 1 ? 'Dispatched 1 session' : `Dispatched ${count} sessions`),
     basedOn: 'Based on',
     snapshot: 'Snapshot of current changes',
     grand: (count: number) => `plus ${count} they dispatched`,
-    dispatcher: 'Dispatcher',
     deny: 'Deny',
     start: (count: number) => `Start ${count}`,
+    adopt: (count: number) => `Take over ${count}`,
+    fresh: 'New',
+    takeOver: 'Take over',
     youDeclined: 'You declined',
     noAnswer: 'No answer, not opened',
     reportBack: '· Report sent back',
@@ -77,7 +84,6 @@ const M = defineMessages({
     gone: 'Session no longer in the workspace',
     allEnded: (count: number) => (count === 1 ? 'The session has ended' : `All ${count} sessions have ended`),
     reports: (count: number) => (count === 1 ? '1 report' : `${count} reports`),
-    session: 'Session',
     error: 'error',
     wantsAction: (action: string) => action,
     needsYou: 'needs you',
@@ -169,67 +175,68 @@ function Counts({ view }: { view: DispatchView }) {
 
 // --- the fan-out graph -------------------------------------------------------------------------------------------
 
-const ROW1 = 64
-const ROW2 = 46
-const PX = 22
-const RP = 18
-const KX = 236
-const R1 = 16
-const GX = 296
-const R2 = 12
-const BEND = 110
+/** Figma 148F / 148G: a box 52 high, 12 apart; the wires turn at the trunk, between the dispatcher's box and the column. */
+const BOX = 52
+const PITCH = 64
+const ROOT = 34
+const TRUNK_X = 194
+const NODE_X = 220
+/** A second-level box, under its parent's, starts this much further right; its wire drops from 12 into the parent. */
+const INDENT = 24
+const DROP = 12
 
 interface Placed {
   node: DispatchNode
+  /** The box's left edge and its centre line. */
   x: number
   y: number
-  r: number
-  /** The level-1 node's centre, for a second-level node. */
+  /** The level-1 box's centre line, for a second-level box. */
   from?: number
 }
 
 function layout(view: DispatchView): { placed: Placed[]; height: number; py: number } {
   const placed: Placed[] = []
-  let y = 0
+  let top = 0
   for (const node of view.nodes) {
-    const cy = y + ROW1 / 2
-    placed.push({ node, x: KX, y: cy, r: R1 })
-    y += ROW1
+    const cy = top + BOX / 2
+    placed.push({ node, x: NODE_X, y: cy })
+    top += PITCH
     for (const child of node.children) {
-      placed.push({ node: child, x: GX, y: y + ROW2 / 2, r: R2, from: cy })
-      y += ROW2
+      placed.push({ node: child, x: NODE_X + INDENT, y: top + BOX / 2, from: cy })
+      top += PITCH
     }
   }
-  const height = Math.max(y, 2 * RP + 28)
+  const height = Math.max(top - (PITCH - BOX), ROOT)
   return { placed, height, py: height / 2 }
 }
 
+// From under the dispatcher's box (it covers the start) along the trunk to the box; a second-level one from its parent's foot.
 const wire = (p: Placed, py: number): string =>
-  p.from === undefined
-    ? `M ${PX + RP} ${py} C ${PX + RP + BEND} ${py} ${KX - R1 - BEND} ${p.y} ${KX - R1} ${p.y}`
-    : `M ${KX} ${p.from + R1} C ${KX} ${p.y} ${KX} ${p.y} ${GX - R2} ${p.y}`
+  p.from === undefined ? `M 0 ${py} H ${TRUNK_X} V ${p.y} H ${p.x}` : `M ${NODE_X + DROP} ${p.from + BOX / 2} V ${p.y} H ${p.x}`
 
-/** The same curve from the node back to the dispatcher: the way a report travels. */
-const wireBack = (p: Placed, py: number): string => `M ${KX - R1} ${p.y} C ${KX - R1 - BEND} ${p.y} ${PX + RP + BEND} ${py} ${PX + RP} ${py}`
+/** The same wire from the box back to the dispatcher: the way a report travels. */
+const wireBack = (p: Placed, py: number): string => `M ${p.x} ${p.y} H ${TRUNK_X} V ${py} H 0`
 
 export function DispatchGraph({ parentId, ids }: { parentId: SessionId; ids: readonly SessionId[] }) {
   const m = useMessages(M)
   const view = useDispatchView(parentId, ids)
   const now = useNow(ticking(view))
-  const parentKind = useWorkspace((s) => s.sessions.find((x) => x.id === parentId)?.kind)
+  const parent = useWorkspace((s) => s.sessions.find((x) => x.id === parentId))
   const { placed, height, py } = useMemo(() => layout(view), [view])
   const waiting = view.waiting.length
+  const adopting = useMemo(() => new Set(view.waiting.flatMap((c) => (c.kind === 'adopt' ? [c.childId] : []))), [view.waiting])
+  const starts = waiting - adopting.size
   const grand = view.nodes.reduce((n, node) => n + node.children.length, 0)
   const first = view.nodes.flatMap((n) => (n.state !== 'pending' && n.since !== undefined ? [n.since] : []))
   const total = !view.settled && first.length > 0 ? elapsedLabel(now - Math.min(...first)) : null
+  const wants = [starts > 0 ? m.wants(starts) : '', adopting.size > 0 ? m.wantsAdopt(adopting.size) : ''].filter(Boolean).join(' · ')
+  const answer = [starts > 0 ? m.start(starts) : '', adopting.size > 0 ? m.adopt(adopting.size) : ''].filter(Boolean).join(' · ')
 
   return (
     <section className={styles.dispatch} data-dispatch-graph data-testid="dispatch-graph" aria-label={m.dispatch}>
       <div className={styles.head}>
-        {waiting > 0 ? <StatusGlyph status="needs_you" /> : <Split {...ICON} className={styles.headIcon} />}
-        <span className={styles.headTitle}>
-          {waiting > 0 ? m.wants(waiting) : view.nodes.every((n) => n.declined) ? m.noneOpened(view.nodes.length) : m.dispatched(view.nodes.length)}
-        </span>
+        {waiting > 0 ? <StatusGlyph status="needs_you" /> : <PersonFill {...ICON} size={14} className={styles.headIcon} />}
+        <span className={styles.headTitle}>{waiting > 0 ? wants : view.nodes.every((n) => n.declined) ? m.noneOpened(view.nodes.length) : m.dispatched(view.nodes.length)}</span>
         {waiting > 0 ? (
           <span className={styles.muted}>
             {m.basedOn} {waitingBase(view.waiting)}
@@ -239,7 +246,7 @@ export function DispatchGraph({ parentId, ids }: { parentId: SessionId; ids: rea
         )}
         <span className={styles.spacer} />
         {waiting === 0 && <Counts view={view} />}
-        {total && <span className={styles.mono}>{total}</span>}
+        {total && <span className={styles.meta}>{total}</span>}
       </div>
       <div className={styles.graph} style={{ height }}>
         <svg className={styles.wires} width="100%" height={height} aria-hidden>
@@ -249,33 +256,17 @@ export function DispatchGraph({ parentId, ids }: { parentId: SessionId; ids: rea
               {p.node.state === 'working' && <path className={styles.flow} d={wire(p, py)} />}
             </g>
           ))}
-          {placed.map((p) => (
-            <g key={`n-${p.node.id}`} data-state={p.node.state}>
-              {(p.node.state === 'attention' || p.node.state === 'error') && <circle className={styles.halo} cx={p.x} cy={p.y} r={p.r + 6} />}
-              <circle className={styles.node} cx={p.x} cy={p.y} r={p.r} />
-              {p.node.state === 'working' && (
-                <circle className={styles.arc} cx={p.x} cy={p.y} r={p.r} pathLength={100} strokeDasharray="75 100" />
-              )}
-            </g>
-          ))}
         </svg>
-        <span className={styles.parent} style={{ left: PX - RP, top: py - RP }}>
-          {parentKind && <AgentIcon kind={parentKind} size={16} />}
-          {view.reports > 0 && <span className={styles.badge}>{view.reports}</span>}
-        </span>
-        <span className={styles.parentLabel} style={{ left: PX - RP - 4, top: py + RP + 4 }}>
-          {m.dispatcher}
-        </span>
-        {placed.map((p) => (
-          <span key={`m-${p.node.id}`} className={styles.mark} data-state={p.node.state} style={{ left: p.x - 8, top: p.y - 8 }}>
-            {p.node.agent && <AgentIcon kind={p.node.agent} size={16} />}
-          </span>
-        ))}
         {placed.map((p) =>
           p.node.reported && p.from === undefined ? <span key={`back-${p.node.id}`} className={styles.back} style={{ offsetPath: `path("${wireBack(p, py)}")` }} /> : null
         )}
+        <span className={styles.root} style={{ top: py - ROOT / 2, maxWidth: TRUNK_X - 2 * DROP }}>
+          {parent && <StatusGlyph status={glyphStatus(parent)} />}
+          <span className={styles.rootTitle}>{parent?.title}</span>
+          {view.reports > 0 && <span className={styles.badge}>{view.reports}</span>}
+        </span>
         {placed.map((p) => (
-          <NodeLabel key={`l-${p.node.id}`} node={p.node} now={now} left={p.x + p.r + 10} top={p.y} small={p.from !== undefined} />
+          <NodeBox key={`l-${p.node.id}`} node={p.node} now={now} left={p.x} top={p.y - BOX / 2} adopt={adopting.has(p.node.id)} />
         ))}
       </div>
       {waiting > 0 && (
@@ -283,8 +274,8 @@ export function DispatchGraph({ parentId, ids }: { parentId: SessionId; ids: rea
           <button type="button" className={styles.button} onClick={() => decideCalls(view.waiting.map((c) => c.callId), false)}>
             {m.deny}
           </button>
-          <button type="button" className={styles.primary} onClick={() => decideCalls(view.waiting.map((c) => c.callId), true)} data-testid="dispatch-graph-start">
-            {m.start(waiting)}
+          <button type="button" className={styles.button} data-primary="true" onClick={() => decideCalls(view.waiting.map((c) => c.callId), true)} data-testid="dispatch-graph-start">
+            {answer}
           </button>
         </div>
       )}
@@ -292,42 +283,52 @@ export function DispatchGraph({ parentId, ids }: { parentId: SessionId; ids: rea
   )
 }
 
-function NodeLabel({ node, now, left, top, small }: { node: DispatchNode; now: number; left: number; top: number; small: boolean }) {
+/** Figma 148F / 148G: a session's box — its state and title, the button that opens it; under them who runs it and how far. */
+function NodeBox({ node, now, left, top, adopt }: { node: DispatchNode; now: number; left: number; top: number; adopt: boolean }) {
   const m = useMessages(M)
   const time = clock(node, now)
+  const pending = node.state === 'pending'
   const who = node.agent ? [agentLabel(node.agent), node.model].filter(Boolean).join(' · ') : ''
   const strong = node.state === 'attention' || node.state === 'error'
-  const status: ReactNode =
-    node.state === 'pending' ? (
-      <span className={styles.muted}>{node.task}</span>
-    ) : (
-      <>
-        <span data-tone={node.state}>{node.declined === 'declined' ? m.youDeclined : node.declined === 'timeout' ? m.noAnswer : m.word[node.state]}</span>
-        {node.action && <span className={styles.action}>· {node.action}</span>}
-        {node.state === 'done' && node.reported && <span className={styles.muted}>{m.reportBack}</span>}
-        {(node.state === 'attention' || node.state === 'error') && !node.gone && (
-          <button type="button" className={styles.button} onClick={() => open(node.id)}>
-            {node.state === 'attention' ? m.handle : m.open}
-          </button>
-        )}
-      </>
-    )
+  const openable = !node.gone && node.declined === undefined && !pending
   return (
-    <span className={styles.label} style={{ left, top }} data-testid="dispatch-node" data-state={node.state}>
+    <span className={styles.box} style={{ left, top, height: BOX }} data-testid="dispatch-node" data-state={node.state}>
       <span className={styles.line}>
-        <button type="button" className={styles.title} data-strong={strong || undefined} disabled={node.gone || node.declined !== undefined || node.state === 'pending'} onClick={() => open(node.id)}>
+        {pending ? node.agent && <AgentIcon kind={node.agent} size={13} /> : <StatusGlyph status={GLYPH[node.state]} />}
+        <button type="button" className={styles.title} disabled={!openable} onClick={() => open(node.id)}>
           {node.gone ? m.gone : node.title}
         </button>
-        {who && <span className={styles.muted}>{who}</span>}
-        {small && time && <span className={styles.mono}>{time}</span>}
+        <span className={styles.spacer} />
+        {pending ? (
+          <span className={styles.tag}>{adopt ? m.takeOver : m.fresh}</span>
+        ) : (
+          openable && (
+            <button type="button" className={styles.button} data-primary={node.state === 'attention' || undefined} onClick={() => open(node.id)}>
+              {node.state === 'attention' ? m.handle : m.open}
+            </button>
+          )
+        )}
       </span>
-      {!small && node.state !== 'pending' && (node.changes || time) && (
-        <span className={styles.line}>
-          {node.changes && <Changes text={node.changes} />}
-          {time && <span className={styles.mono}>{time}</span>}
-        </span>
-      )}
-      <span className={styles.line}>{status}</span>
+      <span className={styles.line}>
+        {pending ? (
+          <>
+            {who && <span className={styles.who}>{who}</span>}
+            {node.task && <span className={styles.muted}>{node.task}</span>}
+          </>
+        ) : (
+          <>
+            {node.agent && <AgentIcon kind={node.agent} size={11} />}
+            {(node.model ?? (node.agent ? agentLabel(node.agent) : '')) && <span className={styles.who}>{node.model ?? (node.agent ? agentLabel(node.agent) : '')}</span>}
+            {node.changes && <Changes text={node.changes} />}
+            {time && <span className={styles.muted}>{time}</span>}
+            <span className={styles.word} data-tone={strong ? node.state : undefined}>
+              {node.declined === 'declined' ? m.youDeclined : node.declined === 'timeout' ? m.noAnswer : m.word[node.state]}
+            </span>
+            {node.action && <span className={styles.action}>{node.action}</span>}
+            {node.state === 'done' && node.reported && <span className={styles.muted}>{m.reportBack}</span>}
+          </>
+        )}
+      </span>
     </span>
   )
 }
@@ -371,7 +372,7 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
         <span className={styles.avatars}>
           {all.slice(0, 6).map((n) => (
             <span key={n.id} className={styles.ring} data-state={view.settled ? 'settled' : n.state}>
-              {n.agent && <AgentIcon kind={n.agent} />}
+              {n.agent && <AgentIcon kind={n.agent} size={12} />}
             </span>
           ))}
         </span>
@@ -388,25 +389,29 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
             <Counts view={view} />
           </>
         )}
-        <span className={styles.spacer} />
+        {(expanded || !urgent) && <span className={styles.spacer} />}
         {!expanded && urgent && (
           <>
-            <span className={styles.urgent} data-tone={urgent.state}>
-              {urgent.agent ? agentLabel(urgent.agent) : m.session} {urgent.state === 'error' ? m.error : urgent.action ? m.wantsAction(urgent.action) : m.needsYou}
+            <span className={styles.dot} aria-hidden>
+              ·
             </span>
-            <button type="button" className={styles.button} onClick={() => open(urgent.id)}>
+            <StatusGlyph status={GLYPH[urgent.state]} />
+            <span className={styles.urgent}>
+              {urgent.gone ? m.gone : urgent.title} <span data-tone={urgent.state}>{urgent.state === 'error' ? m.error : urgent.action ? m.wantsAction(urgent.action) : m.needsYou}</span>
+            </span>
+            <span className={styles.spacer} />
+            <button type="button" className={styles.button} data-primary={urgent.state === 'attention' || undefined} onClick={() => open(urgent.id)}>
               {urgent.state === 'error' ? m.open : m.handle}
             </button>
           </>
         )}
         {expanded && (
-          <button type="button" className={styles.link} onClick={showGraph}>
-            <Split {...ICON} size={14} />
+          <button type="button" className={styles.button} onClick={showGraph}>
             {m.showGraph}
           </button>
         )}
         <button type="button" className={styles.toggle} aria-label={expanded ? m.collapse : m.expand} aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? <ChevronDown {...ICON} /> : <ChevronRight {...ICON} />}
+          {expanded ? <ChevronDown size={12} aria-hidden /> : <ChevronRight size={12} aria-hidden />}
         </button>
       </div>
       {expanded && (
@@ -416,16 +421,16 @@ export function DispatchStripGui({ parentId }: { parentId: SessionId }) {
             return (
               <div key={n.id} className={styles.row} data-nested={n.nested || undefined}>
                 <StatusGlyph status={GLYPH[n.state]} />
-                {n.agent && <AgentIcon kind={n.agent} />}
+                {n.agent && <AgentIcon kind={n.agent} size={12} />}
                 <span className={styles.rowTitle}>{n.gone ? m.gone : n.title}</span>
                 <span className={styles.action} data-tone={n.state === 'attention' || n.state === 'error' ? n.state : undefined}>
                   {n.state === 'working' || n.state === 'attention' ? (n.action ?? m.word[n.state]) : n.state === 'pending' ? n.task : m.word[n.state]}
                 </span>
                 <span className={styles.spacer} />
-                {time && <span className={styles.mono}>{time}</span>}
+                {time && <span className={styles.time}>{time}</span>}
                 {!n.gone && n.state !== 'pending' && (
-                  <button type="button" className={styles.link} onClick={() => open(n.id)}>
-                    {m.open}
+                  <button type="button" className={styles.button} data-primary={n.state === 'attention' || undefined} onClick={() => open(n.id)}>
+                    {n.state === 'attention' ? m.handle : m.open}
                   </button>
                 )}
               </div>
@@ -451,14 +456,14 @@ function WaitingStrip({ waiting }: { waiting: readonly PendingStart[] }) {
         <button type="button" className={styles.button} onClick={() => decideCalls(calls, false)}>
           {m.deny}
         </button>
-        <button type="button" className={styles.primary} onClick={() => decideCalls(calls, true)}>
+        <button type="button" className={styles.button} data-primary="true" onClick={() => decideCalls(calls, true)}>
           {m.start(waiting.length)}
         </button>
       </div>
       <div className={styles.rows}>
         {waiting.map((c) => (
           <div key={c.callId} className={styles.row}>
-            <AgentIcon kind={pendingShown(c).agent} />
+            <AgentIcon kind={pendingShown(c).agent} size={12} />
             <span className={styles.rowTitle}>{pendingShown(c).title}</span>
             <span className={styles.action}>{pendingShown(c).task.split('\n', 1)[0]}</span>
           </div>
@@ -485,7 +490,7 @@ export const WaviMessageView = memo(function WaviMessageView({ message, time }: 
           : m.timedOut(Math.round(DISPATCH_LIMITS.confirmMs / 60_000), titles.length)
     return (
       <p className={styles.notice} data-testid="dispatch-notice">
-        <Split {...ICON} size={14} />
+        <PersonFill {...ICON} size={12} />
         {text}
       </p>
     )
@@ -509,12 +514,12 @@ function ReportCard({ report: r, time }: { report: Extract<WaviMessage, { kind: 
       <div className={styles.reportCard}>
         <div className={styles.line}>
           <span className={styles.reportAgent}>{r.agent}</span>
-          <span className={styles.muted}>{m.report}</span>
+          <span className={styles.who}>{m.report}</span>
           <span className={styles.reportTitle}>{r.title}</span>
           <StatusGlyph status={GLYPH[state]} />
-          <span className={styles.muted}>{r.event ? m.event[r.event] : ''}</span>
+          <span className={styles.who}>{r.event ? m.event[r.event] : ''}</span>
           <span className={styles.spacer} />
-          <span className={styles.muted}>{time}</span>
+          <span className={styles.time}>{time}</span>
         </div>
         {r.facts.length > 0 && (
           <div className={styles.line}>
@@ -525,7 +530,7 @@ function ReportCard({ report: r, time }: { report: Extract<WaviMessage, { kind: 
         {kind && (
           <button type="button" className={styles.link} onClick={() => open(r.childId)}>
             {m.openSession}
-            <ChevronRight {...ICON} size={14} />
+            <ChevronRight size={12} aria-hidden />
           </button>
         )}
       </div>

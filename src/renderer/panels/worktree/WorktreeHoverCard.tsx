@@ -2,7 +2,7 @@
 // session in it (click switches), what is uncommitted (click a path to preview it), the conflict lines, the PR and the
 // path with a copy button. Sections without content are not drawn. One card at a time; WorktreeView owns which.
 import { useState, type RefObject } from 'react'
-import { GitPullRequest, GitPullRequestDraft, ArrowDown, OctagonAlert } from '../../ui/icons'
+import { AlertTriangleFill, GitPullRequest, GitPullRequestDraft, ArrowDown } from '../../ui/icons'
 import { radarDetailLines } from '../../conflict-radar/model'
 import { useWorktreeRadarMark } from '../../conflict-radar/store'
 import { CopyButton } from '../../gui/CopyButton'
@@ -112,7 +112,7 @@ export function WorktreeHoverCard({ row, root, anchor, hover, onClose }: Props) 
         <div className={styles.section}>
           {radarLines.map((line, i) => (
             <p key={i} className={styles.radarLine} data-tone={radar.tone}>
-              <span className={styles.radarIcon}>{radar.tone === 'conflict' ? <OctagonAlert size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}</span>
+              <span className={styles.radarIcon}>{radar.tone === 'conflict' ? <AlertTriangleFill size={14} aria-hidden /> : <ArrowDown size={14} aria-hidden />}</span>
               <span className={styles.radarText}>{line.text}</span>
               {line.files && <span className={styles.radarFiles}>{line.files}</span>}
             </p>

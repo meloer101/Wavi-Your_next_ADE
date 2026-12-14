@@ -1,4 +1,4 @@
-/* Figma 11v2-D — centered overlay over the whole window (sidebar included). */
+/* Figma 11v2-D / 142H — centered overlay over the whole window (sidebar included). */
 .scrim {
   position: fixed;
   inset: 0;
@@ -33,20 +33,21 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-box);
   /* The window's one opaque material (PRD v1.263). */
   background: var(--glass-shell-color);
   box-shadow: var(--shadow-overlay);
 }
 
+/* Figma 142H Tile Bar: 36 high, glyph · title · where · radar, then status · 并排 | open · close. */
 .bar {
   flex: none;
-  height: 48px;
+  height: 36px;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px 0 var(--space-16);
+  gap: var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-12);
   background: var(--bg-app);
   user-select: none;
 }
@@ -70,7 +71,7 @@
   position: absolute;
   z-index: 2;
   border: 2px solid var(--focus-ring);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-box);
   background: var(--bg-selected);
   pointer-events: none;
 }
@@ -177,7 +178,7 @@
 }
 
 .title {
-  font: var(--text-body-heading);
+  font: var(--text-tab);
   line-height: 20px;
   color: var(--text-primary);
   white-space: nowrap;
@@ -199,7 +200,7 @@
 }
 
 .where {
-  font: var(--text-caption);
+  font: var(--text-callout);
   line-height: 20px;
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -214,7 +215,7 @@
 }
 
 .status {
-  font: var(--text-caption);
+  font: var(--text-callout);
   line-height: 20px;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -228,7 +229,7 @@
 .divider {
   width: 1px;
   height: 16px;
-  background: var(--border-default);
+  background: var(--separator-vibrant);
 }
 
 .terminal {

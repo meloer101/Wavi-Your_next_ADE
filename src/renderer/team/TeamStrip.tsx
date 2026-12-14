@@ -1,9 +1,9 @@
-// Claude's agent team under the lead's terminal (PRD §6.20, Figma 83′C / 83″B): one strip in the session's pane. Folded,
+// Claude's agent team under the lead's terminal (PRD §6.20, Figma 83′C / 83″B, drawn as 142E): one strip in the session's pane. Folded,
 // one line — members, how many work / wait on you / idle, and the one that needs you; open, a lane per member over
 // time with the messages they sent as arrows between lanes, so a loop (write → review → back → write) reads as one.
 // Display only: a teammate's ask is answered in the lead's terminal, so 去处理 puts the keyboard there.
 import { useEffect, useReducer, useState } from 'react'
-import { ChevronDown, ChevronUp, Users } from '../ui/icons'
+import { ChevronDown, ChevronUp, Team } from '../ui/icons'
 import { memberLine as progress, teamCounts, TEAM_GLYPH as GLYPH, TEAM_LEAD, type TeamState } from '@shared/agent-team'
 import { claudeModelLabel } from '@shared/terminal-settings'
 import type { SessionId } from '@shared/types'
@@ -51,7 +51,7 @@ export function TeamStrip({ sessionId }: { sessionId: SessionId }) {
   return (
     <div className={styles.strip} role="region" aria-label={m.team(size)} data-testid="team-strip" data-open={open}>
       <div className={styles.head}>
-        <Users {...ICON} />
+        <Team {...ICON} />
         <span className={styles.title}>{m.team(size)}</span>
         {(['working', 'asking', 'idle'] as const).map((state) =>
           counts[state] > 0 ? (
@@ -61,16 +61,16 @@ export function TeamStrip({ sessionId }: { sessionId: SessionId }) {
             </span>
           ) : null
         )}
+        {asking && (
+          <span className={styles.ask}>
+            <span className={styles.askName}>{asking.name}</span> {progress(asking)}
+          </span>
+        )}
         <span className={styles.spacer} />
-        {!open && asking && (
-          <>
-            <span className={styles.ask}>
-              {asking.name} {progress(asking)}
-            </span>
-            <button type="button" className={styles.button} onClick={() => getSurface(sessionId)?.focus()}>
-              {m.handle}
-            </button>
-          </>
+        {asking && (
+          <button type="button" className={styles.button} onClick={() => getSurface(sessionId)?.focus()}>
+            {m.handle}
+          </button>
         )}
         <button type="button" className={styles.toggle} aria-label={open ? m.collapse : m.expand} aria-expanded={open} onClick={toggle}>
           {open ? <ChevronDown {...ICON} /> : <ChevronUp {...ICON} />}
@@ -116,7 +116,7 @@ function Lanes({ team, leadModel }: { team: TeamState; leadModel: string | undef
             ))}
             <line className={styles.now} x1="100%" x2="100%" y1={0} y2={height} />
             {bars.map((b, i) => (
-              <rect key={i} className={styles.bar} data-kind={b.kind} x={`${b.left}%`} width={`${b.width}%`} y={lineY(b.lane) - 2} height={4} rx={2} />
+              <rect key={i} className={styles.bar} data-kind={b.kind} x={`${b.left}%`} width={`${b.width}%`} y={lineY(b.lane) - 4} height={8} rx={4} />
             ))}
             {arrows.map((a, i) => {
               const y0 = lineY(a.from)

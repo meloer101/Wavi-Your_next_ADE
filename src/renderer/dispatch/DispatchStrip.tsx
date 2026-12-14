@@ -5,11 +5,12 @@
 // is shown; Esc stays the terminal's (it interrupts the agent). 拒绝 tells the agent not to retry.
 // A leader's `wavi adopt` (PRD F21 v1.198, Figma 81A) is a row of the same strip: the adopted session's agent,
 // 接管 <its name>, its own branch and the task; the head counts them apart (想开 N 个会话 · 接管 M 个).
+// Figma 139M: the head row starts with the dispatcher's agent mark and ends with 拒绝 · 开始 N 个 ⌘↵ on the tint.
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, AlertCircle, Split } from '../ui/icons'
 import { agentLabel, confirmHead, pendingShown } from '@shared/dispatch'
 import { defineMessages } from '@shared/i18n'
-import type { SessionId } from '@shared/types'
+import type { AgentKind, SessionId } from '@shared/types'
 import { useSessionView } from '../state/workspace'
 import { AgentIcon } from '../ui/AgentIcon'
 import { decideConfirms } from './handler'
@@ -46,10 +47,10 @@ export function DispatchStrip({ sessionId, active }: { sessionId: SessionId; act
   const id = session && session.ui !== 'gui' ? session.id : null
   const confirms = useDispatch((s) => s.confirms)
   const pending = id ? confirms.filter((c) => c.parentId === id) : NONE
-  return id && pending.length > 0 ? <Strip parentId={id} pending={pending} active={active} /> : null
+  return session && id && pending.length > 0 ? <Strip parentId={id} kind={session.kind} pending={pending} active={active} /> : null
 }
 
-function Strip({ parentId, pending, active }: { parentId: string; pending: readonly PendingStart[]; active: boolean }) {
+function Strip({ parentId, kind, pending, active }: { parentId: string; kind: AgentKind; pending: readonly PendingStart[]; active: boolean }) {
   const m = useMessages(M)
   const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -85,15 +86,24 @@ function Strip({ parentId, pending, active }: { parentId: string; pending: reado
   return (
     <div ref={ref} className={styles.strip} role="region" aria-label={head} data-testid="dispatch-strip">
       <div className={styles.row}>
-        <span className={styles.gutter}>
-          <Split {...ICON} />
-        </span>
+        <span className={styles.gutter}>{kind === 'shell' ? <Split {...ICON} /> : <AgentIcon kind={kind} />}</span>
         <span className={styles.title}>{head}</span>
-        {base !== undefined && (
-          <span className={styles.base}>
-            {m.basedOn} {base}
-          </span>
-        )}
+        <span className={styles.base}>
+          {base !== undefined && (
+            <>
+              {m.basedOn} {base}
+            </>
+          )}
+        </span>
+        <span className={styles.actions}>
+          <button type="button" className={styles.ghost} onClick={() => decideConfirms(parentId, false)}>
+            {m.deny}
+          </button>
+          <button type="button" className={styles.primary} onClick={() => decideConfirms(parentId, true)} data-testid="dispatch-start">
+            {m.start(count)}
+            <span data-shortcut-hint className={styles.shortcut}>⌘↵</span>
+          </button>
+        </span>
       </div>
       {uncommitted && (
         <div className={styles.row}>
@@ -126,15 +136,6 @@ function Strip({ parentId, pending, active }: { parentId: string; pending: reado
           </div>
         )
       })}
-      <div className={styles.footer}>
-        <button type="button" className={styles.ghost} onClick={() => decideConfirms(parentId, false)}>
-          {m.deny}
-        </button>
-        <button type="button" className={styles.primary} onClick={() => decideConfirms(parentId, true)} data-testid="dispatch-start">
-          {m.start(count)}
-          <span data-shortcut-hint className={styles.shortcut}>⌘↵</span>
-        </button>
-      </div>
     </div>
   )
 }

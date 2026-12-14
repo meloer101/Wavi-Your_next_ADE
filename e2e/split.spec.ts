@@ -201,12 +201,12 @@ test('typing reaches only the focused pane, and the right panel is the focused p
   // The unfocused panes keep only … and × in their header.
   await expect(headerOf('s-perf').getByRole('button', { name: '添加文件或文件夹' })).toHaveCount(0)
   await expect(headerOf('s-graph').getByRole('button', { name: '添加文件或文件夹' })).toBeVisible()
-  // ⌘F finds in the focused pane: the bar floats at that pane's top right.
+  // ⌘F finds in the focused pane: the bar runs across that pane's top (Figma 140G).
   await page.keyboard.press('Meta+KeyF')
   const bar = await page.getByTestId('terminal-search').boundingBox()
   const graph = await terminalOf('s-graph').boundingBox()
   if (!bar || !graph) throw new Error('no find bar')
-  expect(bar.x).toBeGreaterThan(graph.x)
+  expect(bar.x).toBeGreaterThanOrEqual(graph.x)
   expect(bar.x + bar.width).toBeLessThanOrEqual(graph.x + graph.width)
   expect(bar.y).toBeGreaterThanOrEqual(graph.y)
   await page.keyboard.press('Escape')

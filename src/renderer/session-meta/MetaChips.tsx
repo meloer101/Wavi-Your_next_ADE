@@ -3,7 +3,7 @@
 // figures) opening context over usage (PRD v1.309); on the overview UsageChip + UsagePopover (27B). The
 // popovers show only the figures (as UsageRows' tick gauges, Figma 118) — no captions, no trend. Neutral meters and numbers only — no status colors; near
 // the limit is drawn heavier. No data, no chip.
-import { Check, Gauge, ListTodo } from '../ui/icons'
+import { Check, Gauge, ListTodo, PencilRectangle, Rectangle } from '../ui/icons'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   contextHigh,
@@ -31,7 +31,7 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { AgentIcon } from '../ui/AgentIcon'
 import { Popover } from './Popover'
 import { useSessionMeta } from './store'
-import { UsageContext, UsageVendorBlock } from './UsageRows'
+import { UsageContext, UsageVendorBlock, type UsageLayout } from './UsageRows'
 import styles from './SessionMeta.module.css'
 
 const M = defineMessages({
@@ -245,7 +245,8 @@ export function MetersChip({
         onMouseDown={keepFocus}
         onClick={() => setOpen((v) => !v)}
       >
-        <Gauge size={16} aria-hidden />
+        {/* Plan figures get the gauge; the context alone its window (Figma 142F). */}
+        {usage && top && pace ? <Gauge size={16} aria-hidden /> : <Rectangle size={16} aria-hidden />}
         {usage && top && pace ? (
           pace.exhausted ? (
             <span className={styles.meterValue}>{usageChipText(top, now)}</span>
@@ -273,6 +274,7 @@ export function MetersChip({
           onMouseDown={keepFocus}
           onClick={insertCompact}
         >
+          <PencilRectangle size={16} aria-hidden />
           /compact
         </button>
       )}
@@ -284,8 +286,8 @@ export function MetersChip({
         </Popover>
       )}
       {open && (
-        <Popover anchor={anchor} label={m.contextAndUsage} onClose={close} testId="meters-popover">
-          <UsageList all={usage ? all : EMPTY} current={current} now={now} context={context} />
+        <Popover anchor={anchor} label={m.contextAndUsage} onClose={close} testId="meters-popover" placement="below-center">
+          <UsageList all={usage ? all : EMPTY} current={current} now={now} context={context} layout="rows" />
         </Popover>
       )}
     </span>
@@ -354,19 +356,20 @@ export function UsageChip({ usage, current, all, opensOnRequest = false }: { usa
   )
 }
 
-/** Figma 118D: every vendor's windows, current session's vendor first; in the session header under its context (118A′). */
-function UsageList({ all, current, now, context }: { all: VendorUsage[]; current: UsageVendor | null; now: number; context?: ContextUsage }) {
+/** Figma 118D: every vendor's windows, current session's vendor first; in the session header under its context, as rows
+ *  (139J). */
+function UsageList({ all, current, now, context, layout = 'stacked' }: { all: VendorUsage[]; current: UsageVendor | null; now: number; context?: ContextUsage; layout?: UsageLayout }) {
   const vendors = orderVendors(all, current, now)
   const accounts = useSessionMeta((s) => s.accounts)
   // Opening the list asks the accounts for fresh figures (main keeps its own minimum gap per vendor).
   useEffect(() => window.tr.agent.refreshUsage(), [])
   return (
-    <div className={styles.usagePanel}>
-      {context && <UsageContext context={context} />}
+    <div className={styles.usagePanel} data-layout={layout}>
+      {context && <UsageContext context={context} layout={layout} />}
       {vendors.map((usage) => {
         const { text, windows } = vendorStatus(usage, accounts[usage.vendor], now)
         return (
-          <UsageVendorBlock key={usage.vendor} vendor={usage.vendor} name={VENDOR_LABEL[usage.vendor]} status={text} windows={windows} now={now} testIdPrefix="usage-window" />
+          <UsageVendorBlock key={usage.vendor} vendor={usage.vendor} name={VENDOR_LABEL[usage.vendor]} status={text} windows={windows} now={now} testIdPrefix="usage-window" layout={layout} />
         )
       })}
     </div>

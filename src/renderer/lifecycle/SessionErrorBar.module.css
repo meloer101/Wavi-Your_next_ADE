@@ -1,98 +1,24 @@
-/* Errored session (phase 2b): the same floating card as EngineRestartedCard, with a secondary button.
-   Sits under the terminal, never over it. */
+/* Errored session (phase 2b, Figma 140B): the same strip as EngineRestartedCard, under the terminal, never over it. */
 .bar {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-12);
-  padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-card);
-  -webkit-app-region: no-drag;
+  composes: card from './EngineRestartedCard.module.css';
 }
 
 .glyph {
-  display: inline-flex;
-  flex: none;
+  composes: glyph from './EngineRestartedCard.module.css';
 }
 
 .text {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
+  composes: text from './EngineRestartedCard.module.css';
 }
 
 .title {
-  margin: 0;
-  font: var(--text-body-strong);
-  color: var(--text-primary);
+  composes: title from './EngineRestartedCard.module.css';
 }
 
 .detail {
-  margin: 0;
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  composes: detail from './EngineRestartedCard.module.css';
 }
 
-.primary {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 var(--space-8);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
-  font: var(--text-caption-strong);
-  white-space: nowrap;
-  cursor: default;
-  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
-}
-
-.primary:disabled {
-  background: var(--bg-selected);
-  color: var(--text-disabled);
-}
-
-.title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.secondary {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 24px;
-  padding: 0 var(--space-8);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
-  font: var(--text-caption-strong);
-  white-space: nowrap;
-  cursor: default;
-}
-
-.secondary:hover:not(:disabled) {
-  background: var(--bg-hover);
-}
-
-.secondary:disabled {
-  color: var(--text-disabled);
-}
-
-.primary:focus-visible,
-.secondary:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+.button {
+  composes: button from './EngineRestartedCard.module.css';
 }

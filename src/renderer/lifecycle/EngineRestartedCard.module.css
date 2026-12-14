@@ -1,15 +1,14 @@
-/* Figma Screen 10 · Engine restarted 64:2344 — 16/12 padding, 12 gap, 14 glyph, 24px primary button.
-   Same floating card as the composer, stacked above it. */
+/* Figma Screen 10 · Engine restarted 64:2344, drawn as 140A: a quinary fill under the terminal, 12 / 16 padding, 12
+   gap; the title and its detail on one line, a bordered neutral push button on the right. SessionErrorBar (140B) is
+   the same strip. */
 .card {
   flex: none;
   display: flex;
   align-items: center;
   gap: var(--space-12);
   padding: var(--space-12) var(--space-16);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-card);
+  border-radius: var(--radius-item);
+  background: var(--fill-quinary);
   -webkit-app-region: no-drag;
 }
 
@@ -21,42 +20,60 @@
 .text {
   display: flex;
   flex: 1 1 0;
-  flex-direction: column;
-  gap: var(--space-2);
+  align-items: center;
+  gap: var(--space-8);
   min-width: 0;
+  overflow: hidden;
 }
 
 .title {
+  flex: none;
+  max-width: 100%;
   margin: 0;
+  overflow: hidden;
   font: var(--text-body-strong);
   color: var(--text-primary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .detail {
+  min-width: 0;
   margin: 0;
-  font: var(--text-caption);
+  overflow: hidden;
+  font: var(--text-body);
   color: var(--text-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.primary {
+/* Push Button · Bordered Neutral (140A 全部恢复, 140B 重试这一轮 / 让 agent 修复). */
+.button {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   height: 24px;
-  padding: 0 var(--space-8);
+  padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
-  font: var(--text-caption-strong);
+  background: var(--toolbar-button-bg);
+  box-shadow: var(--toolbar-button-finish);
+  color: var(--text-primary);
+  font: var(--text-body-strong);
   white-space: nowrap;
   cursor: default;
-  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
-.primary:disabled {
+.button:active:not(:disabled) {
   background: var(--bg-selected);
+}
+
+.button:disabled {
   color: var(--text-disabled);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }

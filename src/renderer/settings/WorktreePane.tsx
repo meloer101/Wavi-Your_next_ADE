@@ -1,11 +1,11 @@
-// Settings · Worktree (Figma 16A): where new port blocks start (already-assigned directories keep their block;
+// Settings · Worktree (Figma 16A, drawn as 139C): where new port blocks start (already-assigned directories keep their block;
 // applySettingsPatch clamps the number), and whether a worktree archives itself once its merge chain reaches 归档 (PRD
 // F15; pull-requests/auto-archive.ts).
 import { useRef, useState } from 'react'
 import { PORT_BASE_LIMITS } from '@shared/ports'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
-import { Row, Section, Toggle } from './controls'
+import { Page, Row, Section, Toggle } from './controls'
 import styles from './WorktreePane.module.css'
 
 const M = defineMessages({
@@ -39,22 +39,18 @@ export function WorktreePane({
 }) {
   const m = useMessages(M)
   return (
-    <div className={styles.page}>
-      <div className={styles.form}>
-        <h1 className={styles.title}>Worktree</h1>
-        <Section title={m.ports}>
-          <Row label={m.basePort}>
-            <PortField value={base} onCommit={update} />
-          </Row>
-          <p className={styles.hint}>{m.portsHint}</p>
-        </Section>
-        <Section title={m.archive}>
-          <Row label={m.archiveAfterMerge}>
-            <Toggle label={m.archiveAfterMerge} checked={archiveAfterMerge} onChange={updateArchiveAfterMerge} />
-          </Row>
-        </Section>
-      </div>
-    </div>
+    <Page title="Worktree">
+      <Section title={m.ports} after={<p className={styles.hint}>{m.portsHint}</p>}>
+        <Row label={m.basePort}>
+          <PortField value={base} onCommit={update} />
+        </Row>
+      </Section>
+      <Section title={m.archive}>
+        <Row label={m.archiveAfterMerge}>
+          <Toggle label={m.archiveAfterMerge} checked={archiveAfterMerge} onChange={updateArchiveAfterMerge} />
+        </Row>
+      </Section>
+    </Page>
   )
 }
 

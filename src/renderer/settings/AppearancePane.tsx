@@ -96,7 +96,7 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
         </Row>
       </Section>
 
-      <Section title={m.terminal}>
+      <Section title={m.terminal} after={(access === 'denied' || access === 'unsupported') && <p className={styles.hint}>{m.noFontList}</p>}>
         <Row label={m.latinFont} id="latinFont">
           <Select
             label={m.latinFont}
@@ -118,20 +118,19 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
           />
         </Row>
         <Row label={m.size} id="fontSize">
-          <Select label={m.size} value={String(appearance.fontSize)} options={sizeOptions} onChange={(size) => update({ fontSize: Number(size) })} />
+          <Select label={m.size} narrow value={String(appearance.fontSize)} options={sizeOptions} onChange={(size) => update({ fontSize: Number(size) })} />
         </Row>
         <Row label={m.lineHeight} id="lineHeight">
-          <Select label={m.lineHeight} value={String(appearance.lineHeight)} options={lineHeights} onChange={(lineHeight) => update({ lineHeight: Number(lineHeight) })} />
+          <Select label={m.lineHeight} narrow value={String(appearance.lineHeight)} options={lineHeights} onChange={(lineHeight) => update({ lineHeight: Number(lineHeight) })} />
         </Row>
         <Row label={m.ligatures} id="ligatures">
           <Toggle label={m.ligatures} checked={appearance.ligatures} onChange={(ligatures) => update({ ligatures })} />
         </Row>
-        {(access === 'denied' || access === 'unsupported') && <p className={styles.hint}>{m.noFontList}</p>}
       </Section>
 
       <Section title={m.chat}>
         <Row label={m.chatSize} id="chatFontSize">
-          <Select label={m.chatSize} value={String(chat.fontSize)} options={CHAT_SIZE_OPTIONS} onChange={(size) => update({ chat: { fontSize: Number(size) } })} />
+          <Select label={m.chatSize} narrow value={String(chat.fontSize)} options={CHAT_SIZE_OPTIONS} onChange={(size) => update({ chat: { fontSize: Number(size) } })} />
         </Row>
         <Row label={m.weight} id="chatWeight">
           <Segmented label={m.weight} value={`${chat.fontWeight}`} options={CHAT_WEIGHT_OPTIONS} onChange={(weight) => update({ chat: { fontWeight: Number(weight) as ChatWeight } })} />

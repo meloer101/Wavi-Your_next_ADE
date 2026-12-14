@@ -73,6 +73,7 @@
   cursor: pointer;
 }
 
+/* The note (Figma 145C): 10 / 10 / 8 inside, the text on a quinary well, 删除 and 加入 ↵ as words under it. */
 .note {
   position: absolute;
   width: 248px;
@@ -80,9 +81,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding: var(--space-8);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-note);
+  padding: calc(var(--space-8) + var(--space-2)) calc(var(--space-8) + var(--space-2)) var(--space-8);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-item);
   background: var(--bg-popover);
   box-shadow: var(--shadow-overlay);
   cursor: default;
@@ -91,14 +92,14 @@
 .textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 32px;
+  min-height: 26px;
   max-height: 140px;
   padding: var(--space-6) var(--space-8);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  background: var(--fill-quinary);
   color: var(--text-primary);
-  font: 400 13px/20px var(--font-ui);
+  font: var(--text-callout);
   resize: none;
   outline: none;
 }
@@ -116,12 +117,13 @@
   flex: 1;
 }
 
-/* The bottom bar (Figma AnnotateBar): 40 high, tools left, 清除 and 发给 right. */
+/* The bottom bar (Figma AnnotateBar, drawn as 145C): 40 high, tools left, 清除 and 发给 right, 4 apart; 22 high
+   controls in 12 pt. */
 .bar {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-4);
   height: var(--space-40);
   padding: 0 var(--space-8);
 }
@@ -133,27 +135,33 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  height: 28px;
+  gap: var(--space-4);
+  height: 22px;
   border: 0;
-  border-radius: var(--space-6);
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-secondary);
-  font: var(--text-caption);
+  font: var(--text-callout);
   white-space: nowrap;
 }
 
 .tool {
-  padding: 0 calc(var(--space-8) + var(--space-2)) 0 var(--space-8);
+  padding: 0 var(--space-8) 0 var(--space-6);
+}
+
+.tool > svg {
+  width: 14px;
+  height: 14px;
 }
 
 .tool[aria-pressed='true'] {
-  background: var(--bg-selected);
+  background: var(--fill-quinary);
   color: var(--text-primary);
+  font-weight: 590;
 }
 
 .ghost {
-  padding: 0 calc(var(--space-8) + var(--space-2));
+  padding: 0 var(--space-4);
 }
 
 .tool:hover:not([aria-pressed='true']):not(:disabled),
@@ -167,27 +175,31 @@
   color: var(--text-tertiary);
 }
 
-/* The one solid button of this view. */
+/* The one solid button of this view: on the tint (145C). */
 .send {
-  padding: 0 var(--space-12);
-  background: var(--fill-primary);
-  color: var(--text-inverse);
-  font: var(--text-caption-strong);
+  padding: 0 calc(var(--space-8) + var(--space-2));
+  background: var(--tint);
+  color: var(--on-tint);
+  font-weight: 590;
 }
 
 .send:disabled {
   opacity: 0.4;
 }
 
+/* 加入 ↵ (145C): a word in semibold, no fill. */
 .add {
-  padding: 0 calc(var(--space-8) + var(--space-2));
-  background: var(--bg-hover);
+  padding: 0;
   color: var(--text-primary);
+  font-weight: 590;
+}
+
+.noteFooter .ghost {
+  padding: 0;
 }
 
 .enter {
-  color: var(--text-tertiary);
-  font: var(--text-mono-s);
+  color: inherit;
 }
 
 .tool:focus-visible,

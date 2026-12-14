@@ -61,8 +61,10 @@ export type Placement =
 
 /** Window edge the menu keeps clear of. */
 export const MENU_MARGIN = 8
-/** Gap between a control and the menu under it. */
+/** Gap between a submenu and its parent, and between a menu and the reason beside it. */
 export const MENU_GAP = 4
+/** Gap between a toolbar control and the menu that drops from its bottom edge (Figma 150A / 150B). */
+export const MENU_DROP = 8
 /** Panel padding + border: a submenu's first row lines up with the row that opened it. */
 export const MENU_INSET = 5
 
@@ -82,7 +84,7 @@ export function placeMenu(size: Size, placement: Placement, viewport: Size): { l
     case 'below': {
       const { box } = placement
       left = placement.align !== 'end' && box.left <= maxLeft ? box.left : box.right - size.width
-      top = box.bottom + MENU_GAP <= maxTop ? box.bottom + MENU_GAP : box.top - MENU_GAP - size.height
+      top = box.bottom + MENU_DROP <= maxTop ? box.bottom + MENU_DROP : box.top - MENU_DROP - size.height
       break
     }
     case 'beside': {

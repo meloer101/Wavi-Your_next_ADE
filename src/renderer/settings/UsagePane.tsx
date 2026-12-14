@@ -1,4 +1,4 @@
-// 设置 · 额度 (PRD F11 · 额度页, Figma 69″ / 69′A–D, 118C): the plan windows of Claude and Codex one under the other, then what the
+// 设置 · 额度 (PRD F11 · 额度页, Figma 69″ / 69′A–D, 118C; drawn as 139B / 142J): the plan windows of Claude and Codex one under the other, then what the
 // agents' own logs on this Mac say about token use by week / month / year / all. Opening the page asks every account once
 // (main keeps its own limits) and scans the logs (main's worker, cached while the app runs). The sidebar's 额度 and ⇧⌘U
 // open settings here. 额度提醒 lives here too.
@@ -15,7 +15,7 @@ import { useSessionMeta } from '../session-meta/store'
 import { UsageVendorBlock } from '../session-meta/UsageRows'
 import { Segmented } from '../ui/Segmented'
 import { useMessages } from '../ui/i18n'
-import { Row, Section, Toggle } from './controls'
+import { Page, Row, Section, Toggle } from './controls'
 import { Breakdowns, Kpis, UsageChart, UsageHeatmap } from './usage/UsageStats'
 import styles from './UsagePane.module.css'
 
@@ -83,49 +83,48 @@ export function UsagePane({ alerts, updateAlerts }: { alerts: AlertSettings | nu
   const heat = useMemo(() => (data ? heatmap(data, now) : null), [data, now])
 
   return (
-    <div className={styles.page}>
-      <div className={styles.form}>
-        <div className={styles.head}>
-          <h1 className={styles.title}>{m.title}</h1>
+    <Page title={m.title}>
+      <Section>
+        <Row label={m.period}>
           <Segmented label={m.period} value={period} options={PERIODS.map((value) => ({ value, label: m.periods[value] }))} onChange={setPeriod} semantics="tab" arrows="focus" />
-        </div>
-        <div className={styles.plans}>
-          {planRows.map(({ vendor }) => {
-            const { text, windows } = vendorStatus(usage[vendor], accounts[vendor], now)
-            return (
-              <UsageVendorBlock
-                key={vendor}
-                vendor={vendor}
-                name={VENDOR_LABEL[vendor]}
-                status={text}
-                windows={windows}
-                now={now}
-                testIdPrefix="usage-page-window"
-                testId={`usage-page-${vendor}`}
-              />
-            )
-          })}
-        </div>
-        <div className={styles.rule} />
-        {stats.state === 'loading' && <p className={styles.note}>{m.loading}</p>}
-        {stats.state === 'failed' && <p className={styles.note}>{m.failed}</p>}
-        {view && heat && (
-          <div className={styles.stats} data-testid="usage-stats">
-            <Kpis view={view} />
-            <UsageChart view={view} />
-            <UsageHeatmap heat={heat} />
-            <Breakdowns view={view} unsupported={unsupported} />
-          </div>
-        )}
-        <div className={styles.rule} />
-        {alerts && (
-          <Section title={m.alerts}>
-            <Row label={m.usageAlert}>
-              <Toggle label={m.usageAlert} checked={alerts.usage} onChange={(on) => updateAlerts({ usage: on })} />
-            </Row>
-          </Section>
-        )}
+        </Row>
+      </Section>
+      {/* The plan windows as session-meta's UsageVendorBlock draws them (Figma 118C: 400 wide, the mark on the page's
+          left edge); Figma 139B's boxed rows would need that component changed. */}
+      <div className={styles.plans}>
+        {planRows.map(({ vendor }) => {
+          const { text, windows } = vendorStatus(usage[vendor], accounts[vendor], now)
+          return (
+            <UsageVendorBlock
+              key={vendor}
+              vendor={vendor}
+              name={VENDOR_LABEL[vendor]}
+              status={text}
+              windows={windows}
+              now={now}
+              testIdPrefix="usage-page-window"
+              testId={`usage-page-${vendor}`}
+            />
+          )
+        })}
       </div>
-    </div>
+      {stats.state === 'loading' && <p className={styles.note}>{m.loading}</p>}
+      {stats.state === 'failed' && <p className={styles.note}>{m.failed}</p>}
+      {view && heat && (
+        <div className={styles.stats} data-testid="usage-stats">
+          <Kpis view={view} />
+          <UsageChart view={view} />
+          <UsageHeatmap heat={heat} />
+          <Breakdowns view={view} unsupported={unsupported} />
+        </div>
+      )}
+      {alerts && (
+        <Section title={m.alerts}>
+          <Row label={m.usageAlert}>
+            <Toggle label={m.usageAlert} checked={alerts.usage} onChange={(on) => updateAlerts({ usage: on })} />
+          </Row>
+        </Section>
+      )}
+    </Page>
   )
 }

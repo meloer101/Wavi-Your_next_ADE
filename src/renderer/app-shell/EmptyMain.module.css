@@ -1,11 +1,10 @@
-/* Figma 14 · welcome page (PRD F18). Centred a little above the middle; rhythm 12 / 40 / 32. */
+/* Figma 14 · welcome page (PRD F18), drawn as Figma 139L / 139N. Centred a little above the middle; rhythm 12 / 40 / 32. */
 .empty {
   position: absolute;
-  /* A card where the terminal would be (Figma 131E): under the bare session header (AppShell), up to the main area's
-     right and bottom edges. */
+  /* Where the terminal would be, under the bare session header (AppShell), on the window itself as a terminal is
+     (Figma 139L: no card edge or shadow). */
   inset: 0;
   border-radius: var(--radius-window);
-  box-shadow: var(--card-edge), var(--card-shadow);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -62,7 +61,7 @@
 }
 
 .by {
-  margin-left: var(--space-12);
+  margin-left: calc(var(--space-8) + var(--space-2));
   color: var(--text-tertiary);
 }
 
@@ -77,22 +76,24 @@
   gap: var(--space-12);
 }
 
+/* Figma 139N Push Button · Preferred: the one next step, on the tint. */
 .open {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--border-default);
+  gap: var(--space-4);
+  height: 24px;
+  padding: 0 var(--space-16);
+  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-primary);
+  background: var(--tint);
+  box-shadow: var(--primary-finish);
+  color: var(--on-tint);
   font: var(--text-body-strong);
   cursor: default;
 }
 
-.open:hover {
-  background: var(--bg-hover);
+.open:active {
+  filter: brightness(0.92);
 }
 
 .open:focus-visible {
@@ -100,15 +101,20 @@
   outline-offset: 2px;
 }
 
-.kbd,
 .key {
   font: var(--text-mono-s);
   color: var(--text-tertiary);
 }
 
+/* The button's shortcut, in the button's own words (139N: 打开项目… ⌘O). */
+.kbd {
+  font: inherit;
+  color: inherit;
+}
+
 .dropHint {
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  font: var(--text-body);
+  color: var(--text-secondary);
 }
 
 .hints {
@@ -133,13 +139,16 @@
   color: var(--text-secondary);
 }
 
-/* 14C: only when neither supported agent is installed. */
+/* 14C: only when neither supported agent is installed. Figma 139N: a 520 wide block, its lines from the left. */
 .install {
   margin-top: var(--space-32);
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-12);
+  width: 520px;
+  max-width: 100%;
+  text-align: left;
 }
 
 .installMessage {
@@ -147,26 +156,70 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  font: var(--text-caption);
-  color: var(--text-secondary);
+  font: var(--text-body);
+  color: var(--text-primary);
 }
 
+/* The agents as words 16 apart, the chosen one in medium (139N). */
 .picker {
   flex-wrap: wrap;
-  justify-content: center;
+  gap: 0 var(--space-16);
+}
+
+.picker > button {
+  height: 16px;
+  padding: 0;
+  font: var(--text-body);
+}
+
+.picker > button[data-selected='true'] {
+  font: var(--text-body-strong);
+}
+
+.picker > button:hover:not([data-selected='true']) {
+  background: none;
+  color: var(--text-primary);
+}
+
+.picker > span {
+  display: none;
 }
 
 .command {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  max-width: 100%;
-  padding: var(--space-2) var(--space-4) var(--space-2) var(--space-12);
+  gap: var(--space-12);
+  width: 100%;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-12);
+  border-radius: var(--radius-row);
+  background: var(--bg-hover);
+}
+
+/* Push Button · Bordered Neutral (139N 复制). */
+.copy {
+  flex: none;
+  height: 24px;
+  padding: 0 var(--space-12);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  background: var(--toolbar-button-bg);
+  box-shadow: var(--toolbar-button-finish);
+  color: var(--text-primary);
+  font: var(--text-body-strong);
+  cursor: default;
+}
+
+.copy:active {
+  background: var(--bg-selected);
+}
+
+.copy:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .command code {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

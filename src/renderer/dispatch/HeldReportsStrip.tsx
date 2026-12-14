@@ -1,16 +1,16 @@
 // Under a session's terminal (PRD F21): dispatch messages Wavi could not put in without typing — reports from the
 // sessions it started, what became of its `wavi run`, or its dispatcher's `wavi send` (its agent has no channel,
 // someone may be typing there, delivery failed, or it was woken 20 times this hour). 送进去 types them as a message,
-// which the user chose to send; a dialog on its screen refuses that like any send (§6.9).
+// which the user chose to send; a dialog on its screen refuses that like any send (§6.9). Figma 148I.
 import { useState } from 'react'
-import { Inbox } from '../ui/icons'
+import { Folder } from '../ui/icons'
 import { defineMessages } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
 import { useSessionView } from '../state/workspace'
 import { sendHeld } from './reports'
 import { useDispatch } from './store'
 import { useMessages } from '../ui/i18n'
-import styles from '../scripts/SetupStrip.module.css'
+import styles from './HeldReportsStrip.module.css'
 
 const M = defineMessages({
   zh: {
@@ -42,14 +42,14 @@ export function HeldReportsStrip({ sessionId }: { sessionId: SessionId }) {
   return (
     <div className={styles.bar} role="status" data-testid="held-reports">
       <span className={styles.icon}>
-        <Inbox size={16} />
+        <Folder size={14} aria-hidden />
       </span>
       <p className={styles.title} title={error ?? label}>
         {error ?? label}
       </p>
       <button
         type="button"
-        className={styles.primary}
+        className={styles.send}
         disabled={busy}
         title={m.sendTitle}
         onClick={() => {

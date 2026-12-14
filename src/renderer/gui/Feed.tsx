@@ -405,7 +405,7 @@ function JumpToLatest({ onJump }: { onJump(): void }) {
   const m = useMessages(M)
   return (
     <button type="button" className={styles.jumpToLatest} onPointerDown={(e) => e.preventDefault()} onClick={onJump} data-testid="gui-jump-to-latest">
-      <ArrowDown {...ICON} />
+      <ArrowDown size={12} aria-hidden />
       {m.jumpToLatest}
     </button>
   )
@@ -816,13 +816,13 @@ function VersionSwitch({ branch, onSwitch }: { branch: BranchSwitch; onSwitch(me
   return (
     <div className={styles.versionSwitch} data-testid="gui-version-switch">
       <button type="button" className={styles.actionIcon} aria-label={m.previousVersion} disabled={branch.index === 0} onClick={() => onSwitch(branch.messageId, branch.index - 1)}>
-        <ChevronLeft {...ICON} />
+        <ChevronLeft size={12} aria-hidden />
       </button>
       <span className={styles.versionCount}>
         {branch.index + 1} / {branch.count}
       </span>
       <button type="button" className={styles.actionIcon} aria-label={m.nextVersion} disabled={branch.index === branch.count - 1} onClick={() => onSwitch(branch.messageId, branch.index + 1)}>
-        <ChevronRight {...ICON} />
+        <ChevronRight size={12} aria-hidden />
       </button>
     </div>
   )
@@ -872,10 +872,10 @@ function InlineEdit({ text, allowEmpty, onCancel, onSave }: { text: string; /** 
     >
       <ComposerEditor draft={draft} onChange={setDraft} onKeyDown={onKeyDown} editorRef={editorRef} label={m.editMessage} autoFocus />
       <div className={styles.editButtons}>
-        <button type="button" className={styles.button} disabled={sending} onClick={onCancel}>
+        <button type="button" className={styles.cardButton} disabled={sending} onClick={onCancel}>
           {m.cancel}
         </button>
-        <button type="button" className={styles.button} data-primary="true" disabled={sending || empty} onClick={submit}>
+        <button type="button" className={styles.cardButton} data-primary="true" disabled={sending || empty} onClick={submit}>
           {m.send}
         </button>
       </div>

@@ -1,6 +1,6 @@
 // A Claude workflow run in a GUI chat (ultracode, PRD F25, Figma 74A–C), drawn at its Workflow call. Before it runs
-// the card is the ask: the phases its script declares, 拒绝 / 运行 (74A). While it runs: counts by state, tokens, time
-// and 停止; a row per phase (done / all, time) and the running phase's agents under it (74B). Once it ends: the phases,
+// the card is the ask: the phases its script declares, 拒绝 / 运行 (74A, 147L). While it runs: counts by state, tokens, time
+// and 停止, the run's state glyph first; a row per phase (done / all, time) and the running phase's agents under it (74B, 147M). Once it ends: the phases,
 // the failed agents with their error, a failed run's error, where a stopped run stopped (74C).
 import { useEffect, useState } from 'react'
 import { Workflow } from '../ui/icons'
@@ -107,11 +107,10 @@ export function WorkflowCard({ run, ask, onStop }: { run?: WorkflowRun; ask?: Wo
   return (
     <section className={styles.card} data-testid="gui-workflow" data-outcome={outcome}>
       <header className={styles.head}>
-        <Workflow {...ICON} className={styles.mark} />
+        <StatusGlyph status={OUTCOME[outcome].glyph} />
         <span className={styles.name}>{run.name}</span>
         {!live || outcome === 'paused' ? (
           <span className={styles.status} data-outcome={outcome}>
-            <StatusGlyph status={OUTCOME[outcome].glyph} />
             {outcome === 'partly-failed' ? m.errored(counts.failed) : m.outcome[outcome]}
           </span>
         ) : null}
@@ -213,7 +212,7 @@ function AskCard({ ask }: { ask: WorkflowAsk }) {
         <button type="button" className={styles.button} disabled={ask.pending} onClick={() => ask.answer(false)}>
           {m.deny}
         </button>
-        <button type="button" className={styles.primary} disabled={ask.pending} onClick={() => ask.answer(true)}>
+        <button type="button" className={styles.button} data-primary="true" disabled={ask.pending} onClick={() => ask.answer(true)}>
           {m.run}
         </button>
       </div>

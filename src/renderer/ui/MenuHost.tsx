@@ -12,8 +12,8 @@ const M = defineMessages({
 })
 
 /**
- * The open context / dropdown menu (ui/menu.ts). No Figma frame: built from the settings select's list
- * (raised surface, hairline border, --radius-md, 28px rows) so menus read as part of the app, in both themes.
+ * The open context / dropdown menu (ui/menu.ts), Figma 150A / 150B: the toolbar's glass drawn solid, 24-high rows each
+ * with a symbol, the row under the pointer in the tint; a dropdown hangs 8 under the toolbar control that opened it.
  * Focus sits on the panel under the pointer (or the deepest one opened from the keyboard); rows are
  * aria-activedescendant options of it.
  */
@@ -86,6 +86,8 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
   const [submenu, setSubmenu] = useState<Submenu | null>(null)
   /** The reason of the disabled row under the pointer, and where it goes: left of the panel, level with the row. */
   const [hint, setHint] = useState<{ text: string; right: number; top: number } | null>(null)
+  /** One row with a symbol keeps the symbol slot on every row, so the labels line up (150B). */
+  const iconSlot = entries.some((entry) => entry.type === 'item' && entry.icon !== undefined)
 
   useLayoutEffect(() => {
     const el = panel.current
@@ -198,10 +200,12 @@ function MenuPanel({ entries, placement, label, takeFocus, firstActive = false, 
         onPointerMove={() => onRowPointerMove(index)}
         onClick={() => activate(index, false)}
       >
-        {entry.type === 'item' && entry.icon && (
+        {entry.type === 'item' && entry.icon ? (
           <span className={styles.icon} aria-hidden>
             <entry.icon size={16} />
           </span>
+        ) : (
+          iconSlot && <span className={styles.icon} aria-hidden />
         )}
         <span className={styles.label}>{entry.label}</span>
         {entry.type === 'item' && entry.detail && (
