@@ -1,8 +1,11 @@
 /*
  * Figma 138A2 Section Header — 34 high, its text low in it: the name in bold 11, secondary, 8 in; the disclosure chevron
- * closes the row. Hovered: a fill, ＋ and … before the chevron, in place of the count.
+ * closes the row. Hovered (Figma 141C): a faint fill just inside the top and bottom and 10 wider on each side than
+ * the rows, ＋ and … before the chevron, in place of the count.
  */
 .header {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: var(--space-4);
@@ -11,8 +14,15 @@
   border-radius: var(--radius-row);
 }
 
-.header:has(.actions):hover {
-  background: var(--bg-hover);
+.header:has(.actions):hover::before {
+  content: '';
+  position: absolute;
+  /* Figma insets it 3 (28 high); no 3px token, so 2. */
+  inset: var(--space-2) calc(-1 * (var(--space-8) + var(--space-2)));
+  z-index: -1;
+  border-radius: var(--radius-md);
+  background: var(--fill-quinary);
+  pointer-events: none;
 }
 
 .toggle {
@@ -60,7 +70,7 @@
 .actions {
   display: none;
   flex: none;
-  gap: var(--space-2);
+  gap: var(--space-4);
 }
 
 .disclosure {
