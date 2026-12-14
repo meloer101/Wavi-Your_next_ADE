@@ -352,19 +352,31 @@ final class ComposerTextView: NSTextView {
     }
   }
 
-  // Files are taken whole as attachments; a plain-text view would otherwise refuse them or insert their paths.
+  // Files are taken whole as attachments; a plain-text view would otherwise refuse them or insert their paths. Pictures
+  // dragged as data (an image out of a browser) are no type a plain text view registers for.
+  override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+    super.acceptableDragTypes + Self.pictureTypes
+  }
+
+  static let pictureTypes: [NSPasteboard.PasteboardType] = [
+    .png, .tiff, .init("public.jpeg"), .init("com.compuserve.gif"), .init("org.webmproject.webp"),
+  ]
+
   override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    TerminalFileInput.hasFiles(sender.draggingPasteboard) ? .copy : super.draggingEntered(sender)
+    Self.carriesAttachments(sender.draggingPasteboard) ? .copy : super.draggingEntered(sender)
   }
 
   override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    TerminalFileInput.hasFiles(sender.draggingPasteboard) ? .copy : super.draggingUpdated(sender)
+    Self.carriesAttachments(sender.draggingPasteboard) ? .copy : super.draggingUpdated(sender)
   }
 
+  // A file only the app taking the drop may read (the screenshot thumbnail's `NSIRD_` folder) is gone once the drag
+  // ends: it is copied first, off the main thread (`TerminalFileInput.kept`), and attached when copied.
   override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-    let attachments = Self.attachments(from: sender.draggingPasteboard)
-    guard !attachments.isEmpty else { return super.performDragOperation(sender) }
-    actions.attach(attachments)
+    let paths = TerminalFileInput.droppedFiles(sender.draggingPasteboard)
+    guard !paths.isEmpty else { return super.performDragOperation(sender) }
+    let attach = actions.attach
+    Task { attach(Self.attachments(await TerminalFileInput.kept(paths))) }
     return true
   }
 
@@ -382,9 +394,12 @@ final class ComposerTextView: NSTextView {
   /// and WebP as they are, TIFF as PNG). Text wins over a picture, since many apps copy both together. Empty for
   /// ordinary text.
   static func attachments(from pasteboard: NSPasteboard) -> [AttachmentState] {
+    attachments(TerminalFileInput.pastedPaths(pasteboard) ?? [])
+  }
+
+  /// A picture Wavi saved (`PastedImages`) is its own, removed when taken out before sending.
+  private static func attachments(_ paths: [String]) -> [AttachmentState] {
     let saved = PastedImages.folder.path + "/"
-    return (TerminalFileInput.pastedPaths(pasteboard) ?? []).map {
-      AttachmentState(path: $0, pasted: $0.hasPrefix(saved))
-    }
+    return paths.map { AttachmentState(path: $0, pasted: $0.hasPrefix(saved)) }
   }
 }

@@ -5,7 +5,8 @@
 // not send; Esc stops a running turn and does nothing
 // otherwise; a paste of text and a picture together is text, a picture alone enables Paste and becomes a pasted file
 // (TIFF as PNG, JPEG as it is) that goes when taken
-// out; a file dragged in is accepted and attached; switching sessions gives each its own editor, draft and undo.
+// out; a file dragged in is accepted and attached, a picture dragged as data is saved, a file of macOS's drag folder is
+// copied first; switching sessions gives each its own editor, draft and undo.
 #if DEBUG
   import AppKit
 
@@ -152,7 +153,7 @@
         "busy \(session.busy), field unchanged \(editor.string == text)")
 
       results += pastes(session)
-      results += drop(editor, session)
+      results += await drop(editor, session)
       results += await switching(window, editor, store, id)
       return results
     }
@@ -242,24 +243,70 @@
       return results
     }
 
-    /// A file dragged over the field and dropped, with a dragging info of our own.
-    private static func drop(_ editor: ComposerTextView, _ session: ChatSession) -> [Result] {
+    /// Files and pictures dragged over the field and dropped, with a dragging info of our own: a file, a picture as
+    /// data with its address as text (out of a browser), a file of macOS's drag folder (the screenshot thumbnail).
+    private static func drop(_ editor: ComposerTextView, _ session: ChatSession) async -> [Result] {
+      var results: [Result] = []
       let board = NSPasteboard(name: NSPasteboard.Name("app.wavi.keycheck.drop"))
-      board.clearContents()
-      board.writeObjects([URL(fileURLWithPath: "/etc/hosts") as NSURL])
-      let info = FileDrag(pasteboard: board, window: editor.window)
-      let entered = editor.draggingEntered(info)
-      let updated = editor.draggingUpdated(info)
-      let dropped = editor.performDragOperation(info)
-      let attached = session.draft.attachments.contains { $0.path == "/etc/hosts" }
-      board.releaseGlobally()
-      session.draft.attachments.removeAll { $0.path == "/etc/hosts" }
-      return [
+      let manager = FileManager.default
+      func dropped(_ write: () -> Void) async -> (accepted: Bool, added: [AttachmentState]) {
+        session.draft.attachments.removeAll()
+        board.clearContents()
+        write()
+        let info = FileDrag(pasteboard: board, window: editor.window)
+        let accepted =
+          editor.draggingEntered(info) == .copy && editor.draggingUpdated(info) == .copy
+          && editor.performDragOperation(info)
+        for _ in 0..<40 where session.draft.attachments.isEmpty { try? await Task.sleep(for: .milliseconds(50)) }
+        return (accepted, session.draft.attachments)
+      }
+
+      let file = await dropped { board.writeObjects([URL(fileURLWithPath: "/etc/hosts") as NSURL]) }
+      results.append(
         Result(
           check: "a dragged file is accepted and attached",
-          pass: entered == .copy && updated == .copy && dropped && attached,
-          detail: "entered \(entered.rawValue), updated \(updated.rawValue), dropped \(dropped), attached \(attached)")
-      ]
+          pass: file.accepted && file.added.map(\.path) == ["/etc/hosts"],
+          detail: "accepted \(file.accepted), attached \(file.added.map(\.path))"))
+
+      let registered = ComposerTextView.pictureTypes.allSatisfy(editor.registeredDraggedTypes.contains)
+      let png =
+        NSBitmapImageRep(
+          bitmapDataPlanes: nil, pixelsWide: 4, pixelsHigh: 4, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+          isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)?
+        .representation(using: .png, properties: [:]) ?? Data()
+      let picture = await dropped {
+        board.declareTypes([.string, .png], owner: nil)
+        board.setString("https://example.com/cat.png", forType: .string)
+        board.setData(png, forType: .png)
+      }
+      let saved = picture.added.first
+      results.append(
+        Result(
+          check: "a picture dragged as data with its address is attached as a saved picture",
+          pass: registered && picture.accepted && picture.added.count == 1 && saved?.pasted == true
+            && saved?.image == true && saved.map { manager.fileExists(atPath: $0.path) } == true,
+          detail: "registered \(registered), accepted \(picture.accepted), attached \(picture.added.map(\.path))"))
+      if let saved { PastedImages.remove(saved.path) }
+
+      let dragDir = URL(fileURLWithPath: NSTemporaryDirectory())
+        .appendingPathComponent("TemporaryItems/NSIRD_waviKeyCheck_\(UUID().uuidString.prefix(6))").path
+      try? manager.createDirectory(atPath: dragDir, withIntermediateDirectories: true)
+      try? png.write(to: URL(fileURLWithPath: dragDir + "/Screenshot.png"))
+      let thumbnail = await dropped {
+        board.writeObjects([URL(fileURLWithPath: dragDir + "/Screenshot.png") as NSURL])
+      }
+      try? manager.removeItem(atPath: dragDir)
+      let copy = thumbnail.added.first?.path ?? ""
+      results.append(
+        Result(
+          check: "a file of macOS's drag folder is copied before it is attached",
+          pass: thumbnail.accepted && thumbnail.added.count == 1
+            && copy.hasPrefix(PastedImages.folder.path + "/drop-") && manager.fileExists(atPath: copy),
+          detail: "accepted \(thumbnail.accepted), attached \(copy)"))
+      if !copy.isEmpty { try? manager.removeItem(atPath: (copy as NSString).deletingLastPathComponent) }
+      board.releaseGlobally()
+      session.draft.attachments.removeAll()
+      return results
     }
 
     /// Switches to the next session in the sidebar and back, with a draft and a composition left in the first.
