@@ -80,7 +80,7 @@ button.chip:hover {
 .meterChip,
 .todoChip {
   composes: capsule from '../ui/capsule.module.css';
-  gap: 5px;
+  gap: var(--space-4);
   padding: 0 var(--space-12);
   color: var(--text-primary);
   font: var(--text-tab);
@@ -125,7 +125,7 @@ button.chip:hover {
   flex: none;
   width: 28px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
   background: var(--border-subtle);
 }
 
@@ -168,7 +168,7 @@ button.chip:hover {
 /* Figma 142F: a label button with its symbol, the command heavier. */
 .compact {
   composes: capsule from '../ui/capsule.module.css';
-  gap: 5px;
+  gap: var(--space-4);
   padding: 0 var(--space-12);
   color: var(--text-primary);
   font: var(--text-body-heading);

@@ -40,7 +40,7 @@
 /* 由定时任务「…」开出 and 自动领取 #N (Figma 142K / 146E): a toolbar label button — the capsule, its symbol, 13 medium. */
 .labelButton {
   composes: capsule from '../ui/capsule.module.css';
-  gap: 5px;
+  gap: var(--space-4);
   min-width: 0;
   padding: 0 var(--space-12);
   color: var(--text-primary);
@@ -62,7 +62,7 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--space-4);
   min-width: 0;
   height: var(--capsule-height);
   padding: 0 var(--space-12) 0 calc(var(--space-8) + var(--space-2));

@@ -183,7 +183,7 @@
 .separator {
   flex: none;
   height: 1px;
-  margin: calc(var(--space-4) + 1px) calc(var(--space-8) - 1px);
+  margin: calc(var(--space-4) + var(--space-2) / 2) calc(var(--space-6) + var(--space-2) / 2);
   background: var(--capsule-selected);
 }
 

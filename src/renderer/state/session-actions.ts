@@ -15,7 +15,7 @@ import { closeNewSessionSheet, installedAgents, isNewSessionSheetOpen, openNewSe
 import { closeArchiveSheet, openArchiveSheet, useArchiveSheet } from '../archive/store'
 import { closeMergeSheet, isMergeSheetOpen } from '../panels/merge/store'
 import { removeWorktreeWithSessions } from '../panels/worktree/actions'
-import { Smartphone, SquareTerminal } from '../ui/icons'
+import { Copy, Folder, MacWindowPlus, Pencil, Smartphone, SquareTerminal, X } from '../ui/icons'
 import { popupMenu, type MenuAnchor, type MenuEntry } from '../ui/menu'
 import { everyWindow, windowOf } from '../app-shell/windows-runtime'
 import { moveSessionToNewWindow } from '../split/commands'
@@ -124,6 +124,7 @@ export async function openProjectMenu(projectId: ProjectId, anchor: MenuAnchor):
     { type: 'item', id: 'window', label: m.openInNewWindow },
     { type: 'item', id: 'reveal', label: m.revealInFinder },
     { type: 'item', id: 'copy-path', label: m.copyPath },
+    { type: 'separator' },
     { type: 'item', id: 'remove', label: removeProjectMenuLabel(sessionCount) }
   ]
   const choice = await popupMenu(entries, anchor)
@@ -231,12 +232,14 @@ export async function openSessionContextMenu(sessionId: SessionId, anchor: MenuA
   const folded = state.sidebarGroupBy !== 'status' && !state.sessions.some((s) => s.worktreeId === session?.worktreeId && state.expandedGroups.includes(s.id))
   const group = folded ? [sessionId, ...dispatchDescendants(state.sessions, sessionId)] : []
   const m = pick(M)
+  // Figma 141E: 移到新窗口 | 归档 worktree… | 关闭.
   const entries: MenuEntry[] = [
     { type: 'item', id: 'window', label: m.moveToNewWindow },
+    ...(worktree && !worktree.isMain ? [{ type: 'separator' } as const, { type: 'item', id: 'archive', label: m.archiveWorktree } as const] : []),
+    { type: 'separator' },
     { type: 'item', id: 'close', label: m.closeSession, accelerator: 'CmdOrCtrl+W' },
     ...(group.length > 1 ? [{ type: 'item', id: 'close-group', label: m.closeSessions(group.length) } as const] : [])
   ]
-  if (worktree && !worktree.isMain) entries.push({ type: 'item', id: 'archive', label: m.archiveWorktree })
   const choice = await popupMenu(entries, anchor)
   if (choice === 'close') await closeSessionInteractive(sessionId)
   if (choice === 'close-group') await closeSessionsInteractive(group)
@@ -263,12 +266,15 @@ export async function openSessionHeaderMenu(sessionId: SessionId, anchor: MenuAn
           { view: 'terminal', icon: SquareTerminal },
           { view: 'simulator', icon: Smartphone }
         ] as const).map(({ view, icon }): MenuEntry => ({ type: 'item', id: `panel:${view}`, label: PANEL_VIEW_LABEL[view], icon, checked: open === view }))
+          .concat({ type: 'separator' })
       : []),
-    { type: 'item', id: 'rename', label: m.rename },
-    { type: 'item', id: 'reveal', label: m.revealInFinder, enabled: path !== undefined },
-    { type: 'item', id: 'copy-path', label: m.copyPath, enabled: path !== undefined },
-    { type: 'item', id: 'window', label: m.moveToNewWindow },
-    { type: 'item', id: 'close', label: m.closeSession, accelerator: 'CmdOrCtrl+W' }
+    // Figma 150B: every row with its icon, 关闭会话 after a hairline.
+    { type: 'item', id: 'rename', label: m.rename, icon: Pencil },
+    { type: 'item', id: 'reveal', label: m.revealInFinder, icon: Folder, enabled: path !== undefined },
+    { type: 'item', id: 'copy-path', label: m.copyPath, icon: Copy, enabled: path !== undefined },
+    { type: 'item', id: 'window', label: m.moveToNewWindow, icon: MacWindowPlus },
+    { type: 'separator' },
+    { type: 'item', id: 'close', label: m.closeSession, icon: X, accelerator: 'CmdOrCtrl+W' }
   ]
   const choice = await popupMenu(entries, anchor)
   if (choice === 'rename') return 'rename'
