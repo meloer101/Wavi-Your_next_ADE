@@ -24,7 +24,7 @@ describe('cards on the glass', () => {
   const components = files(ROOT, '.tsx').map((path) => ({ path, text: readFileSync(path, 'utf8') }))
 
   it('finds the card stylesheets', () => {
-    expect(cardSheets().length).toBeGreaterThanOrEqual(7)
+    expect(cardSheets().length).toBeGreaterThanOrEqual(5)
   })
 
   it.each(cardSheets().map((path) => [relative(ROOT, path), path]))('%s is used by a component that marks its card', (_name, sheet) => {

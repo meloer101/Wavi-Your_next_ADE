@@ -219,7 +219,7 @@ test.describe('任务看板 · wavi task', () => {
   const composeText = () => page.getByTestId('task-compose-input').getByRole('textbox')
   const leaderMenu = () => page.getByTestId('task-leader-menu')
   const openBoard = async (): Promise<void> => {
-    await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^看板/ }).first().click()
+    await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^总览/ }).first().click()
     await page.locator('[data-region="overview"]').getByRole('tab', { name: '任务' }).click()
     await expect(board()).toBeVisible(WITHIN)
     await board().click({ position: { x: 300, y: 300 } })

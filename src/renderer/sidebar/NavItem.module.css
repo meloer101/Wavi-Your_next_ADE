@@ -2,10 +2,10 @@
 .item {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   width: 100%;
   height: 32px;
-  padding: 0 var(--sidebar-row-pad);
+  padding: 0 var(--sidebar-row-pad) 0 var(--space-8);
   border: 0;
   border-radius: var(--radius-row);
   background: transparent;
@@ -32,6 +32,8 @@
 .icon {
   flex: none;
   display: flex;
+  justify-content: center;
+  width: 22px;
   color: var(--text-primary);
 }
 
@@ -41,7 +43,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-body);
+  font: var(--text-tab);
 }
 
 .kbd {
@@ -56,7 +58,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  font: var(--text-caption);
+  font: var(--text-callout);
   font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
+  color: var(--text-disabled);
 }

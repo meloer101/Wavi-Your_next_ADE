@@ -43,7 +43,7 @@ describe('memberRows', () => {
   })
 
   it('writes a session’s time, a subagent’s model and a workflow’s phase as the meta', () => {
-    expect(rows.map((r) => r.meta)).toEqual(['已等 2m', '5m', 'Fable 5.1', expect.stringContaining('前'), 'Opus 5.5', '2 / 4'])
+    expect(rows.map((r) => r.meta)).toEqual(['已等 2 分钟', '5 分钟', 'Fable 5.1', expect.stringContaining('前'), 'Opus 5.5', '2 / 4'])
   })
 
   it('makes only dispatched sessions clickable', () => {

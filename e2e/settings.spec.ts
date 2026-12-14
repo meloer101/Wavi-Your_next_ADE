@@ -210,24 +210,24 @@ test('shortcut hints show on hover only; 设置 · 快捷键 lists them all (PRD
   const page = await app.firstWindow()
   await page.waitForSelector('[data-region="sidebar"]')
   const sidebar = page.locator('[data-region="sidebar"]')
-  const jump = sidebar.getByRole('button', { name: /跳转到/ })
-  const hint = jump.locator('[data-shortcut-hint]')
-  await expect(hint).toHaveText('⌘K')
+  const entry = sidebar.getByRole('button', { name: /打开项目/ })
+  const hint = entry.locator('[data-shortcut-hint]')
+  await expect(hint).toHaveText('⌘O')
   const opacity = () => hint.evaluate((el) => getComputedStyle(el).opacity)
   // The pointer on another row: this one's hint is hidden.
-  await sidebar.getByRole('button', { name: /打开项目/ }).hover()
+  await sidebar.getByRole('button', { name: /总览/ }).hover()
   await expect.poll(opacity).toBe('0')
-  const width = (await jump.boundingBox())!.width
+  const width = (await entry.boundingBox())!.width
   // Hovered again on each try: one hover right after launch left the hint hidden in about 1 run of 6.
   await expect
     .poll(async () => {
-      await jump.hover()
+      await entry.hover()
       return opacity()
     })
     .toBe('1')
-  expect((await jump.boundingBox())!.width).toBe(width)
+  expect((await entry.boundingBox())!.width).toBe(width)
   const shot = process.env.TR_SCREENSHOT_DIR
-  if (shot) await sidebar.screenshot({ path: `${shot}/sidebar-hover-jump.png` })
+  if (shot) await sidebar.screenshot({ path: `${shot}/sidebar-hover-open.png` })
 
   const settings = await openSettings(app)
   // A button's label stays at its centre whether its hint is hidden or shown, and the button keeps its width (v1.210).

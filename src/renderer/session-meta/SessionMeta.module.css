@@ -7,10 +7,11 @@
   min-width: 0;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-8);
   margin-right: calc(-1 * var(--space-8));
-  /* Whatever still does not fit is cut here rather than drawn over the tools (popovers are portals, not clipped). */
-  overflow: hidden;
+  /* Whatever still does not fit is cut at the tools rather than drawn over them (popovers are portals, not clipped).
+     The other three sides stay open for the capsules' shadow, which a cut would turn into a hard-edged box. */
+  clip-path: inset(calc(-2 * var(--space-24)) calc(-1 * var(--space-8)) calc(-2 * var(--space-24)) calc(-2 * var(--space-24)));
   -webkit-app-region: no-drag;
 }
 
@@ -48,7 +49,7 @@ button.chip:hover {
 /* TodoChip: count · current item (the item gives way first when the header narrows). */
 .todoChip {
   flex: 0 1 auto;
-  gap: var(--space-6);
+  min-width: 0;
   max-width: 280px;
 }
 
@@ -70,43 +71,46 @@ button.chip:hover {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-8);
 }
 
-.contextLabel {
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+/* The header's meter capsule (Figma 138A2 Toolbar Label Button): gauge, figure, window. A high figure is heavier. */
+.meterChip,
+.todoChip {
+  composes: capsule from '../ui/capsule.module.css';
+  gap: 5px;
+  padding: 0 var(--space-12);
+  color: var(--text-primary);
+  font: var(--text-tab);
+  white-space: nowrap;
+  cursor: default;
 }
 
-.contextValue {
+.meterChip:is(:hover, [data-open='true']),
+.todoChip:is(:hover, [data-open='true']) {
+  background: var(--capsule-selected);
+}
+
+.meterChip:focus-visible,
+.todoChip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.meterValue {
+  font-variant-numeric: tabular-nums;
+}
+
+.meterName {
   color: var(--text-secondary);
 }
 
-.chip[data-level='high'] .contextValue {
-  font: var(--text-mono-s-medium);
-  color: var(--text-primary);
+.meterChip:is([data-level='high'], [data-level='exhausted']) .meterValue {
+  font: var(--text-body-heading);
 }
 
-.chip[data-level='high'] .meterUsed,
 .usageChip[data-level='high'] .paceUsed {
   background: var(--text-primary);
-}
-
-/* MiniMeter 274:10397: 28 × 4, the context chip's. */
-.meter {
-  flex: none;
-  position: relative;
-  width: 28px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border-default);
-}
-
-.meterUsed {
-  position: absolute;
-  inset: 0 auto 0 0;
-  border-radius: 2px;
-  background: var(--text-secondary);
 }
 
 /*
@@ -160,18 +164,15 @@ button.chip:hover {
 }
 
 .compact {
-  padding: 0 var(--space-4);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--bg-hover);
-  color: var(--text-secondary);
-  font: var(--text-mono-s);
+  composes: capsule from '../ui/capsule.module.css';
+  padding: 0 var(--space-12);
+  color: var(--text-primary);
+  font: var(--text-tab);
   cursor: default;
 }
 
 .compact:hover {
-  background: var(--bg-selected);
-  color: var(--text-primary);
+  background: var(--capsule-selected);
 }
 
 /* UsageChip: the vendor's mark (PRD v1.263, Figma 123E), then window and percentage in mono. */

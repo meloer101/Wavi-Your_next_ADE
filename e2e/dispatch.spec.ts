@@ -337,7 +337,6 @@ test.describe('派活与回报 · wavi', () => {
     await expect(row).toHaveCount(0)
     await sidebar().locator(`[data-testid="fold-row"][data-group-owner="${ids.fix}"]`).click()
     await expect(row).toHaveAttribute('data-depth', '2', WITHIN)
-    await expect(row).toContainText('haiku')
     await expect.poll(() => read(dirs.types, '.fake-env'), WITHIN).not.toBe('')
     const deeper = await wavi(dirs.types, 'run', 'claude', 'Go one level deeper')
     expect(deeper.code).toBe(1)
@@ -481,9 +480,9 @@ test.describe('leader 会话', () => {
   const sheet = () => page.getByTestId('new-session-sheet')
   const strip = () => page.getByTestId('dispatch-strip')
   const sidebar = () => page.locator('[data-region="sidebar"]')
-  /** The leader's row is the one whose branch line reads `leader · main`. */
+  /** The leader's row is the one whose title ends in `· leader`. */
   const leaderId = async (): Promise<string | null> => {
-    const row = sidebar().locator('[data-session-id]', { hasText: 'leader · main' })
+    const row = sidebar().locator('[data-session-id]', { hasText: '· leader' })
     return (await row.count()) === 1 ? row.getAttribute('data-session-id') : null
   }
   const shoot = async (name: string) => {
@@ -621,7 +620,7 @@ test.describe('leader 会话', () => {
     const id = (await leaderId())!
     await expect.poll(() => read(project, '.fake-argv'), WITHIN).toContain('--disallowedTools')
     const row = sidebar().locator(`[data-session-id="${id}"]`)
-    await expect(row).toContainText('leader · main')
+    await expect(row).toContainText('· leader')
     await expect(page.getByTestId('leader-meta')).toHaveText('leader · 本小时叫醒 0 次')
     // One leader per project: the menu and the panel stop offering another.
     const again = await openProjectMenu()

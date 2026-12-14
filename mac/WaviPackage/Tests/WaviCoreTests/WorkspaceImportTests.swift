@@ -40,8 +40,8 @@ private let now = 1_765_000_000_000.0
 
 /// An Electron workspace with two projects, a linked worktree, and sessions that point at it from every field.
 private let electronWorkspace = """
-  {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/code/acme","color":0},\
-  {"id":"p2","name":"site","rootPath":"/code/site","color":1}],\
+  {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/code/acme"},\
+  {"id":"p2","name":"site","rootPath":"/code/site"}],\
   "worktrees":[{"id":"w1","projectId":"p1","branch":"main","path":"/code/acme","isMain":true},\
   {"id":"w2","projectId":"p1","branch":"me/x","path":"/wt/x","isMain":false,"baseBranch":"main"},\
   {"id":"w3","projectId":"p2","branch":"main","path":"/code/site","isMain":true}],\

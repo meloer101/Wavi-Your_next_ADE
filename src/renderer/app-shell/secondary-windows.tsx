@@ -10,6 +10,7 @@ import { WindowScopeContext } from '../state/window-context'
 import { useArchiveSheet } from '../archive/store'
 import { useMergeSheet } from '../panels/merge/store'
 import { useSettingsDialog } from '../settings/SettingsDialog'
+import { mountIconMasks } from '../ui/icons'
 import { addWindow, removeWindow, windowOf } from './windows-runtime'
 import { SecondaryShell } from './SecondaryShell'
 
@@ -100,6 +101,7 @@ function openWindow(window: SecondaryWindow): void {
   const host = doc.createElement('div')
   host.id = 'root'
   doc.body.append(host)
+  mountIconMasks(doc)
   const onFocus = (): void => useWorkspace.getState().focusWindow(key)
   win.addEventListener('focus', onFocus)
   addWindow(key, win)

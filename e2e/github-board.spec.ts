@@ -139,7 +139,7 @@ test.describe('看板 · GitHub', () => {
   })
 
   test('看板 opens on 进度; the GitHub tab lists each project’s issues and PRs, the one not on GitHub folded last', async () => {
-    await page.locator('[data-region="sidebar"] nav').getByRole('button', { name: /^看板/ }).click()
+    await page.locator('[data-region="sidebar"] nav').getByRole('button', { name: /^总览/ }).click()
     await expect(board().getByRole('heading', { name: '看板', level: 1 })).toBeVisible()
     await expect(board().getByRole('tab', { name: '进度' })).toHaveAttribute('aria-selected', 'true')
     await board().getByRole('tab', { name: 'GitHub' }).click()

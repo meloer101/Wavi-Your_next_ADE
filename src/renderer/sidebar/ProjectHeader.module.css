@@ -1,14 +1,18 @@
 /*
- * Figma 138′ Section Header — 34 high, its text low in it: the name in bold 11, secondary. The project's folder (its
- * colour, Figma 126) hangs in the status glyphs' column and the name starts on the sidebar's text line; the disclosure
- * chevron closes the row. Collapsed: status · count. Hover or focus: the actions replace the count.
+ * Figma 138A2 Section Header — 34 high, its text low in it: the name in bold 11, secondary, 8 in; the disclosure chevron
+ * closes the row. Hovered: a fill, ＋ and … before the chevron, in place of the count.
  */
 .header {
   display: flex;
   align-items: center;
   gap: var(--space-4);
   height: 34px;
-  padding: var(--space-12) var(--sidebar-row-pad) var(--space-2) var(--space-8);
+  padding: var(--space-12) var(--space-8) var(--space-2);
+  border-radius: var(--radius-row);
+}
+
+.header:has(.actions):hover {
+  background: var(--bg-hover);
 }
 
 .toggle {
@@ -16,7 +20,6 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-6);
   padding: 0;
   border: 0;
   background: transparent;
@@ -29,47 +32,6 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-}
-
-.folder {
-  flex: none;
-  display: flex;
-  justify-content: center;
-  width: 16px;
-  color: var(--folder-color, var(--text-tertiary));
-}
-
-/* The project's colour (Figma 126), at rest and on hover; a status group has none. */
-.folder[data-color='0'] {
-  --folder-color: var(--project-1);
-}
-
-.folder[data-color='1'] {
-  --folder-color: var(--project-2);
-}
-
-.folder[data-color='2'] {
-  --folder-color: var(--project-3);
-}
-
-.folder[data-color='3'] {
-  --folder-color: var(--project-4);
-}
-
-.folder[data-color='4'] {
-  --folder-color: var(--project-5);
-}
-
-.folder[data-color='5'] {
-  --folder-color: var(--project-6);
-}
-
-.folder[data-color='6'] {
-  --folder-color: var(--project-7);
-}
-
-.folder[data-color='7'] {
-  --folder-color: var(--project-8);
 }
 
 .name {

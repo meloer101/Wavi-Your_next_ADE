@@ -217,7 +217,7 @@ test.describe('自动领取 GitHub issue', () => {
 
   test('看板 · GitHub says 待审阅 for the reported issue and 排队 for the one still waiting', async () => {
     // #7's turn ended and its acceptance passed: it waits for 批准. The slot it freed started #8; #9 still queues.
-    await page.getByRole('button', { name: /看板/ }).first().click()
+    await page.getByRole('button', { name: /总览/ }).first().click()
     await page.getByRole('tab', { name: 'GitHub', exact: true }).click().catch(() => {})
     const passRow = page.locator(`[data-testid="github-row"][data-number="${PASS_ISSUE}"]`)
     await expect(passRow.getByTestId('github-linked')).toContainText('待审阅', WITHIN)

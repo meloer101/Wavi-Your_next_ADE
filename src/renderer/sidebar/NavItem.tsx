@@ -2,8 +2,8 @@ import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import styles from './NavItem.module.css'
 
 /**
- * Figma component `NavItem` (11:81): 32px row, 16px icon, label, ⌘ hint on the right while hovered (Figma 97B; none
- * for 更新). `badge` (Figma `Show count`) replaces the hint, e.g. 看板's glyph + count of sessions that need the user.
+ * Figma 141C sidebar item: 32px row, an 18pt symbol in a 22 box, label, ⌘ hint on the right while hovered (Figma 97B;
+ * none for 更新). `badge` replaces the hint: the number 总览, 额度 and 定时任务 end in.
  */
 export function NavItem({
   icon,

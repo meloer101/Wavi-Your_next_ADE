@@ -1,5 +1,5 @@
 import { usageVendor } from '@shared/agents'
-import { AlertCircle, Ellipsis, Folder, GitBranch, GitFork, Globe, PanelLeft, Paperclip, Play, Square, Workflow, X, type IconComponent } from '../ui/icons'
+import { AlertCircle, Compass, Ellipsis, Folder, GitBranch, GitPullRequest, PanelLeft, Paperclip, Play, Square, Workflow, X, type IconComponent } from '../ui/icons'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { emptyQueue, wakesThisHour } from '@shared/dispatch'
 import { useDispatch } from '../dispatch/store'
@@ -89,9 +89,9 @@ const M = defineMessages({
 
 /** Right panel switcher (Figma 13 "Pane switcher" 149:6398): one icon per view, the open one in Active. 终端 and iOS 模拟器 are in the … menu instead. */
 const PANE_ICONS: { view: PanelView; icon: IconComponent }[] = [
-  { view: 'browser', icon: Globe },
+  { view: 'browser', icon: Compass },
   { view: 'git', icon: GitBranch },
-  { view: 'worktree', icon: GitFork },
+  { view: 'worktree', icon: GitPullRequest },
   { view: 'files', icon: Folder }
 ]
 
@@ -164,7 +164,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
     <header className={styles.header} data-region="session-header" data-part={part} data-sidebar-collapsed={sidebarCollapsed && showTitle} data-focused={focused} data-drag-region={pane?.top ?? true}>
       {showTitle && sidebarCollapsed && (
         <IconButton label={m.showSidebar} title={`${m.showSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
-          <PanelLeft size={16} />
+          <PanelLeft size={20} />
         </IconButton>
       )}
       {/* With the sidebar hidden nothing else says another session is waiting (B9); it brings the sidebar back, whose rows show which. */}
@@ -228,32 +228,37 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
       <span className={styles.tools}>
         {/* The run script, paperclip and right panel act on the focused pane's session (PRD F20). */}
         {showTools && focused && active?.worktree && scripts?.scripts.run && (
-          <RunButton
-            action={runAction(running, runSession?.id === active.session.id)}
-            command={scripts.scripts.run}
-            port={scripts.port}
-            onPress={(action) => {
-              if (active.worktree) void pressRun(active.worktree, action)
-            }}
-          />
+          <span className={styles.capsule}>
+            <RunButton
+              action={runAction(running, runSession?.id === active.session.id)}
+              command={scripts.scripts.run}
+              port={scripts.port}
+              onPress={(action) => {
+                if (active.worktree) void pressRun(active.worktree, action)
+              }}
+            />
+          </span>
         )}
         {/* PRD F19: the files' paths go into the input line; the agent makes images attachments. */}
-        {showTools && focused && active && (
-          <IconButton
-            label={m.addFiles}
-            title={m.addFilesTitle}
-            data-testid="add-files"
-            onClick={() => {
-              const id = active.session.id
-              void window.tr.ui.pickFiles(active.worktree?.path).then((paths) => addFiles(id, paths))
-            }}
-          >
-            <Paperclip size={16} />
-          </IconButton>
+        {/* A GUI session attaches from its composer (Figma 138A2 · 143A). */}
+        {showTools && focused && active && active.session.ui !== 'gui' && (
+          <span className={styles.capsule}>
+            <IconButton
+              label={m.addFiles}
+              title={m.addFilesTitle}
+              data-testid="add-files"
+              onClick={() => {
+                const id = active.session.id
+                void window.tr.ui.pickFiles(active.worktree?.path).then((paths) => addFiles(id, paths))
+              }}
+            >
+              <Paperclip size={20} />
+            </IconButton>
+          </span>
         )}
         {/* The right panel is the main window's (F20 · 多窗口: not in other windows yet). */}
         {panelsInMenu && (
-          <span className={styles.panes} role="group" aria-label={m.rightPanel}>
+          <span className={styles.capsule} role="group" aria-label={m.rightPanel}>
             {PANE_ICONS.map(({ view, icon: Icon }) => (
               <IconButton
                 key={view}
@@ -262,30 +267,34 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
                 aria-pressed={rightPanel === view}
                 onClick={() => togglePanelView(view)}
               >
-                <Icon size={16} />
+                <Icon size={20} />
               </IconButton>
             ))}
           </span>
         )}
         {active && (showTools || pane?.onClose) && (
-          <IconButton
-            label={m.sessionMenu}
-            aria-haspopup="menu"
-            active={panelsInMenu && (rightPanel === 'terminal' || rightPanel === 'simulator')}
-            onClick={(e) => {
-              const id = active.session.id
-              void openSessionHeaderMenu(id, e.currentTarget, panelsInMenu).then((choice) => {
-                if (choice === 'rename') setRenaming(id)
-              })
-            }}
-          >
-            <Ellipsis size={16} />
-          </IconButton>
+          <span className={styles.capsule}>
+            <IconButton
+              label={m.sessionMenu}
+              aria-haspopup="menu"
+              active={panelsInMenu && (rightPanel === 'terminal' || rightPanel === 'simulator')}
+              onClick={(e) => {
+                const id = active.session.id
+                void openSessionHeaderMenu(id, e.currentTarget, panelsInMenu).then((choice) => {
+                  if (choice === 'rename') setRenaming(id)
+                })
+              }}
+            >
+              <Ellipsis size={20} />
+            </IconButton>
+          </span>
         )}
         {showTitle && pane?.onClose && (
-          <IconButton label={m.closePane} title={`${m.closePaneTitle} · ${formatAccelerator(SHORTCUTS['close-pane'])}`} onClick={pane.onClose}>
-            <X size={16} />
-          </IconButton>
+          <span className={styles.capsule}>
+            <IconButton label={m.closePane} title={`${m.closePaneTitle} · ${formatAccelerator(SHORTCUTS['close-pane'])}`} onClick={pane.onClose}>
+              <X size={20} />
+            </IconButton>
+          </span>
         )}
       </span>
     </header>
@@ -302,7 +311,7 @@ function RunButton({ action, command, port, onPress }: { action: RunAction; comm
     .join(' · ')
   return (
     <IconButton label={RUN_LABEL[action]} title={title} active={action !== 'start'} data-testid="run-script" onClick={() => onPress(action)}>
-      {action === 'stop' ? <Square size={16} /> : <Play size={16} />}
+      {action === 'stop' ? <Square size={20} /> : <Play size={20} />}
     </IconButton>
   )
 }

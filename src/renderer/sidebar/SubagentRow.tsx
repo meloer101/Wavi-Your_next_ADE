@@ -2,6 +2,7 @@ import { memo } from 'react'
 import { defineMessages } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
 import { useMessages } from '../ui/i18n'
+import { Team } from '../ui/icons'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { sameSubagent, type SubagentRowModel } from './model'
 import styles from './SubagentRow.module.css'
@@ -38,7 +39,11 @@ export const SubagentRow = memo(
         onClick={() => (folds ? onToggle(row.id) : onSelect(row.sessionId))}
       >
         <span className={styles.line}>
-          {row.kind !== 'team' && (
+          {row.kind === 'team' ? (
+            <span className={styles.teamGlyph}>
+              <Team size={20} aria-hidden />
+            </span>
+          ) : (
             <span className={styles.glyph}>
               {row.kind === 'pending' ? (
                 <span className={styles.pendingGlyph} aria-label={m.pending} />

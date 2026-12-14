@@ -45,6 +45,7 @@ import { registerGitHubBoardHandlers } from './github-board'
 import { registerConflictRadarHandlers } from './conflict-radar'
 import { registerSecondaryWindowHandlers } from './secondary-windows'
 import { followSystemProxy, scutilDeps } from './system-proxy'
+import { symbolImages } from './symbols'
 
 // Before anything reads userData (the single-instance lock included): dev runs, e2e runs (TR_USER_DATA_DIR) and the
 // installed app each get their own profile; the pre-rename "Terminal Reborn" profile moves to Wavi.
@@ -63,6 +64,9 @@ process.on('unhandledRejection', (reason) => console.error('[main] unhandledReje
 function registerAppHandlers(): void {
   ipcMain.on(IPC.appVersion, (event) => {
     event.returnValue = appVersion()
+  })
+  ipcMain.on(IPC.appSymbols, (event) => {
+    event.returnValue = symbolImages()
   })
   ipcMain.on(IPC.uiOpenSettings, (event) => showSettings(BrowserWindow.fromWebContents(event.sender)))
 }

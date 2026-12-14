@@ -59,6 +59,12 @@ export function composedClasses(css: string): Set<string> {
   return names
 }
 
+/** The classes `text` (the module at `from`) composes out of the module at `target`. */
+function composedFrom(text: string, from: string, target: string): string[] {
+  const matches = stripCss(text).matchAll(/composes:\s*([^;}]+?)\s+from\s+['"]([^'"]+)['"]/g)
+  return [...matches].filter((m) => resolve(dirname(from), m[2]!) === target).flatMap((m) => m[1]!.split(/\s+/))
+}
+
 /** The names a source file reads from the module it imports as `ident`. */
 export function readNames(source: string, ident: string): Set<string> {
   const names = new Set<string>()
@@ -95,6 +101,8 @@ describe('every class in a CSS module is applied (a)', () => {
       if ((importers.get(css) ?? []).some(({ source, ident }) => computedRead(source, ident))) continue
       const text = read(css)
       const used = composedClasses(text)
+      // `composes: x from './this.module.css'` in another module reads the class too.
+      for (const other of moduleCss) for (const name of composedFrom(read(other), other, css)) used.add(name)
       for (const { source, ident } of importers.get(css) ?? []) for (const name of readNames(source, ident)) used.add(name)
       for (const name of classesOf(text)) if (!used.has(name)) dead.push(`${rel(css)}: .${name}`)
     }

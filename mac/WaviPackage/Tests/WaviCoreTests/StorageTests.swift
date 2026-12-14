@@ -41,7 +41,7 @@ private let quiet: @Sendable (String, (any Error)?) -> Void = { _, _ in }
 private let fixedNow: @Sendable () -> Double = { 1_765_000_000_000 }
 
 private let small = """
-  {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/code/acme","color":0}],\
+  {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/code/acme"}],\
   "worktrees":[{"id":"w1","projectId":"p1","branch":"main","path":"/code/acme","isMain":true},\
   {"id":"w2","projectId":"p1","branch":"me/x","path":"/wt/x","isMain":false}],\
   "sessions":[{"id":"s1","worktreeId":"w1","kind":"claude","title":"T","startedAt":1,"lastActivityAt":2}],\

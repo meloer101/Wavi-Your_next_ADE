@@ -550,8 +550,8 @@ describe('worktreeCard', () => {
       NOW
     )
     expect(card.sessions.map((s) => [s.id, s.said, s.ago])).toEqual([
-      ['run', '编辑 a.ts', '2m'],
-      ['idle', '12 个测试通过', '8m']
+      ['run', '编辑 a.ts', '2 分钟'],
+      ['idle', '12 个测试通过', '8 分钟']
     ])
   })
 

@@ -2,7 +2,7 @@
 // ⌄ opens every step in a fixed order. With nothing to do the label is 提交, greyed, and the ⌄ still opens. No divider: each of the two lights up on its own. The result of a step is one
 // line under the button, right-aligned with it.
 import { useEffect, useRef, useState } from 'react'
-import { gitStepOf, withApproval, type GitStep } from '@shared/git-button'
+import { gitStepOf, withApproval, type GitStep, type GitStepId } from '@shared/git-button'
 import { defineMessages } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import { useGitButton } from '../git-actions/facts'
@@ -12,7 +12,22 @@ import { dismissToast, useGitRuns, type GitToast, type GitUndo } from '../git-ac
 import { usePrStatus } from '../pull-requests/store'
 import { popupMenu } from '../ui/menu'
 import { formatAccelerator, type MenuEntry } from '../ui/menu-model'
-import { AlertCircle, Check, ChevronDown } from '../ui/icons'
+import {
+  AlertCircle,
+  AlertTriangleFill,
+  Archive,
+  ArrowDown,
+  ArrowsCircle,
+  ArrowUp,
+  Check,
+  ChevronDown,
+  FolderSearch,
+  GitMerge,
+  GitPullRequest,
+  Play,
+  X,
+  type IconComponent
+} from '../ui/icons'
 import { useMessages } from '../ui/i18n'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import styles from './GitButton.module.css'
@@ -21,6 +36,27 @@ const M = defineMessages({
   zh: { more: '全部 git 操作', undo: '撤销', group: 'Git' },
   en: { more: 'All git actions', undo: 'Undo', group: 'Git' }
 })
+
+/** The primary step's symbol (Figma 120′, as the native app's `GitMenu.symbol`). */
+const STEP_ICON: Record<GitStepId, IconComponent> = {
+  commit: Check,
+  approve: Check,
+  push: ArrowUp,
+  'push-base': ArrowUp,
+  pull: ArrowDown,
+  'pull-base': ArrowDown,
+  update: ArrowsCircle,
+  merge: GitMerge,
+  'merge-pr': GitMerge,
+  pr: GitPullRequest,
+  'open-pr': GitPullRequest,
+  review: FolderSearch,
+  archive: Archive,
+  continue: Play,
+  abort: X,
+  resolve: AlertTriangleFill,
+  'merge-remote': AlertTriangleFill
+}
 
 const countText = (step: GitStep): string => (step.count ? `${step.count.way === 'up' ? '↑' : '↓'}${step.count.n}` : '')
 
@@ -39,6 +75,7 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
   // name over the whole of its 合并 and 推送.
   const shown = approving !== undefined ? withApproval(state, approving).primary : running ? (gitStepOf(state, running) ?? primary) : primary
   const busy = running !== undefined || approving !== undefined
+  const Step = primary.alert ? AlertTriangleFill : STEP_ICON[shown.id]
 
   const openMenu = (): void => {
     if (!box.current) return
@@ -80,16 +117,12 @@ export function GitButton({ worktreePath, sessionId }: { worktreePath: string; s
             if (!busy && !shown.blocker) void actOnStep(worktreePath, shown.id, { openIn: sessionId })
           }}
         >
-          {busy ? (
-            <StatusGlyph status="running" />
-          ) : (
-            primary.alert && <AlertCircle size={14} className={styles.alert} aria-hidden />
-          )}
+          {busy ? <StatusGlyph status="running" /> : <Step size={16} className={primary.alert ? styles.alert : undefined} aria-hidden />}
           <span className={styles.label}>{shown.label}</span>
           {!busy && shown.count && <span className={styles.count}>{countText(shown)}</span>}
         </button>
         <button type="button" className={styles.chevron} aria-label={m.more} aria-haspopup="menu" disabled={busy} data-testid="git-menu" onClick={openMenu}>
-          <ChevronDown size={14} aria-hidden />
+          <ChevronDown size={12} aria-hidden />
         </button>
         {!busy && !toast && (
           <span className={styles.hint} id="git-button-hint" role="tooltip">

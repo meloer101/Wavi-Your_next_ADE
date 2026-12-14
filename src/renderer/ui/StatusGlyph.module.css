@@ -3,9 +3,29 @@
   display: block;
 }
 
-.spin {
-  transform-origin: 7px 7px;
+.glyph[data-status='running'] {
+  color: var(--status-working);
   animation: spin var(--duration-spin) steps(8) infinite;
+}
+
+.glyph[data-status='needs_you'] {
+  color: var(--status-attention);
+}
+
+.glyph[data-status='done_unread'] {
+  color: var(--status-done);
+}
+
+.glyph[data-status='error'] {
+  color: var(--status-error);
+}
+
+.glyph[data-status='idle'] {
+  color: var(--status-idle);
+}
+
+.glyph[data-status='exited'] {
+  color: var(--text-disabled);
 }
 
 @keyframes spin {
@@ -15,7 +35,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spin {
+  .glyph[data-status='running'] {
     animation: none;
   }
 }

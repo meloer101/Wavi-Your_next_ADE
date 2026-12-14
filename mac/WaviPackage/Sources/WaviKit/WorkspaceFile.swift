@@ -8,35 +8,10 @@ public struct Project: Hashable, Sendable {
   public var name: String
   /// Absolute path of the main checkout.
   public var rootPath: String
-  /// Folder colour: a palette index, 0–7.
-  public var color: Int?
-
-  public static let colorCount = 8
-
   var json: OrderedJSON {
     .fields([
       ("id", .string(id)), ("name", .string(name)), ("rootPath", .string(rootPath)),
-      ("color", color.map { .number(Double($0)) }),
     ])
-  }
-
-  static func color(_ value: OrderedJSON?) -> Int? {
-    guard let n = value?.number, JSCheck.isInteger(n), n >= 0, n < Double(colorCount) else { return nil }
-    return Int(n)
-  }
-
-  /// Gives every project without a valid colour the one used by the fewest so far (ties: lowest), in list order.
-  static func withColors(_ projects: [Project]) -> [Project] {
-    var used = [Int](repeating: 0, count: colorCount)
-    for project in projects { if let color = project.color { used[color] += 1 } }
-    return projects.map { project in
-      guard project.color == nil else { return project }
-      var next = project
-      let color = used.firstIndex(of: used.min()!)!
-      next.color = color
-      used[color] += 1
-      return next
-    }
   }
 }
 
@@ -401,14 +376,13 @@ public struct WorkspaceFile: Hashable, Sendable {
     }
     let text = { (v: OrderedJSON?, max: Int) in JSCheck.text(v, max: max) }
 
-    let projects = Project.withColors(
-      dedupe(
-        list(value["projects"]).compactMap { p -> Project? in
-          guard let id = text(p["id"], 4096), let name = text(p["name"], 4096),
-            let rootPath = text(p["rootPath"], 4096)
-          else { return nil }
-          return Project(id: id, name: name, rootPath: rootPath, color: Project.color(p["color"]))
-        }, \.id))
+    let projects = dedupe(
+      list(value["projects"]).compactMap { p -> Project? in
+        guard let id = text(p["id"], 4096), let name = text(p["name"], 4096),
+          let rootPath = text(p["rootPath"], 4096)
+        else { return nil }
+        return Project(id: id, name: name, rootPath: rootPath)
+      }, \.id)
     let projectIds = Set(projects.map(\.id))
 
     let worktrees = dedupe(

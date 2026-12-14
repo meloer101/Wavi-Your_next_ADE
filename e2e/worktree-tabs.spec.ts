@@ -85,7 +85,8 @@ test('the header row sits on the window at y 0, 52 high (PRD v1.321); the card s
   expect(Math.abs(card.y - 52)).toBeLessThanOrEqual(1)
   expect(Math.abs(card.x + card.width - 1434)).toBeLessThanOrEqual(1)
   expect(Math.abs(card.y + card.height - 894)).toBeLessThanOrEqual(1)
-  expect(Math.abs(firstTab.x - card.x)).toBeLessThanOrEqual(1)
+  // Figma 138A2: the tab capsule starts 16 right of the floating sidebar.
+  expect(Math.abs(firstTab.x - 288)).toBeLessThanOrEqual(3)
   await expect(page.locator('[data-region="session-header"]').first().getByText('session-cookie')).toHaveCount(0)
   // Figma 138′: the header's controls are centred on y = 26, the floating sidebar's top buttons on the traffic lights' 28.
   const toggle = (await page.getByRole('button', { name: '隐藏侧栏' }).boundingBox())!
@@ -252,7 +253,7 @@ test('a background tab that waits shows in the worktree’s row, and ⌘J lands 
   await expect(tab(second!).getByRole('img', { name: '等你处理' })).toBeVisible()
   const row = page.locator(`[data-region="sidebar"] [data-session-id="${second}"]`)
   await expect(row).toBeVisible()
-  await expect(row).toContainText('已等')
+  await expect(row).toHaveAttribute('data-attention', 'true')
   await expect(page.locator(`[data-region="sidebar"] [data-session-id="${first}"]`)).toHaveCount(0)
   await shoot('background-tab-waiting')
   // ⌘J, from another worktree, lands on the waiting tab.

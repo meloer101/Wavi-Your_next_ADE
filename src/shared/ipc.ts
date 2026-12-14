@@ -2,6 +2,7 @@
 // The preload implements TrApi; main registers handlers for IPC channels.
 // Changing a signature here is a cross-track change — note it in the PR.
 
+import type { SymbolImages } from './symbols'
 import type { GuiApi } from './gui-chat'
 import type { CliAgent } from './agents'
 import type { InstructionFileChange, InstructionFileRead, InstructionFileRow, InstructionWriteResult } from './instruction-files'
@@ -386,6 +387,8 @@ export interface AppInfoApi {
   version: string
   /** The interface language when the window loaded (main resolves 设置 · 外观 · 语言 against the system). */
   language: Lang
+  /** The system symbols the icons are drawn from (ui/icons.tsx), read once before the page renders. */
+  symbols: SymbolImages
   /** Later changes of the interface language. */
   onLanguage(listener: (lang: Lang) => void): Unsubscribe
   /** Latest GitHub release if newer than the running version, else whether it is up to date or the check failed. Never throws. */
@@ -589,6 +592,7 @@ export const IPC = {
   appVersion: 'app:version',
   appLanguage: 'app:language',
   appLanguageChanged: 'app:language-changed',
+  appSymbols: 'app:symbols',
   appCheckForUpdates: 'app:check-for-updates',
   appUpdateAvailable: 'app:update-available',
   appPendingUpdate: 'app:pending-update',

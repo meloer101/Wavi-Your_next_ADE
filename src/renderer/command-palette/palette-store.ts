@@ -1,5 +1,5 @@
-// Module-level open/closed store for the palette, plus the global ⌘K shortcut. Lives outside
-// React so the sidebar's "跳转到…" row can call openCommandPalette() without prop plumbing.
+// Module-level open/closed store for the palette, plus the global ⌘K shortcut. Lives outside React: the menu
+// commands and the key listener open it without prop plumbing.
 import { create } from 'zustand'
 import { noteKeyCommand } from '../state/key-commands'
 import { useWorkspace } from '../state/workspace'
@@ -15,7 +15,7 @@ export function isCommandPaletteOpen(): boolean {
   return usePaletteOpen.getState().open
 }
 
-export function openCommandPalette(): void {
+function openCommandPalette(): void {
   if (isCommandPaletteOpen()) return
   // The palette opens in the window with the keyboard (F20 · 多窗口).
   const doc = keyDocument()

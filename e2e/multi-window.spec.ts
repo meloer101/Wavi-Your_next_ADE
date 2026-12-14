@@ -104,6 +104,8 @@ test('a project opens in a window of its own, whose sidebar lists only that proj
   await page.getByRole('menuitem', { name: '在新窗口中打开' }).click()
   const child = await opened
   await expect(child.locator('[data-region="sidebar"]')).toBeVisible()
+  // Icons are masks, found only in the document that draws them: the window has its own.
+  await expect(child.locator('mask[id="sf-Plus"]')).toHaveCount(1)
   // Only the project's sessions, the first of them shown.
   await expect(rowIn(child, 's-sidebar')).toBeVisible()
   await expect(rowIn(child, 's-graph')).toBeVisible()

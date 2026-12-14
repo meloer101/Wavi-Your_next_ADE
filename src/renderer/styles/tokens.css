@@ -174,15 +174,6 @@
   --status-done: #3dd68c;
   --status-error: #ff5c5c;
   --status-idle: #6b6b6b;
-  /* Project folder colours (Figma 126): one per project, never a status. */
-  --project-1: #8b8dff;
-  --project-2: #f2c230;
-  --project-3: #3dd6c3;
-  --project-4: #ff8a57;
-  --project-5: #b98af0;
-  --project-6: #4ccce6;
-  --project-7: #9ad14b;
-  --project-8: #d0a57f;
   --diff-add-fg: #3dd68c;
   --diff-add-bg: #3dd68c1f;
   --diff-del-fg: #ff5c5c;
@@ -300,15 +291,6 @@
   --status-done: #1e8e5a;
   --status-error: #d23b3b;
   --status-idle: #808080;
-  /* Project folder colours (Figma 126): one per project, never a status. */
-  --project-1: #5b5bd6;
-  --project-2: #d9961a;
-  --project-3: #12a594;
-  --project-4: #e5612e;
-  --project-5: #8e4ec6;
-  --project-6: #0797b9;
-  --project-7: #5d9c1e;
-  --project-8: #a07553;
   --diff-add-fg: #1e8e5a;
   --diff-add-bg: #3dd68c1f;
   --diff-del-fg: #d23b3b;
@@ -420,6 +402,15 @@
   --float-edge: inset 0 1px 0 #ffffff14, inset 0 0 0 1px #ffffff1c;
   --primary-finish: inset 0 -1px 0 #0000002e, 0 1px 3px #00000073;
   --composer-finish: inset 0 1px 0 #ffffff1a, 0 8px 24px -8px #00000080;
+  --capsule-bg: #161616;
+  --capsule-finish: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #ffffff1f, 0 8px 40px #0000001f;
+  --capsule-selected: #2a2a2a;
+  --capsule-height: 36px;
+  --tint: #0d6fff;
+  --capsule-item-height: 32px;
+  --radius-capsule: 100px;
+  --text-tab: 500 13px/16px var(--font-ui);
+  --text-callout: 400 12px/15px var(--font-ui);
 }
 
 :root[data-theme='light'][data-material='solid'] {
@@ -447,12 +438,12 @@
   --status-working: #0088ff;
   --status-attention: #ff2d55;
   --status-attention-bg: #ff2d551f;
-  --status-done: #248a3d;
-  --status-error: #d70015;
+  --status-done: #34c759;
+  --status-error: #ff383c;
   --status-idle: #00000040;
-  --diff-add-fg: #248a3d;
+  --diff-add-fg: #34c759;
   --diff-add-bg: #34c7591f;
-  --diff-del-fg: #d70015;
+  --diff-del-fg: #ff383c;
   --diff-del-bg: #ff383c1f;
   --glass-primary-bg: #2e2e2ec7;
   --card-idle: #f2f2f2;
@@ -466,4 +457,13 @@
   --composer-bg: #ffffff;
   --composer-border: #0000001a;
   --composer-finish: 0 2px 8px #0000000d;
+  --capsule-bg: #f7f7f7;
+  --capsule-finish: 0 8px 40px #0000001f;
+  --capsule-selected: #e6e6e6;
+  --capsule-height: 36px;
+  --tint: #0d6fff;
+  --capsule-item-height: 32px;
+  --radius-capsule: 100px;
+  --text-tab: 500 13px/16px var(--font-ui);
+  --text-callout: 400 12px/15px var(--font-ui);
 }

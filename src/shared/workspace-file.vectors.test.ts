@@ -27,7 +27,7 @@ const NOW = 1_765_000_000_000
 const base = {
   version: 2,
   projects: [
-    { id: 'p1', name: 'acme', rootPath: '/code/acme', color: 0 },
+    { id: 'p1', name: 'acme', rootPath: '/code/acme' },
     { id: 'p2', name: 'beta', rootPath: '/code/beta' }
   ],
   worktrees: [
@@ -66,7 +66,7 @@ const report = (fields: Record<string, unknown> = {}) => ({ childId: 's2', title
 const queue = (fields: Record<string, unknown> = {}) => ({ pending: [report()], lastAt: 5, sent: [1, 2], seen: ['s2:0:done'], ...fields })
 
 // [name, file text]. Every branch of workspace-file.ts and what it imports (split-layout, window-layout, saved-runs,
-// gui-chat's picks, project colours, archive ids, schedule ids, GitHub links, ref names), the old shapes it migrates
+// gui-chat's picks, archive ids, schedule ids, GitHub links, ref names), the old shapes it migrates
 // ('changes' / 'graph', files without timestamps) and the malformed input it tolerates.
 const J = (value: unknown): string => JSON.stringify(value)
 const SANITIZE: Array<[string, string]> = [
@@ -93,10 +93,8 @@ const SANITIZE: Array<[string, string]> = [
   ['project fields missing or of the wrong type', J(ws({ projects: [...base.projects, { id: 'p3', name: 5, rootPath: '/x' }, { id: 'p4', rootPath: '/y' }, null, 'p5', [1]] }))],
   ['project text with NUL or over 4096 units', J(ws({ projects: [...base.projects, { id: 'p3', name: 'a\u0000b', rootPath: '/x' }, { id: 'p4', name: 'n'.repeat(4097), rootPath: '/y' }, { id: 'p5', name: 'n'.repeat(4096), rootPath: '/z' }] }))],
   ['duplicate project ids: the first wins', J(ws({ projects: [...base.projects, { id: 'p1', name: 'again', rootPath: '/again' }] }))],
-  ['project colours: invalid ones replaced by the least used', J(ws({ projects: [{ id: 'a', name: 'a', rootPath: '/a', color: 1.5 }, { id: 'b', name: 'b', rootPath: '/b', color: 8 }, { id: 'c', name: 'c', rootPath: '/c', color: -1 }, { id: 'd', name: 'd', rootPath: '/d', color: '1' }, { id: 'e', name: 'e', rootPath: '/e', color: 0 }, { id: 'f', name: 'f', rootPath: '/f', color: 7 }, { id: 'g', name: 'g', rootPath: '/g' }, { id: 'h', name: 'h', rootPath: '/h' }, { id: 'i', name: 'i', rootPath: '/i' }, { id: 'j', name: 'j', rootPath: '/j' }, { id: 'k', name: 'k', rootPath: '/k' }, { id: 'l', name: 'l', rootPath: '/l' }], worktrees: [], sessions: [] }))],
-  ['project colour 2.0 and -0 are integers', J(ws({ projects: [{ id: 'a', name: 'a', rootPath: '/a', color: 2 }, { id: 'b', name: 'b', rootPath: '/b', color: 0 }] })).replace('"color":2', '"color":2.0').replace('"color":0', '"color":-0')],
-  ['more than 500 projects: the first 500 items', J(ws({ projects: Array.from({ length: 503 }, (_, i) => (i === 1 ? 'junk' : { id: `p${i}`, name: `n${i}`, rootPath: `/r/${i}`, color: i % 8 })), worktrees: [], sessions: [] }))],
-  ['CJK, emoji and escapes in text', J(ws({ projects: [{ id: 'p1', name: '项目 😀 "q" \\ \u2028 \u007f \b\f\n\r\t \u0001', rootPath: '/代码/acme', color: 0 }] }))],
+  ['more than 500 projects: the first 500 items', J(ws({ projects: Array.from({ length: 503 }, (_, i) => (i === 1 ? 'junk' : { id: `p${i}`, name: `n${i}`, rootPath: `/r/${i}` })), worktrees: [], sessions: [] }))],
+  ['CJK, emoji and escapes in text', J(ws({ projects: [{ id: 'p1', name: '项目 😀 "q" \\ \u2028 \u007f \b\f\n\r\t \u0001', rootPath: '/代码/acme' }] }))],
   ['escaped surrogate pairs and escaped slashes', J(base).replace('"name":"acme"', '"name":"\\ud83d\\ude00\\/\\u00e9"')],
   // Worktrees.
   ['worktree of a project that is gone', J(ws({ worktrees: [...base.worktrees, { id: 'w9', projectId: 'p9', branch: 'x', path: '/x', isMain: false }] }))],

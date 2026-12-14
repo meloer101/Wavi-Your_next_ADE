@@ -27,8 +27,6 @@ export interface Project {
   name: string
   /** Absolute path of the main checkout. */
   rootPath: string
-  /** Folder colour: a palette index, 0–7 (project-color.ts). */
-  color?: number
 }
 
 export interface Worktree {

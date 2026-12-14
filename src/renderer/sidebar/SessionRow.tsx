@@ -3,11 +3,11 @@ import { agentName } from '@shared/agents'
 import { useLang } from '../ui/i18n'
 import { glyphStatus } from '../lifecycle/present'
 import { SessionPrTag } from '../pull-requests/PrTag'
+import { useSessionPrStatus } from '../pull-requests/store'
 import { TodoLine } from '../session-meta/MetaChips'
 import { AgentIcon } from '../ui/AgentIcon'
 import { pointerAnchor, type MenuAnchor } from '../ui/menu'
 import { StatusGlyph } from '../ui/StatusGlyph'
-import { showsTime } from './format-elapsed'
 import { SessionTimeLabel } from './SessionTimeLabel'
 import { sameRow, type SessionRowModel } from './model'
 import styles from './SessionRow.module.css'
@@ -30,9 +30,8 @@ interface Props {
 }
 
 /**
- * Figma 138′ Session Row: status glyph · title · agent mark / branch (+ PR, model) · time.
- * The glyph hangs in a 16px column so both lines start on the sidebar's text line. The second line is always drawn, so a
- * row is always two lines. `attention` recolors the branch.
+ * Figma 138A2 Session Row: status glyph · title · agent mark / what it is doing (or branch + PR) · time.
+ * The second line is always drawn, so a row is always two lines. `attention` recolors it.
  */
 export const SessionRow = memo(function SessionRow({ row, selected, shown = false, picked = false, onPick, onPress, tabStop, onSelect, onContextMenu }: Props) {
   // Memo'd: the time label, glyph and todo line inside follow the interface language.
@@ -40,6 +39,8 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
   const { session, attention, branch } = row
   const ref = useRef<HTMLDivElement>(null)
   const status = glyphStatus(session)
+  // A worktree with a PR shows its branch and tag in place of the line and the time (Figma 141I), unless it needs you.
+  const hasPr = Boolean(useSessionPrStatus(session.id)?.pr) && status !== 'needs_you' && status !== 'error'
 
   // One mark per tab of the worktree (PRD v1.296).
   const mark = (
@@ -99,10 +100,9 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
         {mark}
       </span>
       <span className={styles.line}>
-        <span className={styles.branch}>{branch}</span>
-        <SessionPrTag sessionId={session.id} />
-        {row.model && <span className={styles.model}>{row.model}</span>}
-        {showsTime(session, status) && <SessionTimeLabel session={session} status={status} className={styles.time} />}
+        <span className={styles.action}>{hasPr ? branch : row.secondary}</span>
+        {hasPr && <SessionPrTag sessionId={session.id} />}
+        {!hasPr && status !== 'exited' && <SessionTimeLabel session={session} status={status} className={styles.time} />}
       </span>
       <TodoLine sessionId={session.id} />
     </div>
