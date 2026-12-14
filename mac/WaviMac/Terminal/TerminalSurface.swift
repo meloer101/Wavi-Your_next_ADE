@@ -391,6 +391,10 @@ enum TerminalInput {
     return (view.isAccessibilityElement(), view.accessibilityRole(), view.accessibilityValue() as? String ?? "")
   }
 
+  /// How many times a terminal's view has drawn itself (the acceptance check's redraws per second).
+  @MainActor
+  func terminalDrawCount(_ id: String) -> Int? { EngineView.existing(id)?.drawCount }
+
   /// Told the terminal id each time a terminal's screen changed (the split check's input latency).
   @MainActor
   enum TerminalChanges {

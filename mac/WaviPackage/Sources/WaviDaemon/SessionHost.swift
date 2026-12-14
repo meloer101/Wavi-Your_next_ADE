@@ -59,7 +59,9 @@ final class SessionHost {
     case .spawn(let spawn):
       self.spawn(spawn)
     case .write(let id, let data):
-      live(id)?.proc.write(data)
+      guard let session = live(id) else { return }
+      session.proc.write(data)
+      session.batcher.inputWritten()
     case .resize(let id, let cols, let rows):
       // The PTY may have exited between the renderer's resize and now.
       guard let session = live(id), cols > 0, rows > 0 else { return }

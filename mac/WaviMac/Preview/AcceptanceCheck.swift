@@ -13,6 +13,8 @@
 // - output: 10 MB of mixed output: time to the end, no line lost at the end, longest main-thread stall.
 // - latency: typing in a 2×2 split, idle, with three panes streaming and with four (SplitCheck's measurement, the
 //   fake agent e2e/cjk-agent.mjs): key-down to the display update that shows the answer.
+// - typing: 20 keys/s for 5 s into a pane that streams (the fake agent at 40 lines/s, then a flood): screen updates,
+//   draws and daemon messages per second against the same 5 s without keys, and the longest main-thread stall.
 // - git: a 5001-commit repository (the git-panel-perf.spec.ts fixture, built with git fast-import): the Git 图谱's first
 //   screen, then three reloads of the graph.
 // - footprint: twenty sessions open (topped up with shells): `scripts/footprint.sh` over the app and its daemon,
@@ -34,7 +36,7 @@
       let detail: String
     }
 
-    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "git", "footprint"]
+    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "git", "footprint"]
 
     static func scheduleIfRequested(
       _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ defaults: UserDefaults = .standard
@@ -175,6 +177,7 @@
       case "tui": await tuis()
       case "output": await bigOutput()
       case "latency": await splitLatency()
+      case "typing": await typingWhileStreaming()
       case "git": await gitGraph()
       case "footprint": await footprint()
       default: break
