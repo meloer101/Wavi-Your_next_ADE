@@ -6,7 +6,7 @@
 // material from PRD §5; solid under "reduce transparency".
 // 智能体 (Figma 24A, PRD F4 v1.68): a pop-up menu — 已安装 (Claude Code and Codex always, the other CLIs when found, each
 // with its version) and 其他 (终端); remembered per project; the hint says how many are not installed.
-// 作为 leader (PRD F21 v1.198, Figma 81C / 81C′): a toggle under 项目 while 设置 · 派活 · leader 会话 is on and the project
+// 作为 leader (PRD F21 v1.198, Figma 81C / 81C′): a toggle under 界面 (Figma 148B) while 设置 · 派活 · leader 会话 is on and the project
 // has no leader. On, the session opens in the main checkout (当前目录, 基于 dimmed), CLI only, with no 高级; the agent
 // menu lists the agents that can lead, one that cannot here dimmed with `<version> · <reason>` on its right.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
@@ -93,6 +93,7 @@ const M = defineMessages({
     cancel: '取消',
     createAndSend: '创建并发送',
     create: '创建',
+    createLeader: '创建 leader',
     noProjects: '没有项目',
     searchAgents: '搜索智能体',
     noAgents: '没有匹配的智能体',
@@ -141,6 +142,7 @@ const M = defineMessages({
     cancel: 'Cancel',
     createAndSend: 'Create and send',
     create: 'Create',
+    createLeader: 'Create leader',
     noProjects: 'No projects',
     searchAgents: 'Search agents',
     noAgents: 'No matching agents',
@@ -438,18 +440,6 @@ function Sheet() {
             />
           </Field>
 
-          {offerLeader && (
-            <div className={styles.field} role="group" aria-label={m.asLeader}>
-              <span className={styles.labelSpacer} />
-              <span className={styles.leader}>
-                <Toggle checked={leaderOn} onChange={setLeaderOn} label={m.asLeader} />
-                <span className={styles.leaderText} aria-hidden>
-                  {m.asLeader}
-                </span>
-              </span>
-            </div>
-          )}
-
           <Field label={m.workdir} note={notRepo ? notRepoText(loaded) : null}>
             <div className={styles.segments} data-wide="true">
               <Segmented
@@ -492,6 +482,18 @@ function Sheet() {
                 />
               </div>
             </Field>
+          )}
+
+          {offerLeader && (
+            <div className={styles.field} role="group" aria-label={m.asLeader}>
+              <span className={styles.labelSpacer} />
+              <span className={styles.leader}>
+                <Toggle checked={leaderOn} onChange={setLeaderOn} label={m.asLeader} />
+                <span className={styles.leaderText} aria-hidden>
+                  {m.asLeader}
+                </span>
+              </span>
+            </div>
           )}
 
           {needed && (
@@ -579,7 +581,7 @@ function Sheet() {
             {m.cancel}
           </button>
           <button type="button" className={styles.primary} disabled={!canCreate} onClick={create}>
-            {sends ? m.createAndSend : m.create}
+            {leader ? m.createLeader : sends ? m.createAndSend : m.create}
           </button>
         </footer>
       </div>
