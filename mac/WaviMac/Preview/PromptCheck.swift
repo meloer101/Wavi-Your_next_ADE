@@ -185,6 +185,31 @@
           "a card answered by a click gives the composer the keyboard back",
           cardHeld && window.firstResponder === composer(),
           "card held it \(cardHeld), first responder \(String(describing: window.firstResponder.map { type(of: $0) }))")
+
+        // A card the agent drops (or the phone answers) while it holds the keyboard gives it to the composer; one
+        // dropped while the keyboard is elsewhere leaves it there.
+        let droppedID = await ask { .permission(id: $0, tool: "Bash", detail: "ls", options: options) }
+        let held = window.firstResponder === card()
+        prompts.set(id, [])
+        await settle()
+        let back = window.firstResponder === composer()
+        let keptID = await ask { .permission(id: $0, tool: "Bash", detail: "ls", options: options) }
+        let list = find(NSTableView.self, in: window.contentView)
+        if let list { window.makeFirstResponder(list) }
+        prompts.set(id, [])
+        await settle()
+        let stayed = list != nil && window.firstResponder === list
+        check(
+          "a card dropped without an answer here gives the composer the keyboard it held, and only then",
+          held && back && stayed && waiting() == "nothing",
+          "\(droppedID) held \(held), composer then \(back); \(keptID) dropped with the sidebar focused, kept \(stayed)"
+        )
+        let other = PromptKeyView()
+        other.session = "another"
+        check(
+          "only this session's card counts as holding the keyboard (a split's other card does not)",
+          !PromptKeyView.holds(other, session: id) && PromptKeyView.holds(other, session: "another"),
+          "other card for \(id) \(PromptKeyView.holds(other, session: id))")
       } else {
         check("the empty composer hands keys to the card", false, "no composer")
       }

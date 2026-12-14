@@ -42,13 +42,17 @@ struct ComposerView: View {
       }
       composer
     }
-    // A card answered by a click has gone: the keyboard comes back here, unless something else holds it.
+    // This session's card went (answered by a click, or dropped while it held the keyboard): the keyboard comes back
+    // here, unless something else holds it — another pane's card included.
     .onChange(of: prompts.composerFocusRequests(sessionID)) {
       let anchor = anchor
+      let session = sessionID
       DispatchQueue.main.async {
         guard let view = anchor.view, let window = view.window else { return }
         let holder = window.firstResponder
-        if holder == nil || holder === window || holder is PromptKeyView { window.makeFirstResponder(view) }
+        if holder == nil || holder === window || PromptKeyView.holds(holder, session: session) {
+          window.makeFirstResponder(view)
+        }
       }
     }
   }

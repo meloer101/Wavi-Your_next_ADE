@@ -73,7 +73,7 @@ final class PromptStore {
   /// Sends an answer to the session's agent (GuiSessions); unset for the preview.
   @ObservationIgnored var respond: ((String, PromptAnswer) -> Void)?
   /// Each shown card's keys, for the empty composer to hand it ⏎ / Esc / 1–9 / ↑↓ (PromptKeyView sets them).
-  @ObservationIgnored private var cardKeys: [String: (owner: ObjectIdentifier, handle: (PromptKey) -> Bool)] = [:]
+  @ObservationIgnored private var cardKeys: [String: CardBinding] = [:]
   /// Bumped when a card answered by a mouse click has gone: the session's composer takes the keyboard back (v1.326).
   private var composerFocus: [String: Int] = [:]
 
@@ -101,11 +101,22 @@ final class PromptStore {
     waiting[session, default: []].append(prompt)
   }
 
-  /// What the session's agent waits on now, its whole open set (GuiSession's `prompts`).
+  /// What the session's agent waits on now, its whole open set (GuiSession's `prompts`). A card shown here that goes
+  /// without an answer from here (the agent dropped it, the phone answered it) while it held the keyboard gives the
+  /// keyboard to the composer, which would otherwise fall to the window and take no typing.
   func set(_ session: String, _ prompts: [PromptState]) {
     let open = Set(prompts.map(\.id))
+    if let shown = prompt(session), !open.contains(shown.id), cardHasKeyboard(session) {
+      composerFocus[session, default: 0] += 1
+    }
     for gone in waiting[session] ?? [] where !open.contains(gone.id) { flows[gone.id] = nil }
     waiting[session] = prompts.isEmpty ? nil : prompts
+  }
+
+  /// The session's card holds the keyboard: its key view, or its 其他… field.
+  private func cardHasKeyboard(_ session: String) -> Bool {
+    guard let view = cardKeys[session]?.view, let responder = view.window?.firstResponder else { return false }
+    return PromptKeyView.holds(responder, session: session)
   }
 
   /// Answers the prompt shown; nothing when it is no longer the one shown (answered already). A card's button
@@ -123,13 +134,13 @@ final class PromptStore {
   /// How many times the session's composer was asked to take the keyboard back (observed by the composer).
   func composerFocusRequests(_ session: String) -> Int { composerFocus[session] ?? 0 }
 
-  func bindCardKeys(_ session: String, owner: AnyObject, _ handle: @escaping (PromptKey) -> Bool) {
-    cardKeys[session] = (ObjectIdentifier(owner), handle)
+  func bindCardKeys(_ session: String, view: NSView, _ handle: @escaping (PromptKey) -> Bool) {
+    cardKeys[session] = CardBinding(view: view, handle: handle)
   }
 
   /// A card's view going away; a newer card's keys stay.
-  func unbindCardKeys(_ session: String, owner: AnyObject) {
-    if cardKeys[session]?.owner == ObjectIdentifier(owner) { cardKeys[session] = nil }
+  func unbindCardKeys(_ session: String, view: NSView) {
+    if cardKeys[session]?.view === view { cardKeys[session] = nil }
   }
 
   /// A key from the session's empty composer: the card's when one waits and takes it.
@@ -144,6 +155,17 @@ final class PromptStore {
     let flow = QuestionFlow(questions)
     flows[id] = flow
     return flow
+  }
+}
+
+/// A shown card's key view (held weakly) and what its keys do.
+private final class CardBinding {
+  weak var view: NSView?
+  let handle: (PromptKey) -> Bool
+
+  init(view: NSView, handle: @escaping (PromptKey) -> Bool) {
+    self.view = view
+    self.handle = handle
   }
 }
 

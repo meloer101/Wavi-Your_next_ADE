@@ -330,11 +330,13 @@ private struct OtherField: NSViewRepresentable {
   let typed: (String) -> Void
   let submit: () -> Void
   let escape: () -> Void
+  @Environment(\.promptSession) private var session
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
   func makeNSView(context: Context) -> OtherTextField {
     let field = OtherTextField()
+    field.session = session
     field.placeholderString = String(ui: "其他…")
     // The field's look is drawn around it (138D2: a filled box, a hairline in light), not the bezel's grey on glass.
     field.isBezeled = false
@@ -352,6 +354,7 @@ private struct OtherField: NSViewRepresentable {
 
   func updateNSView(_ field: OtherTextField, context: Context) {
     context.coordinator.parent = self
+    field.session = session
     let editor = field.currentEditor() as? NSTextView
     if field.stringValue != text, editor?.hasMarkedText() != true { field.stringValue = text }
     if context.coordinator.focusRequest != focusRequest {
@@ -393,7 +396,10 @@ private struct OtherField: NSViewRepresentable {
   }
 }
 
-final class OtherTextField: NSTextField {}
+final class OtherTextField: NSTextField {
+  /// The session whose card this is (PromptKeyView.holds).
+  var session = ""
+}
 
 /// Takes the card's keys: a view behind the card that holds the keyboard while the card is shown, unless something
 /// else (the sidebar, a field) has it. A key it does not use goes on up the responder chain.
@@ -426,11 +432,11 @@ private struct PromptKeys: NSViewRepresentable {
     view.handle = handle
     view.session = session
     view.prompts = prompts
-    prompts.bindCardKeys(session, owner: view) { [weak view] key in view?.handle(key) ?? false }
+    prompts.bindCardKeys(session, view: view) { [weak view] key in view?.handle(key) ?? false }
   }
 
   static func dismantleNSView(_ view: PromptKeyView, coordinator: ()) {
-    view.prompts?.unbindCardKeys(view.session, owner: view)
+    view.prompts?.unbindCardKeys(view.session, view: view)
   }
 }
 
@@ -438,6 +444,15 @@ final class PromptKeyView: NSView {
   var handle: (PromptKey) -> Bool = { _ in false }
   var session = ""
   weak var prompts: PromptStore?
+
+  /// Whether the keyboard is on `session`'s card: its key view, or the field editor of its 其他….
+  static func holds(_ responder: NSResponder?, session: String) -> Bool {
+    if let view = responder as? PromptKeyView { return view.session == session }
+    if let editor = responder as? NSTextView, let field = (editor.delegate as AnyObject?) as? OtherTextField {
+      return field.session == session
+    }
+    return false
+  }
 
   override var acceptsFirstResponder: Bool { true }
 
