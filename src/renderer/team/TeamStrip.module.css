@@ -1,24 +1,23 @@
 /*
- * Figma 83′C / 83″B TeamStrip: under the lead's terminal like the other strips (DispatchStrip's card). The head is one
- * row of 28; open, lanes of 46 — a 210 column of who (glyph · name · model / what now), then the time axis, now at
- * its right edge. More than six lanes scroll; the axis labels stay below them.
+ * Figma 83′C / 83″B TeamStrip, drawn as 142E: under the lead's terminal on a quinary fill, as the other strips
+ * (EngineRestartedCard). The head is one row of 28 — who, the counts, the one that needs you, 去处理; open, lanes of
+ * 46 — a 184 column of who (glyph · name · model / what now), then the time axis, now at its right edge. More than six
+ * lanes scroll; the axis labels stay below them.
  */
 .strip {
   flex: none;
   display: flex;
   flex-direction: column;
-  padding: var(--space-8) var(--space-12) var(--space-8) var(--space-16);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
-  background: var(--bg-raised);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-6) var(--space-24) var(--space-4) var(--space-16);
+  border-radius: var(--radius-item);
+  background: var(--fill-quinary);
   -webkit-app-region: no-drag;
 }
 
 .head {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   height: 28px;
   color: var(--text-primary);
 }
@@ -30,8 +29,8 @@
 .count {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-4);
-  font: var(--text-caption);
+  gap: var(--space-6);
+  font: var(--text-callout);
   color: var(--text-secondary);
 }
 
@@ -44,28 +43,38 @@
   flex: 1;
 }
 
+/* The one that needs you (142E): its name in medium, what it asks in secondary. */
 .ask {
   min-width: 0;
+  margin-left: var(--space-24);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-caption);
-  color: var(--status-attention);
+  font: var(--text-callout);
+  color: var(--text-secondary);
 }
 
+.askName {
+  color: var(--text-primary);
+  font-weight: 590;
+}
+
+/* Push Button · Bordered Neutral (142E 去处理). */
 .button {
   flex: none;
-  height: 20px;
-  padding: 0 var(--space-8);
+  height: 24px;
+  margin-right: var(--space-16);
+  padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-hover);
+  background: var(--toolbar-button-bg);
+  box-shadow: var(--toolbar-button-finish);
   color: var(--text-primary);
-  font: var(--text-caption);
+  font: var(--text-body-strong);
   cursor: default;
 }
 
-.button:hover {
+.button:active {
   background: var(--bg-selected);
 }
 
@@ -79,18 +88,17 @@
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   cursor: default;
 }
 
 .toggle:hover {
   background: var(--bg-hover);
-  color: var(--text-primary);
 }
 
 .lanes {
   /* The who column (Figma 83″B): glyph · name · model over what now. */
-  --who-width: 210px;
+  --who-width: 184px;
   display: flex;
   flex-direction: column;
   padding-top: var(--space-8);
@@ -99,7 +107,7 @@
 .grid {
   display: grid;
   grid-template-columns: var(--who-width) minmax(0, 1fr);
-  column-gap: var(--space-20);
+  column-gap: 0;
   max-height: calc(6 * 46px);
   overflow-y: auto;
 }
@@ -136,7 +144,8 @@
 }
 
 .name {
-  font: var(--text-body);
+  font: var(--text-callout);
+  font-weight: 590;
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -145,11 +154,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-mono-s);
+  font: var(--text-caption);
   color: var(--text-tertiary);
 }
 
 .progress {
+  max-width: 160px;
   overflow: hidden;
   padding-left: calc(var(--space-12) + var(--space-6));
   text-overflow: ellipsis;
@@ -173,26 +183,24 @@
 }
 
 .baseline {
-  stroke: var(--border-default);
+  stroke: var(--separator-vibrant);
   stroke-width: 1;
 }
 
 .now {
-  stroke: var(--text-tertiary);
+  stroke: var(--text-secondary);
   stroke-width: 1;
-  stroke-dasharray: 2 2;
 }
 
+/* 142E: a member's spans in secondary at 45 %, the one asking you in the status colour. */
 .bar {
   fill: var(--text-secondary);
-}
-
-.bar[data-kind='working'] {
-  fill: var(--status-working);
+  fill-opacity: 0.45;
 }
 
 .bar[data-kind='asking'] {
   fill: var(--status-attention);
+  fill-opacity: 1;
 }
 
 .arrow {
@@ -231,9 +239,9 @@
 .ticks {
   position: relative;
   height: 16px;
-  margin-top: var(--space-4);
-  margin-left: calc(var(--who-width) + var(--space-20));
-  font: var(--text-caption);
+  margin-top: var(--space-2);
+  margin-left: var(--who-width);
+  font: var(--text-footnote);
   color: var(--text-tertiary);
 }
 

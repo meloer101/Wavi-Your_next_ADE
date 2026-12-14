@@ -210,7 +210,8 @@
   color: var(--text-tertiary);
 }
 
-/* Console (147:7117): 40 high, 14 left / 6 right, 6 between. */
+/* Console (147:7117, drawn as 145A): 40 high, 14 left / 6 right, 6 between; the error count in medium, the rest in
+   secondary, 发给 Claude on a quinary fill. */
 .console {
   flex: none;
   display: flex;
@@ -220,36 +221,41 @@
   padding: 0 var(--space-6) 0 calc(var(--space-12) + var(--space-2));
 }
 
+.console > svg[data-status] {
+  width: 12px;
+  height: 12px;
+}
+
 .errors {
   flex: none;
-  font: var(--text-caption);
-  color: var(--status-error);
+  font: var(--text-callout);
+  font-weight: 590;
+  color: var(--text-primary);
 }
 
 .consoleRest {
   flex: none;
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  font: var(--text-callout);
+  color: var(--text-secondary);
 }
 
-/* Button · Ghost · S (9:33): 24 high, 8 side padding, secondary text. */
-.ghost {
+.send {
   flex: none;
-  height: var(--space-24);
+  height: 22px;
   padding: 0 var(--space-8);
   border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-  font: var(--text-caption);
+  background: var(--fill-quinary);
+  color: var(--text-primary);
+  font: var(--text-callout);
+  font-weight: 590;
   white-space: nowrap;
 }
 
-.ghost:hover:not(:disabled) {
+.send:hover:not(:disabled) {
   background: var(--bg-hover);
-  color: var(--text-primary);
 }
 
-.ghost:disabled {
+.send:disabled {
   color: var(--text-tertiary);
 }

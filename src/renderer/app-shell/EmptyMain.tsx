@@ -3,7 +3,6 @@
 // block appears only when neither supported agent is installed. It comes in with the chrome W's entrance (Figma 124,
 // mark-entrance.ts), carried on from the boot screen's wordmark on a cold start (boot.ts).
 import { useEffect, useLayoutEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
-import { Copy } from '../ui/icons'
 import type { AgentAvailability } from '@shared/ipc'
 import type { AgentKind } from '@shared/types'
 import { SHORTCUTS } from '@shared/shortcuts'
@@ -12,7 +11,6 @@ import { useMessages } from '../ui/i18n'
 import { openProjectInteractive, openProjectPath } from '../state/session-actions'
 import { startUi } from '@shared/gui-agents'
 import { useWorkspace } from '../state/workspace'
-import { IconButton } from '../ui/IconButton'
 import { Segmented } from '../ui/Segmented'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { formatAccelerator } from '../ui/menu-model'
@@ -35,6 +33,7 @@ const M = defineMessages({
     noAgent: '还没有装任何 agent，选一个装上：',
     chooseAgent: '选择 agent',
     copyInstall: (name: string) => `复制 ${name} 安装命令`,
+    copy: '复制',
     dropLine: '松开就打开这个文件夹',
     shortcuts: '快捷键',
     openProject: '打开项目…',
@@ -49,6 +48,7 @@ const M = defineMessages({
     noAgent: 'No agent installed yet. Pick one to install:',
     chooseAgent: 'Choose an agent',
     copyInstall: (name: string) => `Copy the ${name} install command`,
+    copy: 'Copy',
     dropLine: 'Release to open this folder',
     shortcuts: 'Shortcuts',
     openProject: 'Open project…',
@@ -233,9 +233,14 @@ function InstallAgent() {
       />
       <div className={styles.command}>
         <code>{selected.command}</code>
-        <IconButton label={m.copyInstall(selected.name)} onClick={() => void navigator.clipboard.writeText(selected.command).catch(() => {})}>
-          <Copy size={16} />
-        </IconButton>
+        <button
+          type="button"
+          className={styles.copy}
+          aria-label={m.copyInstall(selected.name)}
+          onClick={() => void navigator.clipboard.writeText(selected.command).catch(() => {})}
+        >
+          {m.copy}
+        </button>
       </div>
     </section>
   )
@@ -292,7 +297,7 @@ export function EmptyMain() {
           ) : (
             <>
               {quote.text}
-              {quote.by && <span className={styles.by}>— {quote.by}</span>}
+              {quote.by && <span className={styles.by}>{quote.by}</span>}
             </>
           )}
         </p>

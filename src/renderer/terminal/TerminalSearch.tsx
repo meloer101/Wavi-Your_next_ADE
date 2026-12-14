@@ -1,4 +1,4 @@
-import { CaseSensitive, ChevronDown, ChevronUp, X } from '../ui/icons'
+import { CaseSensitive, ChevronLeft, ChevronRight, Search, XCircleFill } from '../ui/icons'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { defineMessages } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
@@ -10,13 +10,13 @@ import { closeTerminalSearch, useTerminalSearch } from './search-store'
 import styles from './TerminalSearch.module.css'
 
 const M = defineMessages({
-  zh: { find: '在终端中查找', matchCase: '区分大小写', previous: '上一个 · ↵', next: '下一个 · ⇧↵', close: '关闭 · esc' },
-  en: { find: 'Find in terminal', matchCase: 'Match case', previous: 'Previous · ↵', next: 'Next · ⇧↵', close: 'Close · esc' }
+  zh: { find: '在终端中查找', matchCase: '区分大小写', previous: '上一个 · ↵', next: '下一个 · ⇧↵', clear: '清除', done: '完成', close: '关闭 · esc' },
+  en: { find: 'Find in terminal', matchCase: 'Match case', previous: 'Previous · ↵', next: 'Next · ⇧↵', clear: 'Clear', done: 'Done', close: 'Close · esc' }
 })
 
 const ICON = { size: 16 } as const
 
-/** Find bar over the active terminal (B18). ↵ goes up to older output, ⇧↵ down; Esc closes and returns to the terminal. */
+/** Find bar over the active terminal (B18, Figma 140G). ↵ goes up to older output, ⇧↵ down; Esc closes and returns to the terminal. */
 export function TerminalSearch({ sessionId }: { sessionId: SessionId }) {
   const open = useTerminalSearch((s) => s.open)
   const focusToken = useTerminalSearch((s) => s.focusToken)
@@ -71,22 +71,46 @@ export function TerminalSearch({ sessionId }: { sessionId: SessionId }) {
 
   return (
     <div className={styles.bar} role="search" data-testid="terminal-search">
-      <input
-        ref={inputRef}
-        className={styles.input}
-        value={query}
-        placeholder={m.find}
-        aria-label={m.find}
-        spellCheck={false}
-        onChange={(e) => {
-          setQuery(e.target.value)
-          find('previous', true, e.target.value)
-        }}
-        onKeyDown={onKeyDown}
-      />
+      <span className={styles.field}>
+        <Search {...ICON} aria-hidden />
+        <input
+          ref={inputRef}
+          className={styles.input}
+          value={query}
+          placeholder={m.find}
+          aria-label={m.find}
+          spellCheck={false}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            find('previous', true, e.target.value)
+          }}
+          onKeyDown={onKeyDown}
+        />
+        {query !== '' && (
+          <button
+            type="button"
+            className={styles.clear}
+            aria-label={m.clear}
+            title={m.clear}
+            onClick={() => {
+              setQuery('')
+              find('previous', true, '')
+              inputRef.current?.focus()
+            }}
+          >
+            <XCircleFill size={14} />
+          </button>
+        )}
+      </span>
       <span className={styles.count} aria-live="polite">
         {findStatus(query, results)}
       </span>
+      <button type="button" className={styles.button} aria-label={m.previous} title={m.previous} onClick={() => find('previous')}>
+        <ChevronLeft {...ICON} />
+      </button>
+      <button type="button" className={styles.button} aria-label={m.next} title={m.next} onClick={() => find('next')}>
+        <ChevronRight {...ICON} />
+      </button>
       <IconButton
         label={m.matchCase}
         active={caseSensitive}
@@ -98,15 +122,10 @@ export function TerminalSearch({ sessionId }: { sessionId: SessionId }) {
       >
         <CaseSensitive {...ICON} />
       </IconButton>
-      <IconButton label={m.previous} onClick={() => find('previous')}>
-        <ChevronUp {...ICON} />
-      </IconButton>
-      <IconButton label={m.next} onClick={() => find('next')}>
-        <ChevronDown {...ICON} />
-      </IconButton>
-      <IconButton label={m.close} onClick={close}>
-        <X {...ICON} />
-      </IconButton>
+      <span className={styles.spacer} />
+      <button type="button" className={styles.button} title={m.close} onClick={close}>
+        {m.done}
+      </button>
     </div>
   )
 }

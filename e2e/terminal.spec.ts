@@ -118,13 +118,13 @@ test('⌘F finds in the terminal: count, case, ↵ steps, Esc returns the keyboa
   await expect(input).toBeFocused()
   await input.fill('needle')
   // `clear` wiped the command line, so only the three printed lines match.
-  await expect(bar).toContainText(/\/3$/)
+  await expect(bar.locator('[aria-live]')).toHaveText(/\/ 3$/)
   await bar.getByRole('button', { name: '区分大小写' }).click()
-  await expect(bar).toContainText(/\/2$/)
-  const first = await bar.textContent()
+  await expect(bar.locator('[aria-live]')).toHaveText(/\/ 2$/)
+  const first = await bar.locator('[aria-live]').textContent()
   await input.press('Enter')
-  await expect(bar).toContainText(/\/2$/)
-  expect(await bar.textContent()).not.toBe(first)
+  await expect(bar.locator('[aria-live]')).toHaveText(/\/ 2$/)
+  expect(await bar.locator('[aria-live]').textContent()).not.toBe(first)
   await input.fill('no-such-text')
   await expect(bar).toContainText('无结果')
   for (const theme of ['dark', 'light'] as const) {

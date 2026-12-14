@@ -79,24 +79,34 @@
   background: var(--border-strong);
 }
 
-/* Where a dragged session lands (Figma 21D DropTarget): the overlay's ring, not F19's dashed file frame. */
+/* Where a dragged session lands (Figma 21D DropTarget, drawn as 141L): a 2 px tint ring over a tenth of the tint, not
+   F19's dashed file frame. */
 .drop {
   position: absolute;
   z-index: 4;
   display: grid;
   place-items: center;
-  border: 2px solid var(--focus-ring);
-  border-radius: var(--radius-window);
-  background: var(--bg-selected);
+  border: 2px solid var(--tint);
+  border-radius: var(--radius-row);
   pointer-events: none;
 }
 
-/* DropHint: the caption in a drop target, or beside the pointer where a drop is refused (Figma 21E). */
+.drop::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tint);
+  opacity: 0.1;
+}
+
+/* DropHint: the caption in a drop target, or beside the pointer where a drop is refused (Figma 21E · 141L). */
 .hint {
+  position: relative;
   padding: var(--space-6) var(--space-12);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-float);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-row);
+  background: var(--bg-popover);
   box-shadow: var(--shadow-pane);
   color: var(--text-primary);
   font: var(--text-caption-strong);
@@ -109,20 +119,36 @@
   z-index: 4;
 }
 
-/* DragGhost (Figma 21D): follows the pointer over the whole window. */
+/* DragGhost (Figma 21D, drawn as 141L / 142B): the dragged session as a lifted tab — a 32 high capsule at 90 %. */
 .ghost {
   position: fixed;
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   max-width: 320px;
-  padding: var(--space-6) var(--space-12) var(--space-6) var(--space-8);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-raised);
+  height: var(--capsule-item-height);
+  padding: 0 var(--space-12) 0 calc(var(--space-8) + var(--space-2));
+  border-radius: var(--radius-capsule);
+  background: var(--capsule-selected);
   box-shadow: var(--shadow-pane);
+  opacity: 0.9;
   pointer-events: none;
+}
+
+/* Past the window's edge (142B): the ghost waits at the edge, the hint under it, both on the right. */
+.outside {
+  position: fixed;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-8);
+  pointer-events: none;
+}
+
+.ghost[data-outside='true'] {
+  position: static;
 }
 
 .ghost > :first-child {
@@ -133,7 +159,7 @@
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font: var(--text-body-strong);
+  font: var(--text-tab);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -145,7 +171,8 @@
   user-select: none !important;
 }
 
-/* ⌘D / ⇧⌘D's new pane (Figma 21G / 131E): its bar on the window like a pane's header, the list in a card below. */
+/* ⌘D / ⇧⌘D's new pane (Figma 21G, drawn as 139K): its bar on the window like a pane's header, the field and the rows
+   under it on the window too (no card, as a terminal pane). */
 .picker {
   position: absolute;
   z-index: 2;
@@ -162,7 +189,6 @@
   border-radius: var(--radius-window);
   /* At the card opacity, as the cards beside the sidebar (AppShell's --tr-panel-bg, PRD v1.179). */
   background: var(--tr-panel-bg, var(--bg-app));
-  box-shadow: var(--card-edge), var(--card-shadow);
 }
 
 /* The same strip as a session header (title, then the buttons on the right). */
@@ -198,12 +224,12 @@
   -webkit-app-region: no-drag;
 }
 
+/* 139K: the pane's title in the header's 13 medium. */
 .pickerTitle {
   margin: 0;
   overflow: hidden;
   color: var(--text-primary);
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
+  font: var(--text-body-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -223,18 +249,19 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: 0 var(--space-8);
+  gap: var(--space-12);
+  padding: var(--space-4) var(--space-8) 0;
 }
 
-/* A borderless field: colour only (PRD §5). */
+/* Text Field (139K): 24 high, a hairline field; the focus ring while it has the keyboard. */
 .filter {
   flex: none;
-  height: 32px;
+  height: 24px;
+  margin: 0 var(--space-12) 0 calc(var(--space-8) + var(--space-2));
   padding: 0 var(--space-8);
-  border: 0;
+  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
+  background: var(--bg-app);
   box-shadow: var(--field-finish);
   color: var(--text-primary);
   font: var(--text-body);
@@ -246,66 +273,88 @@
 }
 
 .filter:focus-visible {
-  outline: 1px solid var(--focus-ring);
-  outline-offset: -1px;
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 1px var(--focus-ring);
 }
 
 .list {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   overflow-y: auto;
 }
 
-/* PanePickerRow (Figma 21): 40 high; the highlighted one on bg/hover. */
+/* Session Row (139K, the sidebar's): 46 high, two lines — status, title, agent mark / what it does, time; the
+   highlighted one on bg/hover. */
 .pick {
+  flex: none;
   width: 100%;
-  height: 40px;
+  height: 46px;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 var(--space-8);
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: 0 calc(var(--space-8) + var(--space-12)) 0 calc(var(--space-8) + var(--space-12) - var(--space-2));
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: none;
   text-align: left;
   cursor: default;
-}
-
-.pick > :first-child {
-  flex: none;
 }
 
 .pick[data-highlighted='true'] {
   background: var(--bg-hover);
 }
 
+.pickLine,
+.pickMeta {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.pickLine > :first-child,
+.pickLine > :last-child {
+  flex: none;
+}
+
+.pickMeta {
+  padding-left: calc(var(--space-16) + var(--space-6));
+}
+
 .pickTitle {
-  flex-shrink: 1;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   color: var(--text-primary);
   font: var(--text-body-strong);
-  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .where {
-  flex-shrink: 1;
+  flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   font: var(--text-caption);
-  line-height: 20px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* Waiting on you: what it asks, in the status colour (Session Row · Attention). */
+.pickMeta[data-attention='true'] .where {
+  color: var(--status-attention);
+}
+
 .status {
   flex: none;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   font: var(--text-caption);
-  line-height: 20px;
   white-space: nowrap;
 }
 

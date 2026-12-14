@@ -6,7 +6,7 @@ describe('findStatus', () => {
     ['', null, ''],
     ['x', null, ''],
     ['x', { resultIndex: -1, resultCount: 0 }, '无结果'],
-    ['x', { resultIndex: 2, resultCount: 12 }, '3/12'],
+    ['x', { resultIndex: 2, resultCount: 12 }, '3 / 12'],
     ['x', { resultIndex: -1, resultCount: 1000 }, '1000+']
   ])('%j %j → %j', (query, results, expected) => {
     expect(findStatus(query, results)).toBe(expected)
