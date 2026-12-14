@@ -176,7 +176,7 @@ export function FileTree({ ref, root, sessionId, rows, selected }: Props) {
           <span className={styles.chevron} aria-hidden>
             {row.dir && (row.expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />)}
           </span>
-          <span className={styles.icon} aria-hidden>
+          <span className={styles.icon} data-folder={row.dir || undefined} aria-hidden>
             {row.dir ? (
               row.expanded ? (
                 <FolderOpen size={16} />
