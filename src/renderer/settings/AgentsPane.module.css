@@ -1,27 +1,15 @@
-/* Settings · 智能体 (Figma 25B / 35A): rows of text with right-aligned meta, no lines (PRD §5 v1.68). */
-
-.page {
-  composes: page from './WorktreePane.module.css';
-}
-
-.form {
-  composes: form from './WorktreePane.module.css';
-  flex-basis: 640px;
-}
-
-.title {
-  composes: title from './WorktreePane.module.css';
-}
+/* Settings · 智能体 (Figma 139A): 已安装 and 没装 as boxes of rows, the mark before each name, meta on the right. */
 
 .lead {
-  margin: calc(var(--space-24) + var(--space-4)) 0 0;
+  margin: 0;
   font: var(--text-caption);
   color: var(--text-secondary);
 }
 
 .hint {
-  margin: var(--space-8) 0 0;
-  font: var(--text-caption);
+  margin: 0;
+  padding: var(--space-8) calc(var(--space-12) + var(--space-2));
+  font: var(--text-body);
   color: var(--text-tertiary);
 }
 
@@ -29,13 +17,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  min-height: 40px;
-  padding: var(--space-4) 0;
+  min-height: 36px;
+  padding: var(--space-6) calc(var(--space-12) + var(--space-2));
+  box-sizing: border-box;
 }
 
 .agentText {
-  /* The mark (16) + 8: names, notes and install commands all start here (Figma 35A). */
-  --agent-indent: calc(var(--space-16) + var(--space-8));
+  /* The mark (16) + 12: names, notes and install commands all start here (Figma 139A). */
+  --agent-indent: calc(var(--space-16) + var(--space-12));
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -43,11 +32,10 @@
   min-width: 0;
 }
 
-/* The mark sits on the section title's left edge, the name follows it. */
 .nameLine {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-12);
   min-width: 0;
 }
 
@@ -72,41 +60,31 @@
   user-select: text;
 }
 
+/* The version in the third label colour, 状态 准确 / 估计 in the second (Figma 139A). */
 .meta {
   flex-shrink: 0;
-  font: var(--text-caption);
+  font: var(--text-body);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
 
-.copy {
+.status {
   flex-shrink: 0;
-  height: 28px;
-  /* A ghost button lines up by its text: the label ends on the meta column's right edge, the hover block hangs out. */
-  margin-right: calc(-1 * var(--space-12));
-  padding: 0 var(--space-12);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
   font: var(--text-body);
   color: var(--text-secondary);
-  cursor: default;
 }
 
-.copy:hover {
-  background: var(--bg-hover);
-}
-
+/* 显示其余 N 家: the box's last row, in the second label colour. */
 .more {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 40px;
-  padding: 0;
+  min-height: 36px;
+  padding: var(--space-6) calc(var(--space-12) + var(--space-2));
   border: 0;
   background: transparent;
   font: var(--text-body);
-  color: var(--text-primary);
+  color: var(--text-secondary);
   text-align: left;
   cursor: default;
 }
@@ -116,8 +94,7 @@
   color: var(--text-secondary);
 }
 
-.copy:focus-visible,
 .more:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }

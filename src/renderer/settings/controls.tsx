@@ -23,11 +23,23 @@ const M = defineMessages({
 
 /* ---------- layout ---------- */
 
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+/** The pane (Figma 139): its name in bold 13 over a 616-wide column of groups. */
+export function Page({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={className ? `${styles.page} ${className}` : styles.page}>
+      <h1 className={styles.title}>{title}</h1>
+      {children}
+    </div>
+  )
+}
+
+/** A group (Figma 139): a small title over one pale box of rows; `after` sits under the box (a hint, an error). */
+export function Section({ title, children, after }: { title?: string; children: ReactNode; after?: ReactNode }) {
   return (
     <section className={styles.section} aria-label={title}>
-      <h2 className={styles.sectionTitle}>{title}</h2>
-      {children}
+      {title && <h2 className={styles.sectionTitle}>{title}</h2>}
+      <div className={styles.box}>{children}</div>
+      {after}
     </section>
   )
 }
@@ -41,7 +53,7 @@ export function Row({ label, children, id }: { label: string; children: ReactNod
   )
 }
 
-/** A quiet filled button, 28 high. */
+/** The push button of a row (Figma 139 Push Button, Bordered Neutral): 24 high, the pop-up button's fill. */
 export function Button({ children, disabled = false, onClick }: { children: ReactNode; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" className={styles.button} disabled={disabled} onClick={onClick}>
@@ -50,15 +62,13 @@ export function Button({ children, disabled = false, onClick }: { children: Reac
   )
 }
 
-/** 外观 (Figma 123D): the form with the page's live preview beside it. */
+/** 外观 (Figma 141A): the live preview over the form. The form comes first for a screen reader; the preview, with
+ *  its 预览 heading for that reader only, is drawn above it. */
 export function PreviewPage({ title, children, preview, caption }: { title: string; children: ReactNode; preview: ReactNode; caption: string }) {
   const m = useMessages(M)
   return (
-    <div className={styles.page}>
-      <div className={styles.form}>
-        <h1 className={styles.title}>{title}</h1>
-        {children}
-      </div>
+    <Page title={title}>
+      <div className={styles.form}>{children}</div>
       <div className={styles.previewColumn}>
         <h2 className={styles.previewTitle}>{m.preview}</h2>
         {preview}
@@ -66,7 +76,7 @@ export function PreviewPage({ title, children, preview, caption }: { title: stri
           {caption}
         </p>
       </div>
-    </div>
+    </Page>
   )
 }
 
@@ -102,7 +112,8 @@ export function Select({
   allowCustom = false,
   placeholder: placeholderProp,
   emptyText: emptyTextProp,
-  displayLabel
+  displayLabel,
+  narrow = false
 }: {
   value: string
   options: readonly SelectOption[]
@@ -114,6 +125,8 @@ export function Select({
   emptyText?: string
   /** Style/label for the closed button when `value` is not an option. */
   displayLabel?: SelectOption
+  /** The short button of a number (字号, 行高). */
+  narrow?: boolean
 }) {
   const m = useMessages(M)
   const placeholder = placeholderProp ?? m.searchOrType
@@ -206,7 +219,7 @@ export function Select({
   const canUseTyped = allowCustom && typed !== '' && !options.some((option) => option.label.toLowerCase() === typed.toLowerCase())
 
   return (
-    <div className={styles.selectRoot} ref={root}>
+    <div className={styles.selectRoot} ref={root} data-narrow={narrow}>
       <button
         ref={button}
         type="button"

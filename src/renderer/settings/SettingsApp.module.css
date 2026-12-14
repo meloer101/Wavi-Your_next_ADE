@@ -5,21 +5,27 @@
   color: var(--text-primary);
 }
 
+/* Figma 139: the floating sidebar of the main window (AppShell's panel), 8 in from the sheet's edges. */
 .nav {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
   flex-shrink: 0;
   width: 220px;
+  margin: var(--sidebar-inset) 0 var(--sidebar-inset) var(--sidebar-inset);
+  overflow: hidden;
+  border-radius: var(--radius-sidebar);
   background: var(--bg-sidebar);
+  box-shadow: var(--sidebar-edge), var(--sidebar-shadow);
 }
 
+/* Where the window's traffic lights sit in Figma 139: the first row starts 48 down. */
 .title {
   flex-shrink: 0;
+  box-sizing: border-box;
+  height: 48px;
   margin: 0;
-  padding: var(--space-16) var(--space-16) var(--space-8);
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
+  padding: var(--space-16) var(--space-16) 0;
+  font: var(--text-body-heading);
   color: var(--text-primary);
 }
 
@@ -27,22 +33,30 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-8);
+  padding: 0 var(--space-8);
 }
 
+/* Figma 139 Item (Medium): 32 high, the symbol in a 22 column. */
 .item {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  height: 34px;
-  padding: 0 calc(var(--space-8) + var(--space-2));
+  gap: var(--space-6);
+  height: 32px;
+  padding: 0 var(--sidebar-row-pad) 0 var(--space-8);
   border: 0;
-  border-radius: var(--radius-block);
+  border-radius: var(--radius-row);
   background: transparent;
-  font: var(--text-body);
+  font: var(--text-tab);
   color: var(--text-primary);
   text-align: left;
   cursor: default;
+}
+
+.icon {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 22px;
 }
 
 .item:hover {
@@ -53,7 +67,7 @@
   background: var(--bg-selected);
 }
 
-.item[aria-selected='true'] svg {
+.item[aria-selected='true'] .icon {
   color: var(--tint);
 }
 

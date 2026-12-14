@@ -1,4 +1,4 @@
-// Settings · 指令 (PRD F27, Figma 128A / 128B): the user-level instruction file of each installed agent, edited in
+// Settings · 指令 (PRD F27, Figma 128A / 128B, drawn as 139E): the user-level instruction file of each installed agent, edited in
 // place. No save button: the text is written 500 ms after the last keystroke and when the editor goes away.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { agentName, type CliAgent } from '@shared/agents'
@@ -7,6 +7,7 @@ import type { InstructionFileRow } from '@shared/instruction-files'
 import { AgentIcon } from '../ui/AgentIcon'
 import { useMessages } from '../ui/i18n'
 import { StatusGlyph } from '../ui/StatusGlyph'
+import { Page } from './controls'
 import { createAutosave, type Autosave } from './instructions-model'
 import styles from './InstructionsPane.module.css'
 
@@ -48,8 +49,7 @@ export function InstructionsPane() {
   }
 
   return (
-    <div className={styles.page}>
-      <h1 className={styles.title}>{m.title}</h1>
+    <Page title={m.title} className={styles.page}>
       <div className={styles.body}>
         <div className={styles.list} role="tablist" aria-orientation="vertical" aria-label={m.title} onKeyDown={onKeyDown}>
           {rows.map((item) => (
@@ -82,7 +82,7 @@ export function InstructionsPane() {
           <Editor key={row.path} agent={agent} listedPath={row.path} onExists={(exists) => setExists(row.path, exists)} />
         )}
       </div>
-    </div>
+    </Page>
   )
 }
 

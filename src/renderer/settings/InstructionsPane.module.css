@@ -1,25 +1,14 @@
-/* Settings · 指令 (Figma 128): the list of files and one editor that fills what is left of the dialog. */
+/* Settings · 指令 (Figma 139E): the list of files in one box, the editor in another that fills what is left. */
 
+/* The pane fills the dialog's height, so the editor can. */
 .page {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-32);
-  box-sizing: border-box;
   height: 100%;
-  padding: var(--space-40) calc(var(--space-24) * 2) calc(var(--space-24) * 2) calc(var(--space-40) + var(--space-24));
-}
-
-.title {
-  margin: 0;
-  font: var(--text-title-l);
-  letter-spacing: var(--tracking-title-l);
-  color: var(--text-primary);
 }
 
 .body {
   display: flex;
   flex: 1;
-  gap: var(--space-24);
+  gap: var(--space-12);
   min-height: 0;
 }
 
@@ -28,7 +17,11 @@
   flex-direction: column;
   flex-shrink: 0;
   gap: var(--space-2);
+  box-sizing: border-box;
   width: 240px;
+  padding: var(--space-4);
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
   overflow-y: auto;
 }
 
@@ -36,25 +29,21 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  gap: calc(var(--space-4) + var(--space-6));
+  gap: var(--space-8);
   height: 32px;
-  padding: 0 calc(var(--space-4) + var(--space-6));
+  padding: 0 var(--space-12);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-block);
   background: transparent;
   font: var(--text-body);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   text-align: left;
   cursor: default;
 }
 
-.row:hover {
-  background: var(--bg-hover);
-}
-
+.row:hover,
 .row[aria-selected='true'] {
-  background: var(--bg-selected);
-  color: var(--text-primary);
+  background: var(--bg-hover);
 }
 
 .row:focus-visible {
@@ -78,7 +67,7 @@
 
 .missing {
   flex-shrink: 0;
-  font: var(--text-caption);
+  font: var(--text-body);
   color: var(--text-tertiary);
 }
 
@@ -86,17 +75,18 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: calc(var(--space-4) + var(--space-6));
+  gap: var(--space-12);
   min-width: 0;
+  padding: var(--space-16);
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
 }
 
-/* As high as a list row, so the path sits level with the first one. */
 .pathRow {
   display: flex;
   align-items: center;
   flex-shrink: 0;
   gap: var(--space-12);
-  height: 32px;
 }
 
 .path {
@@ -122,17 +112,16 @@
   display: flex;
 }
 
+/* The file's text on the editor's box, no frame of its own. */
 .text {
   flex: 1;
   box-sizing: border-box;
   width: 100%;
   min-height: 0;
-  padding: calc(var(--space-12) + var(--space-2)) var(--space-16);
+  padding: 0;
   border: 0;
-  /* 6px (PRD F27). */
-  border-radius: calc(var(--radius-sm) * 2);
   outline: none;
-  background: var(--bg-section);
+  background: transparent;
   font: var(--text-mono-code);
   color: var(--text-primary);
   resize: none;

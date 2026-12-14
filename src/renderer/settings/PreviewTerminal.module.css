@@ -1,6 +1,8 @@
+/* Figma 141A Preview Terminal: the session terminal's ground in a hairline frame. */
 .preview {
-  padding: 18px var(--space-20);
-  border-radius: 8px;
+  padding: calc(var(--space-12) + var(--space-2)) var(--space-16);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-block);
   background: var(--term-bg);
   overflow: hidden;
 }

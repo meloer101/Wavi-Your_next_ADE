@@ -1,6 +1,6 @@
 /* The installed fonts could not be listed: said under the terminal's font rows. */
 .hint {
-  margin: var(--space-8) 0 0;
+  margin: 0;
   font: var(--text-caption);
   color: var(--text-tertiary);
 }
