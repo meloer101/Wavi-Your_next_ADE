@@ -67,8 +67,11 @@ struct SplitArea<Content: View>: View {
     }
     .background { PaneClicks(layout: layout) }
     // ⌥⌘ arrows, a click on a pane or a drop moved the keyboard: that pane's terminal takes it.
+    // Another session shown (a click, a tab, ⌃Tab, ⌘J, ⌥⌘ arrows, a drop): the keyboard follows it into its terminal or
+    // composer, except after ↑/↓ in the sidebar, which keeps it.
     .onChange(of: active) { _, id in
-      guard layout.split != nil else { return }
+      guard !id.isEmpty, SessionFocus.sidebarKeeps != id else { return }
+      SessionFocus.sidebarKeeps = nil
       DispatchQueue.main.async { focusSessionView(id, cli: store.isCLI(id)) }
     }
     .onChange(of: layout.picking) { _, picking in
@@ -87,13 +90,54 @@ struct SplitArea<Content: View>: View {
   }
 }
 
-/// Puts the keyboard in a session's view: its terminal, or for a chat nothing (the composer takes it on a click).
+/// Puts the keyboard in a session's view: its terminal, or a chat's composer (its card while the agent waits on you),
+/// now or as soon as it is on screen (TerminalArea.tsx: "A GUI session's keyboard is its composer").
 @MainActor
 func focusSessionView(_ id: String, cli: Bool) {
   if cli {
+    SessionFocus.forgetChat()
     focusTerminalView(id)
-  } else if let window = NSApp.keyWindow ?? NSApp.mainWindow, window.firstResponder is NSView {
-    window.makeFirstResponder(nil)
+  } else {
+    SessionFocus.focusChat(id)
+  }
+}
+
+/// Where the keyboard goes when the shown session changes (src/renderer/terminal/TerminalArea.tsx
+/// `useFocusActiveTerminal`, gui/store.ts `requestComposerFocus`): into the session; but ↑/↓ in the sidebar keep it in
+/// the sidebar, so the next arrow steps on instead of reaching the terminal (a source list's arrows, Sidebar `step`).
+@MainActor
+enum SessionFocus {
+  /// The session the sidebar's ↑/↓ just showed: its views do not take the keyboard as they come on screen.
+  static var sidebarKeeps: String?
+  /// The chat whose composer or card takes the keyboard once it is on screen.
+  private static var pendingChat: String?
+  private static var chats: [String: WeakChatView] = [:]
+
+  private final class WeakChatView {
+    weak var view: NSView?
+
+    init(_ view: NSView) { self.view = view }
+  }
+
+  /// The keyboard to the chat's composer (or card) when it is on screen, else as soon as it comes.
+  static func focusChat(_ id: String) {
+    if let view = chats[id]?.view, let window = view.window {
+      pendingChat = nil
+      window.makeFirstResponder(view)
+    } else {
+      pendingChat = id
+    }
+  }
+
+  static func forgetChat() { pendingChat = nil }
+
+  /// A chat's composer or card came on screen: it takes the keyboard when its session asked for it.
+  static func chatAppeared(_ view: NSView, session: String) {
+    chats = chats.filter { $0.value.view != nil }
+    chats[session] = WeakChatView(view)
+    guard pendingChat == session, sidebarKeeps != session, let window = view.window else { return }
+    pendingChat = nil
+    window.makeFirstResponder(view)
   }
 }
 

@@ -17,6 +17,7 @@ struct PromptCard: View {
 
   var body: some View {
     card.background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+      .environment(\.promptSession, sessionID)
   }
 
   /// The identifier prefix of the view that names the card's session (for the checks: which session's card shows).
@@ -400,14 +401,21 @@ private struct PromptKeys: NSViewRepresentable {
   func makeNSView(context: Context) -> PromptKeyView {
     let view = PromptKeyView()
     view.handle = handle
+    view.session = context.environment.promptSession
     return view
   }
 
   func updateNSView(_ view: PromptKeyView, context: Context) { view.handle = handle }
 }
 
+extension EnvironmentValues {
+  /// The session whose card is drawn: its keys view takes the keyboard when that session is shown (SessionFocus).
+  @Entry var promptSession: String?
+}
+
 final class PromptKeyView: NSView {
   var handle: (PromptKey) -> Bool = { _ in false }
+  var session: String?
 
   override var acceptsFirstResponder: Bool { true }
 
@@ -423,6 +431,7 @@ final class PromptKeyView: NSView {
   /// A card that appears takes the keyboard when nothing holds it, as when the composer it replaces had it.
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
+    if window != nil, let session { SessionFocus.chatAppeared(self, session: session) }
     DispatchQueue.main.async { [weak self] in
       guard let self, let window, window.firstResponder === window || window.firstResponder == nil else { return }
       window.makeFirstResponder(self)
