@@ -17912,6 +17912,23 @@
         }
       }
     },
+    "预览图片 %@" : {
+      "comment" : "A picture in the composer: opens the image preview.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preview image %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预览图片 %@"
+          }
+        }
+      }
+    },
     "领先 %@ %lld 个提交" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: merge check; the base, then the count",
       "localizations" : {

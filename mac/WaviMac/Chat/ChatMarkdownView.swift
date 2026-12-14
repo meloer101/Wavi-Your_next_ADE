@@ -68,6 +68,28 @@ private struct BlockMarkdown: View {
       MarkdownTable(header: header, alignments: alignments, rows: rows)
     case .rule:
       Divider()
+    case .pictures(let pictures):
+      MarkdownPictures(pictures: pictures)
+    }
+  }
+}
+
+/// A paragraph's pictures (ChatMarkdown.tsx `img`): those that name a file the chat draws, read against the session's
+/// folder, as thumbnails that open the preview; the others as their alt text.
+private struct MarkdownPictures: View {
+  let pictures: [RenderedBlock.MarkdownPicture]
+  @Environment(\.chatFolder) private var cwd
+
+  var body: some View {
+    let paths = pictures.map { GuiFeed.markdownImagePath($0.src, cwd: cwd) }
+    var seen: Set<String> = []
+    let shown = paths.compactMap { $0 }.filter { seen.insert($0).inserted }
+    let alts = zip(pictures, paths).compactMap { picture, path in
+      path == nil && !picture.alt.isEmpty ? picture.alt : nil
+    }
+    VStack(alignment: .leading, spacing: 6) {
+      if !shown.isEmpty { ImageRow(paths: shown) }
+      if !alts.isEmpty { BodyText(text: AttributedString(alts.joined(separator: " "))) }
     }
   }
 }

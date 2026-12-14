@@ -28,7 +28,7 @@ struct UserMessageView: View {
         if session.editing == user.id, !readOnly {
           InlineEdit(user: user, session: session)
         } else {
-          if !pictures.isEmpty { ImageRow(paths: pictures, size: 64) }
+          if !pictures.isEmpty { ImageRow(paths: pictures, square: true) }
           if !others.isEmpty {
             HStack(spacing: 6) {
               ForEach(others, id: \.self) { FileChip(path: $0) }
@@ -349,19 +349,21 @@ private struct InlineEdit: View {
   }
 }
 
-/// Pictures as thumbnails (Figma 71A / 147E); a click opens the image preview on that picture.
+/// Pictures as thumbnails; a click opens the image preview on that picture. `square`: your message's, 64 pt squares
+/// as the composer's (Composer.tsx `Attachment`, Figma 50C / 71A); otherwise the chat's (ImageThumb.tsx `ImageRow`,
+/// Figma 112F / 151A): 120 pt high, as wide as the picture's shape, 8 apart, wrapping.
 struct ImageRow: View {
   let paths: [String]
-  var size: CGFloat = 64
+  var square = false
   @Environment(\.showImage) private var showImage
 
   var body: some View {
-    HStack(spacing: 6) {
+    FlowRow(spacing: square ? 6 : 8) {
       ForEach(Array(paths.enumerated()), id: \.offset) { _, path in
         Button {
           showImage?(path)
         } label: {
-          Thumbnail(path: path, size: size)
+          Thumbnail(path: path, size: square ? 64 : Thumbnail.chatHeight, natural: !square)
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: (path as NSString).lastPathComponent))
@@ -370,22 +372,89 @@ struct ImageRow: View {
   }
 }
 
-/// A picture's thumbnail; a file that is gone shows its name.
+/// Children left to right, on as many lines as they need (the row's `flex-wrap`).
+struct FlowRow: Layout {
+  var spacing: CGFloat
+
+  private func lines(_ width: CGFloat?, _ subviews: Subviews) -> [[(index: Int, size: CGSize)]] {
+    var lines: [[(index: Int, size: CGSize)]] = [[]]
+    var used: CGFloat = 0
+    for (index, subview) in subviews.enumerated() {
+      // One wider than the row is narrowed to it (the thumbnail fits its picture inside, `max-width: 100%`).
+      var size = subview.sizeThatFits(.unspecified)
+      if let width { size.width = min(size.width, width) }
+      if let width, !lines[lines.count - 1].isEmpty, used + spacing + size.width > width {
+        lines.append([])
+        used = 0
+      }
+      used += (lines[lines.count - 1].isEmpty ? 0 : spacing) + size.width
+      lines[lines.count - 1].append((index, size))
+    }
+    return lines
+  }
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let lines = lines(proposal.width, subviews)
+    let width = lines.map { $0.reduce(0) { $0 + $1.size.width } + spacing * CGFloat(max(0, $0.count - 1)) }.max() ?? 0
+    let heights = lines.map { $0.map(\.size.height).max() ?? 0 }
+    return CGSize(width: width, height: heights.reduce(0, +) + spacing * CGFloat(max(0, lines.count - 1)))
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    var y = bounds.minY
+    for line in lines(bounds.width, subviews) {
+      var x = bounds.minX
+      for item in line {
+        subviews[item.index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(item.size))
+        x += item.size.width + spacing
+      }
+      y += (line.map(\.size.height).max() ?? 0) + spacing
+    }
+  }
+}
+
+/// A picture's thumbnail; a file that is gone shows its name. Square and cropped, or `natural`: `size` high and as
+/// wide as the picture's shape, at most `maxNaturalWidth` (a wider one is fitted inside, Chat.module.css `chatImage`).
 struct Thumbnail: View {
   let path: String
   let size: CGFloat
+  var natural = false
   /// Decoded off the main thread (`ChatImages`): the picture, or nothing once it turned out not to be one.
   @State private var loaded: (path: String, image: NSImage?)?
 
+  /// The chat's pictures, 120 pt high (Figma 112F).
+  static let chatHeight: CGFloat = 120
+  static let maxNaturalWidth: CGFloat = 560
+  /// Decoded at up to this many points on the longer side: a natural thumbnail is up to `maxNaturalWidth` wide.
+  private var points: CGFloat { natural ? max(size, Self.maxNaturalWidth) : size }
+
+  /// A natural thumbnail's box for a picture of `picture`'s shape.
+  static func naturalSize(_ picture: CGSize, height: CGFloat) -> CGSize {
+    guard picture.width > 0, picture.height > 0 else { return CGSize(width: height, height: height) }
+    return CGSize(width: min(height * picture.width / picture.height, maxNaturalWidth), height: height)
+  }
+
   var body: some View {
     Group {
-      if let image = loaded?.path == path ? loaded?.image : ChatImages.cached(path, points: size) {
-        Image(nsImage: image)
-          .resizable()
-          .scaledToFill()
-          .frame(width: size, height: size)
-          .clipShape(.rect(cornerRadius: 8))
-          .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+      if let image = loaded?.path == path ? loaded?.image : ChatImages.cached(path, points: points) {
+        if natural {
+          let box = Self.naturalSize(image.size, height: size)
+          Image(nsImage: image)
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(maxWidth: box.width)
+            .frame(height: box.height)
+            .background(.fill.quinary)
+            .clipShape(.rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+        } else {
+          Image(nsImage: image)
+            .resizable()
+            .scaledToFill()
+            .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+        }
       } else if loaded?.path == path {
         FileChip(path: path)
       } else {
@@ -394,7 +463,8 @@ struct Thumbnail: View {
     }
     .task(id: path) {
       let path = path
-      loaded = (path, await ChatImages.load(path, points: size))
+      let points = points
+      loaded = (path, await ChatImages.load(path, points: points))
     }
   }
 }
@@ -402,4 +472,6 @@ struct Thumbnail: View {
 extension EnvironmentValues {
   /// Opens the image preview on a picture of the session (SessionDetail sets it).
   @Entry var showImage: ((String) -> Void)? = nil
+  /// The session's folder, which a relative Markdown picture is read against (SessionDetail sets it).
+  @Entry var chatFolder: String? = nil
 }

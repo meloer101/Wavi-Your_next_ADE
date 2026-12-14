@@ -1,7 +1,7 @@
 // Inputs and outputs of the GUI chat's pure view logic (model.ts, branches.ts, image-zoom.ts) for the native app's Swift
 // port to replay (PRD §6.21: the TS implementation is the behaviour reference until N5): the feed's blocks with their
 // subagent subtrees, an edited message's versions, the run row and its clock, folding, the send flight, the `/` menu,
-// the model menu's families and the image preview's view math.
+// the model menu's families, the image preview's view math and the pictures an agent's Markdown names.
 // `WAVI_WRITE_VECTORS=1 npx vitest run src/renderer/gui/gui-feed.vectors.test.ts` writes the file after a deliberate
 // change. Replayed by mac/WaviPackage/Tests/WaviKitTests/GuiFeedTests.swift.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -16,6 +16,8 @@ import {
   flightOf,
   foldsMessage,
   FOLD_ROWS,
+  markdownImagePath,
+  markdownImageSources,
   modelFamilies,
   runClock,
   runRowOf,
@@ -143,6 +145,35 @@ const SIZES = [
   { image: { w: 10, h: 10 }, stage: { w: 100, h: 50 } }
 ]
 
+// `![alt](src)` in an agent's text: outside code, each src once, `<…>` and a title.
+const MARKDOWN_IMAGES = [
+  'plain text',
+  '![shot](/tmp/a.png)',
+  'see ![a](/tmp/a.png) and ![b](</tmp/my shot.jpg> "title") then ![a](/tmp/a.png)',
+  '```\n![in code](/tmp/c.png)\n```\n![after](./d.webp)',
+  '~~~md\n![x](/x.png)\n~~~',
+  '![remote](https://example.com/e.png) ![data](data:image/png;base64,AAA) ![](file:///tmp/f%20g.gif)',
+  '![q](img/h.PNG?raw=1#top) ![bad](%E0%A4%A.png) ![x]( /tmp/spaced.png )',
+  '![no close](/tmp/i.png'
+]
+
+// Each src against a session folder and without one.
+const IMAGE_SOURCES = [
+  '/tmp/a.png',
+  '/tmp/../tmp/./b.jpeg',
+  './d.webp',
+  'img/h.PNG?raw=1#top',
+  'file:///tmp/f%20g.gif',
+  'file://host/tmp/k.png',
+  'https://example.com/e.png',
+  'data:image/png;base64,AAA',
+  '/tmp/doc.pdf',
+  '/tmp/photo.heic',
+  '%E0%A4%A.png',
+  '截图/图 1.png',
+  ''
+]
+
 const blocksJson = (items: ChatItem[]) =>
   feedBlocks(items).map((block) =>
     block.kind === 'item'
@@ -176,6 +207,8 @@ describe('gui-feed vectors', () => {
       })),
       families: MODEL_LISTS.map((values) => ({ values, out: modelFamilies(values) })),
       steps: STEPS.map(([index, delta, length]) => ({ index, delta, length, out: stepIndex(index, delta, length) })),
+      markdownImages: MARKDOWN_IMAGES.map((text) => ({ text, sources: markdownImageSources(text) })),
+      imagePaths: IMAGE_SOURCES.map((src) => ({ src, inFolder: markdownImagePath(src, '/Users/m/proj/'), noFolder: markdownImagePath(src, undefined) })),
       zoom: SIZES.map(({ image, stage }) => {
         const fit = fitScale(image, stage)
         return {

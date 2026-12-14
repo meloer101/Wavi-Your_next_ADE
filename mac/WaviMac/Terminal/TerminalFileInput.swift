@@ -84,8 +84,21 @@ enum TerminalFileInput {
     if let text = pasteboard.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
       return nil
     }
-    let saved = (pasteboard.pasteboardItems ?? []).compactMap(savedImage)
+    let saved = savedImages(pasteboard)
     return saved.isEmpty ? nil : saved
+  }
+
+  /// What a drop on a GUI session's composer carries: its files, or with none its pictures saved to files. A picture
+  /// dragged out of a browser comes as data with its address as text; a drop takes the picture (Chromium makes it a
+  /// file in the Electron app's drop), where a paste would take the text.
+  static func droppedFiles(_ pasteboard: NSPasteboard) -> [String] {
+    let paths = filePaths(pasteboard)
+    return paths.isEmpty ? savedImages(pasteboard) : paths
+  }
+
+  /// The pasteboard's pictures, each saved to a file (`savedImage`).
+  private static func savedImages(_ pasteboard: NSPasteboard) -> [String] {
+    (pasteboard.pasteboardItems ?? []).compactMap(savedImage)
   }
 
   /// One pasteboard item's picture as a file: PNG, JPEG, GIF and WebP as they are (`imageExtension`), a TIFF-only

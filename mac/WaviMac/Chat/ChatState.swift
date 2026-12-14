@@ -103,14 +103,17 @@ enum ChatItemState: Identifiable {
 }
 
 /// The agent's words, parsed once when the item is made: its Markdown blocks (WaviKit's ChatMarkdown), each block's
-/// inline styles (emphasis, `code`, links) parsed too.
+/// inline styles (emphasis, `code`, links) parsed too; and the pictures sent with them (an ACP agent's image blocks),
+/// drawn under them (Feed.tsx `ImageRow`).
 struct AgentText {
   let markdown: String
   let blocks: [RenderedBlock]
+  var images: [String] = []
 
-  init(_ markdown: String) {
+  init(_ markdown: String, images: [String] = []) {
     self.markdown = markdown
-    blocks = ChatMarkdown.blocks(markdown).map { RenderedBlock($0) }
+    blocks = ChatMarkdown.blocks(markdown).flatMap(RenderedBlock.blocks)
+    self.images = images
   }
 
   init(markdown: String, blocks: [RenderedBlock]) {
@@ -142,6 +145,71 @@ indirect enum RenderedBlock {
   case quote([RenderedBlock])
   case table(header: [AttributedString], alignments: [ChatMarkdownAlignment], rows: [[AttributedString]])
   case rule
+  /// The `![alt](src)` pictures a paragraph or a list names that may be files, after what is left of its text
+  /// (ChatMarkdown.tsx `img`): drawn as thumbnails when they resolve against the session's folder, else as their alt
+  /// text. A web or data URL stays in the text, as its alt text; one inside a `code span` is code.
+  case pictures([MarkdownPicture])
+
+  struct MarkdownPicture: Hashable {
+    let alt: String
+    let src: String
+  }
+
+  /// A block as drawn: a paragraph or a list that names local pictures becomes its text and then its pictures (an
+  /// item left with no text goes).
+  static func blocks(_ block: ChatMarkdownBlock) -> [RenderedBlock] {
+    switch block {
+    case .paragraph(let text):
+      let (rest, pictures) = splitPictures(text)
+      guard !pictures.isEmpty else { return [RenderedBlock(block)] }
+      var out: [RenderedBlock] = []
+      if !rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        out.append(.paragraph(AgentText.inline(rest)))
+      }
+      return out + [.pictures(pictures)]
+    case .list(let ordered, let items):
+      var pictures: [MarkdownPicture] = []
+      var kept: [ChatMarkdownItem] = []
+      for var item in items {
+        let (rest, found) = splitPictures(item.text)
+        pictures += found
+        if found.isEmpty || !rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+          item.text = rest
+          kept.append(item)
+        }
+      }
+      guard !pictures.isEmpty else { return [RenderedBlock(block)] }
+      return (kept.isEmpty ? [] : [RenderedBlock(.list(ordered: ordered, items: kept))]) + [.pictures(pictures)]
+    default:
+      return [RenderedBlock(block)]
+    }
+  }
+
+  private static let codeSpan = try! NSRegularExpression(pattern: "(`+)[\\s\\S]*?\\1")
+
+  /// A text without its local pictures, and those pictures; a picture inside a code span stays as code.
+  private static func splitPictures(_ text: String) -> (rest: String, pictures: [MarkdownPicture]) {
+    let code = codeSpan.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+      Range($0.range, in: text)
+    }
+    let found = GuiFeed.markdownImages(text).filter { image in
+      !GuiFeed.isRemoteImage(image.src) && !code.contains { $0.overlaps(image.range) }
+    }
+    var rest = text
+    for image in found.reversed() { rest.removeSubrange(image.range) }
+    return (rest, found.map { MarkdownPicture(alt: $0.alt, src: $0.src) })
+  }
+
+  /// The files of the pictures in these blocks (quotes included), in order, against the session's folder.
+  static func picturePaths(_ blocks: [RenderedBlock], cwd: String?) -> [String] {
+    blocks.flatMap { block -> [String] in
+      switch block {
+      case .pictures(let pictures): pictures.compactMap { GuiFeed.markdownImagePath($0.src, cwd: cwd) }
+      case .quote(let inner): picturePaths(inner, cwd: cwd)
+      default: []
+      }
+    }
+  }
 
   init(_ block: ChatMarkdownBlock) {
     switch block {
@@ -154,7 +222,7 @@ indirect enum RenderedBlock {
           let marker = ordered && item.depth == 0 ? "\(item.number ?? 1)." : item.depth == 0 ? "•" : "◦"
           return Item(marker: marker, checked: item.checked, text: AgentText.inline(item.text), depth: item.depth)
         })
-    case .quote(let blocks): self = .quote(blocks.map { RenderedBlock($0) })
+    case .quote(let blocks): self = .quote(blocks.flatMap(RenderedBlock.blocks))
     case .table(let header, let alignments, let rows):
       self = .table(
         header: header.map(AgentText.inline), alignments: alignments, rows: rows.map { $0.map(AgentText.inline) })
@@ -380,6 +448,8 @@ final class ChatSession {
   var permissionFiles: [String: [FileDiffState]] = [:]
   /// Figma 147K: the project the session works in, named in the welcome line.
   var project: String?
+  /// The session's folder: a relative Markdown picture is read against it (ChatMarkdown.tsx `worktreeOf`).
+  var cwd: String?
   /// Figma 98: the message just sent, for its bubble to fly in from the composer.
   @ObservationIgnored var launch: SendLaunch?
   /// The session's agent (Gui/GuiSessions): sends, stops and picks go to it; without one (the preview) they only

@@ -178,6 +178,12 @@ private struct ItemView: View {
 
   var body: some View {
     switch item {
+    case .text(_, let text, _) where !text.images.isEmpty:
+      // Feed.tsx: the pictures sent with the words, in a row under them.
+      VStack(alignment: .leading, spacing: 10) {
+        AgentTextView(text: text)
+        ImageRow(paths: text.images)
+      }
     case .text(_, let text, _):
       AgentTextView(text: text)
     case .system(_, let text):

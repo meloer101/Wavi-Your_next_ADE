@@ -6,6 +6,7 @@
 // while the `/` menu is open, ↑↓ ⏎ ⇥ ⎋ are its keys.
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import WaviKit
 
 struct ComposerEditor: NSViewRepresentable {
@@ -335,6 +336,13 @@ final class ComposerTextView: NSTextView {
 
   // MARK: - Files and pictures
 
+  // A plain-text view enables Paste only when the pasteboard has text, so a picture alone (a screenshot copied with
+  // ⌃⇧⌘4) would leave ⌘V dead before `paste` ran.
+  override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
+    if item.action == #selector(paste(_:)), Self.carriesAttachments(.general) { return true }
+    return super.validateUserInterfaceItem(item)
+  }
+
   override func paste(_ sender: Any?) {
     let attachments = Self.attachments(from: .general)
     if attachments.isEmpty {
@@ -344,41 +352,54 @@ final class ComposerTextView: NSTextView {
     }
   }
 
-  // Files are taken whole as attachments; a plain-text view would otherwise refuse them or insert their paths.
+  // Files are taken whole as attachments; a plain-text view would otherwise refuse them or insert their paths. Pictures
+  // dragged as data (an image out of a browser) are no type a plain text view registers for.
+  override var acceptableDragTypes: [NSPasteboard.PasteboardType] {
+    super.acceptableDragTypes + Self.pictureTypes
+  }
+
+  static let pictureTypes: [NSPasteboard.PasteboardType] = [
+    .png, .tiff, .init("public.jpeg"), .init("com.compuserve.gif"), .init("org.webmproject.webp"),
+  ]
+
   override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    Self.hasFiles(sender.draggingPasteboard) ? .copy : super.draggingEntered(sender)
+    Self.carriesAttachments(sender.draggingPasteboard) ? .copy : super.draggingEntered(sender)
   }
 
   override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-    Self.hasFiles(sender.draggingPasteboard) ? .copy : super.draggingUpdated(sender)
+    Self.carriesAttachments(sender.draggingPasteboard) ? .copy : super.draggingUpdated(sender)
   }
 
+  // A file only the app taking the drop may read (the screenshot thumbnail's `NSIRD_` folder) is gone once the drag
+  // ends: it is copied first, off the main thread (`TerminalFileInput.kept`), and attached when copied.
   override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-    let attachments = Self.attachments(from: sender.draggingPasteboard)
-    guard !attachments.isEmpty else { return super.performDragOperation(sender) }
-    actions.attach(attachments)
+    let paths = TerminalFileInput.droppedFiles(sender.draggingPasteboard)
+    guard !paths.isEmpty else { return super.performDragOperation(sender) }
+    let attach = actions.attach
+    Task { attach(Self.attachments(await TerminalFileInput.kept(paths))) }
     return true
   }
 
-  static func hasFiles(_ pasteboard: NSPasteboard) -> Bool {
-    pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true])
+  /// Whether a paste would bring attachments (`attachments(from:)`): files, or a picture. Reads, saves nothing.
+  static func carriesAttachments(_ pasteboard: NSPasteboard) -> Bool {
+    TerminalFileInput.hasFiles(pasteboard)
+      || (pasteboard.pasteboardItems ?? []).contains { item in
+        item.types.contains { UTType($0.rawValue)?.conforms(to: .image) == true }
+      }
   }
 
-  /// What a paste or drop carries that is not text (src/renderer/terminal/file-input.ts `pastedFiles`): files by their
-  /// paths; else, when it has no text, a picture saved to a file of Wavi's own. Text wins over a picture, since many
-  /// apps copy both together. Empty for ordinary text.
+  /// What a paste or drop carries that is not text, read as a session's terminal reads it
+  /// (`TerminalFileInput.pastedPaths`, src/renderer/terminal/file-input.ts `pastedFiles`, which the GUI composer shares
+  /// there too): files by their paths; else, when it has no text, pictures saved to files of Wavi's own (PNG, JPEG, GIF
+  /// and WebP as they are, TIFF as PNG). Text wins over a picture, since many apps copy both together. Empty for
+  /// ordinary text.
   static func attachments(from pasteboard: NSPasteboard) -> [AttachmentState] {
-    let urls =
-      pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
-    if !urls.isEmpty { return urls.map { AttachmentState(path: $0.path) } }
-    if let text = pasteboard.string(forType: .string), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      return []
-    }
-    guard pasteboard.availableType(from: [.png, .tiff]) != nil, let image = NSImage(pasteboard: pasteboard),
-      let tiff = image.tiffRepresentation,
-      let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]),
-      let path = PastedImages.save(png, extension: "png")
-    else { return [] }
-    return [AttachmentState(path: path, pasted: true)]
+    attachments(TerminalFileInput.pastedPaths(pasteboard) ?? [])
+  }
+
+  /// A picture Wavi saved (`PastedImages`) is its own, removed when taken out before sending.
+  private static func attachments(_ paths: [String]) -> [AttachmentState] {
+    let saved = PastedImages.folder.path + "/"
+    return paths.map { AttachmentState(path: $0, pasted: $0.hasPrefix(saved)) }
   }
 }

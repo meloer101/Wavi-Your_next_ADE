@@ -1549,6 +1549,122 @@
       "out": 2
     }
   ],
+  "markdownImages": [
+    {
+      "text": "plain text",
+      "sources": []
+    },
+    {
+      "text": "![shot](/tmp/a.png)",
+      "sources": [
+        "/tmp/a.png"
+      ]
+    },
+    {
+      "text": "see ![a](/tmp/a.png) and ![b](</tmp/my shot.jpg> \"title\") then ![a](/tmp/a.png)",
+      "sources": [
+        "/tmp/a.png",
+        "/tmp/my shot.jpg"
+      ]
+    },
+    {
+      "text": "```\n![in code](/tmp/c.png)\n```\n![after](./d.webp)",
+      "sources": [
+        "./d.webp"
+      ]
+    },
+    {
+      "text": "~~~md\n![x](/x.png)\n~~~",
+      "sources": []
+    },
+    {
+      "text": "![remote](https://example.com/e.png) ![data](data:image/png;base64,AAA) ![](file:///tmp/f%20g.gif)",
+      "sources": [
+        "https://example.com/e.png",
+        "data:image/png;base64,AAA",
+        "file:///tmp/f%20g.gif"
+      ]
+    },
+    {
+      "text": "![q](img/h.PNG?raw=1#top) ![bad](%E0%A4%A.png) ![x]( /tmp/spaced.png )",
+      "sources": [
+        "img/h.PNG?raw=1#top",
+        "%E0%A4%A.png",
+        "/tmp/spaced.png"
+      ]
+    },
+    {
+      "text": "![no close](/tmp/i.png",
+      "sources": []
+    }
+  ],
+  "imagePaths": [
+    {
+      "src": "/tmp/a.png",
+      "inFolder": "/tmp/a.png",
+      "noFolder": "/tmp/a.png"
+    },
+    {
+      "src": "/tmp/../tmp/./b.jpeg",
+      "inFolder": "/tmp/b.jpeg",
+      "noFolder": "/tmp/b.jpeg"
+    },
+    {
+      "src": "./d.webp",
+      "inFolder": "/Users/m/proj/d.webp",
+      "noFolder": null
+    },
+    {
+      "src": "img/h.PNG?raw=1#top",
+      "inFolder": "/Users/m/proj/img/h.PNG",
+      "noFolder": null
+    },
+    {
+      "src": "file:///tmp/f%20g.gif",
+      "inFolder": "/tmp/f g.gif",
+      "noFolder": "/tmp/f g.gif"
+    },
+    {
+      "src": "file://host/tmp/k.png",
+      "inFolder": "/tmp/k.png",
+      "noFolder": "/tmp/k.png"
+    },
+    {
+      "src": "https://example.com/e.png",
+      "inFolder": null,
+      "noFolder": null
+    },
+    {
+      "src": "data:image/png;base64,AAA",
+      "inFolder": null,
+      "noFolder": null
+    },
+    {
+      "src": "/tmp/doc.pdf",
+      "inFolder": null,
+      "noFolder": null
+    },
+    {
+      "src": "/tmp/photo.heic",
+      "inFolder": null,
+      "noFolder": null
+    },
+    {
+      "src": "%E0%A4%A.png",
+      "inFolder": "/Users/m/proj/%E0%A4%A.png",
+      "noFolder": null
+    },
+    {
+      "src": "截图/图 1.png",
+      "inFolder": "/Users/m/proj/截图/图 1.png",
+      "noFolder": null
+    },
+    {
+      "src": "",
+      "inFolder": null,
+      "noFolder": null
+    }
+  ],
   "zoom": [
     {
       "image": {

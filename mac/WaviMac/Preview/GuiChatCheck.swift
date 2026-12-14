@@ -108,6 +108,7 @@
       composer(check)
       await workflow(check)
       await fixes(check)
+      pictures(check)
       return results
     }
 
@@ -203,6 +204,7 @@
         case .table(let header, let alignments, let rows):
           "table \(header.count)x\(rows.count) \(alignments.map(\.rawValue))"
         case .rule: "rule"
+        case .pictures(let pictures): "pictures \(pictures.count)"
         }
       }
       check(
@@ -765,6 +767,115 @@
       m.busy = true
       m.workflows = ["wf1": reviewRun(now: ChatSession.now())]
       draw(dir, "147M", Frame(session: m), m)
+    }
+
+    /// The session's pictures as Feed.tsx draws them and the preview steps through them (model.ts `galleryOf`,
+    /// ChatMarkdown.tsx `img`), the composer's own group, and the preview's view math (ImagePreview.tsx).
+    private static func pictures(_ check: (String, Bool, String) -> Void) {
+      func kinds(_ text: AgentText) -> [String] {
+        text.blocks.map { block in
+          switch block {
+          case .paragraph(let words): "p \(String(words.characters))"
+          case .pictures(let pictures): "pictures \(pictures.map(\.src))"
+          default: "other"
+          }
+        }
+      }
+      let code = AgentText("写 `![a](/tmp/a.png)` 就能嵌图")
+      let listed = AgentText("- ![shot](/tmp/l.png)\n- 第二项 ![b](/tmp/m.png)")
+      let listKinds = listed.blocks.map { block -> String in
+        switch block {
+        case .list(let items): "list \(items.map { String($0.text.characters) })"
+        case .pictures(let pictures): "pictures \(pictures.map(\.src))"
+        default: "other"
+        }
+      }
+      check(
+        "a picture in a code span stays code; a list's pictures come after it, an item of only a picture goes",
+        code.blocks.count == 1 && RenderedBlock.picturePaths(code.blocks, cwd: nil).isEmpty
+          && listKinds == ["list [\"第二项 \"]", "pictures [\"/tmp/l.png\", \"/tmp/m.png\"]"],
+        "\(code.blocks.count) \(listKinds)")
+      let alone = AgentText("![shot](/tmp/a.png)")
+      let mixed = AgentText("看 ![a](./shots/b.jpg) 和 ![远程](https://example.com/c.png)")
+      check(
+        "a paragraph's local pictures become a picture block after its text; a web picture stays in the text",
+        kinds(alone) == ["pictures [\"/tmp/a.png\"]"]
+          && kinds(mixed) == ["p 看  和 远程", "pictures [\"./shots/b.jpg\"]"],
+        "\(kinds(alone)) \(kinds(mixed))")
+
+      var state = GuiState()
+      state.apply([
+        .items([
+          GuiItemChange(index: 0, item: .text(ChatText(id: "t", at: 2, text: "画好了", images: ["/tmp/acp.png"])))
+        ])
+      ])
+      let mapped = blankChat()
+      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: mapped)
+      var carried: [String] = []
+      if case .text(_, let text, _)? = mapped.items.first { carried = text.images }
+      check(
+        "the pictures sent with an agent's words reach the transcript", carried == ["/tmp/acp.png"], "\(carried)")
+
+      let chat = blankChat()
+      chat.cwd = "/Users/m/proj"
+      var shot = ToolItemState(id: "s", name: "Screenshot")
+      shot.images = ["/tmp/tool.png"]
+      chat.items = [
+        .user(UserItemState(id: "u", text: "看图", files: ["/tmp/mine.png", "/tmp/notes.txt"])),
+        .tool(shot),
+        .text(id: "w", text: AgentText("![a](./out/md.png) ![x](/tmp/doc.pdf)", images: ["/tmp/acp.png"])),
+      ]
+      let gallery = chat.gallery
+      check(
+        "the preview steps through yours, the tools', the Markdown's (read in the session's folder), then the words' own",
+        gallery == ["/tmp/mine.png", "/tmp/tool.png", "/Users/m/proj/out/md.png", "/tmp/acp.png"], "\(gallery)")
+      chat.cwd = nil
+      check(
+        "a relative Markdown picture with no folder is no picture", !chat.gallery.contains { $0.contains("md.png") },
+        "\(chat.gallery)")
+
+      chat.draft.attachments = [
+        AttachmentState(path: "/tmp/d1.png"), AttachmentState(path: "/tmp/d.txt"),
+        AttachmentState(path: "/tmp/d2.webp"),
+      ]
+      let opened = ImagePreviewState.at("/tmp/d2.webp", in: chat.draftGallery)
+      let lone = ImagePreviewState.at("/tmp/gone.png", in: chat.draftGallery)
+      check(
+        "the composer's pictures are a preview group of their own",
+        opened.paths == ["/tmp/d1.png", "/tmp/d2.webp"] && opened.index == 1 && lone.paths == ["/tmp/gone.png"],
+        "\(opened.paths) at \(opened.index)")
+
+      let image = ImageZoom.Size(w: 3000, h: 2000)
+      let stage = ImageZoom.Size(w: 1160, h: 760)
+      let fit = ImageZoom.fitScale(image, stage)
+      let zoomed = ImagePreviewView.wheel(
+        dx: 0, dy: -100, zooms: true, at: GuiPoint(x: 200, y: 100), scale: fit, offset: .zero, image: image,
+        stage: stage)
+      let panned = ImagePreviewView.wheel(
+        dx: 30, dy: 40, zooms: false, at: GuiPoint(x: 0, y: 0), scale: 1, offset: .zero, image: image, stage: stage)
+      let fitting = ImagePreviewView.wheel(
+        dx: 30, dy: 40, zooms: false, at: GuiPoint(x: 0, y: 0), scale: fit, offset: .zero, image: image, stage: stage)
+      let expected = ImageZoom.clampScale(fit * exp(1.0))
+      check(
+        "⌘ + wheel zooms around the pointer; the wheel moves a larger picture and leaves a fitted one",
+        zoomed.map { abs($0.scale - expected) < 1e-9 && $0.offset.width < 0 && $0.offset.height < 0 } == true
+          && panned.map { $0.offset == CGSize(width: -30, height: -40) } == true && fitting == nil,
+        "zoomed \(String(describing: zoomed)), panned \(String(describing: panned))")
+      let wide = Thumbnail.naturalSize(CGSize(width: 1920, height: 1200), height: 120)
+      let tall = Thumbnail.naturalSize(CGSize(width: 300, height: 600), height: 120)
+      let banner = Thumbnail.naturalSize(CGSize(width: 4000, height: 200), height: 120)
+      check(
+        "a chat picture is 120 high and as wide as its shape, at most 560",
+        wide == CGSize(width: 192, height: 120) && tall == CGSize(width: 60, height: 120)
+          && banner == CGSize(width: 560, height: 120),
+        "\(wide) \(tall) \(banner)")
+      check(
+        "适应窗口 is greyed only while fitted",
+        ImagePreviewView.isFitted(scale: nil, fit: fit, offset: .zero)
+          && ImagePreviewView.isFitted(scale: fit, fit: fit, offset: .zero)
+          && !ImagePreviewView.isFitted(scale: 1, fit: fit, offset: .zero)
+          && !ImagePreviewView.isFitted(scale: fit, fit: fit, offset: CGSize(width: 4, height: 0)),
+        "")
     }
 
     private static func writePicture(_ path: String) {

@@ -212,6 +212,96 @@ public enum GuiFeed {
     return ((index + delta) % length + length) % length
   }
 
+  // MARK: - Pictures in Markdown
+
+  /// One `![alt](src)` of a Markdown text, where it is written.
+  public struct MarkdownImage: Hashable, Sendable {
+    public let range: Range<String.Index>
+    public let alt: String
+    public let src: String
+  }
+
+  // model.ts `markdownImageSources`: a fenced block from its opening line to the closing one, and a picture with its
+  // `<…>` src and optional title.
+  private static let fence = try! NSRegularExpression(
+    pattern: "^(```|~~~)[^\\n]*\\n[\\s\\S]*?^\\1[^\\n]*$", options: [.anchorsMatchLines])
+  private static let picture = try! NSRegularExpression(
+    pattern: #"!\[([^\]]*)\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)"#)
+  private static let scheme = try! NSRegularExpression(
+    pattern: "^[a-z][a-z0-9+.-]*:", options: [.caseInsensitive])
+  private static let pictureFile = try! NSRegularExpression(
+    pattern: #"\.(png|jpe?g|gif|webp)\z"#, options: [.caseInsensitive])
+
+  /// Every `![alt](src)` of a text in order, code fences not taken out (a paragraph has none).
+  public static func markdownImages(_ text: String) -> [MarkdownImage] {
+    picture.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap { match in
+      guard let range = Range(match.range, in: text), let alt = Range(match.range(at: 1), in: text),
+        let src = Range(match.range(at: 2), in: text)
+      else { return nil }
+      var written = String(text[src])
+      if written.hasPrefix("<") { written.removeFirst() }
+      if written.hasSuffix(">") { written.removeLast() }
+      return MarkdownImage(range: range, alt: String(text[alt]), src: written)
+    }
+  }
+
+  /// The `![alt](src)` pictures of a Markdown text, outside code blocks, each `src` once (model.ts
+  /// `markdownImageSources`).
+  public static func markdownImageSources(_ text: String) -> [String] {
+    let prose = fence.stringByReplacingMatches(
+      in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
+    var found: [String] = []
+    for image in markdownImages(prose) where !found.contains(image.src) { found.append(image.src) }
+    return found
+  }
+
+  /// Whether a src names something other than a file (a web or data URL): never a picture of the chat's.
+  public static func isRemoteImage(_ src: String) -> Bool {
+    !src.lowercased().hasPrefix("file://") && matches(scheme, src)
+  }
+
+  /// The file a Markdown picture names (model.ts `markdownImagePath`): an absolute path, a `file://` URL, or a path
+  /// relative to the session's folder, of a type the chat draws. Nil for anything else (a remote or data URL, another
+  /// type, a relative path with no folder to read it against): those show as their alt text, nothing is loaded from the
+  /// network.
+  public static func markdownImagePath(_ src: String, cwd: String?) -> String? {
+    var path: String
+    if src.lowercased().hasPrefix("file://") {
+      guard let url = URL(string: src) else { return nil }
+      path = decoded(url.path(percentEncoded: true))
+    } else if matches(scheme, src) {
+      return nil
+    } else {
+      let plain = decoded(String(src.prefix { $0 != "?" && $0 != "#" }))
+      if plain.hasPrefix("/") {
+        path = plain
+      } else if let cwd, !cwd.isEmpty, !plain.isEmpty {
+        path = (cwd.hasSuffix("/") ? String(cwd.dropLast()) : cwd) + "/" + plain
+      } else {
+        return nil
+      }
+    }
+    let normal = normalizedPath(path)
+    return matches(pictureFile, normal) ? normal : nil
+  }
+
+  private static func matches(_ regex: NSRegularExpression, _ text: String) -> Bool {
+    regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+  }
+
+  /// decodeURIComponent, or the text as it is when it does not decode.
+  private static func decoded(_ text: String) -> String { text.removingPercentEncoding ?? text }
+
+  /// `a/./b/../c` → `/a/c`; always absolute.
+  private static func normalizedPath(_ path: String) -> String {
+    var out: [Substring] = []
+    for part in path.split(separator: "/", omittingEmptySubsequences: false) {
+      if part.isEmpty || part == "." { continue }
+      if part == ".." { _ = out.popLast() } else { out.append(part) }
+    }
+    return "/" + out.joined(separator: "/")
+  }
+
   // MARK: - The model menu
 
   /// Figma 103C / 147I: a model list grouped into families. The family is the label with its version number removed
