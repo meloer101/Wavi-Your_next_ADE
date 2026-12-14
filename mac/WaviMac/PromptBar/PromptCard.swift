@@ -212,6 +212,13 @@ private struct QuestionCard: View {
           submit: { finish(flow.submitOther()) },
           escape: { if !flow.clearOther() { answer([:]) } }
         )
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background {
+          let box = RoundedRectangle(cornerRadius: 6)
+          box.fill(Color(nsColor: .promptField))
+            .overlay(box.strokeBorder(Color(nsColor: .promptFieldEdge), lineWidth: 1))
+        }
         .background {
           if flow.focused == question.options.count {
             RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .promptHighlight)).padding(-4)
@@ -303,13 +310,12 @@ private struct PromptFrame<Content: View>: View {
       content
     }
     .padding(.horizontal, 14)
-    .padding(.top, 14)
+    // 16 above the title, 12 under the buttons (138C2: the title's middle 23.5 under the card's top edge).
+    .padding(.top, 16)
     .padding(.bottom, 12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    // The composer's glass (Composer.swift): the system glass, with black at 50 % under it in dark for Figma's darker
-    // kit glass.
-    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
-    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+    // The composer's glass (Composer.swift).
+    .composerGlass(colorScheme)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(label))
   }
@@ -330,7 +336,10 @@ private struct OtherField: NSViewRepresentable {
   func makeNSView(context: Context) -> OtherTextField {
     let field = OtherTextField()
     field.placeholderString = String(ui: "其他…")
-    field.bezelStyle = .roundedBezel
+    // The field's look is drawn around it (138D2: a filled box, a hairline in light), not the bezel's grey on glass.
+    field.isBezeled = false
+    field.drawsBackground = false
+    field.focusRingType = .none
     field.font = .systemFont(ofSize: 13)
     field.lineBreakMode = .byTruncatingTail
     field.cell?.isScrollable = true
@@ -452,12 +461,17 @@ final class PromptKeyView: NSView {
 }
 
 extension NSColor {
-  /// The highlighted row of a question (Figma 138D 「Option 1」: vibrant secondary fill, #e6e6e6 on the light card,
-  /// #141414 on the dark one).
-  static let promptHighlight = NSColor(name: "promptHighlight") { appearance in
-    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      ? NSColor(white: 1, alpha: 0.05) : NSColor(white: 0, alpha: 0.06)
-  }
+  /// The highlighted row of a question (Figma 138D2 「Option 1」): #E6E6E6 on the light card, #141414 on the dark one
+  /// (sampled: #141414 on the card's #131313). Fixed values: a white fill over the dark glass came out lighter (#1A on
+  /// #0E), the wrong way round.
+  static let promptHighlight = NSColor.dynamic(
+    light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
+    dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1))
+  /// 其他…'s field (138D2): white with a #E5E5E5 hairline on the light card, #2B2B2B on the dark one.
+  static let promptField = NSColor.dynamic(
+    light: .white, dark: NSColor(srgbRed: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1))
+  static let promptFieldEdge = NSColor.dynamic(
+    light: NSColor(srgbRed: 0xE5 / 255, green: 0xE5 / 255, blue: 0xE5 / 255, alpha: 1), dark: .clear)
 }
 
 extension EnvironmentValues {

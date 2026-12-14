@@ -111,10 +111,7 @@ struct ComposerView: View {
     .padding(.horizontal, 10)
     .padding(.top, 14)
     .padding(.bottom, 10)
-    // Figma's dark glass (kit layer 「Fill + Shadow」: black 67 % at 67 %) is darker than the system's regular glass;
-    // the system glass with black at 50 % over it measures as Figma's (field 19 vs 38 without it, 1440 × 900).
-    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
-    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+    .composerGlass(colorScheme)
   }
 
   /// Figma 147K: 「想做什么？」 before the first message, 「回复」 after.
@@ -533,5 +530,21 @@ private struct AttachmentChip: View {
     }
     .buttonStyle(.borderless)
     .accessibilityLabel(Text("移除 \(attachment.name)"))
+  }
+}
+
+extension View {
+  /// The composer's glass, also the prompt cards' (Figma 138A / 138C2 / 138D2). Figma's dark glass (kit layer 「Fill +
+  /// Shadow」: black 67 % at 67 %) is darker than the system's regular glass: black at 50 % under it measures as Figma's
+  /// (field 19 vs 38 without it, 1440 × 900); its light glass is a shade darker than the system's (#F2–#F7 against
+  /// #FA–#FC), black at 2.5 %. Figma's dark edge is a light rim (#4A at the top, #3E at the bottom, against the system
+  /// glass's #29 / #1F): white at 15 %.
+  func composerGlass(_ scheme: ColorScheme) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 20)
+    return background(Color.black.opacity(scheme == .dark ? 0.5 : 0.025), in: shape)
+      .glassEffect(.regular, in: shape)
+      .overlay {
+        if scheme == .dark { shape.strokeBorder(.white.opacity(0.15), lineWidth: 1).allowsHitTesting(false) }
+      }
   }
 }

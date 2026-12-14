@@ -165,6 +165,8 @@ struct NewSessionSheet: View {
     .padding(24)
     .frame(width: 536, alignment: .leading)
     .fixedSize(horizontal: false, vertical: true)
+    // Figma 138F2's panel: white, #2B2B2B in dark (the system sheet's #1B1B1B is darker than the frame).
+    .presentationBackground(Color(nsColor: Self.panel))
     .task(id: form.projectID) { await form.loadGit() }
     #if DEBUG
       .onAppear { NewSessionCheck.form = form }
@@ -334,4 +336,7 @@ struct NewSessionSheet: View {
   }
 
   private func cancel() { dismiss() }
+
+  static let panel = NSColor.dynamic(
+    light: .white, dark: NSColor(srgbRed: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1))
 }
