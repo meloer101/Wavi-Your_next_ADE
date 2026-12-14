@@ -22,8 +22,16 @@ export function previewCaption(a: Pick<AppearanceSettings, 'latinFont' | 'cjkFon
   return `${displayFamily(a.latinFont)} ${a.fontSize} · ${displayFamily(a.cjkFont)} · ${a.lineHeight.toFixed(2)}`
 }
 
+/** 行高 menu: every 0.05 within LIMITS, plus the current value if it is between two steps. */
+export function lineHeightOptions(current: number): number[] {
+  const { min, max } = LIMITS.lineHeight
+  const steps = Array.from({ length: Math.round((max - min) * 20) + 1 }, (_, i) => Math.round((min + i * 0.05) * 100) / 100)
+  return steps.includes(current) ? steps : [...steps, current].sort((a, b) => a - b)
+}
+
+/** `1.0`, `1.05`, `1.2` (Figma 138N). */
 export function formatLineHeight(value: number): string {
-  return value.toFixed(2)
+  return value.toFixed(2).replace(/0$/, '')
 }
 
 export const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = localized(

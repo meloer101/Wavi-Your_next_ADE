@@ -1,5 +1,5 @@
-// Form atoms for the settings window — Figma components Select (12:126), Slider (12:137) and
-// Toggle (12:136); Segment (9:54) is the shared ui/Segmented.
+// Form atoms for the settings window — Figma components Select (12:126) and Toggle (12:136); Segment (9:54) is the
+// shared ui/Segmented.
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { Check, ChevronsUpDown } from '../ui/icons'
 import { defineMessages } from '@shared/i18n'
@@ -20,28 +20,6 @@ const M = defineMessages({
     useTyped: (typed: string) => `Use “${typed}”`
   }
 })
-
-const COMMIT_DELAY_MS = 50
-
-/** Shows a draft while a continuous control is being dragged and commits it ~50 ms after the last change. */
-function useDraft<T>(value: T, onCommit: (value: T) => void): { shown: T; push: (next: T) => void } {
-  const [draft, setDraft] = useState<T | null>(null)
-  const timer = useRef<number | undefined>(undefined)
-  const latest = useRef(onCommit)
-  useEffect(() => {
-    latest.current = onCommit
-  })
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-  const push = useCallback((next: T) => {
-    setDraft(next)
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => {
-      latest.current(next)
-      setDraft(null)
-    }, COMMIT_DELAY_MS)
-  }, [])
-  return { shown: draft ?? value, push }
-}
 
 /* ---------- layout ---------- */
 
@@ -99,46 +77,6 @@ export function Toggle({ checked, onChange, label, disabled = false }: { checked
     <button type="button" role="switch" aria-checked={checked} aria-label={label} className={styles.toggle} disabled={disabled} onClick={() => onChange(!checked)}>
       <span className={styles.toggleKnob} />
     </button>
-  )
-}
-
-/* ---------- Slider ---------- */
-
-export function Slider({
-  value,
-  min,
-  max,
-  step,
-  onCommit,
-  format,
-  label
-}: {
-  value: number
-  min: number
-  max: number
-  step: number
-  onCommit: (value: number) => void
-  format: (value: number) => string
-  label: string
-}) {
-  const { shown, push } = useDraft(value, onCommit)
-  const pct = ((shown - min) / (max - min)) * 100
-  return (
-    <div className={styles.slider}>
-      <input
-        type="range"
-        className={styles.range}
-        min={min}
-        max={max}
-        step={step}
-        value={shown}
-        aria-label={label}
-        aria-valuetext={format(shown)}
-        style={{ '--pct': `${pct}%` } as CSSProperties}
-        onChange={(event) => push(Number(event.currentTarget.value))}
-      />
-      <output className={styles.sliderValue}>{format(shown)}</output>
-    </div>
   )
 }
 
@@ -311,7 +249,15 @@ export function Select({
               }}
             />
           )}
-          <div ref={list} id={listId} role="listbox" aria-label={label} tabIndex={-1} className={styles.menuList}>
+          <div
+            ref={list}
+            id={listId}
+            role="listbox"
+            aria-label={label}
+            aria-activedescendant={filtered[active] ? `${listId}-${active}` : undefined}
+            tabIndex={-1}
+            className={styles.menuList}
+          >
             {filtered.map((option, index) => (
               <Fragment key={option.value}>
                 {option.group && option.group !== filtered[index - 1]?.group && (

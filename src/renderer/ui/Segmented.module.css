@@ -75,6 +75,17 @@
   font: var(--text-caption-strong);
 }
 
+/* Figma 138N: a hairline between two segments of a filled group of which neither is the chosen one. */
+.group[data-variant='fill'] > .option:not([data-selected='true']) + .option:not([data-selected='true'])::before {
+  content: '';
+  position: absolute;
+  top: var(--space-4);
+  bottom: var(--space-4);
+  left: -1px;
+  width: 1px;
+  background: var(--border-default);
+}
+
 .option:hover:not(:disabled),
 .option[data-selected='true'] {
   color: var(--text-primary);

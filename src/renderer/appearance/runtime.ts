@@ -7,7 +7,7 @@ import { toAppearanceDom, toTerminalAppearance } from './map'
 
 let lastTerminal = ''
 
-/** Idempotent: unchanged parts are skipped, so slider drags only touch what moved. */
+/** Idempotent: unchanged parts are skipped, so a settings change only touches what moved. */
 export function applyAppearance(appearance: AppearanceSettings): void {
   const root = document.documentElement
   const dom = toAppearanceDom(appearance)

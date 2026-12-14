@@ -57,10 +57,14 @@ test('settings window edits appearance live and the preview follows', async () =
   await expect(preview).not.toHaveAttribute('data-font-stack', before ?? '')
   await expect(preview).toHaveAttribute('data-font-stack', /"Songti SC"/)
 
-  // 行高 slider and 连字 toggle reach the store too.
-  const slider = settings.getByRole('slider', { name: '行高' })
-  await slider.focus()
+  // 行高 menu and 连字 toggle reach the store too.
+  await settings.getByRole('combobox', { name: '行高', exact: true }).click()
+  // The list has the focus and names its highlighted row, so a screen reader reads what ⏎ would choose.
   await settings.keyboard.press('End')
+  const listbox = settings.getByRole('listbox', { name: '行高' })
+  const highlighted = await listbox.getAttribute('aria-activedescendant')
+  await expect(settings.locator(`[id="${highlighted}"]`)).toHaveText('2.2')
+  await settings.keyboard.press('Enter')
   await expect.poll(async () => (await readSettings(settings)).appearance.lineHeight).toBe(2.2)
   await settings.getByRole('switch', { name: '连字' }).click()
   await expect.poll(async () => (await readSettings(settings)).appearance.ligatures).toBe(true)
@@ -77,7 +81,8 @@ test('settings window edits appearance live and the preview follows', async () =
   await settings.getByRole('combobox', { name: '对话字号' }).click()
   await settings.getByRole('option', { name: '16', exact: true }).click()
   await settings.getByRole('radiogroup', { name: '字重' }).getByRole('radio', { name: '细', exact: true }).click()
-  await settings.getByRole('radiogroup', { name: '对话宽度' }).getByRole('radio', { name: '中', exact: true }).click()
+  await settings.getByRole('combobox', { name: '对话宽度' }).click()
+  await settings.getByRole('option', { name: '中', exact: true }).click()
   await expect.poll(async () => (await readSettings(settings)).appearance.chat).toEqual({ width: 'medium', fontWeight: 300, fontSize: 16 })
 
   await app.close()

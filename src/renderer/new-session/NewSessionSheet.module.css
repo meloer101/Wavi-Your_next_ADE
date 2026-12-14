@@ -1,5 +1,5 @@
-/* 新建会话 (Figma 138F): a sheet hanging under the toolbar, the window behind it not dimmed; a form with right-aligned
- * labels in a 96 column, 24-high controls, push buttons. */
+/* 新建会话 (Figma 138F2): a sheet in the middle of the window, the window behind it not dimmed; a form with
+ * right-aligned labels in a 96 column, 24-high controls, push buttons. The merge and archive sheets sit the same way. */
 
 .scrim {
   position: fixed;
@@ -8,7 +8,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: calc(var(--space-40) + var(--space-16));
+  justify-content: center;
   /* The titlebar drag regions underneath must not swallow clicks on the scrim. */
   -webkit-app-region: no-drag;
 }

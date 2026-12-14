@@ -47,7 +47,7 @@ const BASELINE: Record<string, number> = {
   'settings/PhonePane.module.css': 2,
   'settings/PreviewTerminal.module.css': 2,
   'settings/WorktreePane.module.css': 2,
-  'settings/controls.module.css': 3,
+  'settings/controls.module.css': 1,
   'sidebar/UpdateEntry.module.css': 1,
   'split/SplitArea.module.css': 5,
   'ui/Segmented.module.css': 1
