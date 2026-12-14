@@ -39,7 +39,6 @@ export function violations(css: string): number {
 const BASELINE: Record<string, number> = {
   'dispatch/DispatchStrip.module.css': 1,
   'gui/Chat.module.css': 10,
-  'overview/Overview.module.css': 1,
   'overview/SessionOverlay.module.css': 3,
   'panels/files/FilesView.module.css': 1,
   'panels/files/MarkdownView.module.css': 1,
