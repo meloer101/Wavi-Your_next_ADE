@@ -436,6 +436,16 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await card.getByRole('button', { name: /^允许/ }).click()
     await expect(card).toHaveCount(0, WITHIN)
+    // Figma 138A2: an edit is a row of its own with its change shown, no click; a click closes it.
+    const row = feed().getByRole('button', { name: /编辑\s*src\/auth\/refresh\.ts/ }).last()
+    await expect(row).toHaveAttribute('aria-expanded', 'true', WITHIN)
+    const shown = feed().getByTestId('gui-diff').last()
+    await expect(shown).toBeVisible()
+    await page.screenshot({ path: join(SHOTS, 'edit-row.png') })
+    await row.click()
+    await expect(row).toHaveAttribute('aria-expanded', 'false')
+    await row.click()
+    await expect(shown).toBeVisible()
   })
 
   test('tool rows read as icon · verb · target; a command’s output keeps its colors (Figma 59J)', async () => {

@@ -422,7 +422,17 @@ function controlResponse(message) {
     message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: turn.toolUse, content: allowed ? 'File created' : r.response.message, is_error: !allowed }] },
     session_id: SESSION,
     parent_tool_use_id: null,
-    tool_use_result: allowed && turn.toolUse === 'tu1' ? { type: 'create', filePath: 'a.txt', content: 'hi' } : undefined
+    // An allowed Edit reports what it changed, as Claude does (the row draws it, Figma 138A2).
+    tool_use_result: !allowed
+      ? undefined
+      : turn.toolUse === 'tu1'
+        ? { type: 'create', filePath: 'a.txt', content: 'hi' }
+        : turn.toolUse === 'tu-edit'
+          ? {
+              filePath: `${process.cwd()}/src/auth/refresh.ts`,
+              structuredPatch: [{ oldStart: 1, oldLines: 2, newStart: 1, newLines: 3, lines: [' export async function refresh(req) {', "-  const token = localStorage.getItem('token')", '+  const token = req.cookies.session', '+  if (!token) return unauthorized()'] }]
+            }
+          : undefined
   })
   finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: allowed ? 'Wrote it' : 'Refused' }] }, session_id: SESSION, parent_tool_use_id: null })
 }

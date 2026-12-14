@@ -108,6 +108,13 @@ describe('tool groups (Figma 70′B / 70C)', () => {
     expect(ids(stepParts([thinking('t1'), tool('w'), thinking('t2'), tool('e')] as StepItem[], (item) => item.id === 'w'))).toEqual([['t1'], 'w', ['t2', 'e']])
   })
 
+  it('makes an edit a group of its own, unless it failed (Figma 138A2)', () => {
+    const diff = { path: 'a.ts', hunks: [], added: 1, removed: 0, truncated: false }
+    const items = [thinking('t1'), tool('r'), tool('e', { diff }), tool('b')] as StepItem[]
+    expect(ids(stepParts(items, never))).toEqual([['t1', 'r'], ['e'], ['b']])
+    expect(ids(stepParts([tool('r'), tool('e', { diff, state: 'error' }), tool('b')], never))).toEqual([['r', 'e', 'b']])
+  })
+
   it('leaves a question or a plan the agent asks out of any group', () => {
     const items = [tool('a'), tool('b'), tool('q', { name: 'AskUserQuestion', state: 'running' })]
     expect(ids(stepParts(items, never))).toEqual([['a', 'b'], 'q'])
