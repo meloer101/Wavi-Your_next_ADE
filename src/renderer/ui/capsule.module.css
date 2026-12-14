@@ -8,7 +8,7 @@
   height: var(--capsule-height);
   border: 0;
   border-radius: var(--radius-capsule);
-  background: var(--capsule-bg);
+  background: var(--toolbar-capsule-bg);
   box-shadow: var(--capsule-finish);
   -webkit-app-region: no-drag;
 }

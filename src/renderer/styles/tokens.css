@@ -414,6 +414,9 @@
   --separator-vibrant: #404042;
   --on-tint: #ffffff;
   --capsule-bg: #161616;
+  /* The header's capsules and the selected tab in them (Figma 138′): a grey capsule, the selected tab black in it. */
+  --toolbar-capsule-bg: #1e1e1e;
+  --tab-selected: #141414;
   /* Liquid Glass (ui/glass.module.css): the rim lit at the top-left and bottom-right, and the bevel inside it. */
   --glass-rim: linear-gradient(135deg, #ffffff73 0%, #ffffff1f 24%, #ffffff0d 50%, #ffffff1f 76%, #ffffff59 100%);
   --glass-depth: inset 1px 1px 5px -2px #ffffff24, inset -1px -1px 5px -2px #ffffff14, inset 0 0 12px #ffffff05;
@@ -478,6 +481,8 @@
   --separator-vibrant: #3c3c434a;
   --on-tint: #ffffff;
   --capsule-bg: #f7f7f7;
+  --toolbar-capsule-bg: #f7f7f7;
+  --tab-selected: #e6e6e6;
   --glass-rim: linear-gradient(135deg, #ffffff 0%, #0000000f 26%, #00000014 50%, #0000000f 74%, #ffffffe6 100%);
   --glass-depth: inset 1px 1px 2px #ffffff, inset 0 0 10px #0000000a;
   --capsule-finish: var(--glass-depth), 0 8px 40px #0000001f;
