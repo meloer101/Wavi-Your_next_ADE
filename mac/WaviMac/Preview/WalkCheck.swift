@@ -705,14 +705,6 @@ extension View {
         await showByUser(spec.id)
       {
         if window.firstResponder !== terminalView(spec.id), let view = terminalView(spec.id) { await click(view) }
-        // This Mac's Claude Code starts in its auto mode (the user's own settings; Wavi passes no mode for 询问): ⇧⇥
-        // in the TUI cycles to its default mode, whose footer names no mode.
-        var cycled = 0
-        while cycled < 6, ["mode on", "edits on", "permissions on"].contains(where: screen(spec.id).contains) {
-          cycled += 1
-          press(48, "\u{19}", [.shift])
-          await settle(700)
-        }
         if let refused = providerRefused(spec) {
           check(
             "5 · Claude Code CLI in its default mode asks before `touch walk-perm.txt`; ⏎ in the terminal allows it",
@@ -724,8 +716,9 @@ extension View {
         await settle(700)
         await regainFocus()
         press(36, "\r")
+        // Claude Code's permission question (not a plan's 「Would you like to proceed?」), the row 等你处理.
         let asked = await wait(120) {
-          self.status.live(spec.id).glyph == .waiting || self.screen(spec.id).contains("Do you want to")
+          self.screen(spec.id).contains("Do you want to") && self.status.live(spec.id).glyph == .waiting
         }
         let dialog = screen(spec.id)
         let keyboard = window.firstResponder === terminalView(spec.id)
@@ -737,8 +730,7 @@ extension View {
           "5 · Claude Code CLI in its default mode asks before `touch walk-perm.txt` (等你处理, its own dialog in the "
             + "terminal, no card over a terminal as in the Electron app); ⏎ in the terminal allows it and the file exists",
           asked && keyboard && done,
-          "asked \(asked) (status \(status.live(spec.id).glyph)), keyboard in its terminal \(keyboard), file \(done), "
-            + "⇧⇥ pressed \(cycled) times to leave its starting mode; "
+          "asked \(asked) (status \(status.live(spec.id).glyph)), keyboard in its terminal \(keyboard), file \(done); "
             + "dialog \(Self.tail(dialog, 8))")
       }
       let guiFile = (Self.worktree("gui") as NSString).appendingPathComponent("walk-perm-gui.txt")
