@@ -3,7 +3,8 @@
 // pasteboards, so your clipboard is never touched) and writes what each step did, then quits: typing does not redraw
 // the transcript, and lays out at the field's width; ⇧⏎ / ⌘⇧⏎ make a new line, ⏎ and ⌘⏎ send, ⌃⏎ does nothing, ⏎ while an input method composes does
 // not send; Esc stops a running turn and does nothing
-// otherwise; a paste of text and a picture together is text, a picture alone becomes a pasted file that goes when taken
+// otherwise; a paste of text and a picture together is text, a picture alone enables Paste and becomes a pasted file
+// (TIFF as PNG, JPEG as it is) that goes when taken
 // out; a file dragged in is accepted and attached; switching sessions gives each its own editor, draft and undo.
 #if DEBUG
   import AppKit
@@ -197,6 +198,37 @@
             check: "a pasted picture taken out is deleted", pass: gone && !session.draft.attachments.contains(file),
             detail: "file deleted \(gone)"))
       }
+
+      // A screenshot copied with ⌃⇧⌘4 holds only pictures: Paste must be enabled for it, which a plain text view is not.
+      board.clearContents()
+      board.setData(png, forType: .png)
+      let picturesOnly = ComposerTextView.carriesAttachments(board)
+      board.clearContents()
+      board.setString("copied words", forType: .string)
+      let textOnly = ComposerTextView.carriesAttachments(board)
+      results.append(
+        Result(
+          check: "Paste is enabled for a picture alone", pass: picturesOnly && !textOnly,
+          detail: "picture \(picturesOnly), text \(textOnly)"))
+
+      let tiff = NSImage(data: png)?.tiffRepresentation ?? Data()
+      let jpeg = NSBitmapImageRep(data: png)?.representation(using: .jpeg, properties: [:]) ?? Data()
+      var kinds: [String] = []
+      let pictures: [(NSPasteboard.PasteboardType, Data)] = [
+        (.tiff, tiff), (NSPasteboard.PasteboardType("public.jpeg"), jpeg),
+      ]
+      for (type, data) in pictures {
+        board.clearContents()
+        board.setData(data, forType: type)
+        for pasted in ComposerTextView.attachments(from: board) {
+          kinds.append((pasted.path as NSString).pathExtension)
+          PastedImages.remove(pasted.path)
+        }
+      }
+      results.append(
+        Result(
+          check: "a TIFF picture is pasted as PNG, a JPEG as it is", pass: kinds == ["png", "jpg"],
+          detail: "extensions \(kinds)"))
 
       board.clearContents()
       board.writeObjects([URL(fileURLWithPath: "/etc/hosts") as NSURL, "a name" as NSString])
