@@ -86,8 +86,7 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
         onContextMenu &&
         ((e) => {
           e.preventDefault()
-          // A picked row keeps the picks: its menu acts on all of them.
-          if (!picked) onSelect(session.id)
+          // The selection stays (Figma 141E): the menu acts on this row, which wears a ring while it is up.
           onContextMenu(session.id, pointerAnchor(e))
         })
       }

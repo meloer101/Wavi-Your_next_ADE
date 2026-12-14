@@ -263,7 +263,11 @@ export function Sidebar() {
     (id: SessionId, anchor: MenuAnchor) => {
       const now = latest.current.picked
       if (now.length > 1 && now.includes(id)) void closePicked(now, anchor)
-      else void openSessionContextMenu(id, anchor)
+      else {
+        // A row outside the pick: its own menu, and the pick goes (the selection stays, Figma 141E).
+        if (now.length > 0 && !now.includes(id)) setPicks({ ids: [], anchor: id })
+        void openSessionContextMenu(id, anchor)
+      }
     },
     [closePicked]
   )
