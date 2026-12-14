@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-14：恢复原生重写、Electron 再次冻结只修 bug（PRD v1.334）；先做「进行中：原生重写」的 R0 修崩溃，安装版暂时仍是 Electron。
 - 2026-12-13：原生重写暂停（PRD v1.320）：/Applications/Wavi.app 换回 Electron 版，Electron 解冻；现在做「进行中：Electron 换成 macOS 26 外观」。原生重写一节保留为暂停时的状态。
 - 2026-12-09：定下桌面端整体改写为原生 Swift、Electron 版冻结（只修 bug），见下方「进行中：原生重写」和 PRD §6.21 v1.313。其余「进行中」条目在 Electron 版上暂停，原生版追平后在原生版继续。
 - 2026-12-08：发布 v0.26.0（worktree 标签页和卡片上方的会话头、agent 操作内置浏览器和「标注」、DeepSeek Harness、Git 图谱和 Worktree 悬停卡、Hugeicons 线条图标、黑白 agent 标志，PRD v1.289–v1.312）。
@@ -225,7 +226,7 @@
 - 2026-10-20：定下多 agent 的方向——一个人消化多个 agent 的产出（PRD §1.2 v1.48），排期见下面“进行中：多 agent”；第一批三项已全部合进 main（2026-10-21：额度恢复和 F16 在 v0.4.0 里，状态准确性、规模基线和守护进程 SIGTERM 修复在 main 上，等下一个版本）。
 - 2026-10-20：P0 里能交给 agent 的几项已合进 main（中文输入和链接、WebGL 中文乱码、手动确认项自动化、README 和 issue 表单、官网）。剩下的都要作者动手：Apple Developer 账号、推送 main 并开启 Pages、仓库改名、Discussions 和用户群，以及两份人工清单（清单在作者的「Wavi 待办清单与优先级」文档里）。
 
-## 进行中：Electron 换成 macOS 26 外观（2026-12-13 定，PRD v1.320）
+## 完成：Electron 换成 macOS 26 外观（2026-12-13 定，2026-12-14 收尾，PRD v1.320–v1.333）
 
 目标是 Figma 138 / 138′ 节的日用 14 屏，深浅两套，纯 CSS。每步做完：改到的每一屏深浅各截一张和 Figma 并排比对、typecheck / lint / 相关 vitest 和 e2e、用装好的 app 带真实会话走一遍改到的操作且没有新的崩溃报告，作者用过再做下一步。
 
@@ -242,7 +243,18 @@
 - [x] 11 · Liquid Glass 的亮边和立体明暗（2026-12-14，PRD v1.332）：`ui/glass.module.css` 和 tokens 的 `--glass-rim` / `--glass-depth`，用在侧栏、会话头胶囊、输入框、设置侧栏。已验证：typecheck、styles / ui vitest，应用内深浅截图。
 - [x] 12 · 深色会话头：胶囊灰、选中标签黑（2026-12-14，PRD v1.333）：`--toolbar-capsule-bg` / `--tab-selected`。已验证：styles / ui vitest，应用内深浅截图。
 
-## 暂停：原生重写（2026-12-09 定，2026-12-13 暂停，PRD §6.21 v1.313 / v1.320）
+## 进行中：原生重写（2026-12-09 定，2026-12-13 暂停，2026-12-14 恢复，PRD §6.21 v1.313 / v1.320 / v1.334）
+
+恢复后的顺序（v1.334）：R0 修崩溃 → R1 补上暂停期间只在 Electron 里做的决定 → 下面 N4 剩下的项 → N5 切换。安装版在 R0 的 3 天观察通过前保持 Electron。
+
+### R0 · 稳定（先做）
+- [ ] 复现并找到 12-13 三种崩溃的根因：SwiftUI `HVStack.updateCache` / `StackLayout.makeChildren` 里释放数组时的内存错误（7 次）、`-[NSView setFrameTransform:]` 中止（2 次）、`_NSViewUpdateConstraints` 异常（1 次）；用 Address Sanitizer、Thread Sanitizer、Main Thread Checker 的 Debug 构建
+- [ ] 修复 + 能在检查里跑的回归（`-Wavi…Check` 或包测试）
+- [ ] 测试版装到 /Applications 以外，带真实会话日用 3 天，`~/Library/Logs/DiagnosticReports` 里没有 WaviMac 崩溃报告
+
+### R1 · 补上暂停期间的决定
+- [ ] PRD v1.321–v1.333 里只在 Electron 做过的改动，逐条对照 Swift 版，缺的补上（Figma 139–151 节本来就是给原生版画的）
+
 
 每个单元：单元卡（PRD / Figma / 被移植的 TS 文件 / 验收命令 / 内存预算）→ Claude Code（Opus 5.5 high）在自己的 worktree 实现 → 指挥会话读 diff、亲自跑验收 → Sonnet 审阅 → 合进 main、在这里勾掉。每个阶段结束：全量检查、架构健康检查、内存实测对比。
 
