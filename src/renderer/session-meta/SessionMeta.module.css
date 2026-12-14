@@ -9,10 +9,13 @@
   align-items: center;
   gap: var(--space-8);
   margin-right: calc(-1 * var(--space-8));
-  /* Whatever still does not fit is cut at the tools rather than drawn over them (popovers are portals, not clipped).
-     The other three sides stay open for the capsules' shadow, which a cut would turn into a hard-edged box. */
-  clip-path: inset(calc(-2 * var(--space-24)) calc(-1 * var(--space-8)) calc(-2 * var(--space-24)) calc(-2 * var(--space-24)));
   -webkit-app-region: no-drag;
+}
+
+/* What does not fit is cut at the tools rather than drawn over them (popovers are portals, not clipped). Only then: a
+   cut also slices the capsules' wide shadow into a visible edge. */
+.headerChips[data-overflow] {
+  overflow: clip;
 }
 
 .chip {

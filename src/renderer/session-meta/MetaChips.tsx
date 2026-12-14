@@ -377,6 +377,20 @@ function UsageList({ all, current, now, context }: { all: VendorUsage[]; current
 // Session header group
 // ---------------------------------------------------------------------------------------------
 
+/** Marks the strip while it holds more than it has room for. The window is the element's own (secondary windows). */
+function watchOverflow(el: HTMLSpanElement): () => void {
+  const view = el.ownerDocument.defaultView!
+  const mark = () => el.toggleAttribute('data-overflow', el.scrollWidth > el.clientWidth)
+  const size = new view.ResizeObserver(mark)
+  size.observe(el)
+  const content = new view.MutationObserver(mark)
+  content.observe(el, { childList: true, subtree: true, characterData: true })
+  return () => {
+    size.disconnect()
+    content.disconnect()
+  }
+}
+
 /**
  * The header's metrics, in Figma 17A order: todo · context and usage in one chip (this session's vendor; PRD v1.309) ·
  * `children` (actions on them). Without `meters` only the todo and `children`: a GUI session shows context and usage under its composer
@@ -392,7 +406,7 @@ export function SessionMetaChips({ sessionId, vendor, meters = true, children }:
   const context = meters ? metrics?.context : undefined
   if (!metrics?.todos && !context && !showsUsage && !children) return null
   return (
-    <span className={styles.headerChips} data-testid="session-meta">
+    <span ref={watchOverflow} className={styles.headerChips} data-testid="session-meta">
       {metrics?.todos && <TodoChip items={metrics.todos} />}
       {(context || showsUsage) && <MetersChip sessionId={sessionId} context={context} usage={showsUsage ? usage : undefined} current={vendor} all={all} />}
       {children}
