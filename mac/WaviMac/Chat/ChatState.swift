@@ -145,9 +145,9 @@ indirect enum RenderedBlock {
   case quote([RenderedBlock])
   case table(header: [AttributedString], alignments: [ChatMarkdownAlignment], rows: [[AttributedString]])
   case rule
-  /// The `![alt](src)` pictures a paragraph names that may be files, after what is left of its text (ChatMarkdown.tsx
-  /// `img`): drawn as thumbnails when they resolve against the session's folder, else as their alt text. A web or
-  /// data URL stays in the text, as its alt text.
+  /// The `![alt](src)` pictures a paragraph or a list names that may be files, after what is left of its text
+  /// (ChatMarkdown.tsx `img`): drawn as thumbnails when they resolve against the session's folder, else as their alt
+  /// text. A web or data URL stays in the text, as its alt text; one inside a `code span` is code.
   case pictures([MarkdownPicture])
 
   struct MarkdownPicture: Hashable {
@@ -155,17 +155,49 @@ indirect enum RenderedBlock {
     let src: String
   }
 
-  /// A block as drawn: a paragraph that names local pictures becomes its text and then its pictures.
+  /// A block as drawn: a paragraph or a list that names local pictures becomes its text and then its pictures (an
+  /// item left with no text goes).
   static func blocks(_ block: ChatMarkdownBlock) -> [RenderedBlock] {
-    guard case .paragraph(let text) = block else { return [RenderedBlock(block)] }
-    let found = GuiFeed.markdownImages(text).filter { !GuiFeed.isRemoteImage($0.src) }
-    guard !found.isEmpty else { return [RenderedBlock(block)] }
+    switch block {
+    case .paragraph(let text):
+      let (rest, pictures) = splitPictures(text)
+      guard !pictures.isEmpty else { return [RenderedBlock(block)] }
+      var out: [RenderedBlock] = []
+      if !rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        out.append(.paragraph(AgentText.inline(rest)))
+      }
+      return out + [.pictures(pictures)]
+    case .list(let ordered, let items):
+      var pictures: [MarkdownPicture] = []
+      var kept: [ChatMarkdownItem] = []
+      for var item in items {
+        let (rest, found) = splitPictures(item.text)
+        pictures += found
+        if found.isEmpty || !rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+          item.text = rest
+          kept.append(item)
+        }
+      }
+      guard !pictures.isEmpty else { return [RenderedBlock(block)] }
+      return (kept.isEmpty ? [] : [RenderedBlock(.list(ordered: ordered, items: kept))]) + [.pictures(pictures)]
+    default:
+      return [RenderedBlock(block)]
+    }
+  }
+
+  private static let codeSpan = try! NSRegularExpression(pattern: "(`+)[\\s\\S]*?\\1")
+
+  /// A text without its local pictures, and those pictures; a picture inside a code span stays as code.
+  private static func splitPictures(_ text: String) -> (rest: String, pictures: [MarkdownPicture]) {
+    let code = codeSpan.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+      Range($0.range, in: text)
+    }
+    let found = GuiFeed.markdownImages(text).filter { image in
+      !GuiFeed.isRemoteImage(image.src) && !code.contains { $0.overlaps(image.range) }
+    }
     var rest = text
     for image in found.reversed() { rest.removeSubrange(image.range) }
-    var out: [RenderedBlock] = []
-    if !rest.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { out.append(.paragraph(AgentText.inline(rest))) }
-    out.append(.pictures(found.map { MarkdownPicture(alt: $0.alt, src: $0.src) }))
-    return out
+    return (rest, found.map { MarkdownPicture(alt: $0.alt, src: $0.src) })
   }
 
   /// The files of the pictures in these blocks (quotes included), in order, against the session's folder.

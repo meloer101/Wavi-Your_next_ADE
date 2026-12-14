@@ -781,6 +781,20 @@
           }
         }
       }
+      let code = AgentText("写 `![a](/tmp/a.png)` 就能嵌图")
+      let listed = AgentText("- ![shot](/tmp/l.png)\n- 第二项 ![b](/tmp/m.png)")
+      let listKinds = listed.blocks.map { block -> String in
+        switch block {
+        case .list(let items): "list \(items.map { String($0.text.characters) })"
+        case .pictures(let pictures): "pictures \(pictures.map(\.src))"
+        default: "other"
+        }
+      }
+      check(
+        "a picture in a code span stays code; a list's pictures come after it, an item of only a picture goes",
+        code.blocks.count == 1 && RenderedBlock.picturePaths(code.blocks, cwd: nil).isEmpty
+          && listKinds == ["list [\"第二项 \"]", "pictures [\"/tmp/l.png\", \"/tmp/m.png\"]"],
+        "\(code.blocks.count) \(listKinds)")
       let alone = AgentText("![shot](/tmp/a.png)")
       let mixed = AgentText("看 ![a](./shots/b.jpg) 和 ![远程](https://example.com/c.png)")
       check(

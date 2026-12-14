@@ -377,8 +377,10 @@ struct ImagePreviewView: View {
   /// so the transcript under it does not scroll either.
   private func watchWheel() {
     unwatchWheel()
+    // The window the preview opened in: it opens on a click there, so that window is key.
+    weak let owner = NSApp.keyWindow
     wheel = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { event in
-      guard let window = event.window, window.isKeyWindow, let content = window.contentView else { return event }
+      guard let window = event.window, window === owner, let content = window.contentView else { return event }
       let point = CGPoint(x: event.locationInWindow.x, y: content.bounds.height - event.locationInWindow.y)
       guard stageFrame.contains(point) else { return event }
       // AppKit's deltas are the other way round, and in lines for a wheel that is not precise.

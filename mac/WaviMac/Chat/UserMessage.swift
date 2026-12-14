@@ -380,7 +380,9 @@ struct FlowRow: Layout {
     var lines: [[(index: Int, size: CGSize)]] = [[]]
     var used: CGFloat = 0
     for (index, subview) in subviews.enumerated() {
-      let size = subview.sizeThatFits(.unspecified)
+      // One wider than the row is narrowed to it (the thumbnail fits its picture inside, `max-width: 100%`).
+      var size = subview.sizeThatFits(.unspecified)
+      if let width { size.width = min(size.width, width) }
       if let width, !lines[lines.count - 1].isEmpty, used + spacing + size.width > width {
         lines.append([])
         used = 0
@@ -423,8 +425,8 @@ struct Thumbnail: View {
   /// The chat's pictures, 120 pt high (Figma 112F).
   static let chatHeight: CGFloat = 120
   static let maxNaturalWidth: CGFloat = 560
-  /// Decoded at up to this many points on the longer side: a natural thumbnail is up to 4 × as wide as it is high.
-  private var points: CGFloat { natural ? size * 4 : size }
+  /// Decoded at up to this many points on the longer side: a natural thumbnail is up to `maxNaturalWidth` wide.
+  private var points: CGFloat { natural ? max(size, Self.maxNaturalWidth) : size }
 
   /// A natural thumbnail's box for a picture of `picture`'s shape.
   static func naturalSize(_ picture: CGSize, height: CGFloat) -> CGSize {
@@ -440,7 +442,8 @@ struct Thumbnail: View {
           Image(nsImage: image)
             .resizable()
             .aspectRatio(contentMode: .fit)
-            .frame(width: box.width, height: box.height)
+            .frame(maxWidth: box.width)
+            .frame(height: box.height)
             .background(.fill.quinary)
             .clipShape(.rect(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
