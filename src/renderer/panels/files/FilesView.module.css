@@ -143,6 +143,11 @@
   color: var(--text-secondary);
 }
 
+/* Figma 138I: folders in the accent blue; an ignored one stays dimmed (below). */
+.icon[data-folder] {
+  color: var(--tint);
+}
+
 .name {
   flex: 1;
   min-width: 0;
