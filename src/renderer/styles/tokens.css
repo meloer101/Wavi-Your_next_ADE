@@ -353,14 +353,12 @@
   --note-pin-shadow: 0 4px 10px -4px #00000040;
 }
 
-/* The window (PRD v1.263, Figma 123): opaque, <html data-material='solid'> (public/boot.js, appearance/map.ts). The dark
-   palette (v1.233, Figma 103) is Google Antigravity's shipped dark tokens: near-black, slightly cool, about 20:1 for text
-   on the base layer, each layer a step lighter (#070708 sidebar → #0d0d10 base → #131317 menus → #15151a composer) and
-   told apart by white-alpha hairlines. The light palette is black on white: cards, terminal, chat and menus #ffffff, the
-   sidebar and base layer #f4f4f5, text #0a0a0a (19:1). Status colours are unchanged.
-   Since PRD v1.320 both are the macOS 26 palette of Figma 138′: the content #1e1e1e (dark) / #ffffff (light), the floating
-   sidebar #0e0e0e / #f8f8f8, text in the four label levels (85 / 55 / 25 % and the disabled step), the system separators,
-   status and accent colours, and a flat grey for the selected row and tab. */
+/* The window (PRD v1.263): opaque, <html data-material='solid'> (public/boot.js, appearance/map.ts). Since PRD v1.320
+   both palettes are the macOS 26 palette of Figma 138′: the content #1e1e1e (dark) / #ffffff (light), the floating
+   sidebar #0e0e0e / #f8f8f8, text in the label levels (85 / 55 % as Apple's, the third raised to 40–45 % so 11 px
+   second lines stay readable), the system separators and accent, a flat grey for the selected row and tab. Status colours
+   are Apple's; in light, green and red take Apple's high-contrast variants because they are also drawn as text (diffs,
+   counts) on white. */
 :root[data-theme='dark'][data-material='solid'] {
   --bg-sidebar: #0e0e0e;
   --glass-shell-color: #0e0e0e;
@@ -383,7 +381,7 @@
   --border-strong: #ffffff33;
   --text-primary: #ffffffd9;
   --text-secondary: #ffffff8c;
-  --text-tertiary: #ffffff59;
+  --text-tertiary: #ffffff66;
   --text-disabled: #ffffff40;
   --fill-primary: #ffffff;
   --glass-primary-fg: #ffffff;
@@ -424,7 +422,7 @@
   --border-strong: #00000033;
   --text-primary: #000000d9;
   --text-secondary: #00000080;
-  --text-tertiary: #00000059;
+  --text-tertiary: #00000073;
   --text-disabled: #00000040;
   --text-inverse: #ffffff;
   --fill-primary: #000000d9;
@@ -432,12 +430,12 @@
   --status-working: #0088ff;
   --status-attention: #ff2d55;
   --status-attention-bg: #ff2d551f;
-  --status-done: #34c759;
-  --status-error: #ff383c;
+  --status-done: #248a3d;
+  --status-error: #d70015;
   --status-idle: #00000040;
-  --diff-add-fg: #34c759;
+  --diff-add-fg: #248a3d;
   --diff-add-bg: #34c7591f;
-  --diff-del-fg: #ff383c;
+  --diff-del-fg: #d70015;
   --diff-del-bg: #ff383c1f;
   --glass-primary-bg: #2e2e2ec7;
   --card-idle: #f2f2f2;
@@ -445,7 +443,7 @@
   --glass-shell-color: #f8f8f8;
   --float-bg: #ffffff;
   --term-bg: #ffffff;
-  --term-fg: #0a0a0a;
+  --term-fg: #262626;
   --card-edge: inset 0 0 0 1px #00000014;
   /* The GUI composer (123B): white like the card, lifted off it by its edge and a light shadow. */
   --composer-bg: #ffffff;
