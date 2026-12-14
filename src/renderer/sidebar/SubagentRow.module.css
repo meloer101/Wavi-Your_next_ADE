@@ -104,8 +104,10 @@
   padding-left: calc(var(--row-text-inset) + var(--space-12));
 }
 
-.row[data-kind='teammate'] {
-  gap: var(--space-2);
+/* A teammate is 40 high (Figma 142D): its name line is 14, the second line right under it. */
+.row[data-kind='teammate'] .line,
+.row[data-kind='teammate'] .glyph {
+  height: 14px;
 }
 
 .detail {
