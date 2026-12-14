@@ -464,6 +464,104 @@
           + "; key-down → display update; budget p50 < \(Self.latencyBudgetMs) ms (PRD §1.3, F20)")
       layout.load(PaneView(split: nil, activeSessionId: focused))
     }
+
+    // MARK: typing — keys into a pane that streams
+
+    /// Typing must not lift the output throttles for good (the echo goes out unthrottled once per key): at most this many
+    /// screen updates and draws a second.
+    static let typingUpdatesPerSecond = 120
+    /// Keys a second, and the daemon messages each may add.
+    static let typingKeysPerSecond = 20
+
+    struct Rates {
+      var updates = 0.0
+      var draws = 0.0
+      var messages = 0.0
+      var stall = 0
+      var text: String {
+        String(
+          format: "%.0f updates / %.0f draws / %.0f messages a second, stall %d ms", updates, draws, messages, stall)
+      }
+    }
+
+    /// 5 s of the pane `id` as it streams, typing `key` 20 times a second when it is given.
+    func rates(_ id: String, typing key: String?) async -> Rates {
+      var updates = 0
+      var messages = 0
+      TerminalChanges.changed = { if $0 == id { updates += 1 } }
+      let text = daemon.onText
+      daemon.onText = { changed, output in
+        text?(changed, output)
+        if changed == id { messages += 1 }
+      }
+      defer {
+        daemon.onText = text
+        TerminalChanges.changed = nil
+      }
+      let draws = terminalDrawCount(id) ?? 0
+      let stalls = StallMeter()
+      stalls.start()
+      let started = CACurrentMediaTime()
+      let interval = 1.0 / Double(Self.typingKeysPerSecond)
+      for index in 0..<(5 * Self.typingKeysPerSecond) {
+        if let key { SplitCheck.press(window, code: 40, key) }
+        let next = started + Double(index + 1) * interval
+        try? await Task.sleep(for: .seconds(max(0, next - CACurrentMediaTime())))
+      }
+      let seconds = CACurrentMediaTime() - started
+      return Rates(
+        updates: Double(updates) / seconds, draws: Double((terminalDrawCount(id) ?? 0) - draws) / seconds,
+        messages: Double(messages) / seconds, stall: stalls.stop())
+    }
+
+    func typingWhileStreaming() async {
+      guard let repo, let node else {
+        check(
+          "typing", false,
+          "launch with -WaviAcceptanceRepo <checkout> (e2e/cjk-agent.mjs) and -WaviAcceptanceNode <node>")
+        return
+      }
+      let agent = (repo as NSString).appendingPathComponent("e2e/cjk-agent.mjs")
+      guard let id = await shell() else { return }
+      agentSessions.insert(id)
+      focusTerminalView(id)
+      TerminalChanges.watch(id)
+      daemon.terminal(id).write("clear; exec '\(node)' '\(agent)' 1 40 agent\r")
+      guard await Self.wait(20, { self.screen(id).contains("@@ready 1@@") }) else {
+        check("typing: the fake agent runs", false, screen(id).suffix(200).description)
+        return
+      }
+      daemon.terminal(id).write("r")
+      await Self.settle(1000)
+      let streamQuiet = await rates(id, typing: nil)
+      let streamTyped = await rates(id, typing: "k")
+      daemon.terminal(id).write("s")
+      await Self.settle(300)
+      daemon.terminal(id).write("q")
+      // A flood: perl prints as fast as the PTY takes it for 14 s; the keys go to its standard input.
+      guard let flood = await shell() else { return }
+      focusTerminalView(flood)
+      TerminalChanges.watch(flood)
+      daemon.terminal(flood).write(
+        "clear; perl -e '$t = time + 14; $i = 0; "
+          + "print \"F$i 中文洪水输出 0123456789 abcdefghij\\n\" while ++$i && time < $t'\r")
+      await Self.settle(1500)
+      let floodQuiet = await rates(flood, typing: nil)
+      let floodTyped = await rates(flood, typing: "x")
+      _ = await Self.wait(15) { self.screen(flood).hasSuffix("% ") || self.screen(flood).contains("\n% ") }
+      daemon.terminal(flood).write("\u{15}")
+      let budget = Double(Self.typingUpdatesPerSecond)
+      let extra = Double(Self.typingKeysPerSecond) * 1.5
+      for (name, quiet, typed) in [("40 lines/s", streamQuiet, streamTyped), ("a flood", floodQuiet, floodTyped)] {
+        check(
+          "typing: 20 keys/s into a pane printing \(name) keeps screen updates and draws ≤ \(Self.typingUpdatesPerSecond) "
+            + "a second and adds at most about one daemon message per key",
+          typed.updates <= budget && typed.draws <= budget && typed.messages <= quiet.messages + extra
+            && typed.stall <= Self.bigOutputStallBudgetMs,
+          "without keys \(quiet.text); typing \(typed.text); budget \(Self.typingUpdatesPerSecond) updates and draws a "
+            + "second, messages ≤ without keys + \(Int(extra)), stall ≤ \(Self.bigOutputStallBudgetMs) ms")
+      }
+    }
   }
 
   extension Array {

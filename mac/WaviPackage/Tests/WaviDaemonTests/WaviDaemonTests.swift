@@ -380,4 +380,9 @@ func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   #expect(!batcher.timerDelayed)
   for _ in 0..<100 where emitted.count < 2 { try await Task.sleep(for: .milliseconds(1)) }
   #expect(emitted == ["a", "bc"])
+  // Once per input: more output in the same window waits for the interval again.
+  batcher.append("d", utf16Count: 1)
+  batcher.flush()
+  batcher.append("e", utf16Count: 1)
+  #expect(batcher.timerDelayed)
 }

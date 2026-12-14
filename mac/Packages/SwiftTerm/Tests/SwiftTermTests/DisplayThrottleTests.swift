@@ -1,6 +1,6 @@
-// Wavi: output after a quiet frame, and output right after input, update the view on the next turn of the main queue
-// instead of 1/60 s later (TerminalView.queuePendingDisplay, ROADMAP P14); output within a frame of earlier output
-// still waits for the frame.
+// Wavi: output after a quiet frame, and the first output right after input, update the view on the next turn of the
+// main queue instead of 1/60 s later (TerminalView.queuePendingDisplay, ROADMAP P14); output within a frame of earlier
+// output, and more output after the input's first, still waits for the frame.
 #if os(macOS)
 import AppKit
 import XCTest
@@ -42,7 +42,11 @@ final class DisplayThrottleTests: XCTestCase {
     XCTAssertTrue(view.pendingEchoDisplay)
     spin()
     XCTAssertFalse(view.pendingEchoDisplay)
-    XCTAssertGreaterThan(view.echoUntil, DispatchTime.now().uptimeNanoseconds)
+    // Once per input: more output in the window waits for the frame.
+    view.feed(text: "more")
+    XCTAssertFalse(view.pendingEchoDisplay)
+    spin()
+    XCTAssertTrue(view.pendingDisplay)
   }
 }
 #endif

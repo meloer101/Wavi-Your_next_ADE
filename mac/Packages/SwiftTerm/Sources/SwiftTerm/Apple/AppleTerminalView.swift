@@ -1320,6 +1320,7 @@ extension TerminalView {
     /// Update visible area
     func updateDisplay (notifyAccessibility: Bool)
     {
+        lastDisplayUpdate = DispatchTime.now().uptimeNanoseconds
         updateCursorPosition()
         guard let (rowStart, rowEnd) = terminal.getUpdateRange () else {
             if notifyUpdateChanges {
@@ -1416,18 +1417,21 @@ extension TerminalView {
     // screen 16.7 ms late even when nothing else was printing (ROADMAP P14: p50 19-20 ms in a 4-pane split against a
     // 16 ms budget). Data after a frame with no data updates on the next turn of the main queue (what the same read
     // delivered is parsed by then); data within a frame of earlier data still waits 1/60 s, so a flood updates as
-    // before. Data within 50 ms of input sent to the program (`send`) is not held for the frame either: in a pane that
-    // streams, the echo of a key would otherwise wait for it.
+    // before. The first data within 50 ms of input sent to the program (`send`) is not held for the frame either (in
+    // a pane that streams, the echo of a key would otherwise wait for it), once per input and at least 4 ms after the
+    // last update, so typing into a flood adds at most one update per key.
     func queuePendingDisplay ()
     {
         let fps60: UInt64 = 16670000
         let now = DispatchTime.now().uptimeNanoseconds
         let quiet = now &- lastQueuedDisplay >= fps60
         lastQueuedDisplay = now
-        if now < echoUntil {
+        if echoArmed && now < echoUntil {
+            echoArmed = false
             if !pendingEchoDisplay {
                 pendingEchoDisplay = true
-                DispatchQueue.main.async { [weak self] in
+                let at = max(now, lastDisplayUpdate &+ 4_000_000)
+                DispatchQueue.main.asyncAfter(deadline: DispatchTime (uptimeNanoseconds: at)) { [weak self] in
                     guard let self else { return }
                     pendingEchoDisplay = false
                     updateDisplay()
@@ -1650,8 +1654,9 @@ extension TerminalView {
      */
     public func send(data: ArraySlice<UInt8>)
     {
-        // Wavi: what the program prints back in the next 50 ms is drawn without the frame throttle.
+        // Wavi: the first output in the next 50 ms is drawn without the frame throttle (`queuePendingDisplay`).
         echoUntil = DispatchTime.now().uptimeNanoseconds &+ 50_000_000
+        echoArmed = true
         ensureCaretIsVisible ()
         #if os(iOS) || os(visionOS)
         if TerminalView.textInputDebugEnabled {
