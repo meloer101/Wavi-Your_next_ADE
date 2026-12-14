@@ -65,7 +65,7 @@ final class SessionFacts {
     if models[id] != nil { models[id] = nil }
   }
 
-  /// The preview's facts: 登录接口测试 ran its tests and lint this turn (138G draws the line on a 待审阅 card).
+  /// The preview's facts: 登录接口测试 ran its tests and lint this turn (138G draws the line on a 已完成 card).
   func fillPreview() {
     guard checks.isEmpty else { return }
     let now = Date().timeIntervalSince1970 * 1000

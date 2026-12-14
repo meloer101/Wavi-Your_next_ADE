@@ -72,6 +72,10 @@ final class PromptStore {
   @ObservationIgnored private(set) var answered: [(session: String, answer: PromptAnswer)] = []
   /// Sends an answer to the session's agent (GuiSessions); unset for the preview.
   @ObservationIgnored var respond: ((String, PromptAnswer) -> Void)?
+  /// Each shown card's keys, for the empty composer to hand it ⏎ / Esc / 1–9 / ↑↓ (PromptKeyView sets them).
+  @ObservationIgnored private var cardKeys: [String: (owner: ObjectIdentifier, handle: (PromptKey) -> Bool)] = [:]
+  /// Bumped when a card answered by a mouse click has gone: the session's composer takes the keyboard back (v1.326).
+  private var composerFocus: [String: Int] = [:]
 
   /// The prompt shown in a session's composer slot.
   func prompt(_ session: String) -> PromptState? { waiting[session]?.first }
@@ -104,13 +108,35 @@ final class PromptStore {
     waiting[session] = prompts.isEmpty ? nil : prompts
   }
 
-  /// Answers the prompt shown; nothing when it is no longer the one shown (answered already).
-  func answer(_ session: String, _ answer: PromptAnswer) {
+  /// Answers the prompt shown; nothing when it is no longer the one shown (answered already). A card's button
+  /// clicked with the mouse goes with the card: the composer gets the keyboard back. Not after ⏎ — a second one would
+  /// answer the next card unseen (ChatPane.tsx `clickedCard`).
+  func answer(_ session: String, _ answer: PromptAnswer, clicked: Bool = false) {
     guard let shown = prompt(session), shown.id == answer.id else { return }
     waiting[session]?.removeFirst()
     flows[shown.id] = nil
     answered.append((session, answer))
     respond?(session, answer)
+    if clicked { composerFocus[session, default: 0] += 1 }
+  }
+
+  /// How many times the session's composer was asked to take the keyboard back (observed by the composer).
+  func composerFocusRequests(_ session: String) -> Int { composerFocus[session] ?? 0 }
+
+  func bindCardKeys(_ session: String, owner: AnyObject, _ handle: @escaping (PromptKey) -> Bool) {
+    cardKeys[session] = (ObjectIdentifier(owner), handle)
+  }
+
+  /// A card's view going away; a newer card's keys stay.
+  func unbindCardKeys(_ session: String, owner: AnyObject) {
+    if cardKeys[session]?.owner == ObjectIdentifier(owner) { cardKeys[session] = nil }
+  }
+
+  /// A key from the session's empty composer: the card's when one waits and takes it.
+  func composerKey(_ session: String, _ key: PromptKey) -> Bool {
+    guard let shown = prompt(session), let handle = cardKeys[session]?.handle else { return false }
+    let question = if case .question = shown { true } else { false }
+    return key.fromComposer(question: question) && handle(key)
   }
 
   func flow(_ id: String, _ questions: [QuestionItem]) -> QuestionFlow {
@@ -146,7 +172,8 @@ struct PermissionButtons {
   var primary: PermissionOption? { allow ?? always }
 }
 
-/// A key a waiting card answers (model.ts `cardKey`): ⏎, Esc, 1–9 and ↑↓, never with ⌘, ⌃ or ⌥.
+/// A key a waiting card answers (model.ts `cardKey`): ⏎, Esc, 1–9 and ↑↓, never with ⌘, ⌃ or ⌥. ⇧⏎ is a new line, and
+/// a ⏎ or Esc held down does not answer the card that follows the one it answered (PRD v1.326).
 enum PromptKey: Equatable {
   case primary
   case dismiss
@@ -154,16 +181,34 @@ enum PromptKey: Equatable {
   case move(Int)
 
   init?(_ event: NSEvent) {
-    guard event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return nil }
-    switch event.keyCode {
-    case 53: self = .dismiss
-    case 36, 76: self = .primary
+    guard event.type == .keyDown else { return nil }
+    self.init(code: event.keyCode, characters: event.characters, modifiers: event.modifierFlags, held: event.isARepeat)
+  }
+
+  init?(code: UInt16, characters: String?, modifiers: NSEvent.ModifierFlags, held: Bool) {
+    guard modifiers.intersection([.command, .control, .option]).isEmpty else { return nil }
+    switch code {
+    case 53:
+      guard !held else { return nil }
+      self = .dismiss
+    case 36, 76:
+      guard !held, !modifiers.contains(.shift) else { return nil }
+      self = .primary
     case 125: self = .move(1)
     case 126: self = .move(-1)
     default:
-      guard let character = event.characters, character.count == 1, let digit = Int(character), digit >= 1
+      guard let character = characters, character.count == 1, let digit = Int(character), digit >= 1
       else { return nil }
       self = .pick(digit - 1)
+    }
+  }
+
+  /// Whether the empty composer hands this key to the card (ChatPane.tsx `routeCardKey`): ⏎ and Esc always, digits
+  /// and arrows only to a question (as Claude's TUI).
+  func fromComposer(question: Bool) -> Bool {
+    switch self {
+    case .primary, .dismiss: true
+    case .pick, .move: question
     }
   }
 }
@@ -190,6 +235,8 @@ final class QuestionFlow {
   private(set) var step = 0
   private(set) var choices: [Int: Choice] = [:]
   private(set) var focused = 0
+  /// What is written in 其他…, per step: it stays while an option is picked (Cards.tsx `typed`).
+  private(set) var typed: [Int: String] = [:]
   /// Counts the times 其他… asked for the keyboard (picked by its number, or by ⏎ on its row).
   private(set) var otherFocus = 0
 
@@ -200,9 +247,7 @@ final class QuestionFlow {
   /// The rows: the options and 其他….
   var count: Int { (question?.options.count ?? 0) + 1 }
   var isLast: Bool { step >= questions.count - 1 }
-  var otherText: String {
-    if case .other(let text) = choice { text } else { "" }
-  }
+  var otherText: String { typed[step] ?? "" }
 
   func picked(_ index: Int) -> Bool {
     switch choice {
@@ -215,27 +260,36 @@ final class QuestionFlow {
   /// A click or a number: one question replaces its choice, a multi-select toggles (`pickChoice`).
   func choose(_ index: Int) {
     guard let question, index < count else { return }
-    choices[step] = Self.pick(question, choice, index)
+    choices[step] = Self.pick(question, choice, index, typed: otherText)
     focused = index
     if case .other = choices[step] { otherFocus += 1 }
   }
 
-  /// ↑↓, wrapping (`stepIndex`).
+  /// ↑↓, wrapping (`stepIndex`). One answer: the highlight is what ⏎ takes, so moving drops the pick.
   func move(_ delta: Int) {
     focused = (focused + delta + count) % count
+    if question?.multiSelect == false, choice != nil { choices[step] = nil }
   }
 
-  /// Typing in 其他… picks it.
+  /// Typing in 其他… picks it; emptied, nothing is picked.
   func type(_ text: String) {
-    choices[step] = .other(text)
+    typed[step] = text
+    choices[step] = text.isEmpty ? nil : .other(text)
     focused = count - 1
   }
 
-  /// Esc in 其他…: clears it when it is the choice (true), else the card skips (false).
+  /// Esc in 其他…: clears what is written there (true), or with nothing written the card skips (false).
   func clearOther() -> Bool {
-    guard case .other = choice else { return false }
+    guard !otherText.isEmpty else { return false }
+    typed[step] = nil
     choices[step] = nil
     return true
+  }
+
+  /// ⏎ in 其他…: what is written there is the answer, not an option picked since; with nothing written, as 提交.
+  func submitOther() -> Outcome {
+    if !otherText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { choices[step] = .other(otherText) }
+    return submit()
   }
 
   /// 下一题 / 提交 and ⏎ in 其他…: the next question once this one is answered, or every answer at the last.
@@ -255,7 +309,7 @@ final class QuestionFlow {
   func primary() -> Outcome {
     guard let question else { return .none }
     if choice != nil || question.multiSelect || focused >= count { return submit() }
-    let next = Self.pick(question, nil, focused)
+    let next = Self.pick(question, nil, focused, typed: otherText)
     if case .other = next {
       choose(focused)
       return .handled
@@ -297,11 +351,8 @@ final class QuestionFlow {
     }
   }
 
-  private static func pick(_ question: QuestionItem, _ current: Choice?, _ index: Int) -> Choice {
-    if index >= question.options.count {
-      if case .other(let text) = current { return .other(text) }
-      return .other("")
-    }
+  private static func pick(_ question: QuestionItem, _ current: Choice?, _ index: Int, typed: String) -> Choice {
+    if index >= question.options.count { return .other(typed) }
     guard question.multiSelect else { return .options([index]) }
     guard case .options(let picked) = current else { return .options([index]) }
     return .options(picked.contains(index) ? picked.filter { $0 != index } : picked + [index])

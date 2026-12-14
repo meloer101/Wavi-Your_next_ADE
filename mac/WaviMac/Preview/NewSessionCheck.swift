@@ -2,9 +2,10 @@
 // (keys sent to the sheet's window, menu picks through the controls' own actions; no system-wide input, the window
 // need not be in front), writes what each step did, then quits (0 when all pass): ⌘N opens it on the shown session's
 // project with 138F's defaults and the task field taking the keyboard; ⏎ and ⇧⏎ make a new line; ⏎ while an input method
-// composes does not create; the agent menu and the 界面 row per agent; 当前目录; a branch in another worktree; a taken
-// branch name blocks 创建; Esc cancels from the field and from a control; ⌘⏎ creates, closes and records the
-// request; reopening starts empty and remembers the project's agent and 界面.
+// composes does not create; the agent menu and the 界面 row per agent (终端 without 任务); 当前目录; a branch in another
+// worktree; a taken branch name blocks 创建; a task past 32768 characters blocks 创建 with a notice; Esc cancels from
+// the field and from a control; ⌘⏎ creates, closes and records the request; reopening starts empty and remembers the
+// project's agent and 界面. The sheet sits in the middle of the window (PRD v1.329, Figma 138F2).
 #if DEBUG
   import AppKit
   import WaviKit
@@ -58,6 +59,9 @@
         return results
       }
       check("⌘N opens the sheet", true, "sheet \(Int(first.frame.width)) × \(Int(first.frame.height))")
+      check(
+        "the sheet sits in the middle of the window (138F2)", centred(first, in: window),
+        "sheet \(first.frame), window \(window.frame)")
 
       let project = popUp(first, "newSession.project")
       let base = popUp(first, "newSession.base")
@@ -114,6 +118,24 @@
 
       results += await agents(first, form)
       results += await workdirs(first, form)
+
+      // 任务 is at most 32768 characters, as the Electron sheet counts them (UTF-16 units).
+      let written = form.task
+      form.task = String(repeating: "长", count: NewSessionForm.taskMax)
+      await settle()
+      let atLimit = !form.taskTooLong && form.canCreate
+      let height = first.frame.height
+      form.task += "a"
+      await settle()
+      // The notice is a line under the field: the sheet grows by it.
+      let over = form.taskTooLong && !form.canCreate && first.frame.height > height
+      form.task = written
+      await settle()
+      check(
+        "a task of 32768 characters creates; one more shows the notice and blocks 创建",
+        atLimit && over && form.canCreate && centred(first, in: window),
+        "at the limit \(atLimit), over it \(over) (height \(height) → grew), after \(form.canCreate), "
+          + "centred \(centred(first, in: window))")
 
       editor.window?.makeFirstResponder(editor)
       press(first, code: 53, "\u{1b}")
@@ -232,9 +254,10 @@
       await settle()
       results.append(
         Result(
-          check: "终端 has no 界面 row and sends no task",
-          pass: form.ui == nil && segments(sheet, "newSession.ui") == nil && !form.sends && form.canCreate,
-          detail: "\(ui()), sends \(form.sends)"))
+          check: "终端 has no 界面 row and no 任务 row, and sends no task",
+          pass: form.ui == nil && segments(sheet, "newSession.ui") == nil && !form.sends && form.canCreate
+            && !form.showsTask && task(sheet) == nil,
+          detail: "\(ui()), sends \(form.sends), 任务 \(form.showsTask) drawn \(task(sheet) != nil)"))
       pick(popUp(sheet, "newSession.agent"), "claude")
       await settle()
       return results
@@ -286,6 +309,11 @@
       form.branchInput = nil
       await settle()
       return results
+    }
+
+    /// The sheet's middle on the window's middle, within a point.
+    static func centred(_ sheet: NSWindow, in window: NSWindow) -> Bool {
+      abs(sheet.frame.midX - window.frame.midX) <= 1 && abs(sheet.frame.midY - window.frame.midY) <= 1
     }
 
     private static func popUp(_ sheet: NSWindow, _ id: String) -> NSPopUpButton? {

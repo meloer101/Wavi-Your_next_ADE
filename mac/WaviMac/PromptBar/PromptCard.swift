@@ -1,9 +1,11 @@
-// The prompt bar (Figma 138C permission, 138D question; src/renderer/gui/Cards.tsx): while the agent waits on you, a
-// glass card in the composer's place, the status glyph its only colour. Permission: the command (or the change to the
+// The prompt bar (Figma 138C2 permission, 138D2 question; src/renderer/gui/Cards.tsx): while the agent waits on you, a
+// glass card above the composer, which stays usable (PRD v1.324 ① / v1.327 ③), the status glyph its only colour. Permission: the command (or the change to the
 // files, 147G), 拒绝 · 总是允许 · 允许.
 // Question: numbered options, 其他…, 跳过 · 下一题 / 提交. Keys as model.ts `cardKey`: ⏎ the primary button, Esc 拒绝 /
-// 跳过, 1–9 pick and ↑↓ move on a question; in 其他… keys are text, ⏎ submits, Esc clears it, then skips; a key an
-// input method composes with is the input method's.
+// 跳过, 1–9 pick and ↑↓ move on a question; in 其他… keys are text, ⏎ submits what is written, Esc clears it, then
+// skips; a key an input method composes with is the input method's. The empty composer hands the card ⏎ and Esc (and
+// on a question 1–9 and ↑↓); ⇧⏎ and a held ⏎ or Esc answer nothing. A card answered by a mouse click gives the
+// keyboard back to the composer, one answered by ⏎ does not (PRD v1.326).
 import AppKit
 import SwiftUI
 import WaviKit
@@ -16,8 +18,13 @@ struct PromptCard: View {
   @Environment(ChatStore.self) private var chats
 
   var body: some View {
-    card.background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+    card
+      .background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+      .environment(\.promptSession, sessionID)
   }
+
+  /// The answer came from a mouse click on one of the card's buttons (a SwiftUI button acts on the mouse-up).
+  private static var clicked: Bool { NSApp.currentEvent?.type == .leftMouseUp }
 
   /// The identifier prefix of the view that names the card's session (for the checks: which session's card shows).
   static let markerPrefix = "prompt-card "
@@ -29,15 +36,15 @@ struct PromptCard: View {
         title: Self.title(agent: agent, tool: tool), detail: detail,
         files: chats.session(sessionID).permissionFiles[id] ?? [], buttons: PermissionButtons(options)
       ) { option in
-        prompts.answer(sessionID, .permission(id: id, optionID: option.id))
+        prompts.answer(sessionID, .permission(id: id, optionID: option.id), clicked: Self.clicked)
       }
     case .question(let id, let questions):
       QuestionCard(flow: prompts.flow(id, questions)) { answers in
-        prompts.answer(sessionID, .question(id: id, answers: answers))
+        prompts.answer(sessionID, .question(id: id, answers: answers), clicked: Self.clicked)
       }
     case .plan(let id, let plan):
       PlanCard(plan: plan) { decision in
-        prompts.answer(sessionID, .plan(id: id, decision: decision))
+        prompts.answer(sessionID, .plan(id: id, decision: decision), clicked: Self.clicked)
       }
     }
   }
@@ -201,7 +208,8 @@ private struct QuestionCard: View {
           }
         }
         OtherField(
-          text: flow.otherText, focusRequest: flow.otherFocus, typed: flow.type, submit: { finish(flow.submit()) },
+          text: flow.otherText, focusRequest: flow.otherFocus, typed: flow.type,
+          submit: { finish(flow.submitOther()) },
           escape: { if !flow.clearOther() { answer([:]) } }
         )
         .background {
@@ -395,18 +403,32 @@ private struct SessionMarker: NSViewRepresentable {
 
 private struct PromptKeys: NSViewRepresentable {
   let handle: (PromptKey) -> Bool
+  @Environment(\.promptSession) private var session
+  @Environment(PromptStore.self) private var prompts
 
   func makeNSView(context: Context) -> PromptKeyView {
     let view = PromptKeyView()
-    view.handle = handle
+    updateNSView(view, context: context)
     return view
   }
 
-  func updateNSView(_ view: PromptKeyView, context: Context) { view.handle = handle }
+  /// The card's keys, also for the session's empty composer.
+  func updateNSView(_ view: PromptKeyView, context: Context) {
+    view.handle = handle
+    view.session = session
+    view.prompts = prompts
+    prompts.bindCardKeys(session, owner: view) { [weak view] key in view?.handle(key) ?? false }
+  }
+
+  static func dismantleNSView(_ view: PromptKeyView, coordinator: ()) {
+    view.prompts?.unbindCardKeys(view.session, owner: view)
+  }
 }
 
 final class PromptKeyView: NSView {
   var handle: (PromptKey) -> Bool = { _ in false }
+  var session = ""
+  weak var prompts: PromptStore?
 
   override var acceptsFirstResponder: Bool { true }
 
@@ -436,4 +458,9 @@ extension NSColor {
     appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
       ? NSColor(white: 1, alpha: 0.05) : NSColor(white: 0, alpha: 0.06)
   }
+}
+
+extension EnvironmentValues {
+  /// The session whose card this is (PromptCard), for the card's keys.
+  @Entry var promptSession = ""
 }

@@ -2,7 +2,7 @@
 // workspace and starts a terminal in its daemon) checks that 设置 · 外观 takes effect (ROADMAP N4 P4), then quits (0
 // when every check passed). It changes the app's `appearance.*` defaults the way the pane does and puts the values it
 // found back before it quits.
-// - Pure: the Chinese font menu's groups; the preview's rows; the chat's size and column; 对话's fonts (English family,
+// - Pure: the Chinese font menu's groups; 行高's 0.05 steps; the preview's rows; the chat's size and column; 对话's fonts (English family,
 //   Chinese cascade, system font when empty or missing).
 // - A terminal in a window of its own: 字号, 英文字体, 中文字体, 连字 and 行高 reach it at once (cell, rows, family,
 //   cascade); ⌘+ steps from the new size; 读屏模式 puts it in the accessibility tree with its screen as the value.
@@ -74,6 +74,15 @@
           "simplified: PingFang SC, Songti SC, Sarasa Mono SC", "traditional: PingFang TC, 思源黑体 TC",
           "japanese: Hiragino Sans", "korean: Apple SD Gothic Neo", "other: Some Font",
         ], "\(groups)")
+
+      let steps = AppearancePane.lineHeights(current: 1.2)
+      let between = AppearancePane.lineHeights(current: 1.54)
+      check(
+        "行高 offers 1.0–2.2 in steps of 0.05 and keeps a value between two steps (PRD v1.328)",
+        [steps[0], steps[1], steps.last ?? 0] == [1, 1.05, 2.2] && steps.count == 25
+          && Array(between[10...12]) == [1.5, 1.54, 1.55]
+          && [1, 1.05, 1.2].map(AppearancePane.number) == ["1.0", "1.05", "1.2"],
+        "first \(steps.prefix(2)), last \(steps.last ?? 0), count \(steps.count), around 1.54 \(between[10...12])")
 
       let rows = [PreviewSample.rows(columns: 80), PreviewSample.rows(columns: 30)]
       let fallback = TerminalAppearance.stored()

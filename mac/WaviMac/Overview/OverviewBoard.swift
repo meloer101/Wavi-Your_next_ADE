@@ -514,7 +514,7 @@ private struct BoardTile: View {
   let selected: Bool
   /// In the batch (a ✓ in front), not (its place kept empty), or no batch (nil).
   let picked: Bool?
-  /// 这一轮的检查, on a 待审阅 card.
+  /// 这一轮的检查, on a 已完成 card.
   let checks: TurnCheckView?
   let team: TeamState?
   let select: () -> Void
@@ -536,11 +536,26 @@ private struct BoardTile: View {
           .font(.system(size: 11, weight: .semibold))
           .lineLimit(1)
       }
-      Text(verbatim: tile.action)
-        .foregroundStyle(
-          tile.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary))
-      Text(verbatim: tile.meta)
-        .foregroundStyle(.tertiary)
+      // The action, then on a 已完成 card the lines it changed (Figma 138G2, PRD v1.327 ②).
+      HStack(spacing: 4) {
+        Text(verbatim: tile.action)
+          .foregroundStyle(
+            tile.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary))
+        if !tile.shownStat.isEmpty {
+          Text(verbatim: tile.shownStat)
+            .foregroundStyle(.secondary)
+            .fixedSize()
+        }
+      }
+      // 项目 · 分支 · time: a long branch is cut, never the time (PRD v1.325 ③); the time is a duration (v1.326 ②).
+      HStack(spacing: 0) {
+        Text(verbatim: tile.meta)
+        if let since = tile.since {
+          if !tile.meta.isEmpty { Text(verbatim: " · ") }
+          ElapsedText(since: since).fixedSize()
+        }
+      }
+      .foregroundStyle(.tertiary)
       if let checks { TurnChecksLine(view: checks) }
       PortTags(sessionId: tile.id)
       if let team, !team.members.isEmpty { TeamMembersLine(team: team) }

@@ -257,7 +257,7 @@
 - [ ] 测试版装到 /Applications 以外，带真实会话日用 3 天，`~/Library/Logs/DiagnosticReports` 里没有 WaviMac 崩溃报告
 
 ### R1 · 补上暂停期间的决定
-- [ ] PRD v1.321–v1.333 里只在 Electron 做过的改动，逐条对照 Swift 版，缺的补上（Figma 139–151 节本来就是给原生版画的）
+- [x] PRD v1.321–v1.333 里只在 Electron 做过的改动，逐条对照 Swift 版，缺的补上（Figma 139–151 节本来就是给原生版画的；2026-12-14）。对照结果：v1.321–v1.323、v1.330、v1.331 已在 Swift 版；v1.332 / v1.333 不适用（Swift 版用系统 Liquid Glass）。补上的：v1.324 ① / v1.327 ③ 权限和提问卡片在输入框上方、输入框照常可用，空输入框把 ⏎ / Esc（提问时还有 1–9 / ↑↓）交给卡片；v1.325 ② 总览列顺序 等你处理 · 出错 · 运行中 · 已完成 · 空闲（只改总览，侧栏按状态分组等处仍是 STATUS_ORDER）；v1.326 卡片按键：⇧⏎ 和按住不放的 ⏎ / Esc 不回答，↑↓ 移开后 ⏎ 用高亮项，「其他…」里 ⏎ 发写的字（选过别的选项也一样），鼠标点按钮回答后焦点回输入框、⏎ 回答后不回；总览卡片最后一行 项目 · 分支 · 时长；v1.327 ① 新建会话的「任务」行除终端和作为 leader 外都有（leader 不再有常驻任务框，同 Electron），终端会话的任务能上命令行的上命令行、否则就绪后输入，超过 32768 个字符提示并不能创建；② +N −M 只在已完成卡片上、接在第二行后面（数据源同 Electron 只有预览数据有）；v1.328 行高 1.0–2.2 步长 0.05（分段控件的分隔线系统控件本来就画）；v1.329 窗口上的 sheet（新建会话、合并、归档、定时任务、git 按钮的确认）在窗口正中（`CentredSheets` 给 SwiftUI 的窗口 delegate 加 `window(_:willPositionSheet:using:)`）。检查：`-WaviPromptCheck` 32、`-WaviOverviewCheck` 20、`-WaviNewSessionCheck` 23、`-WaviAppearanceCheck` 12、`-WaviGitBoardsCheck` 20 全过。
 
 
 每个单元：单元卡（PRD / Figma / 被移植的 TS 文件 / 验收命令 / 内存预算）→ Claude Code（Opus 5.5 high）在自己的 worktree 实现 → 指挥会话读 diff、亲自跑验收 → Sonnet 审阅 → 合进 main、在这里勾掉。每个阶段结束：全量检查、架构健康检查、内存实测对比。

@@ -10,6 +10,7 @@ struct ComposerView: View {
   let sessionID: String
   let agent: AgentMarkKind
   @Environment(ChatStore.self) private var chats
+  @Environment(PromptStore.self) private var prompts
   @Environment(\.colorScheme) private var colorScheme
   @State private var anchor = ComposerAnchor()
   /// The `/` query the menu was closed on (⎋); it opens again once the query changes.
@@ -40,6 +41,15 @@ struct ComposerView: View {
         }
       }
       composer
+    }
+    // A card answered by a click has gone: the keyboard comes back here, unless something else holds it.
+    .onChange(of: prompts.composerFocusRequests(sessionID)) {
+      let anchor = anchor
+      DispatchQueue.main.async {
+        guard let view = anchor.view, let window = view.window else { return }
+        let holder = window.firstResponder
+        if holder == nil || holder === window || holder is PromptKeyView { window.makeFirstResponder(view) }
+      }
     }
   }
 
@@ -151,6 +161,7 @@ struct ComposerView: View {
       busy: { session.busy },
       stop: { session.stop() },
       attach: { session.attach($0) },
+      card: { [prompts, sessionID] key in prompts.composerKey(sessionID, key) },
       menu: { key in
         guard !matches.isEmpty else { return false }
         switch key {

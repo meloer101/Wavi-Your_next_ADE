@@ -39,12 +39,12 @@
       }
       shots.shoot(
         "148B-sheet", CGSize(width: 536, height: 460),
-        AnyView(NewSessionSheet(source: drawnSource, project: project.id, task: "盯着 demo 的 issue，新开的分给子会话去修，每小时看一次进度")))
-      form.task = "盯着 demo 的 issue，每小时看一次进度"
+        AnyView(NewSessionSheet(source: drawnSource, project: project.id)))
       check(
-        "the sheet offers 作为 leader for a project with none, on from 新建 leader…, CLI only in the main checkout",
+        "the sheet offers 作为 leader for a project with none, on from 新建 leader…, CLI only in the main checkout, "
+          + "with no 任务 (PRD v1.327 ①)",
         form.leaderOffered && form.leader && form.workdir == .current && form.ui?.value == .cli
-          && form.ui?.guiDisabled == true && !form.showsAdvanced && form.showsTask && form.canCreate
+          && form.ui?.guiDisabled == true && !form.showsAdvanced && !form.showsTask && form.canCreate
           && form.agent == .agent(.claude),
         "offered \(form.leaderOffered) leader \(form.leader) workdir \(form.workdir) ui \(String(describing: form.ui?.value)) "
           + "advanced \(form.showsAdvanced) task \(form.showsTask) create \(form.canCreate)")
@@ -52,7 +52,7 @@
       let refusedAgent = form.agent
       form.agentChoice = .agent(.claude)
       guard let request = form.create(), request.leader,
-        let leader = DispatchHub.createLeader(request, store: store, terminals: terminals, guis: guis)
+        let leader = DispatchHub.createLeader(request, store: store)
       else { return check("创建 leader makes the project's leader", false, "no request or session") }
       check(
         "创建 leader makes the project's leader; an agent that cannot lead gives way to Claude Code",
@@ -75,9 +75,9 @@
       // Shown, its terminal launches with a leader's flags.
       SplitCheck.layout?.setActive(leader)
       let argv = { (try? String(contentsOfFile: main.path + "/.fake-argv", encoding: .utf8)) ?? "" }
-      let launched = await wait(seconds: 20) { argv().contains("--disallowedTools") && argv().contains("盯着 demo") }
+      let launched = await wait(seconds: 20) { argv().contains("--disallowedTools") }
       check(
-        "the leader launches with --disallowedTools and its task as the first message", launched,
+        "the leader launches with --disallowedTools", launched,
         "argv \(argv().prefix(300))")
       let row = store.shell.groups.flatMap(\.rows).first { $0.id == leader || $0.tabs.contains(leader) }
       let tabs = SessionTabs(state: { store.shell }, status: status)

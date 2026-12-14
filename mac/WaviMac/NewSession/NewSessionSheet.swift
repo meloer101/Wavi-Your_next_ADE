@@ -1,12 +1,12 @@
 // 新建会话 (PRD F4 / F23, Figma 138F light `2318:14915`, dark `2327:21912`; src/renderer/new-session/NewSessionSheet.tsx):
 // a system sheet with one row per choice, each with a default, so ⌘⏎ alone creates (as in Electron; ⏎ in the task is a
-// new line). 项目 · 工作目录 (新 worktree /
-// 当前目录) · 基于 · 智能体 · 界面 (GUI / CLI) · 任务 (the first message, sent once the agent is up) · 高级 (分支名 ·
+// new line). 项目 · 工作目录 (新 worktree / 当前目录) · 基于 · 智能体 · 界面 (GUI / CLI) · 任务 (PRD v1.327 ①: the first
+// message, empty allowed, the keyboard's when the sheet opens unless 看板 · GitHub filled it; none for 终端 or 作为
+// leader; written, the button is 创建并发送; past 32768 characters the sheet says so and cannot create) · 高级 (分支名 ·
 // 文件夹 · 准备). Text appears only when something is limited or wrong. 创建 records the request (NewSessionRequests),
 // hands it to `onCreate` (WorkspaceStore adds the session, and makes its worktree) and closes the sheet. On a workspace
 // each project's git state is read when the sheet shows it (WaviCore's newSessionInfo); 新 worktree is off, with the
-// reason, for a folder that is not a git repository. The workspace's sheet offers no 界面 (CLI sessions only) and no
-// 任务 yet.
+// reason, for a folder that is not a git repository.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -115,14 +115,19 @@ struct NewSessionSheet: View {
           }
         }
         if form.showsTask {
-          row("任务", alignment: .top) {
-            TaskField(text: $form.task, focused: $taskFocused, actions: taskActions)
-              .padding(.leading, 8)
-              .padding(.trailing, 4)
-              .padding(.vertical, 4)
-              .frame(width: 380, height: 88)
-              .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
-              .overlay(fieldBorder)
+          row(
+            "任务", alignment: .top,
+            error: form.taskTooLong ? Text("任务太长：最多 \(NewSessionForm.taskMax) 个字符") : nil
+          ) {
+            TaskField(
+              text: $form.task, focused: $taskFocused, takesFocus: form.source.hand == nil, actions: taskActions
+            )
+            .padding(.leading, 8)
+            .padding(.trailing, 4)
+            .padding(.vertical, 4)
+            .frame(width: 380, height: 88)
+            .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 6))
+            .overlay(fieldBorder)
           }
         }
         if form.showsAdvanced {
