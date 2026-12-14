@@ -59,6 +59,9 @@ const M = defineMessages({
   }
 })
 
+/** The longest first message main takes (main/pty/validate). */
+export const TASK_MAX = 32 * 1024
+
 export interface SheetForm {
   workdir: Workdir
   /** 基于: a branch name from NewSessionInfo.branches. */

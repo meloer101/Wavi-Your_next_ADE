@@ -87,6 +87,24 @@ export function createWorktreeFor(id: SessionId, kind: AgentKind, request: Workt
     })
 }
 
+/** Resolves once the session waits for no worktree (at once when it never did): false when that worktree failed. */
+export function whenWorktreeReady(sessionId: SessionId): Promise<boolean> {
+  const settled = (): boolean | undefined => {
+    const held = useWorktreeCreations.getState().held[sessionId]
+    return held === 'creating' ? undefined : held !== 'failed'
+  }
+  const now = settled()
+  if (now !== undefined) return Promise.resolve(now)
+  return new Promise((resolve) => {
+    const unsubscribe = useWorktreeCreations.subscribe(() => {
+      const next = settled()
+      if (next === undefined) return
+      unsubscribe()
+      resolve(next)
+    })
+  })
+}
+
 /**
  * Sessions whose terminal starts now even though nothing shows it (a dispatched or scheduled session: its prompt has to
  * reach it, on screen or not). Not persisted.

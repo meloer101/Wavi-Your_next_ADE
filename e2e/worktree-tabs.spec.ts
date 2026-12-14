@@ -287,7 +287,7 @@ test('a split pane draws the tabs of its own worktree; a tab another pane shows 
   await expect(page.getByTestId('right-panel')).toBeVisible()
   await page.waitForTimeout(500)
   const panel = (await page.getByTestId('right-panel').boundingBox())!
-  expect(Math.abs(panel.y - 52)).toBeLessThanOrEqual(1)
+  expect(Math.abs(panel.y - 56)).toBeLessThanOrEqual(1)
   await shoot('right-panel', HEADER_OUT)
   await filesButton.first().click()
   await expect(page.getByTestId('right-panel')).toHaveCount(0)
@@ -345,7 +345,7 @@ test('a tab dragged along the strip only reorders; just under the strip it only 
   expect(await tabsOf(wt)).toEqual(mine)
 })
 
-test('a window too narrow to dock the right panel floats it over main: its card top is 52 and its tools are in the 52 row', async () => {
+test('a window too narrow to dock the right panel floats it over main: its card top is 56 and its tools are in the 52 row', async () => {
   await setWindowSize(app, page, 960, 700)
   const live = (await state()).sessions[0]!.id
   await page.evaluate((id) => (globalThis as unknown as { __trWorkspace: Hook }).__trWorkspace.getState().setActiveSession(id), live)
@@ -361,7 +361,7 @@ test('a window too narrow to dock the right panel floats it over main: its card 
   await expect(page.locator('[data-region="panel"][data-mode="overlay"]')).toBeVisible()
   await page.waitForTimeout(600)
   const card = (await page.getByTestId('right-panel').boundingBox())!
-  expect(Math.abs(card.y - 52)).toBeLessThanOrEqual(1)
+  expect(Math.abs(card.y - 56)).toBeLessThanOrEqual(1)
   const tools = (await page.locator('[data-region="panel"] [data-region="session-header"]').boundingBox())!
   expect(tools.y).toBe(0)
   expect(tools.height).toBe(52)

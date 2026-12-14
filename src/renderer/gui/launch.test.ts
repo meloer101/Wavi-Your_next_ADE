@@ -16,7 +16,7 @@ vi.mock('../state/workspace', () => ({
     subscribe: () => () => {}
   }
 }))
-const dispatch = vi.hoisted(() => ({ launch: undefined as { initialPrompt: string; model?: string } | undefined }))
+const dispatch = vi.hoisted(() => ({ launch: undefined as { initialPrompt: string; model?: string; byUser?: boolean } | undefined }))
 vi.mock('../dispatch/store', () => ({ takeDispatchLaunch: () => dispatch.launch }))
 
 // Main's side of `window.tr.gui`, faked.
@@ -130,6 +130,15 @@ describe('openGuiSession', () => {
     dispatch.launch = { initialPrompt: '写测试' }
     await openGuiSession('s-1', '/w', 'claude', undefined)
     expect(main.opened[1]).toEqual({ sessionId: 's-1', cwd: '/w', agent: 'claude', initialPrompt: '写测试' })
+  })
+
+  it('a first message the user wrote themselves still starts with the last picks (新建会话’s 任务)', async () => {
+    main.result = { ok: true, state: emptyGuiState() }
+    ws.guiPicks = { claude: { model: 'opus', plan: true } }
+    ws.sessions = [{ id: 's-1', kind: 'claude', ui: 'gui' }]
+    dispatch.launch = { initialPrompt: '修登录', byUser: true }
+    await openGuiSession('s-1', '/w', 'claude', undefined)
+    expect(main.opened[0]).toEqual({ sessionId: 's-1', cwd: '/w', agent: 'claude', initialPrompt: '修登录', model: 'opus', plan: true })
   })
 
   it('drops an answer that comes after the session moved to another agent (Figma 65)', async () => {

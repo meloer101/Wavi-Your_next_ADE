@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fakeHookClaude } from './fake-hook-claude'
 import { launchApp, setWindowSize } from './launch'
 
 const SHOTS = join(process.cwd(), 'test-results', 'new-session')
@@ -51,6 +52,7 @@ test.setTimeout(60_000)
 test.describe('F4 新建会话', () => {
   const profile = mkdtempSync(join(tmpdir(), 'tr-e2e-new-session-profile-'))
   const fx = makeProjects()
+  const fake = fakeHookClaude('tr-e2e-new-session-claude-')
   let app: ElectronApplication
   let page: Page
 
@@ -106,7 +108,7 @@ test.describe('F4 新建会话', () => {
         drafts: {}
       })
     )
-    app = await launchApp({ HOME: fx.home }, { userDataDir: profile })
+    app = await launchApp({ ...fake.env, HOME: fx.home }, { userDataDir: profile })
     page = await app.firstWindow()
     await page.addInitScript(() => {
       ;(globalThis as unknown as { __TR_TERMINAL_PROBE__: boolean }).__TR_TERMINAL_PROBE__ = true
@@ -131,6 +133,8 @@ test.describe('F4 新建会话', () => {
     await expect(advanced).toHaveAttribute('aria-expanded', 'false')
     await expect(advanced).toHaveText(/^高级jacob\/[a-z]+-[a-z]+$/)
     await expect(createButton()).toBeEnabled()
+    await expect(sheet().getByRole('textbox', { name: '任务' })).toBeFocused()
+    await expect(createButton()).toHaveText('创建')
     await shoot('15a-default')
   })
 
@@ -236,5 +240,31 @@ test.describe('F4 新建会话', () => {
     await shoot('15f-not-a-repo')
     await page.keyboard.press('Escape')
     await expect(sheet()).toHaveCount(0)
+  })
+
+  test('138F: what is written in 任务 is the new agent’s first message; 终端 takes none', async () => {
+    await openSheet()
+    await radio('当前目录').click()
+    // 终端 was the last pick for this project, so the sheet opens without a 任务 row. An agent's option also shows its
+    // version.
+    const pickClaude = async () => {
+      await sheet().getByRole('button', { name: '智能体' }).click()
+      await page.getByRole('listbox', { name: '智能体' }).getByRole('option', { name: /^Claude Code/ }).click()
+    }
+    await pickClaude()
+    const task = sheet().getByRole('textbox', { name: '任务' })
+    await task.fill('把 refresh 接口改成读 cookie')
+    await expect(createButton()).toHaveText('创建并发送')
+    await pickAgent('终端')
+    await expect(task).toHaveCount(0)
+    await expect(createButton()).toHaveText('创建')
+    await pickClaude()
+    await radio('CLI').click()
+    await expect(task).toHaveValue('把 refresh 接口改成读 cookie')
+    await shoot('138f-task')
+    await page.keyboard.press('Meta+Enter')
+    await expect(sheet()).toHaveCount(0)
+    const argv = join(fx.demo, '.fake-argv')
+    await expect.poll(() => (existsSync(argv) ? readFileSync(argv, 'utf8') : ''), { timeout: 20_000 }).toContain('把 refresh 接口改成读 cookie')
   })
 })
