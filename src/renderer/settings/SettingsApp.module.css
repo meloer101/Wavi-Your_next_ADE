@@ -7,6 +7,8 @@
 
 /* Figma 139: the floating sidebar of the main window (AppShell's panel), 8 in from the sheet's edges. */
 .nav {
+  composes: glass from '../ui/glass.module.css';
+  position: relative;
   display: flex;
   flex-direction: column;
   flex-shrink: 0;

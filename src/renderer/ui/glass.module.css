@@ -1,0 +1,18 @@
+/* Figma's Liquid Glass (macOS 26 frames: light angle 315°, intensity 0.67, depth 16) drawn on an opaque window: the
+   rim catches the light on the top-left and bottom-right arcs and fades along the edges between them (--glass-rim);
+   the bevel inside (--glass-depth, in each host's box-shadow) lifts the inner edge. A host composes this class and is
+   positioned itself; the rim is a 1px ring painted over it that takes no room and no clicks. */
+.glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: var(--glass-rim-width);
+  border-radius: inherit;
+  background: var(--glass-rim);
+  -webkit-mask:
+    linear-gradient(black 0 0) content-box,
+    linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
