@@ -1,7 +1,7 @@
 /*
- * Figma 40B DispatchStrip: the floating strip under the terminal (like SetupStrip and the session error bar), holding
+ * Figma 40B / 139M DispatchStrip: the floating strip under the terminal (like SetupStrip and the session error bar), holding
  * rows of 28. One grid for every row — a 16 icon column, then name 176 · branch 200 · task — so 基于 main sits in the
- * branch column and the columns line up down the strip. The primary button's block ends on the chevrons' ink.
+ * branch column and the columns line up down the strip; the head row ends with 拒绝 · 开始 N 个 on the chevrons' ink.
  */
 
 .strip {
@@ -11,8 +11,8 @@
   max-height: 50vh;
   padding: var(--space-8) var(--space-12) var(--space-8) var(--space-16);
   overflow-y: auto;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-box);
   background: var(--bg-raised);
   box-shadow: var(--shadow-card);
   -webkit-app-region: no-drag;
@@ -72,7 +72,8 @@ button.row:focus-visible {
 }
 
 .title {
-  font: var(--text-body-heading);
+  font: var(--text-body);
+  font-weight: 500;
   color: var(--text-primary);
 }
 
@@ -126,44 +127,44 @@ button.row:focus-visible {
   word-break: break-word;
 }
 
-.footer {
+/* 拒绝 · 开始 N 个 ⌘↵ at the head row's end, over the task and chevron columns. */
+.actions {
+  grid-column: 4 / -1;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-8);
-  height: 28px;
-  padding-right: var(--space-6);
 }
 
 .ghost,
 .primary {
   display: inline-flex;
   align-items: center;
-  height: 24px;
+  height: 22px;
   border: 0;
   border-radius: var(--radius-md);
-  font: var(--text-body-strong);
+  font: var(--text-callout);
+  font-weight: 500;
   white-space: nowrap;
   cursor: default;
 }
 
 .ghost {
-  padding: 0 var(--space-8);
-  background: transparent;
-  color: var(--text-secondary);
+  padding: 0 calc(var(--space-8) + var(--space-2));
+  background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .ghost:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--bg-selected);
 }
 
 .primary {
   gap: var(--space-6);
   padding: 0 calc(var(--space-8) + var(--space-2));
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
+  background: var(--tint);
+  font-weight: 600;
+  color: var(--on-tint);
 }
 
 .shortcut {

@@ -1,12 +1,18 @@
-/* Dispatch in a GUI dispatcher's chat (Figma 68′): the fan-out graph, the strip above the composer, Wavi's report
-   cards and notices. Inside the chat pane: its type scale (--type-step, --line-step) applies. Colour only on
-   status, and every state has its shape and its word too. */
+/* Dispatch in a GUI dispatcher's chat (Figma 68′, 148F–148I): the fan-out graph, the strip above the composer, Wavi's
+   report cards and notices. Inside the chat pane: its type scale (--type-step) applies. Colour only on status, and
+   every state has its shape and its word too. */
 
-.dispatch {
+/* A card like a workflow's (147L): the bubble's fill inside a hairline, 12 round. */
+.dispatch,
+.reportCard {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-12);
   min-width: 0;
+  padding: var(--space-12) var(--space-12) var(--space-12) calc(var(--space-12) + var(--space-2));
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
   font: var(--type-step);
 }
 
@@ -30,8 +36,15 @@
 }
 
 .headTitle,
+.reportTitle {
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
 .stripTitle,
 .reportAgent {
+  font: var(--text-callout);
   font-weight: 500;
   color: var(--text-primary);
   white-space: nowrap;
@@ -43,15 +56,26 @@
 }
 
 .muted {
+  min-width: 0;
+  font: var(--text-callout);
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.mono {
+.who,
+.meta {
   flex: none;
-  font: var(--text-mono-s);
+  font: var(--text-callout);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.time {
+  flex: none;
+  font: var(--text-caption);
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 }
@@ -71,13 +95,14 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  font: var(--text-mono-s);
+  font: var(--text-callout);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
 .changes {
-  font: var(--text-mono-s);
-  color: var(--text-secondary);
+  font: var(--text-callout);
+  color: var(--text-tertiary);
   white-space: pre;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -107,13 +132,27 @@
 
 .action {
   min-width: 0;
+  font: var(--text-callout);
   color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-/* --- the graph: SVG wires and rings under, marks and labels over, in the same px box --- */
+/* A session's state in its box: the callout size, medium. */
+.word {
+  flex: none;
+  font: var(--text-callout);
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.button {
+  composes: cardButton from './Chat.module.css';
+}
+
+/* --- the graph: SVG wires under, the boxes over, in the same px box --- */
 
 .graph {
   position: relative;
@@ -128,13 +167,8 @@
 
 .wire {
   fill: none;
-  stroke-width: 1.5;
-  stroke-linecap: round;
+  stroke-width: 1;
   stroke: var(--border-strong);
-}
-
-[data-state='working'] > .wire {
-  stroke: var(--border-subtle);
 }
 
 [data-state='attention'] > .wire {
@@ -147,8 +181,7 @@
 
 [data-state='pending'] > .wire,
 [data-state='exited'] > .wire {
-  stroke: var(--border-default);
-  stroke-dasharray: 3 4;
+  stroke-dasharray: 3 3;
 }
 
 /* A running session's wire: dashes flowing out to it. */
@@ -167,81 +200,36 @@
   }
 }
 
-.node {
-  fill: var(--bg-app);
-  stroke-width: 1.5;
-  stroke: var(--border-strong);
-}
-
-[data-state='working'] > .node {
-  stroke: var(--border-subtle);
-}
-
-[data-state='attention'] > .node {
-  stroke: var(--status-attention);
-}
-
-[data-state='error'] > .node {
-  stroke: var(--status-error);
-}
-
-[data-state='done'] > .node {
-  stroke: var(--status-done);
-}
-
-[data-state='pending'] > .node {
-  stroke: var(--border-default);
-  stroke-dasharray: 3 3;
-}
-
-.halo {
-  opacity: 0.14;
-  fill: var(--status-attention);
-}
-
-[data-state='error'] > .halo {
-  fill: var(--status-error);
-}
-
-/* The ring of a running node turns, like StatusGlyph's arc. */
-.arc {
-  fill: none;
-  stroke: var(--status-working);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: turn var(--duration-spin) linear infinite;
-}
-
-@keyframes turn {
-  from {
-    transform: rotate(-90deg);
-  }
-  to {
-    transform: rotate(270deg);
-  }
-}
-
-.parent {
+/* The dispatcher's box (148G): its state and title, the count of reports back on the done colour. */
+.root,
+.box {
   position: absolute;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--fill-primary);
-  color: var(--text-inverse);
+  box-sizing: border-box;
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-block);
+  background: var(--bg-raised);
 }
 
-.parent > :first-child {
-  color: inherit;
+.root {
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 34px;
+  padding: 0 var(--space-12) 0 calc(var(--space-8) + var(--space-2));
+}
+
+.rootTitle {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .badge {
-  position: absolute;
-  top: -4px;
-  right: -6px;
+  flex: none;
   min-width: 16px;
   padding: 0 var(--space-4);
   box-sizing: border-box;
@@ -249,25 +237,60 @@
   border-radius: 100vmax;
   background: var(--status-done);
   color: var(--text-inverse);
-  font: var(--text-mono-s-medium);
+  font: var(--text-caption-strong);
+  font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-.parentLabel {
-  position: absolute;
+/* A session's box (148F / 148G): two lines, 3 apart; a request waiting for 开始 is dashed. */
+.box {
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: var(--space-6) var(--space-8) var(--space-6) calc(var(--space-8) + var(--space-2));
+}
+
+.box[data-state='pending'] {
+  border-style: dashed;
+  border-color: var(--border-strong);
+}
+
+.box > .line {
+  min-height: 14px;
+}
+
+.title {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.title:disabled {
+  cursor: default;
+}
+
+.title:not(:disabled):hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 新开 / 接管 on a waiting box's first line. */
+.tag {
+  flex: none;
   font: var(--text-caption);
   color: var(--text-tertiary);
-}
-
-.mark {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-}
-
-.mark[data-state='pending'] {
-  opacity: 0.45;
 }
 
 /* A report on its way back to the dispatcher, once. */
@@ -299,78 +322,10 @@
   }
 }
 
-.label {
-  position: absolute;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  transform: translateY(-50%);
-}
-
-.title {
-  flex: none;
-  max-width: 60%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-primary);
-  font: inherit;
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-.title[data-strong] {
-  font-weight: 500;
-}
-
-.title:disabled {
-  cursor: default;
-}
-
-.title:not(:disabled):hover {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.button,
-.primary {
-  flex: none;
-  padding: 0 var(--space-8);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-hover);
-  color: var(--text-primary);
-  font: var(--text-caption);
-  line-height: 20px;
-}
-
-.button:hover {
-  background: var(--bg-selected);
-}
-
-.primary {
-  padding: 0 var(--space-12);
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
-  font: var(--text-body);
-  line-height: 26px;
-}
-
 .actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-8);
-}
-
-.actions > .button {
-  font: var(--text-body);
-  line-height: 26px;
-  padding: 0 var(--space-12);
 }
 
 .link {
@@ -381,22 +336,29 @@
   border: 0;
   background: none;
   color: var(--text-secondary);
-  font: var(--text-caption);
+  font: var(--text-callout);
 }
 
 .link:hover {
   color: var(--text-primary);
 }
 
-/* --- the strip above the composer --- */
+/* --- the strip above the composer (148H closed, 148I open): the content surface inside a hairline, 10 round --- */
 
 .strip {
   display: flex;
   flex-direction: column;
-  padding: var(--space-6) var(--space-8) var(--space-6) var(--space-12);
-  border-radius: var(--radius-window);
-  background: var(--bg-section);
+  padding: var(--space-6);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-item);
+  background: var(--bg-raised);
   font: var(--type-step);
+}
+
+.stripHead {
+  gap: var(--space-8);
+  min-height: 22px;
+  padding: 0 var(--space-2) 0 var(--space-6);
 }
 
 .avatars {
@@ -404,26 +366,24 @@
   flex: none;
 }
 
+/* 22 round, a 1.5 ring in the state's colour round a 12 mark, 4 over the one before. */
 .ring {
   display: grid;
   place-items: center;
-  /* 5 around a 16 mark, border included (PRD v1.280); the margin keeps the strip's head as tall as before. */
-  width: 26px;
-  height: 26px;
-  margin: calc(-1 * var(--space-2)) 0;
+  width: 22px;
+  height: 22px;
   box-sizing: border-box;
   border: 1.5px solid var(--border-strong);
   border-radius: 50%;
-  background: var(--bg-app);
+  background: var(--bg-raised);
 }
 
 .ring + .ring {
-  margin-left: calc(-1 * var(--space-6));
+  margin-left: calc(-1 * var(--space-4));
 }
 
 .ring[data-state='working'] {
   border-color: var(--status-working);
-  border-left-color: var(--border-subtle);
 }
 
 .ring[data-state='attention'] {
@@ -438,9 +398,16 @@
   border-color: var(--status-done);
 }
 
+.dot {
+  flex: none;
+  font: var(--text-callout);
+  color: var(--text-tertiary);
+}
+
 .urgent {
   min-width: 0;
-  font: var(--text-caption);
+  font: var(--text-callout);
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -450,13 +417,13 @@
   display: grid;
   place-items: center;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-md);
   background: none;
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .toggle:hover {
@@ -467,16 +434,19 @@
 .rows {
   display: flex;
   flex-direction: column;
-  padding-top: var(--space-4);
+  padding-top: var(--space-6);
 }
 
+/* A session's row in the open strip (148I): 32 high. */
 .row {
   gap: var(--space-8);
-  padding: var(--space-4) 0;
+  height: 32px;
+  padding: 0 var(--space-6) 0 var(--space-8);
+  border-radius: var(--radius-md);
 }
 
 .row[data-nested] {
-  padding-left: var(--space-20);
+  padding-left: calc(var(--space-8) + var(--space-20));
 }
 
 .rowTitle {
@@ -507,15 +477,10 @@
   min-width: 0;
 }
 
+/* Figma 148H: the agent (its name: no mark, PRD v1.262) · 报告 · the title · the event … the time; the facts, the excerpt, 打开会话 ›. */
 .reportCard {
-  display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: var(--space-6);
-  padding: var(--space-8) var(--space-12);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-window);
-  font: var(--type-step);
+  gap: var(--space-8);
 }
 
 .reportCard > .line {
@@ -524,17 +489,19 @@
 
 .reportTitle {
   min-width: 0;
-  color: var(--text-primary);
-  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.reportCard .changes {
+  color: var(--text-secondary);
 }
 
 .excerpt {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
@@ -543,7 +510,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .flow,
-  .arc,
   .back {
     animation: none;
   }
