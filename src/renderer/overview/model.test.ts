@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Project, Session, SessionStatus, Worktree } from '@shared/types'
-import { buildOverview, moveSelection, orderedIds, overviewSummary, parseFilter } from './model'
+import { buildOverview, moveSelection, orderedIds, parseFilter } from './model'
 
 const MIN = 60_000
 const NOW = 100 * MIN
@@ -49,8 +49,8 @@ describe('buildOverview', () => {
     expect(groups.map((g) => [g.label, g.rows.map((r) => r.session.id)])).toEqual([
       ['等你处理', ['ask', 'ask-new']],
       ['出错', ['err']],
-      ['待审阅', ['done']],
       ['运行中', ['run']],
+      ['已完成', ['done']],
       ['空闲', ['sh']]
     ])
     const withExited = buildOverview({ projects, worktrees, sessions: [session('x', 'wa', 'exited')], now: NOW })
@@ -69,8 +69,8 @@ describe('buildOverview', () => {
     })
     expect(groups[0]?.rows[1]).toMatchObject({ statusLabel: '等你处理', where: 'terminal-reborn › jacob/graph', stat: '' })
     expect(groups[1]?.rows[0]).toMatchObject({ statusLabel: '出错', card: 'error', summary: 'pnpm build 失败', time: '5 分钟前' })
-    expect(groups[3]?.rows[0]).toMatchObject({ statusLabel: '运行中', card: 'working', time: '30 分钟' })
-    expect(groups[2]?.rows[0]?.card).toBe('review')
+    expect(groups[2]?.rows[0]).toMatchObject({ statusLabel: '运行中', card: 'working', time: '30 分钟' })
+    expect(groups[3]?.rows[0]?.card).toBe('review')
     expect(groups[4]?.rows[0]).toMatchObject({ where: 'acme-web', summary: '终端 · /a', card: 'idle' })
   })
 
@@ -134,8 +134,4 @@ describe('navigation helpers', () => {
     expect(moveSelection([], 'a', 1)).toBeNull()
   })
 
-  it('summarises the header', () => {
-    expect(overviewSummary([{ status: 'idle' }, { status: 'running' }], 0)).toBe('2 个会话')
-    expect(overviewSummary([{ status: 'idle' }, { status: 'needs_you' }], 1)).toBe('2 个会话 · 1 个需要你')
-  })
 })

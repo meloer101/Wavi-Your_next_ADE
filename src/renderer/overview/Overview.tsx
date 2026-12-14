@@ -7,7 +7,6 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Check, PanelLeft, RefreshCw, Search } from '../ui/icons'
 import { rangeBetween, togglePicked } from '@shared/batch-actions'
 import { useShallow } from 'zustand/react/shallow'
-import { needsAttention } from '@shared/session-status'
 import { orderVendors } from '@shared/session-meta'
 import type { SessionId } from '@shared/types'
 import { defineMessages } from '@shared/i18n'
@@ -17,12 +16,13 @@ import { useWorkspace } from '../state/workspace'
 import { IconButton } from '../ui/IconButton'
 import { Segmented } from '../ui/Segmented'
 import { StatusGlyph } from '../ui/StatusGlyph'
+import { AgentIcon } from '../ui/AgentIcon'
 import { TERMINAL_HOST_SELECTOR } from './BorrowedTerminal'
 import { PortTags } from '../panels/browser/PortTags'
 import { TurnChecksTag } from '../turn-checks/TurnChecksTag'
 import { UsageChip, useMetaNow, useUsageList } from '../session-meta/MetaChips'
 import metaStyles from '../session-meta/SessionMeta.module.css'
-import { buildOverview, moveSelection, orderedIds, overviewSummary, type OverviewGroup, type OverviewRow } from './model'
+import { buildOverview, moveSelection, orderedIds, type OverviewGroup, type OverviewRow } from './model'
 import { layoutIds } from './pane-layout'
 import { SessionOverlay } from './SessionOverlay'
 import { BatchBar } from './BatchBar'
@@ -85,8 +85,8 @@ const M = defineMessages({
 
 const tabs = (m: (typeof M)['zh']): ReadonlyArray<{ value: BoardTab; label: string }> => [
   { value: 'progress', label: m.progress },
-  { value: 'tasks', label: m.tasks },
-  { value: 'github', label: 'GitHub' }
+  { value: 'github', label: 'GitHub' },
+  { value: 'tasks', label: m.tasks }
 ]
 
 /** "Now" on the shared 15 s clock, so "已等 3m" keeps counting without re-rendering on every frame. */
@@ -125,7 +125,6 @@ export function Overview() {
     const archived = new Set(worktrees.filter((w) => w.archived).map((w) => w.id))
     return sessions.filter((s) => !archived.has(s.worktreeId))
   }, [sessions, worktrees])
-  const attention = shown.filter((s) => needsAttention(s.status)).length
   const rows = useMemo(() => groups.flatMap((g) => g.rows), [groups])
   const members = useBoardMembers(shown)
   const onBoard = useMemo(() => new Set(ids), [ids])
@@ -231,8 +230,10 @@ export function Overview() {
             </IconButton>
           )}
           <h1 className={styles.title}>{m.board}</h1>
-          <Segmented label={m.board} variant="outline" semantics="tab" value={tab} options={tabs(m)} onChange={setTab} />
-          <span className={styles.summary}>{tab === 'progress' ? overviewSummary(shown, attention) : tab === 'tasks' ? <TasksSummary /> : github.summary}</span>
+          <div className={styles.tabs}>
+            <Segmented label={m.board} variant="plain" semantics="tab" value={tab} options={tabs(m)} onChange={setTab} />
+          </div>
+          {tab !== 'progress' && <span className={styles.summary}>{tab === 'tasks' ? <TasksSummary /> : github.summary}</span>}
           <span className={styles.spacer} />
           {tab === 'progress' ? (
             <PlanUsage />
@@ -330,6 +331,7 @@ function BoardColumn({ group, selectedId, onClick }: { group: OverviewGroup; sel
   return (
     <section className={styles.column} aria-label={group.label}>
       <div className={styles.columnHeader}>
+        <StatusGlyph status={group.key} />
         <h2>{group.label}</h2>
         <span className={styles.count}>{group.rows.length}</span>
       </div>
@@ -340,7 +342,8 @@ function BoardColumn({ group, selectedId, onClick }: { group: OverviewGroup; sel
   )
 }
 
-/** StatusCard (104:286): a borderless status-colored block; status is also the glyph's shape and the column. */
+/** A session's tile (Figma 138G): its agent and name, what it is doing or asking, then where and since when. The status
+ *  is the column's glyph and name. */
 function StatusCard({ row, selected, onClick }: RowProps) {
   const id = row.session.id
   const picked = useContext(Picked)
@@ -359,17 +362,20 @@ function StatusCard({ row, selected, onClick }: RowProps) {
     >
       <span className={styles.cardHead}>
         {picked.size > 0 && <PickMark picked={picked.has(id)} />}
-        <StatusGlyph status={row.status} />
+        <AgentIcon kind={row.session.kind} size={16} />
         <span className={styles.cardTitle}>{row.title}</span>
-        <span className={styles.cardMeta} data-emphasis={row.timeEmphasis}>
-          {row.time}
-        </span>
       </span>
-      {row.where && <span className={styles.cardWhere}>{row.where}</span>}
       {row.summary && <span className={styles.cardSummary}>{row.summary}</span>}
       {row.session.status === 'done_unread' && <TurnChecksTag sessionId={id} />}
       <PortTags sessionId={id} />
       {row.stat && <span className={styles.cardStat}>{row.stat}</span>}
+      <span className={styles.cardWhere}>
+        {/* A long branch is cut short; the time stays whole. */}
+        <span className={styles.cardPlace}>{[row.projectName, row.branch].filter(Boolean).join(' · ')}</span>
+        <span className={styles.cardTime} data-emphasis={row.timeEmphasis}>
+          · {row.time}
+        </span>
+      </span>
       <CardMembers sessionId={id} />
     </div>
   )

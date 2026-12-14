@@ -10,21 +10,11 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-window);
-  /* The shown session's card opacity (AppShell, PRD v1.179). */
-  background: var(--tr-panel-bg, var(--bg-app));
+  /* Figma 138H: the same floating panel as the sidebar. */
+  border-radius: var(--radius-sidebar);
+  background: var(--bg-sidebar);
   box-shadow: var(--card-shadow);
   color: var(--text-primary);
-}
-
-/* The 终端 view: the terminal under its rows carries its own opacity (the cells, or the ring around them), so the card
-   paints only the rows above it — one translucent layer everywhere, not the panel's under the terminal's. */
-.card[data-view='terminal'] {
-  background: none;
-}
-
-.card[data-view='terminal'] > :not([data-testid='panel-terminal']) {
-  background: var(--tr-panel-bg, var(--bg-app));
 }
 
 /* The card's hairline edge and top light, over the rows (an inset shadow would sit under their backgrounds). */
@@ -50,14 +40,15 @@
   -webkit-app-region: no-drag;
 }
 
-/* Pane header (149:6533, Figma 28G): the card's top row, 40 high, 14 left / 6 right, 8 gap. */
+/* Pane header (Figma 138H): 12 in from the panel's edges, 24 high, 10 apart. */
 .header {
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  height: var(--space-40);
-  padding: 0 var(--space-6) 0 calc(var(--space-12) + var(--space-2));
+  gap: calc(var(--space-8) + var(--space-2));
+  height: var(--space-24);
+  margin: var(--space-12) 0;
+  padding: 0 var(--space-8) 0 var(--space-12);
 }
 
 .title {
@@ -71,7 +62,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font: var(--text-mono-s);
+  font: var(--text-caption);
   color: var(--text-tertiary);
   text-overflow: ellipsis;
   white-space: nowrap;

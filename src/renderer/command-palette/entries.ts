@@ -320,7 +320,7 @@ export function buildHistoryEntries(input: PaletteInput): PaletteEntry[] {
 }
 
 export function buildEntries(input: PaletteInput): PaletteEntry[] {
-  return [...buildGitEntries(input), ...buildSessionEntries(input), ...buildActionEntries(input), ...buildHistoryEntries(input)]
+  return [...buildSessionEntries(input), ...buildActionEntries(input), ...buildGitEntries(input), ...buildHistoryEntries(input)]
 }
 
 /**
@@ -337,8 +337,8 @@ export function rankEntries(entries: readonly PaletteEntry[], query: string): Ra
   }
   const best: Record<PaletteSection, number> = { git: -1, sessions: -1, actions: -1, history: -1 }
   for (const r of ranked) best[r.entry.section] = Math.max(best[r.entry.section], r.score)
-  // The active worktree's Git group leads on ties and the empty query (Figma 73H).
-  const sectionRank = (s: PaletteSection) => (s === 'git' ? -1 : s === 'sessions' ? 0 : s === 'actions' ? 1 : 2)
+  // Ties and the empty query: 会话 · 操作 · Git · 历史 (Figma 138E).
+  const sectionRank = (s: PaletteSection) => (s === 'sessions' ? 0 : s === 'actions' ? 1 : s === 'git' ? 2 : 3)
   // Array.prototype.sort is stable, so equal scores keep their urgency / declaration order.
   return ranked.sort(
     (a, b) =>

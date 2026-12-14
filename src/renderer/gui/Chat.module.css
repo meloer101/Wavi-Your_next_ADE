@@ -1,4 +1,4 @@
-/* A GUI session (PRD F23, Figma 49″C–F, 49′C / 49′E, 51): the card a terminal would be, a column inside it (720 by
+/* A GUI session (PRD F23, Figma 49″C–F, 49′C / 49′E, 51, 138A2): the card a terminal would be, a column inside it (680 by
    default, 设置 · 外观 · 对话宽度) — feed, then the cards and queued messages, each a bg/section block, and the composer (--composer-bg, Figma 79B),
    8 apart.
    Colour only on status. */
@@ -6,27 +6,26 @@
 /* The session on the window, like a terminal pane (TerminalArea.module.css). Its text size, weight and column follow 设置 · 外观 · 对话
    (appearance/map.ts sets the --chat-* variables on <html>); the font is the interface's. */
 .pane {
-  --column: var(--chat-column, 720px);
-  /* The chat's type scale (Figma 59J), every step a ratio of 对话 · 字号 (14 by default): body 14 / 22, headings 18 / 26,
-     16 / 24, 15 / 22, step rows (tools, thinking) 13 / 20, code 12 / 20; 24 between turns, 12 between the blocks of a
-     turn, 8 between step rows. */
-  --chat-px: var(--chat-size, 14px);
-  --chat-line: var(--chat-leading, 22px);
+  --column: var(--chat-column, 680px);
+  /* The chat's type scale (Figma 138A2), every step a ratio of 对话 · 字号 (13 by default): body 13 / 19, headings
+     by their Figma 59J ratios, step rows (tools, thinking) 13 / 18, code 12 / 16; 14 between the blocks of the
+     conversation, 4 between step rows. */
+  --chat-px: var(--chat-size, 13px);
+  --chat-line: var(--chat-leading, 19px);
   --chat-family: var(--font-ui);
   --text-composer: var(--chat-weight, 400) var(--chat-px) / var(--chat-line) var(--chat-family);
   --type-h1: 500 calc(var(--chat-px) * 18 / 14) / calc(var(--chat-px) * 26 / 14) var(--chat-family);
   --type-h2: 500 calc(var(--chat-px) * 16 / 14) / calc(var(--chat-px) * 24 / 14) var(--chat-family);
   --type-h3: 500 calc(var(--chat-px) * 15 / 14) / calc(var(--chat-px) * 22 / 14) var(--chat-family);
   --type-h4: 500 var(--chat-px) / var(--chat-line) var(--chat-family);
-  --size-step: calc(var(--chat-px) * 13 / 14);
-  --line-step: calc(var(--chat-px) * 20 / 14);
+  --size-step: var(--chat-px);
+  --line-step: calc(var(--chat-px) * 18 / 13);
   --type-step: 400 var(--size-step) / var(--line-step) var(--chat-family);
-  --size-code: calc(var(--chat-px) * 12 / 14);
-  --line-code: calc(var(--chat-px) * 20 / 14);
+  --size-code: calc(var(--chat-px) * 12 / 13);
+  --line-code: calc(var(--chat-px) * 16 / 13);
   --type-code: 400 var(--size-code) / var(--line-code) var(--font-mono);
-  --gap-turn: calc(var(--chat-px) * 24 / 14);
-  --gap-block: calc(var(--chat-px) * 12 / 14);
-  --gap-step: calc(var(--chat-px) * 8 / 14);
+  --gap-block: calc(var(--chat-px) * 14 / 13);
+  --gap-step: calc(var(--chat-px) * 4 / 13);
   /* Each side of the column (PRD v1.262: no pictures or marks there any more). */
   --gutter: var(--space-40);
   /* Figma 65H: the empty session's welcome — the agent's mark and the line. */
@@ -70,8 +69,8 @@
   align-items: center;
   gap: var(--space-8);
   height: 100%;
-  /* 8 under the row below the composer: its 16 icons sit 14 from the edge, as + and send do inside the box (52F). */
-  padding-bottom: var(--space-8);
+  /* The composer ends 16 above the window's bottom edge (Figma 138A2): 10 here, 6 under the card. */
+  padding-bottom: calc(var(--space-8) + var(--space-2));
   box-sizing: border-box;
   font-family: var(--font-ui);
   color: var(--text-primary);
@@ -108,11 +107,6 @@
   contain-intrinsic-size: auto 40px;
 }
 
-/* 24 where the turn passes from the user to the agent or back; 12 between the blocks of one side. */
-.feed > :is(.userRow, [data-start]):not(:first-child) {
-  margin-top: calc(var(--gap-turn) - var(--gap-block));
-}
-
 /* The bubble ends at the column's edge (PRD v1.262: no picture beside it). */
 .userRow {
   display: flex;
@@ -129,7 +123,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: var(--space-4);
+  gap: var(--space-6);
   min-width: 0;
   max-width: 83%;
 }
@@ -140,9 +134,8 @@
   gap: var(--space-4);
   max-width: 100%;
   padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-smooth);
-  corner-shape: var(--corner-smooth);
-  background: var(--bg-selected);
+  border-radius: var(--radius-bubble);
+  background: var(--fill-quinary);
 }
 
 .bubbleHeader {
@@ -240,11 +233,11 @@
   border: 0;
   background: none;
   font: var(--type-step);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .thinkingRow > svg {
-  color: var(--text-primary);
+  color: var(--text-tertiary);
 }
 
 .thinkingText {
@@ -379,13 +372,13 @@
   place-items: center;
   width: 16px;
   height: 16px;
-  color: var(--text-tertiary);
+  color: var(--text-primary);
 }
 
 .toolVerb {
   flex-shrink: 0;
   font: var(--type-step);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .toolArg {
@@ -457,15 +450,15 @@
   border-left: 1px solid var(--border-subtle);
 }
 
-/* Figma 119: the steps between two of the agent's words as one row with no icon — the summary in the verb's style, a
-   target in the code style, the chevron after the words; opened, right of a line as under a subagent's row, scrolling
-   past 320. */
+/* Figma 119 / 138A2: the steps between two of the agent's words as one row — the icon, the summary in the verb's style,
+   a target in the code style, the chevron after the words; opened, right of a line as under a subagent's row, scrolling
+   past 320. A lone call's diff is a block of its own under its row, the column's width. */
 .groupText {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   font: var(--type-step);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -502,6 +495,11 @@
 /* Figma 119E: a lone call's content right of the line, with no row above it to be indented under. */
 .loneContent {
   --step-indent: 0px;
+}
+
+.loneDiff {
+  --step-indent: 0px;
+  margin-top: calc(var(--gap-block) - var(--space-6));
 }
 
 .groupSteps {
@@ -633,34 +631,30 @@
   margin-left: var(--step-indent);
 }
 
-/* Figma 59J / 59I: one file's change (DiffBlock) — a 1px border/subtle frame; the path · +N −M on a header row when
-   the file is not named next to it; added and removed lines tinted across the block's width. */
+/* Figma 138A2: one file's change (DiffBlock) — a 1px frame; the path · +N −M on a header row; added and removed lines
+   tinted across the block's width, the code in the text colour and only the sign in the diff's. */
 .fileBlock {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  padding-bottom: var(--space-4);
   overflow: hidden;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-block);
 }
 
 .fileHeader {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  padding: var(--space-4) var(--space-12);
+  padding: var(--space-6) calc(var(--space-8) + var(--space-2));
   font: var(--type-code);
 }
 
-.fileHeader:not(:last-child) {
-  border-bottom: 1px solid var(--border-subtle);
-}
-
 .filePath {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -668,10 +662,9 @@
 .fileLines {
   max-height: 320px;
   margin: 0;
-  padding: var(--space-4) 0;
   overflow: auto;
   font: var(--type-code);
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 /* As wide as the longest line, at least the block's: a tinted line reaches the frame however far it scrolls. */
@@ -684,7 +677,7 @@
 .diffLine,
 .hunkGap {
   display: block;
-  padding: 0 var(--space-12);
+  padding: 0 var(--space-8);
   white-space: pre;
 }
 
@@ -694,20 +687,27 @@
 
 .diffSign {
   display: inline-block;
-  width: 3ch;
+  width: calc(var(--space-20) + var(--space-2));
+  color: var(--text-tertiary);
 }
 
 .diffLine[data-kind='add'] {
   background: var(--diff-add-bg);
-  color: var(--diff-add-fg);
 }
 
 .diffLine[data-kind='del'] {
   background: var(--diff-del-bg);
+}
+
+.diffLine[data-kind='add'] .diffSign {
+  color: var(--diff-add-fg);
+}
+
+.diffLine[data-kind='del'] .diffSign {
   color: var(--diff-del-fg);
 }
 
-/* --- Markdown (the agent's words, the user's bubble, a plan) on the chat's type scale (Figma 59J); blocks 12 apart.
+/* --- Markdown (the agent's words, the user's bubble, a plan) on the chat's type scale (Figma 59J); blocks as far apart as the feed's.
    A code block is drawn in a .codeWrap (ChatMarkdown), which carries the block's margin. --- */
 
 .markdown {
@@ -894,7 +894,7 @@
 
 /* What the user sent (Figma 51A): blocks 8 apart inside the bubble. */
 .bubbleText :is(p, ul, ol, blockquote, table, details, hr, .codeWrap) {
-  margin-bottom: var(--gap-step);
+  margin-bottom: var(--space-8);
 }
 
 .bubbleText > :last-child {
@@ -1012,10 +1012,12 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
-  border-radius: var(--radius-window);
-  background: var(--bg-section);
+  gap: calc(var(--space-8) + var(--space-2));
+  padding: calc(var(--space-12) + var(--space-2)) calc(var(--space-12) + var(--space-2)) var(--space-12);
+  border-radius: var(--radius-composer);
+  corner-shape: var(--corner-smooth);
+  background: var(--composer-glass);
+  box-shadow: var(--capsule-finish);
 }
 
 .cardHeader {
@@ -1030,28 +1032,32 @@
 }
 
 .cardTitle {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font: 500 14px/20px var(--font-ui);
+  font: var(--type-step);
+  font-weight: 600;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+.questionCount {
+  flex-shrink: 0;
+  font: var(--type-step);
+  color: var(--text-secondary);
 }
 
 .cardDetail {
   max-height: 160px;
   margin: 0;
-  padding: var(--space-8) 10px;
+  padding: var(--space-8) calc(var(--space-8) + var(--space-2));
   overflow: auto;
-  border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  border-radius: var(--radius-block);
+  background: var(--fill-quinary);
   font: var(--type-code);
   color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* Figma 59I: the change a permission is about, at most 200 high, then it scrolls. */
-.cardDiff {
-  background: var(--bg-inset);
 }
 
 .cardDiff .fileLines {
@@ -1103,156 +1109,50 @@
   gap: var(--space-8);
 }
 
-/* Trays on the composer (Figma 113A / 113D′, PRD v1.245): 12 narrower than the composer each side, on its top edge with
-   no gap (the dock's gap is taken back) and no bottom line; the top corners round, bg/section, a hairline on top and
-   both sides. The question sits next to the composer, the tasks above it, a hairline between; only the top block is
-   round. */
-.trays {
+/* Figma 138A2: the task list above the composer — the pale fill, the header, then its rows 6 below, 8 apart. */
+.taskBox {
   display: flex;
   flex-direction: column;
-  margin: 0 var(--space-12) calc(-1 * var(--space-8));
+  gap: var(--space-6);
+  max-height: 240px;
+  padding: calc(var(--space-8) + var(--space-2)) var(--space-12);
+  overflow-y: auto;
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
 }
 
-.tray {
+.taskHeader {
   display: flex;
-  flex-direction: column;
-  padding: var(--space-6) var(--space-12) var(--space-8);
-  border: 1px solid var(--border-subtle);
-  border-bottom: 0;
-  background: var(--bg-section);
+  gap: var(--space-6);
+  font: var(--type-step);
+  color: var(--text-secondary);
 }
 
-.tray:first-child {
-  border-radius: var(--radius-window) var(--radius-window) 0 0;
+.taskName {
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
-.tray[data-testid='gui-question'] {
-  padding-top: var(--space-8);
-  padding-bottom: var(--space-12);
-}
-
-.trayHeader {
-  display: flex;
-  align-items: center;
+/* Over `.todos` and `.todo` below, which are the list's own in the feed. */
+.taskBox .taskList {
   gap: var(--space-8);
-  height: 28px;
-  min-width: 0;
 }
 
-.trayName {
-  font: var(--text-caption-strong);
+.taskBox .todo {
+  color: var(--text-secondary);
+  line-height: var(--line-code);
+}
+
+.taskBox .todo[data-status='in_progress'] {
   color: var(--text-primary);
 }
 
-.trayTitle {
-  min-width: 0;
-  overflow: hidden;
-  font: var(--text-caption);
-  color: var(--text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trayCount {
-  flex-shrink: 0;
-  font: var(--text-mono-s);
-  color: var(--text-secondary);
-}
-
-.traySpacer {
-  flex: 1;
-}
-
-.trayButton {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-}
-
-.trayButton:hover:not(:disabled) {
-  color: var(--text-primary);
-}
-
-.trayButton:focus-visible {
-  outline: 1px solid var(--border-strong);
-  outline-offset: 2px;
-}
-
-/* One 14×3 segment per task: done primary, in progress working, not started a hairline. */
-.todoSegments {
-  display: flex;
-  gap: var(--space-4);
-}
-
-.todoSegment {
-  width: 14px;
-  height: 3px;
-  border-radius: var(--radius-xs);
-  background: var(--border-default);
-}
-
-.todoSegment[data-status='completed'] {
-  background: var(--text-primary);
-}
-
-.todoSegment[data-status='in_progress'] {
-  background: var(--status-working);
-}
-
-.trayTodos {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.trayTodo {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--space-8) + var(--space-2));
-  min-height: 28px;
-  min-width: 0;
-  font: var(--text-caption);
-  color: var(--text-secondary);
-}
-
-.trayTodo[data-status='in_progress'] {
-  font: var(--text-caption-strong);
-  color: var(--text-primary);
-}
-
-.trayTodo[data-status='completed'] {
+.taskBox .todo[data-status='completed'] {
   color: var(--text-tertiary);
-  text-decoration: line-through;
 }
 
-.todoMark {
-  flex-shrink: 0;
-}
-
-.todoSpin {
-  transform-origin: 8px 8px;
-  animation: todo-spin var(--duration-spin) linear infinite;
-}
-
-@keyframes todo-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .todoSpin {
-    animation: none;
-  }
+.taskBox .todo > svg {
+  margin: 0;
 }
 
 /* Figma 59J: a task list in the feed, a row 「任务 · N 项」 opens to it. */
@@ -1297,17 +1197,17 @@
   overflow-wrap: anywhere;
 }
 
-/* Button (Figma 9:33): Secondary has a hairline, Primary is filled; the shortcut sits inline. */
+/* Button (Figma 138C, the macOS push button): 24 high; neutral on a pale fill, the default one on the tint. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--border-default);
+  height: 24px;
+  padding: 0 var(--space-16);
+  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--bg-hover);
   font: var(--text-body-strong);
   color: var(--text-primary);
   white-space: nowrap;
@@ -1315,7 +1215,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .button:active:not(:disabled) {
@@ -1323,157 +1223,77 @@
 }
 
 .button[data-primary='true'] {
-  border-color: transparent;
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
-/* Hover keeps the fill (the plain hover's bg/hover under white text read as disabled). */
 .button[data-primary='true']:hover:not(:disabled) {
-  background: var(--fill-primary);
-  opacity: 0.88;
+  background: var(--tint);
+  opacity: 0.9;
 }
 
 .button:disabled {
   opacity: 0.5;
 }
 
-.buttonShortcut {
-  font: var(--text-mono-s);
-  color: var(--text-tertiary);
-}
-
-.button[data-primary='true'] .buttonShortcut {
-  color: inherit;
-  opacity: 0.55;
-}
-
-/* Question tray (Figma 113D′): the question 15/22 under the header, indented to the header's text; options are
-   borderless rows (radius --radius-md): mark · label over its description · the key. */
-.trayQuestion {
-  margin: 0;
-  padding: var(--space-4) 0 var(--space-8) var(--glyph-indent);
-  font: 500 15px/22px var(--font-ui);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
 .options {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
 }
 
+/* Figma 138D: number · label · description on one line; the highlighted row is what ↵ takes. */
 .option {
   display: flex;
   align-items: flex-start;
-  gap: calc(var(--space-8) + var(--space-2));
-  padding: var(--space-8) var(--space-6);
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-block);
   background: transparent;
+  font: var(--type-step);
   color: var(--text-primary);
   text-align: left;
 }
 
-.option[data-other] {
-  align-items: center;
-  padding: var(--space-6);
-}
-
 .option[data-focused='true'] {
-  background: var(--bg-hover);
+  background: var(--capsule-selected);
 }
 
-.optionMark,
-.optionMarkButton {
-  display: flex;
+.option > svg {
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
+  align-self: center;
 }
 
-.option:not([data-other]) .optionMark {
-  margin-top: var(--space-2);
-}
-
-.optionMarkButton {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.optionMark {
-  border: 1.5px solid var(--text-secondary);
-  border-radius: 50%;
-  color: var(--text-inverse);
-}
-
-.optionMark[data-multi='true'] {
-  border-radius: var(--radius-sm);
-}
-
-.optionMark[data-checked='true'] {
-  border-color: var(--text-primary);
-}
-
-.optionMark[data-multi='false'][data-checked='true'] {
-  background: radial-gradient(circle, var(--text-primary) 0 3px, transparent 3.5px);
-}
-
-.optionMark[data-multi='true'][data-checked='true'] {
-  background: var(--text-primary);
+.optionNumber {
+  flex-shrink: 0;
+  width: var(--space-12);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .optionText {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  column-gap: var(--space-8);
   min-width: 0;
-}
-
-.optionLabel {
-  font: var(--text-body-strong);
-  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .optionDescription {
-  font: var(--text-caption);
   color: var(--text-secondary);
-}
-
-.optionKey {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  box-sizing: border-box;
-  height: 18px;
-  margin-top: calc(var(--space-2) / 2);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  font: var(--fs-text-mono-s);
-  color: var(--text-secondary);
-}
-
-.option[data-other] .optionKey {
-  margin-top: 0;
 }
 
 .otherInput {
-  flex: 1;
-  min-width: 0;
   box-sizing: border-box;
-  height: 30px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--border-default);
+  width: 100%;
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--separator-vibrant);
   border-radius: var(--radius-md);
-  background: transparent;
-  font: var(--text-body);
+  background: var(--bg-raised);
+  font: var(--type-step);
   color: var(--text-primary);
   outline: none;
 }
@@ -1482,16 +1302,9 @@
   color: var(--text-tertiary);
 }
 
+.otherInput[data-focused='true'],
 .otherInput:focus {
-  border-color: var(--border-strong);
-}
-
-.trayActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-8);
-  padding-top: calc(var(--space-8) + var(--space-2));
+  border-color: var(--focus-ring);
 }
 
 /* Queued (49″C): 排队 · the message · ×. */
@@ -1592,6 +1405,64 @@
 
 .editBox:focus-within {
   box-shadow: inset 0 0 0 1px var(--border-default);
+}
+
+/* Figma 138A2: the chat's own composer over the shared box above (the 任务 board's compose keeps that one until its
+   step) — one glass panel with no edge and no focus state; the text, then 6 below it the controls, 28 high. */
+.chatComposer,
+.chatComposer:focus-within {
+  gap: var(--space-6);
+  padding: calc(var(--space-12) + var(--space-2)) calc(var(--space-8) + var(--space-2)) calc(var(--space-8) + var(--space-2));
+  border-radius: var(--radius-composer);
+  background: var(--composer-glass);
+  box-shadow: var(--capsule-finish);
+}
+
+.chatComposer .composerText {
+  padding: 0 var(--composer-text-inset) var(--space-4);
+}
+
+.chatComposer .inputScroll {
+  padding: 0;
+}
+
+.chatComposer .input {
+  min-height: var(--chat-line);
+}
+
+.chatComposer .controls {
+  gap: var(--space-2);
+}
+
+.chatComposer :is(.barIcon, .picker, .pickerIcon) {
+  height: 28px;
+  border-radius: var(--radius-capsule);
+  color: var(--text-primary);
+}
+
+.chatComposer .picker {
+  padding: 0 var(--space-8);
+  font: var(--text-body);
+}
+
+.chatComposer .picker svg {
+  color: var(--text-primary);
+}
+
+.chatComposer .picker .pickerChevron {
+  color: var(--text-secondary);
+}
+
+/* Send and stop: white on the tint; with nothing to send, plain glass and a faint arrow. */
+.chatComposer .round {
+  background: var(--tint);
+  box-shadow: var(--capsule-finish);
+  color: var(--on-tint);
+}
+
+.chatComposer .round:disabled {
+  background: var(--capsule-bg);
+  color: var(--text-tertiary);
 }
 
 .composerText {
@@ -1844,9 +1715,17 @@ button.thumbButton:focus-visible {
   justify-content: flex-end;
 }
 
-/* Figma 130A: its file chips, between the pictures and the bubble. */
+/* Figma 130A / 138A2: its file chips, between the pictures and the bubble. */
 .sentFiles {
   justify-content: flex-end;
+  gap: var(--space-6);
+}
+
+.sentFiles .attachment {
+  height: 22px;
+  padding: 0 var(--space-8) 0 var(--space-6);
+  background: var(--fill-quinary);
+  font: var(--type-code);
 }
 
 .attachmentItem {
@@ -2007,8 +1886,7 @@ button.thumbButton:focus-visible {
   color: var(--text-primary);
 }
 
-/* The context ring (Figma 52F): a 16 ring on a 2 stroke, the used part drawn from the top, clockwise; heavier where the
-   agent starts warning. */
+/* The context ring (Figma 52F): a 16 ring on a 2 stroke, the used part drawn from the top, clockwise. */
 .ring {
   transform: rotate(-90deg);
 }
@@ -2020,16 +1898,12 @@ button.thumbButton:focus-visible {
 }
 
 .ringTrack {
-  stroke: var(--border-strong);
+  stroke: var(--fill-quaternary);
 }
 
 .ringUsed {
-  stroke: var(--text-secondary);
-  stroke-linecap: butt;
-}
-
-.ring[data-level='high'] .ringUsed {
   stroke: var(--text-primary);
+  stroke-linecap: butt;
 }
 
 /* Its popover (Figma 118A′): 440 wide, 16 padding, 24 between context and plan. [role] outweighs the session-meta
@@ -2171,7 +2045,6 @@ button.thumbButton:focus-visible {
 .round:focus-visible,
 .button:focus-visible,
 .option:focus-visible,
-.optionMarkButton:focus-visible,
 .toolRow:focus-visible,
 .thinkingRow:focus-visible,
 .queuedText:focus-visible,

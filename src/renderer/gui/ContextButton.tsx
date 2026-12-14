@@ -3,7 +3,7 @@
 // (Figma 118A′) — what the session header's context and usage chips show for a CLI session. No figures, no ring.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { usageVendor } from '@shared/agents'
-import { contextHigh, VENDOR_LABEL, vendorStatus, type ContextUsage } from '@shared/session-meta'
+import { VENDOR_LABEL, vendorStatus, type ContextUsage } from '@shared/session-meta'
 import { defineMessages } from '@shared/i18n'
 import type { AgentKind, SessionId } from '@shared/types'
 import { useMetaNow } from '../session-meta/MetaChips'
@@ -46,7 +46,7 @@ export function ContextButton({ sessionId, agent }: { sessionId: SessionId; agen
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => setOpen((v) => !v)}
       >
-        <svg width={16} height={16} viewBox="0 0 16 16" className={styles.ring} data-level={context && contextHigh(context) ? 'high' : 'normal'} aria-hidden>
+        <svg width={16} height={16} viewBox="0 0 16 16" className={styles.ring} aria-hidden>
           <circle className={styles.ringTrack} cx={8} cy={8} r={RADIUS} />
           {percent > 0 && <circle className={styles.ringUsed} cx={8} cy={8} r={RADIUS} strokeDasharray={`${(Math.min(100, percent) / 100) * CIRCUMFERENCE} ${CIRCUMFERENCE}`} />}
         </svg>

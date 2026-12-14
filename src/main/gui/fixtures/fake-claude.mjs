@@ -1,7 +1,7 @@
 // A stand-in for `claude -p --input-format stream-json --output-format stream-json …` (PRD §6.17, the message shapes
 // of scripts/spikes/53-gui-claude-stream-lab.mjs) for the GUI host's tests: no model, no tokens. A message containing
 // "write" asks `can_use_tool` for a Write first; "ask me" asks an AskUserQuestion, "plan next" an ExitPlanMode (the two
-// prompts the phone answers too, PRD F22 v1.220 ①); "die" exits with an error; "slow" streams until interrupted; "late echo"
+// prompts the phone answers too, PRD F22 v1.220 ①); "die" exits with an error; "ask late" asks for a Write 2.5 s in; "slow" streams until interrupted; "late echo"
 // replays the message 1.5 s late; "think" thinks for 1.2 s first and sends it without text (display omitted); "colors"
 // runs a command with colored output; "visuals" searches the web, fetches a page, runs a failing vitest and a crashing
 // dev server and names files in its reply (Figma 90); "tasks" writes a task list (TodoWrite), "tasks done" finishes it; "patch file" asks
@@ -123,6 +123,17 @@ function reply(text) {
   if (text.includes('die')) {
     process.stderr.write('Error: fake crash\n')
     process.exit(2)
+  }
+  if (text.includes('ask late')) {
+    // The permission comes after a while: time to be typing something else when the card arrives.
+    setTimeout(() => {
+      const input = { file_path: 'a.txt', content: 'hi' }
+      out({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu1', name: 'Write', input }] }, session_id: SESSION, parent_tool_use_id: null })
+      out({ type: 'control_request', request_id: 'req-late', request: { subtype: 'can_use_tool', tool_name: 'Write', input, permission_suggestions: [{ type: 'addRules' }], tool_use_id: 'tu1' } })
+      turn.waiting = 'req-late'
+      turn.toolUse = 'tu1'
+    }, 2500)
+    return
   }
   if (text.includes('slow')) {
     slow = setInterval(() => out({ type: 'stream_event', event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '.' } }, session_id: SESSION }), 50)
@@ -251,6 +262,17 @@ function reply(text) {
     out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'Todos have been modified successfully.' }] }, session_id: SESSION, parent_tool_use_id: null })
     return finish()
   }
+  if (text.includes('read then patch')) {
+    // A read and an edit with no words between them: a row each, the edit's diff open under it (Figma 138A2).
+    const path = `${process.cwd()}/src/auth/refresh.ts`
+    const tool = (id, name, input, extra) => {
+      out({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, session_id: SESSION, parent_tool_use_id: null })
+      out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] }, session_id: SESSION, parent_tool_use_id: null, tool_use_result: extra })
+    }
+    tool('tu-read-then', 'Read', { file_path: path })
+    tool('tu-then-patch', 'Edit', { file_path: path, old_string: 'a', new_string: 'b' }, { filePath: path, structuredPatch: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines: ['-a', '+b'] }] })
+    return finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Patched it' }] }, session_id: SESSION, parent_tool_use_id: null })
+  }
   if (text.includes('patch file')) {
     // An Edit asked about first (Figma 59I: the permission card shows its diff).
     const input = { file_path: `${process.cwd()}/src/auth/refresh.ts`, old_string: "export async function refresh(req) {\n  const token = localStorage.getItem('token')", new_string: 'export async function refresh(req) {\n  const token = req.cookies.session\n  if (!token) return unauthorized()' }
@@ -280,6 +302,7 @@ function reply(text) {
     out({ type: 'control_request', request_id: 'req-ask', request: { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', input, permission_suggestions: [], tool_use_id: 'tu-ask' } })
     turn.waiting = 'req-ask'
     turn.toolUse = 'tu-ask'
+    turn.tellBack = text.includes('tell back')
     return
   }
   if (text.includes('plan next')) {
@@ -368,7 +391,8 @@ function control(message) {
   } else if (r.subtype === 'set_permission_mode' || r.subtype === 'apply_flag_settings') reply({})
   else if (r.subtype === 'interrupt') {
     reply({})
-    if (slow) {
+    // A turn streaming, or waiting on a permission or a question, ends; what it asked is gone with it.
+    if (slow || turn?.waiting) {
       clearInterval(slow)
       slow = null
       out({ type: 'result', subtype: 'error_during_execution', is_error: true, session_id: SESSION })
@@ -422,9 +446,20 @@ function controlResponse(message) {
     message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: turn.toolUse, content: allowed ? 'File created' : r.response.message, is_error: !allowed }] },
     session_id: SESSION,
     parent_tool_use_id: null,
-    tool_use_result: allowed && turn.toolUse === 'tu1' ? { type: 'create', filePath: 'a.txt', content: 'hi' } : undefined
+    // An allowed Edit reports what it changed, as Claude does (the row draws it, Figma 138A2).
+    tool_use_result: !allowed
+      ? undefined
+      : turn.toolUse === 'tu1'
+        ? { type: 'create', filePath: 'a.txt', content: 'hi' }
+        : turn.toolUse === 'tu-edit'
+          ? {
+              filePath: `${process.cwd()}/src/auth/refresh.ts`,
+              structuredPatch: [{ oldStart: 1, oldLines: 2, newStart: 1, newLines: 3, lines: [' export async function refresh(req) {', "-  const token = localStorage.getItem('token')", '+  const token = req.cookies.session', '+  if (!token) return unauthorized()'] }]
+            }
+          : undefined
   })
-  finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: allowed ? 'Wrote it' : 'Refused' }] }, session_id: SESSION, parent_tool_use_id: null })
+  const reply = !allowed ? 'Refused' : turn.tellBack ? `Answered ${Object.values(r.response.updatedInput.answers).join(' / ')}` : 'Wrote it'
+  finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: reply }] }, session_id: SESSION, parent_tool_use_id: null })
 }
 
 let buf = ''

@@ -37,8 +37,7 @@
   --sidebar-inset: 8px;
   /* A card's corner: the window's own radius (main/appearance.ts GLASS_RADIUS, 16) less --card-gap (PRD §5 窗口留边, Figma 75). */
   --radius-window: 10px;
-  /* Glass overlays (PRD §5, Figma 15): sheet 16 · its menus 12 · their primary button 8. */
-  --radius-sheet: 16px;
+  /* Glass overlays (PRD §5): a menu 12, its search field 8. */
   --radius-popover: 12px;
   --radius-button-glass: 8px;
   /* Smooth corners (PRD v1.264 / v1.265): your message's bubble, the composer and the box that edits a message. On this
@@ -46,7 +45,17 @@
      jumps there). Set both on the same rule. */
   --radius-smooth: 15px;
   --corner-smooth: superellipse(1.43);
-  --glass-scrim-blur: 4px;
+  /* The GUI chat (PRD v1.323, Figma 138A2): a diff block, the task list, your message's bubble, and the composer
+     (the design's continuous 20, which is 25 on the superellipse). */
+  --radius-block: 8px;
+  --radius-box: 12px;
+  --radius-bubble: 16px;
+  --radius-composer: 25px;
+  /* A floating panel's corner (⌘K, a sheet: Figma 138E / 138F) and a palette row's. */
+  --radius-panel: 26px;
+  --radius-item: 10px;
+  /* How far the composer's words sit in from its controls (Figma Composer's field). */
+  --composer-text-inset: 7px;
   --glass-blur: 28px;
 
   /* Chrome dimensions (Screens 01–08) */
@@ -80,7 +89,9 @@
   --text-body-strong: 590 13px/16px var(--font-ui);
   --text-body: 400 13px/16px var(--font-ui);
   --text-composer: 400 13px/19px var(--font-ui);
+  --text-palette: 400 20px/26px var(--font-ui);
   --text-caption: 400 11px/14px var(--font-ui);
+  --text-footnote: 400 10px/13px var(--font-ui);
   --text-caption-strong: 590 11px/14px var(--font-ui);
   --text-section-header: 700 11px/14px var(--font-ui);
   --text-mono-terminal: 400 13px/20px var(--font-mono);
@@ -218,14 +229,11 @@
   /* Solid menus over a sheet when transparency is reduced (Figma bg/popover = gray/750). */
   --bg-popover: #222222;
   /* Glass overlay material (PRD §5 浮层玻璃材质): the new-session sheet and its menus. */
-  --glass-scrim: #00000073;
-  --glass-sheet: #1717178c;
   --glass-menu: #212121b8;
   --glass-highlight: inset 0 1px 0 #ffffff14;
   --glass-segment-selected: #ffffff24;
   --glass-primary-bg: #ffffff29;
   --glass-primary-fg: #ededed;
-  --shadow-glass: 0 24px 64px #0000008c, 0 4px 12px #00000059;
   --shadow-glass-menu: 0 16px 40px #00000080;
   --shadow-glass-button: 0 2px 8px #00000059;
   /* Glass shell (Figma 28): the base layer's tint before the settings arrive (ui/GlassBase), and the edge of the cards on it. */
@@ -331,14 +339,11 @@
   --card-idle-meta: #5b5b5b;
   --overlay-scrim: #00000047;
   --bg-popover: #ffffff;
-  --glass-scrim: #ffffff59;
-  --glass-sheet: #ffffff99;
   --glass-menu: #ffffffb8;
   --glass-highlight: inset 0 1px 0 #ffffffb3;
   --glass-segment-selected: #ffffffe6;
   --glass-primary-bg: #121212c7;
   --glass-primary-fg: #ffffff;
-  --shadow-glass: 0 24px 64px #00000029, 0 4px 12px #00000014;
   --shadow-glass-menu: 0 16px 40px #00000024;
   --shadow-glass-button: 0 2px 8px #0000002e;
   /* Light: macOS's light material is already pale, so a thin tint is enough to keep it light on any wallpaper. */
@@ -402,6 +407,13 @@
   --float-edge: inset 0 1px 0 #ffffff14, inset 0 0 0 1px #ffffff1c;
   --primary-finish: inset 0 -1px 0 #0000002e, 0 1px 3px #00000073;
   --composer-finish: inset 0 1px 0 #ffffff1a, 0 8px 24px -8px #00000080;
+  /* The GUI chat (Figma 138A2): the composer's glass, the pale fill of a bubble, a file chip and the task list, the
+     context ring's track, a diff block's frame, and white on the tint. */
+  --composer-glass: #0f0f0f;
+  --fill-quinary: #ffffff05;
+  --fill-quaternary: #ffffff1a;
+  --separator-vibrant: #404042;
+  --on-tint: #ffffff;
   --capsule-bg: #161616;
   --capsule-finish: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #ffffff1f, 0 8px 40px #0000001f;
   --capsule-selected: #2a2a2a;
@@ -457,6 +469,11 @@
   --composer-bg: #ffffff;
   --composer-border: #0000001a;
   --composer-finish: 0 2px 8px #0000000d;
+  --composer-glass: #f8f8f8;
+  --fill-quinary: #00000005;
+  --fill-quaternary: #0000001a;
+  --separator-vibrant: #3c3c434a;
+  --on-tint: #ffffff;
   --capsule-bg: #f7f7f7;
   --capsule-finish: 0 8px 40px #0000001f;
   --capsule-selected: #e6e6e6;

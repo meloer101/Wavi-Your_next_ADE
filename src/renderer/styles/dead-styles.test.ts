@@ -116,7 +116,7 @@ const DYNAMIC_TOKENS: { prefix: string; reason: string }[] = [
 ]
 
 /** Tokens only the iPhone app reads: it takes them from Shared.json (src/main/remote/phone-assets.test.ts). */
-const PHONE_TOKENS = ['--status-attention-bg']
+const PHONE_TOKENS = ['--status-attention-bg', '--card-attention-hover', '--card-error-hover', '--card-review-hover', '--card-working-hover', '--card-idle-hover']
 
 describe('every token in tokens.css is read (b)', () => {
   it('has no custom property that nothing reads', () => {

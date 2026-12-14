@@ -1,11 +1,11 @@
 /* 终端 view (Figma 76A 1199:57263 / 76B 1200:57912). */
 
-/* Tabs (1199:57559): only with two or more shells; 26 high, 8 in from the card's left, 2 apart, 6 above the terminal. */
+/* Tabs (1199:57559): only with two or more shells; 26 high, 12 in from the panel's edges, 2 apart, 8 above the terminal. */
 .tabs {
   flex: none;
   display: flex;
   gap: var(--space-2);
-  padding: 0 var(--space-8) var(--space-6);
+  padding: 0 var(--space-12) var(--space-8);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -74,13 +74,14 @@
   color: var(--text-primary);
 }
 
-/* The terminal (1199:57567): the rest of the card, its grid 6 down and 14 in. */
+/* The terminal (Figma 138L): the rest of the panel, 12 in from its edges; its grid 12 down and 14 in. */
 .body {
   /* xterm's padding on the shared host class (TerminalArea.module.css). */
-  --term-padding: var(--space-6) calc(var(--space-12) + var(--space-2));
+  --term-padding: var(--space-12) calc(var(--space-12) + var(--space-2));
   position: relative;
   flex: 1;
   min-height: 0;
+  margin: 0 var(--space-12) var(--space-12);
   overflow: clip;
   background: var(--term-bg);
   user-select: text;

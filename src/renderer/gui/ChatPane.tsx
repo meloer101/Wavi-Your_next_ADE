@@ -18,7 +18,6 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { PromptCard, type CardKeys } from './Cards'
 import { Composer } from './Composer'
 import { Feed } from './Feed'
-import { GALLERY_KEY_ATTRIBUTE } from './ImagePreview'
 import { TodoCard } from './Todos'
 import { DispatchStripGui } from './Dispatch'
 import { retargetGuiSession } from './launch'
@@ -126,8 +125,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   const scope = useSecondaryWindow()?.projectId ?? null
   const choices = useMemo(() => projectChoices(scope ? projects.filter((p) => p.id === scope) : projects, worktrees), [scope, projects, worktrees])
   const projectId = worktrees.find((w) => w.id === worktreeId)?.projectId
-  const questionTray = prompt?.kind === 'question'
-  const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
   // Figma 59J: the agent's current task list, above the composer.
   const todos = useMemo(() => currentTodos(state.items), [state.items])
   // Figma 74: Claude's workflow runs, drawn at their Workflow calls; a Workflow ask is answered on that card.
@@ -187,6 +184,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, willQueue, users]
   )
   const interrupt = useCallback(() => void window.tr.gui.interrupt(sessionId).catch(() => {}), [sessionId])
+  const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
 
   // Figma 90G′: edited messages' earlier versions, read from the transcript (main parses it whole): once when the chat
   // opens; after an edit or a rewind here, again at the end of every turn (the new version is written as it runs).
@@ -299,8 +297,8 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   const routeCardKey = useCallback(
     (event: KeyboardEvent, inComposer: boolean): boolean => {
       if (!cardKeys.current) return false
-      const { key, metaKey, ctrlKey, altKey } = event
-      const action = cardKey({ key, metaKey, ctrlKey, altKey, isComposing: event.isComposing || event.keyCode === 229 }, false)
+      const { key, metaKey, ctrlKey, altKey, shiftKey, repeat } = event
+      const action = cardKey({ key, metaKey, ctrlKey, altKey, shiftKey, repeat, isComposing: event.isComposing || event.keyCode === 229 }, false)
       if (!action) return false
       if (inComposer && (action.type === 'pick' || action.type === 'move') && promptKind !== 'question') return false
       return cardKeys.current(action)
@@ -322,9 +320,11 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         if (event.defaultPrevented) return
         const target = event.target as HTMLElement
         if (target.tagName === 'INPUT' || target.closest('[data-gui-input]')) return
-        // The image preview is a portal, so its keys bubble here through the React tree; and ⏎ on a focused
-        // thumbnail opens it. Neither is the card's.
-        if (target.closest('[data-image-preview]') || (event.key === 'Enter' && target.closest(`[${GALLERY_KEY_ATTRIBUTE}]`))) return
+        // The image preview is a portal, so its keys bubble here through the React tree: they are not the card's.
+        if (target.closest('[data-image-preview]')) return
+        // ⏎ presses the button or link it is on (拒绝 refuses, a thumbnail opens), never the card's primary. A
+        // question's options are the exception: ↵ there answers with the one the focus is on.
+        if (event.key === 'Enter' && target.closest('a[href], button:not([role="radio"]):not([role="checkbox"])')) return
         if (routeCardKey(event.nativeEvent, false)) {
           event.preventDefault()
           event.stopPropagation()
@@ -372,7 +372,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
           <PaneStrips sessionId={sessionId} active={active} />
         </div>
         <DispatchStripGui parentId={sessionId} />
-        {prompt && !workflowAsk && !questionTray && promptCard}
         {state.queued.map((queued) => (
           <QueuedBar key={queued.id} sessionId={sessionId} id={queued.id} text={queued.text} />
         ))}
@@ -382,14 +381,10 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
             <span className={styles.failureText}>{state.failure ?? sendError}</span>
           </div>
         )}
-        {/* PRD v1.245: the question and the task list are trays on the composer's top edge — the question next to it,
-            the tasks above it. */}
-        {(todos || (prompt && questionTray && !workflowAsk)) && (
-          <div className={styles.trays}>
-            {todos && <TodoCard sessionId={sessionId} todos={todos} />}
-            {prompt && questionTray && !workflowAsk && promptCard}
-          </div>
-        )}
+        {/* Figma 138A2: the task list is a box above the composer. */}
+        {todos && <TodoCard todos={todos} />}
+        {/* Figma 138C / 138D: what waits on you, on a card right above the composer. */}
+        {prompt && !workflowAsk && promptCard}
         <Composer
           sessionId={sessionId}
           agent={agent}

@@ -173,7 +173,7 @@ describe('设置 · 手机 (PRD F22)', () => {
 
 describe('设置 · 外观 · 对话 (PRD v1.127; v1.263, v1.267)', () => {
   it('starts with the narrow column at 14 px', () => {
-    expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 14 })
+    expect(DEFAULT_SETTINGS.appearance.chat).toEqual({ width: 'narrow', fontWeight: 400, fontSize: 13 })
   })
 
   it('clamps and rejects field by field', () => {

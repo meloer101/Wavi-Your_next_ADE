@@ -66,12 +66,12 @@ test('the sidebar entry shows how many sessions need you and opens 看板 on 进
 test('columns by what sessions need, across projects', async () => {
   await expect(group('出错').locator('[data-session-id]')).toHaveCount(1)
   await expect(row('s-graph')).toHaveAttribute('data-card', 'error')
-  await expect(row('s-graph')).toContainText('terminal-reborn › jacob/graph-layout')
-  await expect(group('待审阅')).toContainText('修复移动端导航抖动')
+  await expect(row('s-graph')).toContainText('terminal-reborn · jacob/graph-layout')
+  await expect(group('已完成')).toContainText('修复移动端导航抖动')
   await expect(group('运行中').locator('[data-session-id]')).toHaveCount(3)
-  // Column order is fixed: answer, fix, review, watch, ignore; the columns stay when empty (等你处理 here).
+  // Column order is fixed: answer, fix, watch, review, ignore; the columns stay when empty (等你处理 here).
   const labels = await overview().locator('section h2').allTextContents()
-  expect(labels).toEqual(['等你处理', '出错', '待审阅', '运行中', '空闲'])
+  expect(labels).toEqual(['等你处理', '出错', '运行中', '已完成', '空闲'])
   await shoot('board')
 })
 
@@ -284,7 +284,7 @@ test('a card with a dispatched child folds its members into one line that shares
     }
     await setTheme('dark')
   }
-  // s-nav (待审阅) becomes a child of s-cookie (运行中), both in acme-web.
+  // s-nav (已完成) becomes a child of s-cookie (运行中), both in acme-web.
   await page.evaluate(() => {
     const ws = (globalThis as unknown as { __trWorkspace: { setState(f: (s: { sessions: Array<{ id: string }> }) => unknown): void } }).__trWorkspace
     ws.setState((s) => ({ sessions: s.sessions.map((x) => (x.id === 's-nav' ? { ...x, dispatchedBy: 's-cookie' } : x)) }))
@@ -297,7 +297,7 @@ test('a card with a dispatched child folds its members into one line that shares
   await expect(toggle).toContainText('1 个成员')
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await expect(row('s-cookie').locator('li')).toHaveCount(0)
-  await expect(group('待审阅').locator('[data-session-id="s-nav"]')).toBeVisible()
+  await expect(group('已完成').locator('[data-session-id="s-nav"]')).toBeVisible()
   await expect(sideFold).toHaveAttribute('aria-expanded', 'false')
   await groupShot('folded')
 

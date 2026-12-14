@@ -1,55 +1,58 @@
-/* 新建会话 (Figma 15): the glass overlay material of PRD §5 — a lightly blurred scrim, a translucent frosted panel with
- * a top highlight and two shadows, borderless controls. Solid (bg/raised, bg/popover) under "reduce transparency". */
+/* 新建会话 (Figma 138F): a sheet hanging under the toolbar, the window behind it not dimmed; a form with right-aligned
+ * labels in a 96 column, 24-high controls, push buttons. */
 
 .scrim {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: grid;
-  place-items: center;
-  background: var(--glass-scrim);
-  backdrop-filter: blur(var(--glass-scrim-blur));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: calc(var(--space-40) + var(--space-16));
   /* The titlebar drag regions underneath must not swallow clicks on the scrim. */
   -webkit-app-region: no-drag;
 }
 
 .sheet {
+  --label-column: 96px;
   display: flex;
   flex-direction: column;
-  width: 560px;
+  width: 536px;
   max-width: calc(100vw - 2 * var(--space-24));
-  border-radius: var(--radius-sheet);
-  background: var(--glass-sheet);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.6);
-  box-shadow: var(--glass-highlight), var(--shadow-glass);
+  max-height: calc(100vh - 80px);
+  border-radius: var(--radius-panel);
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 1px var(--border-default), var(--shadow-overlay);
   outline: none;
 }
 
 .context {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  padding: var(--space-16) var(--space-20) calc(var(--space-6) + var(--space-4));
+  padding: var(--space-24) var(--space-24) calc(var(--space-12) + var(--space-2));
 }
 
 .title {
   margin: 0;
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
+  font: var(--text-body-heading);
   color: var(--text-primary);
 }
 
 .fields {
   display: flex;
   flex-direction: column;
-  padding: var(--space-4) var(--space-20) var(--space-8);
+  gap: calc(var(--space-8) + var(--space-2));
+  min-height: 0;
+  padding: 0 var(--space-24);
+  overflow-y: auto;
 }
 
-/* One row per choice: label column 64, then the control. No separators between rows. */
+/* One row per choice: the label column, then the control. */
 .field {
   display: flex;
   align-items: flex-start;
-  gap: var(--space-16);
-  padding: var(--space-6) 0;
+  gap: var(--space-12);
 }
 
 .field[data-disabled='true'] {
@@ -59,17 +62,18 @@
 .labelBox {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   flex-shrink: 0;
-  width: 64px;
-  height: 30px;
+  width: var(--label-column);
+  height: 24px;
 }
 
 .label {
   flex-shrink: 0;
-  width: 64px;
+  width: var(--label-column);
   font: var(--text-body);
-  color: var(--text-secondary);
-  text-align: left;
+  color: var(--text-primary);
+  text-align: right;
 }
 
 .control {
@@ -103,17 +107,18 @@
   color: var(--status-error);
 }
 
-/* Select: a fill, no border (Figma Select after v1.12). */
+/* The pop-up button: a pale fill, the value, the double chevron. */
 .select {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 100%;
-  height: 30px;
+  width: 300px;
+  max-width: 100%;
+  height: 24px;
   padding: 0 var(--space-8) 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
+  background: var(--bg-hover);
   color: var(--text-primary);
   text-align: left;
   cursor: default;
@@ -121,12 +126,11 @@
 
 .select:hover:not(:disabled),
 .select[aria-expanded='true'] {
-  background: var(--border-default);
+  background: var(--bg-selected);
 }
 
 .select svg {
   flex-shrink: 0;
-  color: var(--text-secondary);
 }
 
 .selectValue {
@@ -138,23 +142,29 @@
   white-space: nowrap;
 }
 
-/* 高级: collapsed it shows the branch name; the chevron says which way it goes. */
+/* 高级: a disclosure in the control column; collapsed it shows the branch name. */
 .advanced {
   display: flex;
   align-items: center;
-  gap: var(--space-16);
+  gap: var(--space-6);
   width: 100%;
-  min-height: 42px;
-  padding: var(--space-6) var(--space-8) var(--space-6) 0;
+  height: 16px;
+  padding: 0 0 0 calc(var(--label-column) + var(--space-12));
   border: 0;
   background: transparent;
   color: var(--text-secondary);
+  font: var(--text-body);
   text-align: left;
   cursor: default;
 }
 
 .advanced:disabled {
   opacity: 1;
+}
+
+.shortcut {
+  font: var(--text-mono-s);
+  opacity: 0.55;
 }
 
 .advancedBranch {
@@ -165,14 +175,10 @@
   white-space: nowrap;
 }
 
-.spacer {
-  flex: 1;
-}
-
 .input {
   width: 100%;
-  height: 30px;
-  padding: 0 var(--space-8) 0 var(--space-12);
+  height: 24px;
+  padding: 0 var(--space-8);
   border: 0;
   border-radius: var(--radius-md);
   background: var(--bg-selected);
@@ -183,17 +189,15 @@
   user-select: text;
 }
 
-/* 13/20 like the rest of the sheet; text starts on the selects' left edge (12 in) — Figma 77′E. */
 .task {
   width: 100%;
-  min-height: 120px;
+  min-height: 88px;
   max-height: 40vh;
-  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
-  border: 0;
+  padding: var(--space-8);
+  border: 1px solid var(--separator-vibrant);
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
+  background: var(--bg-raised);
   font: var(--text-body);
-  line-height: 20px;
   color: var(--text-primary);
   resize: vertical;
   outline: none;
@@ -201,7 +205,8 @@
 }
 
 .task:focus-visible {
-  box-shadow: inset 0 0 0 1px var(--border-strong);
+  border-color: var(--focus-ring);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .subtitle {
@@ -226,7 +231,7 @@
   display: flex;
   align-items: center;
   max-width: 100%;
-  height: 30px;
+  height: 24px;
   overflow: hidden;
   font: var(--text-mono-s);
   color: var(--text-secondary);
@@ -239,7 +244,7 @@
   align-items: center;
   gap: var(--space-8);
   width: 100%;
-  height: 30px;
+  height: 24px;
 }
 
 .prepText {
@@ -254,10 +259,11 @@
 
 .footer {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: flex-end;
-  gap: var(--space-8);
-  padding: var(--space-12) var(--space-20) var(--space-16);
+  gap: calc(var(--space-8) + var(--space-2));
+  padding: calc(var(--space-12) + var(--space-2)) var(--space-24) var(--space-24);
 }
 
 .cancel,
@@ -266,40 +272,31 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-12);
+  height: 24px;
+  padding: 0 var(--space-16);
   border: 0;
+  border-radius: var(--radius-md);
   font: var(--text-body-strong);
   white-space: nowrap;
   cursor: default;
 }
 
 .cancel {
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-secondary);
-}
-
-.cancel:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
 }
 
-/* The committing action is glass too: same material, told apart by opacity and brightness. */
+.cancel:hover {
+  background: var(--bg-selected);
+}
+
 .primary {
-  border-radius: var(--radius-button-glass);
-  background: var(--glass-primary-bg);
-  box-shadow: var(--glass-highlight), var(--shadow-glass-button), var(--primary-finish);
-  color: var(--glass-primary-fg);
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
 .primary:disabled {
   opacity: 0.4;
-}
-
-.shortcut {
-  font: var(--text-mono-s);
-  opacity: 0.55;
 }
 
 .select:focus-visible,
@@ -421,16 +418,6 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .scrim {
-    background: var(--scrim);
-    backdrop-filter: none;
-  }
-
-  .sheet {
-    background: var(--bg-raised);
-    backdrop-filter: none;
-  }
-
   .menu {
     background: var(--bg-popover);
     backdrop-filter: none;
@@ -442,13 +429,12 @@
 .adapter {
   display: flex;
   align-items: center;
-  gap: var(--space-16);
-  padding-bottom: var(--space-6);
+  gap: var(--space-12);
 }
 
 .labelSpacer {
   flex-shrink: 0;
-  width: 64px;
+  width: var(--label-column);
 }
 
 /* 作为 leader (Figma 81C′): a toggle and its words in the control column, on the select rows' 30 line. */
@@ -458,7 +444,7 @@
   align-items: center;
   gap: var(--space-8);
   min-width: 0;
-  height: 30px;
+  height: 24px;
 }
 
 .leaderText {
@@ -499,4 +485,28 @@
   height: 1px;
   margin: var(--space-4) var(--space-8);
   background: var(--border-subtle);
+}
+
+/* The two segmented rows (Figma 138F): the chosen segment on the tint, equal widths. */
+.segments {
+  display: flex;
+}
+
+.segments > [role='radiogroup'] button {
+  min-width: 70px;
+  font: var(--text-body);
+  color: var(--text-primary);
+}
+
+.segments[data-wide='true'] > [role='radiogroup'] button {
+  min-width: 110px;
+}
+
+.segments > [role='radiogroup'] button[data-selected='true'] {
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+.segments > [role='radiogroup'] > span {
+  display: none;
 }

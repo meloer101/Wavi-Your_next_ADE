@@ -1,10 +1,10 @@
 /* Layout ---------------------------------------------------------------- */
-/* No lines anywhere in settings (PRD §5 v1.68, Figma 25): groups are space and a small title, rows 40 px. */
+/* Figma 138N: a group is a small title over one pale box of rows, 36 high. */
 
 .section {
   display: flex;
   flex-direction: column;
-  margin-top: var(--space-40);
+  margin-top: var(--space-24);
 }
 
 .section:first-child {
@@ -12,17 +12,33 @@
 }
 
 .sectionTitle {
-  margin: 0 0 var(--space-8);
-  font: var(--text-caption-strong);
-  color: var(--text-tertiary);
+  margin: 0 0 var(--space-6);
+  font: var(--text-caption);
+  color: var(--text-secondary);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: var(--space-16);
-  min-height: 40px;
-  padding: var(--space-4) 0;
+  min-height: 36px;
+  padding: var(--space-4) calc(var(--space-12) + var(--space-2));
+  background: var(--fill-quinary);
+}
+
+/* The box's corners: on the first and last row under the title (a div after the h2). */
+.row:first-of-type {
+  padding-top: var(--space-6);
+  border-radius: var(--radius-box) var(--radius-box) 0 0;
+}
+
+.row:last-child {
+  padding-bottom: var(--space-6);
+  border-radius: 0 0 var(--radius-box) var(--radius-box);
+}
+
+.row:first-of-type:last-child {
+  border-radius: var(--radius-box);
 }
 
 .rowLabel {
@@ -44,11 +60,11 @@
 
 .toggle {
   position: relative;
-  width: 28px;
-  height: 16px;
+  width: 54px;
+  height: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-capsule);
   background: var(--bg-selected);
   cursor: default;
   transition: background var(--duration-fast) var(--ease-out);
@@ -59,23 +75,22 @@
 }
 
 .toggle[aria-checked='true'] {
-  background: var(--fill-primary);
+  background: var(--tint);
 }
 
 .toggleKnob {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-xs);
-  background: var(--text-secondary);
+  width: 34px;
+  height: 20px;
+  border-radius: var(--radius-capsule);
+  background: var(--on-tint);
   transition: transform var(--duration-fast) var(--ease-out);
 }
 
 .toggle[aria-checked='true'] .toggleKnob {
-  background: var(--text-inverse);
-  transform: translateX(12px);
+  transform: translateX(16px);
 }
 
 .toggle:focus-visible,
@@ -143,21 +158,20 @@
 
 .selectRoot {
   position: relative;
-  width: 220px;
+  width: 180px;
 }
 
-/* Borderless (Figma Select, PRD v1.12): a fill only. */
+/* The pop-up button (Figma 138N): a pale fill, the value, the double chevron. */
 .select {
   display: flex;
   align-items: center;
   gap: var(--space-8);
   width: 100%;
-  height: 30px;
+  height: 24px;
   padding: 0 var(--space-8) 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
-  box-shadow: var(--field-finish);
+  background: var(--bg-hover);
   color: var(--text-primary);
   text-align: left;
   cursor: default;
@@ -165,12 +179,11 @@
 
 .select:hover,
 .select[aria-expanded='true'] {
-  background: var(--border-default);
+  background: var(--bg-selected);
 }
 
 .select svg {
   flex-shrink: 0;
-  color: var(--text-secondary);
 }
 
 .selectValue {
@@ -390,4 +403,20 @@
 
 .button:disabled {
   color: var(--text-disabled);
+}
+
+/* A segmented row (Figma 138N): the chosen segment on the tint. */
+.rowControl > [role='radiogroup'] button {
+  min-width: 70px;
+  font: var(--text-body);
+  color: var(--text-primary);
+}
+
+.rowControl > [role='radiogroup'] button[data-selected='true'] {
+  background: var(--tint);
+  color: var(--on-tint);
+}
+
+.rowControl > [role='radiogroup'] > span {
+  display: none;
 }

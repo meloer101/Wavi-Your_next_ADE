@@ -417,6 +417,86 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
   })
 
+  test('a card that arrives while a queued message is being edited leaves the keys there; switching to the session lets ⏎ answer it', async () => {
+    await send('ask late')
+    await send('queued words')
+    const queued = page.getByTestId('gui-queued')
+    await expect(queued).toContainText('queued words', WITHIN)
+    await queued.getByRole('button', { name: 'queued words' }).click()
+    const editing = queued.getByRole('textbox')
+    await expect(editing).toBeFocused()
+    const card = page.getByTestId('gui-permission')
+    await expect(card).toBeVisible(WITHIN)
+    await expect(editing).toBeFocused()
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(500)
+    await expect(card).toBeVisible()
+    await expect(queued).toContainText('queued words')
+    // Its row in the sidebar hands the session the keyboard: ⏎ then answers the card.
+    const row = page.locator('[data-region="sidebar"] [data-session-id]').first()
+    await row.focus()
+    await row.click()
+    // The composer takes it, and hands the card its keys while empty.
+    await expect(input()).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(card).toHaveCount(0, WITHIN)
+    await expect(feed().getByText('Hello: queued words')).toBeVisible(WITHIN)
+    await settled()
+  })
+
+  test('a waiting card sits above the composer, whose 停止 still ends the turn; ⏎ presses the button it is on', async () => {
+    const wrote = feed().getByText('Wrote it')
+    const before = await wrote.count()
+    const card = page.getByTestId('gui-permission')
+    const stop = composer().getByRole('button', { name: '停止' })
+    await send('please write a file')
+    await expect(card).toBeVisible(WITHIN)
+    const [above, box] = await Promise.all([card.boundingBox(), page.getByTestId('gui-composer-box').boundingBox()])
+    expect(above!.y + above!.height).toBeLessThanOrEqual(box!.y)
+    // ⇧⏎ in the empty composer is a new line, not the card's 允许.
+    await input().focus()
+    await page.keyboard.press('Shift+Enter')
+    await expect(card).toBeVisible()
+    await expect(wrote).toHaveCount(before)
+    await stop.click()
+    await expect(card).toHaveCount(0, WITHIN)
+    await settled()
+    // ⏎ on a focused button presses that button: 拒绝 refuses, it is not the card's 允许.
+    const refused = feed().getByText('Refused')
+    const refusedBefore = await refused.count()
+    await send('please write a file')
+    await expect(card).toBeVisible(WITHIN)
+    await card.getByRole('button', { name: '拒绝' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(card).toHaveCount(0, WITHIN)
+    await expect(refused).toHaveCount(refusedBefore + 1, WITHIN)
+    await expect(wrote).toHaveCount(before)
+    await settled()
+    // A question's options are the exception: the highlight follows the focus, and ⏎ takes it.
+    const question = page.getByTestId('gui-question')
+    await send('ask me')
+    await expect(question).toBeVisible(WITHIN)
+    await question.getByRole('radio', { name: 'SQLite' }).focus()
+    await expect(question.getByRole('radio', { name: 'SQLite' })).toHaveAttribute('data-focused', 'true')
+    await page.keyboard.press('Enter')
+    await expect(question).toContainText('2/2')
+    await stop.click()
+    await expect(question).toHaveCount(0, WITHIN)
+    await settled()
+    // A pick the focus has since left is not the answer: ⏎ takes the highlighted option, and the next question's
+    // highlight and focus start together.
+    await send('ask me and tell back')
+    await question.getByRole('radio', { name: 'Postgres' }).click()
+    await question.getByRole('radio', { name: 'SQLite' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(question).toContainText('2/2')
+    await expect(question.getByRole('checkbox', { name: 'lint' })).toBeFocused()
+    await page.keyboard.press('1')
+    await page.keyboard.press('Enter')
+    await expect(feed().getByText('Answered SQLite / lint')).toBeVisible(WITHIN)
+    await settled()
+  })
+
   test('a permission to edit a file shows the change (Figma 59I)', async () => {
     await send('patch file')
     const card = page.getByTestId('gui-permission')
@@ -436,18 +516,43 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await card.getByRole('button', { name: /^允许/ }).click()
     await expect(card).toHaveCount(0, WITHIN)
+    // Figma 138A2: an edit on its own shows its change, no click; a click closes it.
+    const row = feed().getByRole('button', { name: /编辑\s*src\/auth\/refresh\.ts/ }).last()
+    await expect(row).toHaveAttribute('aria-expanded', 'true', WITHIN)
+    const shown = feed().getByTestId('gui-diff').last()
+    await expect(shown).toBeVisible()
+    await page.screenshot({ path: join(SHOTS, 'edit-row.png') })
+    await row.click()
+    await expect(row).toHaveAttribute('aria-expanded', 'false')
+    await row.click()
+    await expect(shown).toBeVisible()
+    // Figma 138A2: a read before the edit keeps its own row; neither row has a chevron.
+    await send('read then patch')
+    await expect(feed().getByText('Patched it')).toBeVisible(WITHIN)
+    await settled()
+    const read = feed().getByRole('button', { name: /读取\s*src\/auth\/refresh\.ts/ }).last()
+    await expect(read).toHaveAttribute('aria-expanded', 'false')
+    await expect(read.locator('svg')).toHaveCount(1)
+    await expect(row).toHaveAttribute('aria-expanded', 'true')
+    await expect(row.locator('svg')).toHaveCount(1)
+    await expect(feed().getByTestId('gui-diff').last()).toBeVisible()
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(SHOTS, 'edit-row-light.png') })
+    await page.emulateMedia({ colorScheme: 'dark' })
   })
 
   test('tool rows read as icon · verb · target; a command’s output keeps its colors (Figma 59J)', async () => {
     await send('show colors')
-    // Figma 119B: the read and the command are one row (the command failed) with no icon at its start; it opens to them.
+    // Figma 119B / 138A2: the read and the command are one row (the command failed) behind the first call's icon.
     const group = feed().getByRole('button', { name: /^读取了 1 个文件，运行了 1 条命令\s*1 个失败$/ })
     await expect(group).toBeVisible(WITHIN)
     await expect(group).toHaveAttribute('aria-expanded', 'false')
     await expect(feed().getByRole('button', { name: /运行\s*pnpm vitest run server\/auth/ })).toHaveCount(0)
-    // Its one mark is the chevron, after the words.
-    await expect(group.locator('svg')).toHaveCount(1)
-    expect(await group.evaluate((el) => el.firstElementChild?.querySelector('svg') === null)).toBe(true)
+    // Its two marks: the icon before the words and the chevron after them.
+    await expect(group.locator('svg')).toHaveCount(2)
+    await expect(group.locator(':scope > :first-child svg')).toHaveCount(1)
     await page.screenshot({ path: join(SHOTS, 'tool-group.png') })
     await group.click()
     // Figma 119C: opened, each row has its own icon and no chevron.
@@ -554,7 +659,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await send('make tasks')
     const card = page.getByTestId('gui-todos')
     await expect(card).toBeVisible(WITHIN)
-    await expect(card.locator('header')).toHaveText('任务1/3')
+    await expect(card.locator('header')).toHaveText('任务1 / 3')
     await expect(card.locator('li')).toHaveText(['登录接口改成 Set-Cookie', '跑 auth 测试并修失败', '确认 Safari 的 SameSite 行为'])
     await expect(card.locator('li[data-status="in_progress"]')).toHaveText('跑 auth 测试并修失败')
     // Directly above the composer.
@@ -578,22 +683,28 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
   })
 
-  test('the question tray lists each option with its description; 2 then ↵ answers; in 其他, ⎋ clears the text and a second ⎋ skips (Figma 113D′)', async () => {
+  test('the question card sits above the composer and lists each option with its description; 2 then ↵ answers; in 其他, ⎋ clears the text and a second ⎋ skips (Figma 138D)', async () => {
     const tray = page.getByTestId('gui-question')
     const wrote = feed().getByText('Wrote it')
     const before = await wrote.count()
     await send('ask me')
     await expect(tray).toBeVisible(WITHIN)
-    await expect(tray).toContainText('数据库')
+    await expect(composer()).toBeVisible()
     await expect(tray).toContainText('1/2')
-    await expect(tray.getByRole('radio')).toHaveCount(3)
+    await expect(tray.getByRole('radio')).toHaveCount(2)
     await expect(tray).toContainText('Postgres')
     await expect(tray).toContainText('已经装好了')
+    for (const theme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: theme })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: join(SHOTS, `question-${theme}.png`) })
+    }
     await page.keyboard.press('2')
     await expect(tray.getByRole('radio', { name: 'SQLite' })).toBeChecked()
     await page.keyboard.press('Enter')
     await expect(tray).toContainText('2/2')
-    await expect(tray.getByRole('checkbox')).toHaveCount(3)
+    await expect(tray.getByRole('checkbox')).toHaveCount(2)
     await page.keyboard.press('1')
     await page.keyboard.press('Enter')
     await expect(tray).toHaveCount(0, WITHIN)
@@ -605,10 +716,9 @@ test.describe('F23 GUI session (Claude)', () => {
     const other = tray.getByLabel('其他', { exact: true })
     await other.click()
     await other.fill('mypy')
-    await expect(tray.getByRole('radio').nth(2)).toBeChecked()
+    await expect(tray.getByRole('radio', { checked: true })).toHaveCount(0)
     await other.press('Escape')
     await expect(other).toHaveValue('')
-    await expect(tray.getByRole('radio').nth(2)).not.toBeChecked()
     await other.press('Escape')
     await expect(tray).toHaveCount(0, WITHIN)
     await settled()
@@ -770,7 +880,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(words).toBeVisible()
     expect(await message.innerText()).not.toContain(root)
     const [chip, bubble] = await Promise.all([chips.nth(0).boundingBox(), words.boundingBox()])
-    expect(chip!.height).toBe(24)
+    expect(chip!.height).toBe(22)
     expect(chip!.y + chip!.height).toBeLessThanOrEqual(bubble!.y)
 
     await chips.nth(0).getByRole('button').click()
@@ -1148,9 +1258,9 @@ test.describe('F23 GUI session (Claude)', () => {
     await app.evaluate(({ dialog }, files) => {
       dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog
     }, [readme])
-    // One line of text over + · pickers · … · send (28 each), 8 inside: 78 high (Figma 65D).
+    // One line of text over + · pickers · … · send (28 each), 14 above, 6 between, 10 below: 81 high (Figma 138A2).
     const box = page.getByTestId('gui-composer-box')
-    expect((await box.boundingBox())!.height).toBe(78)
+    expect((await box.boundingBox())!.height).toBe(81)
     const [addBox, sendBox, textBox] = await Promise.all([
       composer().getByRole('button', { name: '添加附件' }).boundingBox(),
       composer().getByRole('button', { name: '发送' }).boundingBox(),

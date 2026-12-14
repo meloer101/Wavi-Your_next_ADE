@@ -8,13 +8,13 @@ import { glyphStatus, phaseLine } from '../lifecycle/present'
 /** A group is a session status (after folding a starting agent into running). */
 export type OverviewGroupKey = SessionStatus
 
-/** Most pressing first: answer, fix, review, watch, ignore. */
-export const GROUP_ORDER: readonly OverviewGroupKey[] = ['needs_you', 'error', 'done_unread', 'running', 'idle', 'exited']
+/** Figma 138G: what waits on you, what broke, what runs, what is done, the rest. */
+export const GROUP_ORDER: readonly OverviewGroupKey[] = ['needs_you', 'error', 'running', 'done_unread', 'idle', 'exited']
 
 export const GROUP_LABEL: Record<OverviewGroupKey, string> = localized(
   defineMessages({
-    zh: { needs_you: '等你处理', error: '出错', done_unread: '待审阅', running: '运行中', idle: '空闲', exited: '已退出' },
-    en: { needs_you: 'Needs you', error: 'Error', done_unread: 'To review', running: 'Running', idle: 'Idle', exited: 'Exited' }
+    zh: { needs_you: '等你处理', error: '出错', done_unread: '已完成', running: '运行中', idle: '空闲', exited: '已退出' },
+    en: { needs_you: 'Needs you', error: 'Error', done_unread: 'Done', running: 'Running', idle: 'Idle', exited: 'Exited' }
   })
 )
 
@@ -24,8 +24,6 @@ const M = defineMessages({
     notStarted: '未启动',
     status: { needs_you: '等你处理', done_unread: '已完成', error: '出错', running: '运行中', idle: '空闲', exited: '已退出' } as Record<SessionStatus, string>,
     shell: (path: string) => `终端 · ${path}`,
-    sessions: (n: number) => `${n} 个会话`,
-    needYou: (n: number) => `${n} 个需要你`,
     answer: '等你回答'
   },
   en: {
@@ -33,8 +31,6 @@ const M = defineMessages({
     notStarted: 'Not started',
     status: { needs_you: 'Needs you', done_unread: 'Done', error: 'Error', running: 'Running', idle: 'Idle', exited: 'Exited' },
     shell: (path: string) => `Terminal · ${path}`,
-    sessions: (n: number) => (n === 1 ? '1 session' : `${n} sessions`),
-    needYou: (n: number) => (n === 1 ? '1 needs you' : `${n} need you`),
     answer: 'Needs an answer'
   }
 })
@@ -52,6 +48,8 @@ export interface OverviewRow {
   /** `project › branch`, or just the project for its main checkout. */
   where: string
   projectName: string
+  /** The worktree's branch; '' on the project's main checkout. */
+  branch: string
   /** What it is doing, asking or reporting. */
   summary: string
   stat: string
@@ -131,6 +129,7 @@ function toRow(session: Session, worktree: Worktree | undefined, project: Projec
     title: session.title,
     where: branch ? `${projectName} › ${branch}` : projectName,
     projectName,
+    branch,
     summary: summaryOf(session, worktree),
     stat: added + removed > 0 ? `+${added} −${removed}` : '',
     ...timeFields(sessionTime(session, status, now, 'ago'))
@@ -192,12 +191,6 @@ export function buildOverview({ projects, worktrees, sessions, now, filter }: Ov
     )
     return { key, label: GROUP_LABEL[key], rows }
   }).filter((g) => g.key !== 'exited' || g.rows.length > 0)
-}
-
-/** Header line: "6 个会话 · 4 个需要你". */
-export function overviewSummary(sessions: readonly Pick<Session, 'status'>[], attention: number): string {
-  const m = pick(M)
-  return attention > 0 ? `${m.sessions(sessions.length)} · ${m.needYou(attention)}` : m.sessions(sessions.length)
 }
 
 /** Session ids in drawn order (collapsed groups skipped) — ↑/↓ targets. */

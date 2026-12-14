@@ -1,5 +1,5 @@
 /* 新建定时任务 (Figma 67D′–67G′): the 新建会话 sheet (new-session/NewSessionSheet.module.css) a little wider, with the
- * task's own inputs. Every input is a fill without a border, 30 high, like the sheet's select. */
+ * task's own inputs. Every input is a fill without a border, 24 high, like the sheet's select. */
 
 .sheet.sheet {
   width: 600px;
@@ -16,7 +16,7 @@
 .time,
 .date,
 .prompt {
-  height: 30px;
+  height: 24px;
   padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
@@ -86,7 +86,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-8);
-  min-height: 30px;
+  min-height: 24px;
 }
 
 .word {
@@ -110,7 +110,7 @@
 
 .day {
   width: 32px;
-  height: 26px;
+  height: 20px;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -133,10 +133,29 @@
 }
 
 .checkRow {
-  height: 30px;
+  height: 24px;
 }
 
 .check input {
   margin: 0;
   accent-color: var(--text-primary);
+}
+
+/* 前置检查, not filled yet: what it is now, and the way to its field. */
+.disclose {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: var(--text-body);
+  cursor: default;
+}
+
+.disclose:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }

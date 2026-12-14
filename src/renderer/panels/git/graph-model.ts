@@ -4,8 +4,8 @@ import type { GraphRow } from '@shared/git-graph/lanes'
 import type { SessionId, SessionStatus } from '@shared/types'
 import { AGENT_SPECS, CLI_AGENTS, type CliAgent } from '@shared/agents'
 
-/** Figma 13B: rows 28 high, lanes 17 apart starting 18 in, text 15 past the last lane. */
-export const ROW_HEIGHT = 28
+/** Figma 138H: rows 26 high; 13B: lanes 17 apart starting 18 in, text 15 past the last lane. */
+export const ROW_HEIGHT = 26
 export const LANE_X0 = 18
 export const LANE_GAP = 17
 export const TEXT_GAP = 15

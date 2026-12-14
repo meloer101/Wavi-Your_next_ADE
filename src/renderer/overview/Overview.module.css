@@ -1,27 +1,21 @@
-/* Figma 11 v2 — overview header 44 · grouped list (40 rows, terminal expands in place) or board of status cards. */
-/* A card like the terminals it lists (Figma 28 / 75): up to the main area's top, right and bottom edges, the header its
-   top row. */
+/* 总览 (Figma 138G): on the window's own ground, its header on the toolbar's line — the tabs' capsule, the filter's —
+ * then a column per status of plain tiles. */
 .overview {
   flex: 1;
-  margin-top: var(--card-gap);
   min-height: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: var(--radius-window);
-  /* At the card opacity, as the cards beside the sidebar (AppShell's --tr-panel-bg, PRD v1.179). */
   background: var(--tr-panel-bg, var(--bg-app));
-  box-shadow: var(--card-edge), var(--card-shadow);
 }
 
 .header {
   flex: none;
-  /* Centred on the traffic lights' line, 28 below the window's top. */
-  height: 44px;
+  height: var(--pane-header-height);
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: 0 var(--space-12) 0 var(--space-16);
+  padding: 0 var(--space-16);
   -webkit-app-region: drag;
 }
 
@@ -39,15 +33,44 @@
   }
 }
 
-.header > :is(button, label, [role='radiogroup'], [role='tablist']) {
+.header > :is(button, label, .tabs) {
   -webkit-app-region: no-drag;
 }
 
+/* The heading is for a screen reader: the tabs name what is shown. */
 .title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  font: var(--text-title-m);
-  letter-spacing: var(--tracking-title-m);
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.tabs {
+  display: flex;
+  align-items: center;
+  height: var(--capsule-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-capsule);
+  background: var(--capsule-bg);
+  box-shadow: var(--capsule-finish);
+}
+
+.tabs > [role='tablist'] button {
+  height: var(--capsule-item-height);
+  border-radius: var(--radius-capsule);
+  font: var(--text-tab);
+  color: var(--text-primary);
+}
+
+.tabs > [role='tablist'] button[data-selected='true'] {
+  background: var(--capsule-selected);
+}
+
+.tabs > [role='tablist'] > span {
+  display: none;
 }
 
 .summary {
@@ -64,17 +87,18 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  width: 220px;
-  height: 28px;
-  padding: 0 var(--space-8);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  box-shadow: var(--field-finish);
-  color: var(--text-tertiary);
+  width: 260px;
+  height: var(--capsule-height);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-capsule);
+  background: var(--capsule-bg);
+  box-shadow: var(--capsule-finish);
+  color: var(--text-secondary);
 }
 
 .filter:focus-within {
-  border-color: var(--border-strong);
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
 }
 
 .filter input {
@@ -83,7 +107,7 @@
   border: 0;
   outline: none;
   background: transparent;
-  font: var(--text-caption);
+  font: var(--text-body);
   color: var(--text-primary);
 }
 
@@ -109,7 +133,7 @@
 
 .body[data-view='board'],
 .body[data-view='github'] {
-  padding: var(--space-4) var(--space-16) var(--space-16);
+  padding: var(--space-12) var(--space-16) var(--space-16);
 }
 
 .body[data-view='tasks'] {
@@ -127,14 +151,12 @@
 .columnHeader h2 {
   margin: 0;
   font: var(--text-body-heading);
-  line-height: 20px;
   color: var(--text-primary);
   white-space: nowrap;
 }
 
 .count {
-  font: var(--text-mono-s);
-  line-height: 20px;
+  font: var(--text-body-heading);
   color: var(--text-tertiary);
 }
 
@@ -145,7 +167,7 @@
 .board {
   flex: 1 0 auto;
   display: flex;
-  gap: var(--space-12);
+  gap: var(--space-16);
 }
 
 .column {
@@ -160,60 +182,32 @@
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  height: 40px;
-  padding: 0 var(--space-16) 0 var(--space-2);
-  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--space-6) var(--space-4);
 }
 
-/* StatusCard (104:286): no border, a fill per status; secondary text in the same hue (-meta). */
 .card {
-  --card-bg: var(--card-idle);
-  --card-bg-hover: var(--card-idle-hover);
-  --card-meta: var(--card-idle-meta);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: 10px var(--space-12);
-  border-radius: var(--radius-md);
-  background: var(--card-bg);
-  /* 实心玻璃 lights its edge (Figma 95A); nothing on the other materials. */
-  box-shadow: var(--tile-edge);
+  gap: var(--space-4);
+  padding: var(--space-12);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-box);
+  background: var(--bg-hover);
   cursor: default;
 }
 
-.card[data-card='attention'] {
-  --card-bg: var(--card-attention);
-  --card-bg-hover: var(--card-attention-hover);
-  --card-meta: var(--card-attention-meta);
+.card:hover {
+  background: var(--bg-selected);
 }
 
-.card[data-card='error'] {
-  --card-bg: var(--card-error);
-  --card-bg-hover: var(--card-error-hover);
-  --card-meta: var(--card-error-meta);
-}
-
-.card[data-card='review'] {
-  --card-bg: var(--card-review);
-  --card-bg-hover: var(--card-review-hover);
-  --card-meta: var(--card-review-meta);
-}
-
-.card[data-card='working'] {
-  --card-bg: var(--card-working);
-  --card-bg-hover: var(--card-working-hover);
-  --card-meta: var(--card-working-meta);
-}
-
-.card:hover,
 .card[data-selected='true'] {
-  background: var(--card-bg-hover);
+  border-color: var(--border-strong);
 }
 
 .cardHead {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   min-width: 0;
 }
 
@@ -223,37 +217,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-body-strong);
-  line-height: 20px;
+  font: var(--text-caption-strong);
   color: var(--text-primary);
 }
 
-.cardMeta {
-  flex: none;
-  font: var(--text-mono-s);
-  line-height: 20px;
-  color: var(--card-meta);
-  white-space: nowrap;
-}
-
-/* A wait over five minutes is heavier, never louder (PRD F10). */
-.cardMeta[data-emphasis='true'] {
-  font: var(--text-mono-s-medium);
-  line-height: 20px;
-}
-
-.cardWhere {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font: var(--text-caption);
-  line-height: 18px;
-  color: var(--card-meta);
-}
-
 .cardSummary {
-  font: var(--text-caption);
-  line-height: 18px;
+  font: var(--text-footnote);
   color: var(--text-secondary);
   overflow: hidden;
   display: -webkit-box;
@@ -261,10 +230,40 @@
   -webkit-box-orient: vertical;
 }
 
+.card[data-card='attention'] .cardSummary {
+  color: var(--status-attention);
+}
+
+.card[data-card='error'] .cardSummary {
+  color: var(--status-error);
+}
+
+.cardWhere {
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+  font: var(--text-footnote);
+  color: var(--text-tertiary);
+}
+
+.cardPlace {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cardTime {
+  flex-shrink: 0;
+}
+
+/* A wait over five minutes is heavier, never louder (PRD F10). */
+.cardTime[data-emphasis='true'] {
+  font-weight: 600;
+}
+
 .cardStat {
-  font: var(--text-mono-s);
-  line-height: 18px;
-  color: var(--card-meta);
+  font: var(--text-footnote);
+  color: var(--text-tertiary);
   white-space: nowrap;
 }
 
@@ -279,5 +278,5 @@
 }
 
 .card[data-picked='true'] {
-  box-shadow: inset 0 0 0 1px var(--border-strong), var(--tile-edge);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
 }

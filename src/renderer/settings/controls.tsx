@@ -1,7 +1,7 @@
 // Form atoms for the settings window — Figma components Select (12:126), Slider (12:137) and
 // Toggle (12:136); Segment (9:54) is the shared ui/Segmented.
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
-import { Check, ChevronDown } from '../ui/icons'
+import { Check, ChevronsUpDown } from '../ui/icons'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../ui/i18n'
 import styles from './controls.module.css'
@@ -289,7 +289,7 @@ export function Select({
         <span className={styles.selectValue} style={current.labelStyle}>
           {current.label}
         </span>
-        <ChevronDown size={16} aria-hidden />
+        <ChevronsUpDown size={11} aria-hidden />
       </button>
       {open && (
         <div className={styles.menu} onKeyDown={onMenuKeyDown}>

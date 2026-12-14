@@ -47,11 +47,16 @@
   inset: 0;
 }
 
-/* Breathing room lives on xterm's own element, which the fit addon subtracts. The fit addon also keeps xterm's 14px
-   scrollbar free at the right of the grid, so the right padding is that much smaller and the grid's right edge sits
-   as far in as its left. A host elsewhere (the right panel's 终端 view) sets its own through --term-padding. */
+/* Breathing room lives on xterm's own element, which the fit addon subtracts. Figma 138B's Terminal Surface: 8 below
+   the header, 20 from the sidebar and the window's right edge, 16 from the bottom, 12 / 14 inside — counted here from
+   the pane, which is 6 from those edges. The fit addon also keeps xterm's 14px scrollbar free at the right of the grid,
+   so the right padding is that much smaller. A host elsewhere (the right panel's 终端 view) sets its own through
+   --term-padding. */
 .host :global(.xterm) {
-  padding: var(--term-padding, var(--space-12) var(--space-16) var(--space-12) calc(var(--space-24) + var(--space-6)));
+  padding: var(
+    --term-padding,
+    var(--space-20) calc(var(--space-12) + var(--space-2)) calc(var(--space-20) + var(--space-2)) calc(var(--space-24) + var(--space-4))
+  );
   height: 100%;
 }
 

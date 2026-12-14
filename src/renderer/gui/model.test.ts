@@ -108,6 +108,13 @@ describe('tool groups (Figma 70′B / 70C)', () => {
     expect(ids(stepParts([thinking('t1'), tool('w'), thinking('t2'), tool('e')] as StepItem[], (item) => item.id === 'w'))).toEqual([['t1'], 'w', ['t2', 'e']])
   })
 
+  it('makes an edit a group of its own, unless it failed (Figma 138A2)', () => {
+    const diff = { path: 'a.ts', hunks: [], added: 1, removed: 0, truncated: false }
+    const items = [thinking('t1'), tool('r'), tool('e', { diff }), tool('f', { files: [diff] }), tool('b')] as StepItem[]
+    expect(ids(stepParts(items, never))).toEqual([['t1', 'r'], ['e'], ['f'], ['b']])
+    expect(ids(stepParts([tool('r'), tool('x', { diff, state: 'error' }), tool('b')], never))).toEqual([['r', 'x', 'b']])
+  })
+
   it('leaves a question or a plan the agent asks out of any group', () => {
     const items = [tool('a'), tool('b'), tool('q', { name: 'AskUserQuestion', state: 'running' })]
     expect(ids(stepParts(items, never))).toEqual([['a', 'b'], 'q'])
@@ -597,7 +604,8 @@ describe('question card (49″F)', () => {
   })
 
   it('reads ↵ ⎋ 1–9 ↑↓, never while an input method composes or a modifier is held', () => {
-    const key = (k: string, patch = {}) => cardKey({ key: k, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...patch }, false)
+    const plain = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, repeat: false, isComposing: false }
+    const key = (k: string, patch = {}) => cardKey({ key: k, ...plain, ...patch }, false)
     expect(key('Enter')).toEqual({ type: 'primary' })
     expect(key('Escape')).toEqual({ type: 'dismiss' })
     expect(key('3')).toEqual({ type: 'pick', index: 2 })
@@ -605,8 +613,12 @@ describe('question card (49″F)', () => {
     expect(key('ArrowDown')).toEqual({ type: 'move', delta: 1 })
     expect(key('Enter', { isComposing: true })).toBeNull()
     expect(key('Enter', { metaKey: true })).toBeNull()
+    expect(key('Enter', { shiftKey: true })).toBeNull()
+    expect(key('Enter', { repeat: true })).toBeNull()
+    expect(key('Escape', { repeat: true })).toBeNull()
+    expect(key('ArrowDown', { repeat: true })).toEqual({ type: 'move', delta: 1 })
     // Typing in 其他…: only ⎋ is the card's.
-    expect(cardKey({ key: 'Enter', metaKey: false, ctrlKey: false, altKey: false, isComposing: false }, true)).toBeNull()
+    expect(cardKey({ key: 'Enter', ...plain }, true)).toBeNull()
   })
 })
 

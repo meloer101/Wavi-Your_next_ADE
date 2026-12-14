@@ -81,8 +81,8 @@ const PARK_MS = 2_000
 const PARK_SETTLE_MS = 150
 /** The size of a page an agent opens while the right panel never showed one: a desktop viewport. */
 const AGENT_BOUNDS: BrowserBounds = { x: 0, y: 0, width: 1280, height: 800 }
-/** Matches the page well's corner (--radius-md) and the mobile frame's (--radius-sm). */
-const RADIUS = { desktop: 5, mobile: 3 }
+/** Matches the page well's corner (--radius-box) and the mobile frame's (--radius-sm). */
+const RADIUS = { desktop: 12, mobile: 3 }
 /** Permissions a page may have; everything else (camera, notifications, geolocation, …) is denied. */
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write'])
 

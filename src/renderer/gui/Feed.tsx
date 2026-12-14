@@ -14,7 +14,6 @@ import { ArrowDown, Bot, Brain, ChevronDown, ChevronLeft, ChevronRight, ChevronU
 import type { GuiBranch, GuiLive } from '@shared/gui-chat'
 import { defineMessages } from '@shared/i18n'
 import { formatClock } from '@shared/session-meta'
-import { STATUS_LABEL } from '@shared/session-status'
 import type { ChatItem, FileDiff } from '@shared/transcript-chat'
 import type { FileKind } from '@shared/ipc'
 import type { SessionId } from '@shared/types'
@@ -60,9 +59,11 @@ import {
   runClock,
   sentFiles,
   sentMessage,
+  isEditStep,
   stepParts,
   subagentElapsed,
   thinkingLabel,
+  toolIcon,
   toolView,
   turnEnds,
   turnStarts,
@@ -888,15 +889,10 @@ function ToolIconMark({ icon }: { icon: ToolIcon }) {
 }
 
 /**
- * A step row's mark (Figma 59J, 94′): the tool's icon, or its status while it waits on you or failed. `label` names a
- * state the icon does not show (运行中, its words swept instead) for screen readers.
+ * A step row's mark (Figma 59J, 138A2): the tool's icon, or its status glyph while it runs, waits on you or failed.
  */
-function StepMark({ label, children }: { label?: string; children: ReactNode }) {
-  return (
-    <span className={styles.stepMark} role={label ? 'img' : undefined} aria-label={label}>
-      {children}
-    </span>
-  )
+function StepMark({ children }: { children: ReactNode }) {
+  return <span className={styles.stepMark}>{children}</span>
 }
 
 /** One sweep of `.shimmer` and its pause (its only definition: the stylesheet gets it inline). */
@@ -934,14 +930,18 @@ function Thinking({ item }: { item: Extract<StepItem, { kind: 'thinking' }> }) {
 }
 
 /**
- * Figma 119: the steps between two of the agent's words as one row with no icon — what they did (读取了 2 个文件，运行了
- * 1 条命令; one call: 读取 a.ts; thinking alone: 思考了 3s) · › after the words · +N −M · N 个失败 at the end. While a call
- * runs it stays closed, the call after the summary (· 运行 pnpm test) swept by light; a lone call's own words are swept.
- * Opened, right of a line as under a subagent's row, up to 320 high: the rows, each with its icon; a lone call's output,
- * diff or tasks, under its thinking.
+ * Figma 119 / 138A2: the steps between two of the agent's words as one row — the mark of the first call (the brain for
+ * thinking alone; the status glyph while one runs, or a lone call failed) · what they did (读取了 2 个文件，运行了 1 条命令;
+ * one call: 读取 a.ts; thinking alone: 思考了 3s) · › after the words · +N −M · N 个失败 at the end. While a call runs it
+ * stays closed, the call after the summary (· 运行 pnpm test) swept by light; a lone call's own words are swept. An edit
+ * is a group of its own (stepParts) and opens by itself, its diff under the row. A single call's row has no chevron
+ * (Figma 138A2). Opened,
+ * right of a line as under a subagent's row, up to 320 high: the rows, each with its icon; a lone call's output or
+ * tasks, under its thinking. A lone call's diff is a block of its own under the row, which then has no counts.
  */
 function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: ReadonlyMap<string, readonly NestedItem[]> }) {
-  const [open, setOpen] = useState(false)
+  // null: an edit is open, any other row closed; a click decides from then on.
+  const [chosen, setOpen] = useState<boolean | null>(null)
   const view = groupView(items)
   const { call } = view
   const thoughts = items.filter((item) => item.kind === 'thinking')
@@ -951,9 +951,15 @@ function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: Read
   const openable = callView ? callView.expandable || thoughts.length > 0 : thought ? !!thought.text : true
   const running = call ? call.item.state === 'running' : !!view.live
   const page = useFetchedPage(call?.item)
+  const first = items.find((item) => item.kind === 'tool')
+  const failed = call?.item.state === 'error'
+  const diff = !!call && !!(call.item.files?.length || call.item.diff)
+  const open = chosen ?? (!!call && isEditStep(call.item))
+  const counted = !(open && diff)
   return (
     <div className={styles.tool} data-testid="gui-tool-group">
-      <button type="button" className={styles.toolRow} aria-expanded={openable ? open : undefined} aria-description={running ? STATUS_LABEL.running : undefined} disabled={!openable} onClick={() => setOpen(!open)}>
+      <button type="button" className={styles.toolRow} aria-expanded={openable ? open : undefined} disabled={!openable} onClick={() => setOpen(!open)}>
+        <StepMark>{running ? <StatusGlyph status="running" /> : failed ? <StatusGlyph status="error" /> : first ? <ToolIconMark icon={toolIcon(first.name)} /> : <Brain {...ICON} />}</StepMark>
         {call ? (
           // The same box swept or not, so the words stay put when the call ends.
           <Shimmer on={running} className={styles.summaryWords}>
@@ -978,16 +984,16 @@ function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: Read
             <span className={styles.groupArg}>{view.live.arg}</span>
           </Shimmer>
         )}
-        {openable && <span className={styles.chevron}>{open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</span>}
+        {openable && !call && <span className={styles.chevron}>{open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</span>}
         <span className={styles.groupFill} />
-        {view.added !== undefined && <span className={styles.added}>+{view.added}</span>}
-        {view.removed !== undefined && <span className={styles.removed}>−{view.removed}</span>}
+        {counted && view.added !== undefined && <span className={styles.added}>+{view.added}</span>}
+        {counted && view.removed !== undefined && <span className={styles.removed}>−{view.removed}</span>}
         {view.failed > 0 && <span className={styles.failed}>{failedLabel(view.failed)}</span>}
       </button>
       {/* Figma 112F: closed, the row still shows the pictures of its calls (open, each call shows its own). */}
       {!open && items.map((item) => (item.kind === 'tool' && item.images ? <ImageRow key={item.id} paths={item.images} itemId={item.id} indent /> : null))}
       {open && openable && (
-        <div className={`${styles.subagentSteps} ${styles.groupSteps}`} data-testid="gui-tool-group-steps">
+        <div className={diff && thoughts.length === 0 ? styles.loneDiff : `${styles.subagentSteps} ${styles.groupSteps}`} data-testid="gui-tool-group-steps">
           {thought ? (
             <p className={`${styles.thinkingText} ${styles.loneContent}`}>{thought.text}</p>
           ) : call ? (
@@ -1057,10 +1063,11 @@ function Tool({
   const m = useMessages(M)
   const subagent = isSubagentTool(item.name)
   const children = (subagent && nested.get(item.id)) || NO_CHILDREN
-  // null: as the row's state says (a subagent's open while it runs); a click decides from then on.
+  // null: as the row says — a subagent's open while it runs, an edit's while nothing waits on you (the card shows that
+  // diff); a click decides from then on.
   const [chosen, setOpen] = useState<boolean | null>(null)
-  const open = chosen ?? (subagent && item.state === 'running')
   const view = toolView(item, item.id === waitingTool)
+  const open = chosen ?? (subagent ? item.state === 'running' : isEditStep(item) && !view.waiting)
   // Figma 59J: one block per file; a single file's path is on the row already.
   const files = item.files ?? (item.diff ? [item.diff] : [])
   const hasChildren = children.length > 0
@@ -1070,7 +1077,7 @@ function Tool({
   return (
     <div className={styles.tool} data-subagent={subagent || undefined}>
       <button type="button" className={styles.toolRow} aria-expanded={expandable ? open : undefined} disabled={!expandable} onClick={() => setOpen(!open)}>
-        <StepMark label={view.status === 'running' ? STATUS_LABEL.running : undefined}>{view.status === 'done_unread' || view.status === 'running' ? <ToolIconMark icon={view.icon} /> : <StatusGlyph status={view.status} />}</StepMark>
+        <StepMark>{view.status === 'done_unread' ? <ToolIconMark icon={view.icon} /> : <StatusGlyph status={view.status} />}</StepMark>
         <Shimmer on={view.status === 'running'}>
           <span className={styles.toolVerb} title={view.name}>
             {view.verb}
@@ -1085,8 +1092,8 @@ function Tool({
           )}
         </Shimmer>
         {subagent && expandable && <span className={styles.chevron}>{open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</span>}
-        {view.added !== undefined && <span className={styles.added}>+{view.added}</span>}
-        {view.removed !== undefined && <span className={styles.removed}>−{view.removed}</span>}
+        {!(open && files.length > 0) && view.added !== undefined && <span className={styles.added}>+{view.added}</span>}
+        {!(open && files.length > 0) && view.removed !== undefined && <span className={styles.removed}>−{view.removed}</span>}
         {view.waiting && <span className={styles.waiting}>{m.waiting}</span>}
         {tests ? (
           <>
@@ -1150,7 +1157,7 @@ function ToolBody({ item, open, files, view, tests }: { item: Extract<ChatItem, 
           {files.length > 0 ? (
             <div className={styles.fileBlocks}>
               {files.map((file, i) => (
-                <DiffBlock key={i} diff={file} header={files.length > 1} />
+                <DiffBlock key={i} diff={file} />
               ))}
             </div>
           ) : (

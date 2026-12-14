@@ -38,12 +38,10 @@ export function violations(css: string): number {
 /** Counts when this check was added (2026-11-06): lower one when you fix a file, never raise it. */
 const BASELINE: Record<string, number> = {
   'dispatch/DispatchStrip.module.css': 1,
-  'gui/Chat.module.css': 12,
-  'overview/Overview.module.css': 1,
+  'gui/Chat.module.css': 10,
   'overview/SessionOverlay.module.css': 3,
   'panels/files/FilesView.module.css': 1,
   'panels/files/MarkdownView.module.css': 1,
-  'panels/git/GitView.module.css': 3,
   'panels/merge/MergeSheet.module.css': 1,
   'session-meta/SessionMeta.module.css': 2,
   'settings/PhonePane.module.css': 2,

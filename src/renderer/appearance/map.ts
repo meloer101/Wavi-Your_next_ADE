@@ -22,7 +22,7 @@ export interface AppearanceDom {
 }
 
 /** 对话宽度 (Figma 51): the chat column; `full` fills the card. Claude desktop's Narrow / Medium / Wide plus a full one. */
-export const CHAT_COLUMN: Record<ChatWidth, string> = { narrow: '720px', medium: '960px', wide: '1280px', full: '100%' }
+export const CHAT_COLUMN: Record<ChatWidth, string> = { narrow: '680px', medium: '960px', wide: '1280px', full: '100%' }
 
 export function toAppearanceDom(a: AppearanceSettings): AppearanceDom {
   const chat = a.chat
@@ -33,7 +33,7 @@ export function toAppearanceDom(a: AppearanceSettings): AppearanceDom {
       '--chat-weight': String(chat.fontWeight),
       '--chat-size': `${chat.fontSize}px`,
       // 14 / 22 today: the same leading at every size.
-      '--chat-leading': `${Math.round(chat.fontSize * (22 / 14))}px`
+      '--chat-leading': `${Math.round(chat.fontSize * (19 / 13))}px`
     },
     // The window is opaque; tokens.css's colours for it hang off this attribute (public/boot.js sets it first).
     attrs: { 'data-material': 'solid' }

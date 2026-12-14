@@ -214,9 +214,9 @@ describe('the Git group (合入链路 v2, Figma 73H)', () => {
     ]
   }
 
-  it('lists the chain actions first under Git · <branch>, each running its command for the worktree; the primary exit shows ⇧⌘M', () => {
+  it('lists the chain actions under Git · <branch> after 会话 and 操作, each running its command for the worktree; the primary exit shows ⇧⌘M', () => {
     const entries = buildEntries({ ...input(), git })
-    const first = entries.slice(0, 4)
+    const first = entries.filter((e) => e.section === 'git')
     expect(first.map((e) => [e.title, e.subtitle, e.sectionTitle])).toEqual([
       ['提交…', '3 个文件', 'Git · session-cookie'],
       ['从 main 更新', '落后 4', 'Git · session-cookie'],
@@ -226,8 +226,7 @@ describe('the Git group (合入链路 v2, Figma 73H)', () => {
     expect(first[0]!.target).toEqual({ type: 'git', worktreePath: '/a/1', sessionId: 'running-old', command: 'commit' })
     expect(first[2]!.shortcut).toBe(SHORTCUTS['merge-worktree'])
     expect(first[0]!.shortcut).toBeUndefined()
-    // The empty query keeps the group on top; a query matching a session puts sessions first.
-    expect(rankEntries(entries, '')[0]!.entry.section).toBe('git')
+    expect([...new Set(rankEntries(entries, '').map((r) => r.entry.section))]).toEqual(['sessions', 'actions', 'git'])
     expect(rankEntries(entries, '更新')[0]!.entry.id).toBe('git:update')
   })
 

@@ -42,7 +42,7 @@ export function RightPanel({ view }: { view: PanelView }) {
       <ResizeHandle />
       {/* The session's tools: the header row, on the window above the card (Figma 131E). */}
       <SessionHeader part="tools" />
-      <div className={styles.card} data-view={view} data-testid="right-panel" data-glass-card="">
+      <div className={styles.card} data-testid="right-panel" data-glass-card="">
         {view === 'files' && worktree && active ? (
           <FilesView key={worktree.path} root={worktree.path} sessionId={active.session.id} />
         ) : view === 'git' && worktree ? (

@@ -1,6 +1,6 @@
 // Settings content (Figma 07 · 设置 · 外观), shown inside SettingsDialog over the main window.
 import { useRef, type KeyboardEvent } from 'react'
-import { Bot, Command, FileText, Gauge, GitBranch, Palette, Smartphone, Workflow, X, type IconComponent } from '../ui/icons'
+import { Clock, Command, Contrast, Cpu, FileText, Gauge, GitBranch, Smartphone, X, type IconComponent } from '../ui/icons'
 import { create } from 'zustand'
 import { defineMessages } from '@shared/i18n'
 import { UpdateStatus, usePendingUpdate } from '../sidebar/UpdateStatus'
@@ -41,12 +41,12 @@ const M = defineMessages({
 })
 
 const NAV: ReadonlyArray<{ id: PaneId; Icon: IconComponent }> = [
-  { id: 'appearance', Icon: Palette },
-  { id: 'agents', Icon: Bot },
+  { id: 'appearance', Icon: Contrast },
+  { id: 'agents', Icon: Cpu },
   { id: 'instructions', Icon: FileText },
   { id: 'usage', Icon: Gauge },
   { id: 'worktree', Icon: GitBranch },
-  { id: 'automation', Icon: Workflow },
+  { id: 'automation', Icon: Clock },
   { id: 'phone', Icon: Smartphone },
   { id: 'shortcuts', Icon: Command }
 ]

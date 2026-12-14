@@ -107,10 +107,10 @@ test.afterAll(async () => {
   await app?.close()
 })
 
-test('the 任务 tab sits between 进度 and GitHub and opens the canvas', async () => {
+test('the 任务 tab sits after 进度 and GitHub and opens the canvas', async () => {
   await openTasks()
   const tabs = await overview().getByRole('tab').allTextContents()
-  expect(tabs).toEqual(['进度', '任务', 'GitHub'])
+  expect(tabs).toEqual(['进度', 'GitHub', '任务'])
   await expect(overview().getByRole('tab', { name: '任务' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByTestId('task-zoom')).toHaveText('100%')
 })

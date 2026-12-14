@@ -163,7 +163,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
     lineHeight: 1,
     ligatures: false,
     screenReader: false,
-    chat: { width: 'narrow', fontWeight: 400, fontSize: 14 }
+    chat: { width: 'narrow', fontWeight: 400, fontSize: 13 }
   },
   ports: { base: DEFAULT_PORT_BASE },
   archive: { afterMerge: false },

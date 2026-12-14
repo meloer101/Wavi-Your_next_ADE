@@ -1,5 +1,5 @@
 // Git view (PRD F17 Git · 图谱, Figma 13B / 13H): header, the scope filter and the commit graph of the whole repo.
-import { ChevronDown, Ellipsis, RotateCw } from '../../ui/icons'
+import { ChevronsUpDown, Ellipsis, RotateCw } from '../../ui/icons'
 import { useEffect, useMemo, useState } from 'react'
 import { useShallow } from 'zustand/react/shallow'
 import { compareByUrgency } from '@shared/session-status'
@@ -133,7 +133,6 @@ function GitPane({ worktree }: { worktree: Worktree }) {
         </IconButton>
       </PaneHeader>
       <div className={styles.viewRow}>
-        <span className={styles.spacer} />
         <button
           type="button"
           className={styles.filter}
@@ -153,7 +152,7 @@ function GitPane({ worktree }: { worktree: Worktree }) {
         >
           {m.scope[git.scope]}
           {git.scope === 'all' && !git.remotes ? m.noRemotes : ''}
-          <ChevronDown size={16} />
+          <ChevronsUpDown size={11} aria-hidden />
         </button>
       </div>
       {git.fetchError && (

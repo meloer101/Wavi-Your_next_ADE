@@ -674,6 +674,9 @@ export interface ToolView {
 // output draws their colors (ansi.ts).
 export const plainOutput = (text: string): string => text.replace(ESCAPES, '').replace(CUT_ESCAPE, '…')
 
+/** A tool's icon, without reading what it printed (a group's summary row shows its first call's). */
+export const toolIcon = (name: string): ToolIcon => toolWords(name)?.[0] ?? 'wrench'
+
 export function toolView(item: Extract<ChatItem, { kind: 'tool' }>, waiting: boolean): ToolView {
   const status: SessionStatus = waiting ? 'needs_you' : item.state === 'running' ? 'running' : item.state === 'error' ? 'error' : 'done_unread'
   const output = item.output === undefined ? undefined : plainOutput(item.output)
@@ -681,7 +684,8 @@ export function toolView(item: Extract<ChatItem, { kind: 'tool' }>, waiting: boo
     ?.split('\n')
     .map((line) => line.trim())
     .find((line) => line !== '')
-  const [icon, verb] = toolWords(item.name) ?? ['wrench', item.name]
+  const icon = toolIcon(item.name)
+  const verb = toolWords(item.name)?.[1] ?? item.name
   // Without output a command is worth opening only when the row shows less of it (its lines, its length).
   const hidden = item.input !== undefined && item.input.trim() !== item.arg
   // A change to several files counts all of them.
@@ -713,10 +717,13 @@ const ASKS_YOU: ReadonlySet<string> = new Set(['AskUserQuestion', 'ExitPlanMode'
 /** A run of steps as drawn: a row, or the steps folded into one summary row (`key` stays while the group grows). */
 export type StepPart = { kind: 'step'; item: StepItem } | { kind: 'group'; key: string; items: StepItem[] }
 
+/** Figma 138A2: a call that changed files and did not fail. Its row is its own, with the change shown under it. */
+export const isEditStep = (item: StepItem): boolean => item.kind === 'tool' && item.state !== 'error' && !!(item.files?.length || item.diff)
+
 /**
  * Figma 119 (PRD v1.266): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
  * subagent's row, a question or plan the agent asks, and what `apart` says (the call waiting on a permission, the
- * dispatch graph) are never folded: they split the run.
+ * dispatch graph) are never folded: they split the run. An edit (isEditStep) splits it too, as a group of one.
  */
 export function stepParts(items: readonly StepItem[], apart: (item: StepItem) => boolean): StepPart[] {
   const parts: StepPart[] = []
@@ -729,6 +736,9 @@ export function stepParts(items: readonly StepItem[], apart: (item: StepItem) =>
     if (item.kind === 'tool' && (isSubagentTool(item.name) || ASKS_YOU.has(item.name) || apart(item))) {
       flush()
       parts.push({ kind: 'step', item })
+    } else if (isEditStep(item)) {
+      flush()
+      parts.push({ kind: 'group', key: `group-${item.id}`, items: [item] })
     } else run.push(item)
   }
   flush()
@@ -1018,8 +1028,11 @@ export type CardKey = { type: 'primary' } | { type: 'dismiss' } | { type: 'pick'
  * A key pressed while a card waits (it is answered from the keyboard wherever the focus is in the chat, except while
  * typing in the composer or 其他…): ↵ the primary button, ⎋ 拒绝 / 跳过, 1–9 an option, ↑↓ move between options.
  */
-export function cardKey(event: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; isComposing: boolean }, typing: boolean): CardKey {
+export function cardKey(event: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; repeat: boolean; isComposing: boolean }, typing: boolean): CardKey {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return null
+  // ⇧⏎ is a new line; a key held down must not answer the card that follows the one it answered.
+  if (event.key === 'Enter' && event.shiftKey) return null
+  if (event.repeat && (event.key === 'Enter' || event.key === 'Escape')) return null
   if (event.key === 'Escape') return { type: 'dismiss' }
   if (typing) return null
   if (event.key === 'Enter') return { type: 'primary' }
