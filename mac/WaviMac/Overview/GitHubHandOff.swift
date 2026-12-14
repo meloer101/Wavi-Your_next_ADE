@@ -27,13 +27,12 @@ struct HandTask: Equatable {
 
 @MainActor
 enum HandOff {
-  /// The sheet's 创建 (MainWindow): a GUI session through GuiSessions, a terminal one through the store; with a hand
-  /// task, its first message goes on the CLI's command line where the agent takes it, else it is typed in once the agent
-  /// is ready, and the session takes the item's title and link (`handTask`).
+  /// The sheet's 创建 (MainWindow): a GUI session through GuiSessions, a terminal one through the store. Its 任务 (PRD
+  /// v1.327 ①) goes on the CLI's command line where the agent takes it, else it is typed in once the agent is ready
+  /// (`sendFirstMessage`); with a hand task the session also takes the item's title and link (`handTask`).
   static func create(
     _ request: NewSessionRequest, hand: HandTask?, store: WorkspaceStore, terminals: Terminals, guis: GuiSessions
   ) -> String? {
-    guard let hand else { return request.ui == .gui ? guis.create(request) : store.create(request) }
     let text = request.task?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
     var id: String?
     var typeIn = false
@@ -48,17 +47,19 @@ enum HandOff {
       typeIn = text != nil && request.agent != .shell
     }
     guard let id else { return nil }
-    store.updateSession(id) { session in
-      session.title = hand.title
-      session.titleSource = .prompt
-      session.github = hand.link
+    if let hand {
+      store.updateSession(id) { session in
+        session.title = hand.title
+        session.titleSource = .prompt
+        session.github = hand.link
+      }
     }
     if typeIn, let text {
       let driver = SessionDriver(store: store, terminals: terminals, guis: guis)
       Task { _ = await driver.send(id, text) }
     }
     #if DEBUG
-      GitBoardsProbe.handed.append((request, id))
+      if hand != nil { GitBoardsProbe.handed.append((request, id)) }
     #endif
     return id
   }

@@ -5,7 +5,7 @@
 // - First run: the sidebar draws the profile's projects; a terminal and a Claude Code session made through the store
 //   in the first project's main checkout are saved, are tabs of one worktree row, start in its folder (Claude Code
 //   through AgentLaunch inside the login shell) and leave the file when closed; then ⌘N opens 新建会话 with 界面 and
-//   without 任务, and ⌘⏎ on 当前目录 and 终端 adds a session the window shows, whose pane spawns it in the daemon. That
+//   任务, and ⌘⏎ on 当前目录 and 终端 adds a session the window shows, whose pane spawns it in the daemon. That
 //   session is left running.
 // - Second run (the file has that session): it is shown again and its pane attaches to the daemon's process instead of
 //   starting another; then it is ended and closed, and leaves the file.
@@ -139,17 +139,17 @@
         check("⌘N opens 新建会话", false, "sheet \(window.attachedSheet != nil)")
         return
       }
-      // 界面 since GUI sessions run (GuiSessions); 任务 not yet.
-      let hidden = ["newSession.task"].filter { find(sheet.contentView, $0) }
+      // 界面 since GUI sessions run (GuiSessions); 任务 for an agent (PRD v1.327 ①).
+      let task = find(sheet.contentView, "newSession.task")
       let ui = find(sheet.contentView, "newSession.ui")
       // 新 worktree is WorktreeCheck's: this run stays in the main checkout.
       form.workdirChoice = .current
       await settle()
       check(
-        "新建会话 offers 界面 and no 任务; 当前目录 is a choice",
-        ui && hidden.isEmpty && find(sheet.contentView, "newSession.workdir") && form.plan == .current
+        "新建会话 offers 界面 and 任务; 当前目录 is a choice",
+        ui && task && find(sheet.contentView, "newSession.workdir") && form.plan == .current
           && find(sheet.contentView, "newSession.agent"),
-        "界面 \(ui), shown \(hidden), plan \(String(describing: form.plan))")
+        "界面 \(ui), 任务 \(task), plan \(String(describing: form.plan))")
       pick(sheet, "newSession.agent", AgentKind.shell.rawValue)
       await settle()
       press(sheet, code: 36, "\r", [.command])

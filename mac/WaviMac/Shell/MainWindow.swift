@@ -131,6 +131,8 @@ struct MainWindow: View {
       .frame(minWidth: isMain ? 960 : AppWindows.minSize.width, minHeight: isMain ? 600 : AppWindows.minSize.height)
       // The window's place among the windows: its key, the keyboard, its frame (WindowTracker).
       .background(WindowTracker(key: key, windows: windows, panes: panes))
+      // Its sheets sit in its middle (PRD v1.329).
+      .background(CentredSheets())
       // A session dragged from the sidebar or by a pane's title follows the pointer over the whole window.
       .overlay { SessionDragGhost(layout: panes, store: store) }
       .environment(panes)
@@ -173,7 +175,7 @@ struct MainWindow: View {
             let hand = overlays.newSessionHand
             let made =
               request.leader
-              ? DispatchHub.createLeader(request, store: store, terminals: terminals, guis: guis)
+              ? DispatchHub.createLeader(request, store: store)
               : HandOff.create(request, hand: hand, store: store, terminals: terminals, guis: guis)
             guard let id = made else { return }
             selectedTab = id
@@ -518,7 +520,6 @@ struct MainWindow: View {
     source.leader = dispatch.leaderOffer(store, on: overlays.newSessionLeader)
     // 交给 agent (看板 · GitHub): the item's task fills 任务.
     source.hand = overlays.newSessionHand
-    if source.hand != nil { source.firstMessage = true }
     return source
   }
 

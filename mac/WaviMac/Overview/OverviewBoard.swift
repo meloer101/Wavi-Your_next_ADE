@@ -121,15 +121,9 @@ struct OverviewBoard: View {
     }
     .toolbar {
       ToolbarItem(placement: .navigation) {
-        Picker(selection: $model.page) {
-          ForEach(OverviewPage.allCases) { page in
-            Text(page.title).tag(page)
-          }
-        } label: {
-          EmptyView()
-        }
-        .pickerStyle(.segmented)
+        OverviewPagePicker(page: $model.page)
       }
+      .sharedBackgroundVisibility(.hidden)
       // 进度's plan usage, one chip per vendor (Figma 142G).
       if model.page == .progress {
         ToolbarItem(placement: .navigation) { PlanUsage() }
@@ -477,6 +471,50 @@ struct OverviewBoard: View {
   }
 }
 
+/// 进度 · GitHub · 任务 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③):
+/// segments 28 high with 6 either side of the title; the selected one on a fill darker than the capsule in both
+/// appearances (the session tab's #E6E6E6 / #141414: a system fill is lighter than the glass in dark); a 20-high
+/// hairline only between two unselected neighbours.
+private struct OverviewPagePicker: View {
+  @Binding var page: OverviewPage
+
+  static let selectedFill = Color(
+    nsColor: .dynamic(
+      light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
+      dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)))
+
+  var body: some View {
+    let pages = OverviewPage.allCases
+    HStack(spacing: 0) {
+      ForEach(Array(pages.enumerated()), id: \.element) { index, item in
+        if index > 0 {
+          Rectangle()
+            .fill(.primary.opacity(0.16))
+            .frame(width: 1, height: 20)
+            .opacity(page != item && page != pages[index - 1] ? 1 : 0)
+        }
+        Button {
+          page = item
+        } label: {
+          Text(item.title)
+            .font(.system(size: 13))
+            .padding(.horizontal, 6)
+            .frame(height: 28)
+            .background {
+              if page == item { Capsule().fill(Self.selectedFill) }
+            }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(page == item ? [.isSelected] : [])
+      }
+    }
+    .padding(4)
+    // Its own glass capsule, 36 high (138G2): the toolbar's shared one is hidden around the 进度 usage beside it.
+    .glassEffect(.regular, in: .capsule)
+  }
+}
+
 private struct BoardColumn: View {
   let column: BoardColumnState
   let width: CGFloat
@@ -514,7 +552,7 @@ private struct BoardTile: View {
   let selected: Bool
   /// In the batch (a ✓ in front), not (its place kept empty), or no batch (nil).
   let picked: Bool?
-  /// 这一轮的检查, on a 待审阅 card.
+  /// 这一轮的检查, on a 已完成 card.
   let checks: TurnCheckView?
   let team: TeamState?
   let select: () -> Void
@@ -522,7 +560,8 @@ private struct BoardTile: View {
   @State private var hovered = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    // 5 between lines: 138G2's card is 75 high with three lines.
+    VStack(alignment: .leading, spacing: 5) {
       HStack(spacing: 6) {
         if let picked {
           Image(systemName: "checkmark")
@@ -536,11 +575,26 @@ private struct BoardTile: View {
           .font(.system(size: 11, weight: .semibold))
           .lineLimit(1)
       }
-      Text(verbatim: tile.action)
-        .foregroundStyle(
-          tile.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary))
-      Text(verbatim: tile.meta)
-        .foregroundStyle(.tertiary)
+      // The action, then on a 已完成 card the lines it changed (Figma 138G2, PRD v1.327 ②).
+      HStack(spacing: 4) {
+        Text(verbatim: tile.action)
+          .foregroundStyle(
+            tile.status == .waiting ? AnyShapeStyle(SessionStatus.waiting.tint) : AnyShapeStyle(.secondary))
+        if !tile.shownStat.isEmpty {
+          Text(verbatim: tile.shownStat)
+            .foregroundStyle(.secondary)
+            .fixedSize()
+        }
+      }
+      // 项目 · 分支 · time: a long branch is cut, never the time (PRD v1.325 ③); the time is a duration (v1.326 ②).
+      HStack(spacing: 0) {
+        Text(verbatim: tile.meta)
+        if let since = tile.since {
+          if !tile.meta.isEmpty { Text(verbatim: " · ") }
+          ElapsedText(since: since).fixedSize()
+        }
+      }
+      .foregroundStyle(.tertiary)
       if let checks { TurnChecksLine(view: checks) }
       PortTags(sessionId: tile.id)
       if let team, !team.members.isEmpty { TeamMembersLine(team: team) }

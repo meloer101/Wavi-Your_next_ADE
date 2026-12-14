@@ -294,8 +294,6 @@ struct NewSessionSource {
   var readGit: (@MainActor (String) async -> ProjectGitState)?
   /// 界面 is offered (GUI sessions); without it every session is a terminal.
   var guiSessions = true
-  /// 任务 is offered (the first message).
-  var firstMessage = true
   /// The worktree the sheet opens on; nil for ⌘N and the other ways in.
   var worktree: PresetWorktree?
   /// 看板 · GitHub's 交给 agent: the item's task, title and link (sheet-store.ts `SheetTask`).
@@ -462,12 +460,16 @@ final class NewSessionForm {
   }
 
   /// 创建并发送 when there is a first message for an agent, else 创建.
-  var sends: Bool {
-    showsTask && agent != .shell && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-  }
-  /// 任务: offered by the source, or for a leader (its standing task, Figma 148B).
-  var showsTask: Bool { source.firstMessage || leader }
-  var canCreate: Bool { project != nil && plan != nil && leaderBlock == nil }
+  var sends: Bool { showsTask && !task.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+  /// 任务 (PRD v1.327 ①): every agent session has it, empty allowed; 终端 and 作为 leader do not (NewSessionSheet.tsx
+  /// `takesTask`).
+  var showsTask: Bool { agent != .shell && !leader }
+  /// The longest first message the sheet sends, in UTF-16 units as the Electron sheet counts (new-session/model.ts
+  /// `TASK_MAX`).
+  static let taskMax = 32_768
+  /// A first message past `taskMax`: the sheet says so and 创建 is off.
+  var taskTooLong: Bool { sends && task.utf16.count > Self.taskMax }
+  var canCreate: Bool { project != nil && plan != nil && leaderBlock == nil && !taskTooLong }
 
   /// The request 创建 makes, remembering the project's choices as the Electron app does (a forced value is not one).
   func create() -> NewSessionRequest? {
