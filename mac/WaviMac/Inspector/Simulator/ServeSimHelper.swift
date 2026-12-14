@@ -152,10 +152,13 @@ private final class ServeSimStream: SimFrameSource, @unchecked Sendable {
 }
 
 /// One input channel: messages handled one after another; the orientation reported on open and after each change.
+/// Messages still queued when the channel closes are dropped, not handled.
 private final class ServeSimInput: SimInputChannel, @unchecked Sendable {
   let events: AsyncStream<SimSocketEvent>
   private let continuation: AsyncStream<SimSocketEvent>.Continuation
   private let inbox: AsyncStream<(UInt8, OrderedJSON)>.Continuation
+  private let lock = NSLock()
+  private var closed = false
 
   init(_ helper: ServeSimHelper) {
     (events, continuation) = AsyncStream.makeStream()
@@ -163,8 +166,9 @@ private final class ServeSimInput: SimInputChannel, @unchecked Sendable {
     self.inbox = inbox
     let continuation = continuation
     continuation.yield(.config(SimScreenConfig(orientation: helper.currentOrientation)))
-    Task {
+    Task { [weak self] in
       for await (tag, payload) in messages {
+        guard let self, !lock.withLock({ closed }) else { return }
         if let orientation = await helper.handle(tag, payload) {
           continuation.yield(.config(SimScreenConfig(orientation: orientation)))
         }
@@ -175,6 +179,7 @@ private final class ServeSimInput: SimInputChannel, @unchecked Sendable {
   func send(_ tag: UInt8, _ payload: OrderedJSON) { inbox.yield((tag, payload)) }
 
   func close() {
+    lock.withLock { closed = true }
     inbox.finish()
     continuation.finish()
   }

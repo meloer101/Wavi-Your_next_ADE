@@ -372,7 +372,7 @@
       func check(_ name: String, _ pass: Bool, _ detail: String) {
         results.append(Result(check: "live: " + name, pass: pass, detail: detail))
       }
-      let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+      let path = AppEnvironment.current()["PATH"] ?? ""
       let nodeOnPath = AgentsInstalled.executableOnPath(path, "node")
       let live = Simulators(
         userData: NodePath.join(NSTemporaryDirectory(), "wavi-simulator-live-check"), deps: Simulators.liveDeps)

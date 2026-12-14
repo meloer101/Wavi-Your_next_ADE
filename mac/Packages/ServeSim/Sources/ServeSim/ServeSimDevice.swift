@@ -22,8 +22,9 @@ public final class ServeSimDevice: @unchecked Sendable {
   }
 
   /// Loads the simulator frameworks from the selected Xcode, starts the HID client and the capture of a booted device.
-  /// Throws when the device is not found, not booted, or its framebuffer cannot be read. A HID client that cannot be
-  /// made is logged, not thrown (serve-sim's DeviceSession streams without input then); `log` gets that line.
+  /// Throws when the device is not found, its HID client cannot be made (serve-sim's DeviceSession would stream
+  /// without input; here a screen that ignores every tap is a failed start, which the view offers to retry), it is not
+  /// booted, or its framebuffer cannot be read. `log` gets the HID failure's reason.
   public static func start(udid: String, log: @escaping @Sendable (String) -> Void) async throws -> ServeSimDevice {
     SimFrameworks.load()
     guard let device = FrameCapture.findSimDevice(udid: udid) else {
@@ -36,6 +37,7 @@ public final class ServeSimDevice: @unchecked Sendable {
       try await session.injector.setup(deviceUDID: udid, duoHelper: "")
     } catch {
       log("HID setup failed: \(error.localizedDescription)")
+      throw error
     }
     do {
       try await session.engine.start()
@@ -62,11 +64,14 @@ public final class ServeSimDevice: @unchecked Sendable {
     await engine.addMJPEGConsumer { _, data in onFrame(data) }
   }
 
-  private var size: (Int, Int) { lock.withLock { (width, height) } }
+  /// The screen's size once a frame has told it; nil before (touches and scrolls are dropped then).
+  private var size: (Int, Int)? {
+    lock.withLock { width > 0 && height > 0 ? (width, height) : nil }
+  }
 
   /// `type` is begin / move / end; x and y are 0…1 of the device's portrait screen; `edge` an IndigoHIDEdge.
   public func touch(_ type: String, x: Double, y: Double, edge: Int) async {
-    let (w, h) = size
+    guard let (w, h) = size else { return }
     await injector.sendTouch(
       type: type, x: x, y: y, screenWidth: w, screenHeight: h, edge: UInt32(exactly: edge) ?? 0)
   }
@@ -81,7 +86,7 @@ public final class ServeSimDevice: @unchecked Sendable {
 
   /// `dx` and `dy` are fractions of the screen; the anchor is 0…1 (the centre when nil).
   public func scroll(dx: Double, dy: Double, x: Double?, y: Double?) async {
-    let (w, h) = size
+    guard let (w, h) = size else { return }
     await injector.sendScroll(
       dx: dx * Double(w), dy: dy * Double(h), anchorX: x, anchorY: y, screenWidth: w, screenHeight: h)
   }

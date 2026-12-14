@@ -7,6 +7,9 @@
 // - Sources/ServeSim: upstream's Sources/SimNative without sim-module.swift (the node-swift bindings) and
 //   AccessibilityBridge.swift (the /ax endpoints, unused); ServeSimDevice.swift is Wavi's, the entry point the app calls
 //   in place of the bindings.
+// Files the app does not reach (ScreenRecorder, H264Encoder and the AVCC path, the Duo and Device Hub keyboard bridges)
+// are kept, unmodified, on purpose: CaptureEngine and HIDInjector reference them, and trimming them would mean editing
+// upstream's files, which then could no longer be compared with a new serve-sim release file by file.
 // The private CoreSimulator and SimulatorKit frameworks are dlopen'd from the selected Xcode at run time
 // (SimFrameworks.swift), never linked.
 import PackageDescription
