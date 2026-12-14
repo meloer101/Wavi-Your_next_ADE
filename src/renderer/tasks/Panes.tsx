@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { defineMessages } from '@shared/i18n'
 import { Minus, Plus } from '../ui/icons'
 import { useMessages } from '../ui/i18n'
-import { LEADER_FAILURE_M, type ActivityEvent, type ActivityKind } from './model'
+import { LEADER_FAILURE_M, type ActivityEvent } from './model'
 import type { DeletedSummary } from './selection'
 import styles from './Panes.module.css'
 
@@ -60,18 +60,6 @@ const M = defineMessages({
   }
 })
 
-const DOT_OF: Record<ActivityKind, 'working' | 'attention' | 'done' | 'error' | 'idle'> = {
-  added: 'idle',
-  split: 'idle',
-  dispatched: 'idle',
-  started: 'working',
-  done: 'done',
-  attention: 'attention',
-  error: 'error',
-  canceled: 'idle',
-  notDispatched: 'error'
-}
-
 const clock = (at: number): string => new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
 
 export function ActivityPanel({ events, open, onToggle }: { events: readonly ActivityEvent[]; open: boolean; onToggle(): void }) {
@@ -95,11 +83,8 @@ export function ActivityPanel({ events, open, onToggle }: { events: readonly Act
         <ol className={styles.events}>
           {events.slice(0, SHOWN_EVENTS).map((e) => (
             <li key={e.id} className={styles.event} data-new={e.id > seenAtMount}>
-              <span className={styles.eventDot} data-tone={DOT_OF[e.kind]} aria-hidden />
-              <span className={styles.eventBody}>
-                <span className={styles.key}>{clock(e.at)}</span>
-                <span className={styles.eventText}>{eventText(e)}</span>
-              </span>
+              <span className={styles.eventTime}>{clock(e.at)}</span>
+              <span className={styles.eventText}>{eventText(e)}</span>
             </li>
           ))}
         </ol>
@@ -113,11 +98,9 @@ export function Toolbar({ onAdd, onFit }: { onAdd(): void; onFit(): void }) {
   return (
     <div className={styles.toolbar} role="toolbar" aria-label={m.add} data-no-pan="">
       <button type="button" className={styles.tool} onClick={onAdd} data-testid="task-add">
-        <Plus {...ICON} />
         {m.add}
         <span className={styles.key}>N</span>
       </button>
-      <span className={styles.rule} aria-hidden />
       <button type="button" className={styles.tool} onClick={onFit} data-testid="task-fit">
         {m.fit}
         <span className={styles.key}>⇧1</span>

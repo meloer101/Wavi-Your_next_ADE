@@ -138,12 +138,13 @@ function NoteView({ card, placed, drawing, info, selected, dragging, tilt, fx, o
       )}
       <span className={styles.meta}>
         <StatusGlyph status={GLYPH_OF[state]} />
-        <span className={styles.mono}>#{task.seq}</span>
-        <span className={styles.spacer} />
-        {time && <span className={styles.mono}>{time}</span>}
+        <span className={styles.metaText}>
+          #{task.seq}
+          {time && ` · ${time}`}
+        </span>
       </span>
       <span className={styles.title}>{task.title}</span>
-      <span ref={actionLineRef} className={styles.action} data-attention={line.kind === 'waiting' || state === 'attention'} data-error={failed} title={failed ? action : undefined}>
+      <span ref={actionLineRef} className={styles.action} data-error={failed} title={failed ? action : undefined}>
         {action}
       </span>
       {placed.parent && (
@@ -151,8 +152,7 @@ function NoteView({ card, placed, drawing, info, selected, dragging, tilt, fx, o
           {info.segments.map((s, i) => (
             <span key={i} className={styles.segment} data-state={s} />
           ))}
-          <span className={styles.spacer} />
-          <span className={styles.mono}>
+          <span className={styles.count}>
             {info.progress.done}/{info.progress.total}
           </span>
         </span>
