@@ -1,5 +1,5 @@
 import { usageVendor } from '@shared/agents'
-import { AlertCircle, Compass, Ellipsis, Folder, GitBranch, GitPullRequest, PanelLeft, Paperclip, Play, Square, Workflow, X, type IconComponent } from '../ui/icons'
+import { AlertCircle, CircleDot, Clock, Compass, Ellipsis, Folder, GitBranch, GitPullRequest, PanelLeft, Paperclip, PersonFill, Play, Square, Workflow, X, type IconComponent } from '../ui/icons'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { emptyQueue, wakesThisHour } from '@shared/dispatch'
 import { useDispatch } from '../dispatch/store'
@@ -39,7 +39,8 @@ import { SHORTCUTS } from '@shared/shortcuts'
 const M = defineMessages({
   zh: {
     showSidebar: '显示侧栏',
-    leaderWakes: (n: number) => `leader · 本小时叫醒 ${n} 次`,
+    leader: 'leader',
+    leaderWakes: (n: number) => `本小时叫醒 ${n} 次`,
     waiting: (n: number) => `${n} 个会话需要你`,
     scheduledBefore: '由定时任务「',
     scheduledAfter: '」开出',
@@ -63,7 +64,8 @@ const M = defineMessages({
   },
   en: {
     showSidebar: 'Show sidebar',
-    leaderWakes: (n: number) => `leader · woken ${n} ${n === 1 ? 'time' : 'times'} this hour`,
+    leader: 'leader',
+    leaderWakes: (n: number) => `woken ${n} ${n === 1 ? 'time' : 'times'} this hour`,
     waiting: (n: number) => (n === 1 ? '1 session needs you' : `${n} sessions need you`),
     scheduledBefore: 'Started by scheduled task “',
     scheduledAfter: '”',
@@ -187,13 +189,16 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
           {active.session.scheduledBy && (
             <button
               type="button"
-              className={styles.dispatchedBy}
+              className={styles.labelButton}
               onClick={() => openSchedules(active.session.scheduledBy?.id)}
               data-testid="scheduled-by"
             >
-              {m.scheduledBefore}
-              <span className={styles.dispatchedByName}>{active.session.scheduledBy.name}</span>
-              {m.scheduledAfter}
+              <Clock size={16} aria-hidden />
+              <span className={styles.sentence}>
+                {m.scheduledBefore}
+                <span className={styles.dispatchedByName}>{active.session.scheduledBy.name}</span>
+                {m.scheduledAfter}
+              </span>
             </button>
           )}
           {active.worktree && <AutoClaimed sessionId={active.session.id} projectId={active.worktree.projectId} />}
@@ -277,6 +282,7 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
             <IconButton
               label={m.sessionMenu}
               aria-haspopup="menu"
+              data-menu-align="end"
               active={panelsInMenu && (rightPanel === 'terminal' || rightPanel === 'simulator')}
               onClick={(e) => {
                 const id = active.session.id
@@ -301,7 +307,8 @@ export function SessionHeader({ sessionId, pane, part: asked = 'full' }: { sessi
   )
 }
 
-/** Play starts the worktree's run script (or shows it while it runs elsewhere); in the run session itself, Square stops it. */
+/** Play starts the worktree's run script (or shows it while it runs elsewhere, in the tint); in the run session itself,
+ *  Square stops it, in the text colour (Figma 144E). */
 function RunButton({ action, command, port, onPress }: { action: RunAction; command: string; port: number | null; onPress(action: RunAction): void }) {
   const m = useMessages(M)
   const RUN_LABEL: Record<RunAction, string> = { start: m.runStart, show: m.runShow, stop: m.runStop }
@@ -310,7 +317,7 @@ function RunButton({ action, command, port, onPress }: { action: RunAction; comm
     .filter(Boolean)
     .join(' · ')
   return (
-    <IconButton label={RUN_LABEL[action]} title={title} active={action !== 'start'} data-testid="run-script" onClick={() => onPress(action)}>
+    <IconButton label={RUN_LABEL[action]} title={title} active={action === 'show'} data-run={action} data-testid="run-script" onClick={() => onPress(action)}>
       {action === 'stop' ? <Square size={20} /> : <Play size={20} />}
     </IconButton>
   )
@@ -345,7 +352,7 @@ function UltracodeBadge({ sessionId }: { sessionId: SessionId }) {
   )
 }
 
-/** A project's leader (PRD F21 v1.198 · 花费, Figma 81E): how many times reports woke it in the last hour. */
+/** A project's leader (PRD F21 v1.198 · 花费, Figma 81E · 148C): how many times reports woke it in the last hour. */
 function LeaderMeta({ sessionId }: { sessionId: SessionId }) {
   const leader = useWorkspace((s) => isLeader(s, sessionId))
   const queue = useDispatch((s) => s.queues[sessionId])
@@ -353,8 +360,9 @@ function LeaderMeta({ sessionId }: { sessionId: SessionId }) {
   const m = useMessages(M)
   if (!leader) return null
   return (
-    <span className={styles.leaderMeta} data-testid="leader-meta">
-      {m.leaderWakes(wakes)}
+    <span className={styles.badge} data-testid="leader-meta">
+      <span className={styles.badgeName}>{m.leader}</span>
+      <span className={styles.badgeDetail}>{m.leaderWakes(wakes)}</span>
     </span>
   )
 }
@@ -367,14 +375,17 @@ function DispatchedBy({ parentId }: { parentId: string }) {
   return (
     <button
       type="button"
-      className={styles.dispatchedBy}
+      className={styles.badge}
       title={m.dispatchedTitle(title)}
       onClick={() => useWorkspace.getState().setActiveSession(parentId)}
       data-testid="dispatched-by"
     >
-      {m.dispatchedBefore}
-      <span className={styles.dispatchedByName}>{title}</span>
-      {m.dispatchedAfter}
+      <PersonFill size={16} aria-hidden />
+      <span className={styles.sentence}>
+        {m.dispatchedBefore}
+        <span className={styles.dispatchedByName}>{title}</span>
+        {m.dispatchedAfter}
+      </span>
     </button>
   )
 }
@@ -398,7 +409,8 @@ function AutoClaimed({ sessionId, projectId }: { sessionId: SessionId; projectId
     if (root) openItem(projectId, root, 'issue', record.number)
   }
   return (
-    <button type="button" className={styles.dispatchedBy} onClick={open} title={m.autoClaimedTitle} data-testid="auto-claimed">
+    <button type="button" className={styles.labelButton} onClick={open} title={m.autoClaimedTitle} data-testid="auto-claimed">
+      <CircleDot size={16} aria-hidden />
       {m.autoClaimed(record.number)}
     </button>
   )

@@ -144,21 +144,34 @@
   pointer-events: none;
 }
 
+/* Renaming in place (Figma 140F): the kit's focused text field takes the whole tab, 4 in from its edges. */
+.tab[data-editing] {
+  padding: 0 var(--space-4);
+}
+
+.tab[data-editing],
+.tab[data-editing]:hover {
+  background: transparent;
+}
+
+.tab[data-editing] .glyph {
+  display: none;
+}
+
 .titleInput {
   flex: 1 1 auto;
   min-width: 0;
-  height: 22px;
+  height: 24px;
   margin: 0;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--bg-inset);
-  box-shadow: var(--field-finish);
+  padding: 0 var(--space-4) 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-raised);
+  box-shadow:
+    0 0 0 1px var(--border-subtle),
+    0 0 0 3.5px color-mix(in srgb, var(--focus-ring) 25%, transparent);
   color: var(--text-primary);
-  font: var(--text-body);
+  caret-color: var(--tint);
+  font: var(--text-tab);
   outline: none;
-}
-
-.titleInput:focus-visible {
-  border-color: var(--focus-ring);
 }

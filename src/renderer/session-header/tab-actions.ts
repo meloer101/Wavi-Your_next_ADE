@@ -10,6 +10,7 @@ import { openSettings } from '../settings/SettingsDialog'
 import { moveSessionToNewWindow, splitTabRight } from '../split/commands'
 import { closeSessionInteractive, closeSessionsInteractive } from '../state/session-actions'
 import { shownEverywhere, useWorkspace } from '../state/workspace'
+import { CircleX, Columns2, MacWindowPlus, Pencil, X } from '../ui/icons'
 import { popupMenu, type MenuAnchor, type MenuEntry } from '../ui/menu'
 import { stepTab, tabsOf } from './tabs-model'
 
@@ -77,17 +78,18 @@ export function closeOtherTabs(id: SessionId): Promise<boolean> {
   return closeSessionsInteractive(tabsOf(useWorkspace.getState().sessions, id).flatMap((s) => (s.id === id ? [] : [s.id])))
 }
 
-/** Right-click on a tab: 重命名 · 在右侧分屏 · 移到新窗口 · 关闭会话 · 关闭其他会话. Renaming is inline, so it is handed back. */
+/** Right-click on a tab (Figma 141K, each row with its symbol as 150B): 重命名 · 在右侧分屏 · 移到新窗口 · 关闭会话 · 关闭其他会话.
+ *  Renaming is inline, so it is handed back. */
 export async function openTabContextMenu(tabId: SessionId, paneId: SessionId, anchor: MenuAnchor): Promise<'rename' | null> {
   const m = pick(M)
   const others = tabsOf(useWorkspace.getState().sessions, tabId).length > 1
   const entries: MenuEntry[] = [
-    { type: 'item', id: 'rename', label: m.rename },
-    { type: 'item', id: 'split', label: m.splitRight, accelerator: SHORTCUTS['split-right'] },
-    { type: 'item', id: 'window', label: m.moveToNewWindow },
+    { type: 'item', id: 'rename', label: m.rename, icon: Pencil },
+    { type: 'item', id: 'split', label: m.splitRight, icon: Columns2, accelerator: SHORTCUTS['split-right'] },
+    { type: 'item', id: 'window', label: m.moveToNewWindow, icon: MacWindowPlus },
     { type: 'separator' },
-    { type: 'item', id: 'close', label: m.closeSession, accelerator: SHORTCUTS['close-session'] },
-    { type: 'item', id: 'close-others', label: m.closeOthers, enabled: others }
+    { type: 'item', id: 'close', label: m.closeSession, icon: X, accelerator: SHORTCUTS['close-session'] },
+    { type: 'item', id: 'close-others', label: m.closeOthers, icon: CircleX, enabled: others }
   ]
   const choice = await popupMenu(entries, anchor)
   if (choice === 'rename') return 'rename'

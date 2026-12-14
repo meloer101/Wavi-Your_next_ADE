@@ -123,3 +123,79 @@
 .tick[data-mark] {
   height: var(--mark-height);
 }
+
+/* Figma 139J (the session header's popover): `context · 86%` over the figures in one size, the ticks on one baseline at
+   a 7 pitch, then each vendor's name and one 24-high line per window. */
+.context[data-layout='rows'] {
+  gap: 0;
+}
+
+.context[data-layout='rows'] .contextHead {
+  justify-content: flex-start;
+  gap: var(--space-4);
+  font: var(--text-callout);
+  color: var(--text-secondary);
+}
+
+.context[data-layout='rows'] .contextHead > :last-child::before {
+  content: '· ';
+}
+
+.context[data-layout='rows'] .figures {
+  gap: var(--space-4);
+  margin: var(--space-4) 0 var(--space-8);
+}
+
+.context[data-layout='rows'] .figureWindow {
+  font: var(--text-display);
+  color: var(--text-primary);
+}
+
+.context[data-layout='rows'] .gauge {
+  justify-content: flex-start;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.vendor[data-layout='rows'] {
+  gap: 0;
+}
+
+.vendor[data-layout='rows'] .agent {
+  margin-bottom: var(--space-4);
+}
+
+.vendor[data-layout='rows'] .name {
+  color: var(--text-secondary);
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  height: 24px;
+  font: var(--text-body);
+}
+
+.line .label {
+  flex: 1;
+  font: inherit;
+}
+
+.line .reset {
+  flex: none;
+  font: inherit;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+.line .value {
+  flex: none;
+  min-width: 36px;
+  font: var(--text-tab);
+  text-align: right;
+}
+
+.line:is([data-level='ahead'], [data-level='exhausted']) .value {
+  font: var(--text-body-heading);
+}
