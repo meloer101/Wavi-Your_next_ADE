@@ -320,7 +320,7 @@ function ConsoleRow({ worktree, sessionId, kind }: { worktree: string; sessionId
       {line.rest && <span className={styles.consoleRest}>{line.rest}</span>}
       <span className={styles.spacer} />
       {page.console.errors > 0 && (
-        <button type="button" className={styles.ghost} onClick={send} disabled={sent} title={m.sendTitle}>
+        <button type="button" className={styles.send} onClick={send} disabled={sent} title={m.sendTitle}>
           {sent ? m.inserted : sendLabel(kind)}
         </button>
       )}

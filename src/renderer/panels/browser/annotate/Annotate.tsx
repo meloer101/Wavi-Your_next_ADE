@@ -6,8 +6,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { AnnotateElement } from '@shared/browser'
 import { defineMessages } from '@shared/i18n'
-import { Cursor, SquareOutline, Trash2 } from '../../../ui/icons'
-import { IconButton } from '../../../ui/IconButton'
+import { Cursor, SquareOutline } from '../../../ui/icons'
 import { useMessages } from '../../../ui/i18n'
 import { addAnnotation, reconcileAnnotationPage, removeAnnotation, setAnnotationNote, useBrowser } from '../store'
 import type { PageSnapshot } from '../page-slot'
@@ -272,15 +271,16 @@ function NoteBox({ worktree, annotation, page, onClose }: { worktree: string; an
         onKeyDown={onKeyDown}
       />
       <div className={styles.noteFooter}>
-        <IconButton
-          label={m.delete}
+        <button
+          type="button"
+          className={styles.ghost}
           onClick={() => {
             removeAnnotation(worktree, annotation.id)
             onClose()
           }}
         >
-          <Trash2 size={16} />
-        </IconButton>
+          {m.delete}
+        </button>
         <span className={styles.spacer} />
         <button type="button" className={styles.add} onClick={onClose}>
           {m.add}
