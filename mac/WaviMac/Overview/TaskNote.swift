@@ -369,26 +369,29 @@ struct TaskNoteMotion: ViewModifier {
     let peak = s.peak ?? (s.from.scale + (1 - s.from.scale) / 3)
     let peakY = s.peakY ?? (s.from.y * 2 / 3)
     // A LinearKeyframe or CubicKeyframe of zero duration makes the whole track NaN from then on (macOS 26.3), and a
-    // NaN scale aborts the app in -[NSView setFrameTransform:]; so those two never get less than a millisecond.
+    // NaN scale aborts the app in -[NSView setFrameTransform:]; so no keyframe gets less than a millisecond (the
+    // springs too: none has been seen to go NaN, but a cue without motion gives them 0 as well).
     let delay = max(s.delay, shortest)
     let lead = max(s.duration * 0.4, shortest)
     let fade = max(min(s.duration, 0.2), shortest)
+    let settle = max(s.duration * 0.6, shortest)
+    let turn = max(s.duration, shortest)
     KeyframeTrack(\.scale) {
       MoveKeyframe(s.from.scale)
       LinearKeyframe(s.from.scale, duration: delay)
       CubicKeyframe(peak, duration: lead)
-      SpringKeyframe(1, duration: s.duration * 0.6, spring: .snappy)
+      SpringKeyframe(1, duration: settle, spring: .snappy)
     }
     KeyframeTrack(\.angle) {
       MoveKeyframe(s.from.angle)
       LinearKeyframe(s.from.angle, duration: delay)
-      SpringKeyframe(0, duration: s.duration, spring: .snappy)
+      SpringKeyframe(0, duration: turn, spring: .snappy)
     }
     KeyframeTrack(\.y) {
       MoveKeyframe(s.from.y)
       LinearKeyframe(s.from.y, duration: delay)
       CubicKeyframe(peakY, duration: lead)
-      SpringKeyframe(0, duration: s.duration * 0.6, spring: .snappy)
+      SpringKeyframe(0, duration: settle, spring: .snappy)
     }
     KeyframeTrack(\.opacity) {
       MoveKeyframe(s.from.opacity)

@@ -65,6 +65,7 @@
 
       // Three projects: two terminals streaming in the first, one in the second, four Claude Code sessions in the third.
       let base = (NSTemporaryDirectory() as NSString).appendingPathComponent("wavi-stress-\(UUID().uuidString)")
+      defer { try? FileManager.default.removeItem(atPath: base) }
       func folder(_ name: String) -> String {
         let path = (base as NSString).appendingPathComponent(name)
         try? FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)

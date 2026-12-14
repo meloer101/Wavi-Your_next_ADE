@@ -355,6 +355,11 @@ struct SessionTabBar: View {
 /// tab's agent mark into ×; 138's tab draws no mark, so × takes the glyph's place and the tab keeps its width).
 private struct SessionTab: View {
   let tab: SessionTabState
+  /// The selected tab is darker than the capsule in both appearances (Figma 138′, PRD v1.333): #141414 on the dark
+  /// capsule, #E6E6E6 on the light one. Fixed components: a system fill is lighter than the glass in dark.
+  static let selectedFill = NSColor.dynamic(
+    light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
+    dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1))
   let selected: Bool
   /// Shown in another pane or window: a hairline outline (142A).
   let elsewhere: Bool
@@ -403,7 +408,7 @@ private struct SessionTab: View {
       .frame(height: 32)
       .background {
         if selected {
-          Capsule().fill(.fill.secondary)
+          Capsule().fill(Color(nsColor: Self.selectedFill))
         } else if elsewhere {
           Capsule().strokeBorder(.separator, lineWidth: 1)
         }

@@ -14,11 +14,22 @@ guard let dir = argument("--dir"), let socketPath = argument("--socket") else {
   exit(2)
 }
 
-do {
-  let daemon = try Daemon(dir: dir, socketPath: socketPath)
-  try daemon.start()
-  withExtendedLifetime(daemon) { dispatchMain() }
-} catch {
-  log("could not start: \(error)")
-  exit(1)
+/// Kept for the life of the process.
+var running: Daemon?
+
+// Created and started in the main queue's first block, not on this thread before `dispatchMain()`: after it, worker
+// threads drain the main queue, and Thread Sanitizer cannot see that this thread's work came first, so every timer and
+// connection access read as a race (ROADMAP R0). The order is the same: nothing on the main queue ran before either.
+DispatchQueue.main.async {
+  MainActor.assumeIsolated {
+    do {
+      let daemon = try Daemon(dir: dir, socketPath: socketPath)
+      try daemon.start()
+      running = daemon
+    } catch {
+      log("could not start: \(error)")
+      exit(1)
+    }
+  }
 }
+dispatchMain()
