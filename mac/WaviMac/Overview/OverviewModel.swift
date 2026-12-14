@@ -96,11 +96,11 @@ final class OverviewModel {
     }
   }
 
-  /// The board's columns (SessionStatus.boardOrder), each with the cards the filter keeps; empty columns stay except
+  /// The board's columns (SessionStatus.overviewOrder), each with the cards the filter keeps; empty columns stay except
   /// 已退出 (buildOverview).
   func columns(_ tiles: [BoardTileState]) -> [BoardColumnState] {
     let tokens = FilterTokens(filter)
-    return SessionStatus.boardOrder.map { status in
+    return SessionStatus.overviewOrder.map { status in
       BoardColumnState(status: status, tiles: tiles.filter { $0.status == status && tokens.matches($0) })
     }
     .filter { $0.status != .exited || !$0.tiles.isEmpty }

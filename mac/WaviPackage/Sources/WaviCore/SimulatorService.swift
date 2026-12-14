@@ -29,7 +29,7 @@ public final class RememberedDevice: @unchecked Sendable {
     if !loaded {
       loaded = true
       // Missing or corrupt: nothing remembered.
-      udid = SimHelperLaunch.sanitizeLastUdid((try? AtomicFile.read(path)).flatMap { $0 }.flatMap(OrderedJSON.parse))
+      udid = Simulator.sanitizeLastUdid((try? AtomicFile.read(path)).flatMap { $0 }.flatMap(OrderedJSON.parse))
     }
     return udid
   }

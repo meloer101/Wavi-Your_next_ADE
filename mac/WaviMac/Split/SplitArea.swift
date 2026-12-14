@@ -90,8 +90,8 @@ struct SplitArea<Content: View>: View {
   }
 }
 
-/// Puts the keyboard in a session's view: its terminal, or a chat's composer (its card while the agent waits on you),
-/// now or as soon as it is on screen (TerminalArea.tsx: "A GUI session's keyboard is its composer").
+/// Puts the keyboard in a session's view: its terminal, or a chat's composer (whose empty field also answers the card
+/// over it), now or as soon as it is on screen (TerminalArea.tsx: "A GUI session's keyboard is its composer").
 @MainActor
 func focusSessionView(_ id: String, cli: Bool) {
   if cli {
@@ -109,7 +109,7 @@ func focusSessionView(_ id: String, cli: Bool) {
 enum SessionFocus {
   /// The session the sidebar's ↑/↓ just showed: its views do not take the keyboard as they come on screen.
   static var sidebarKeeps: String?
-  /// The chat whose composer or card takes the keyboard once it is on screen.
+  /// The chat whose composer takes the keyboard once it is on screen.
   private static var pendingChat: String?
   private static var chats: [String: WeakChatView] = [:]
 
@@ -119,7 +119,7 @@ enum SessionFocus {
     init(_ view: NSView) { self.view = view }
   }
 
-  /// The keyboard to the chat's composer (or card) when it is on screen, else as soon as it comes.
+  /// The keyboard to the chat's composer when it is on screen, else as soon as it comes.
   static func focusChat(_ id: String) {
     if let view = chats[id]?.view, let window = view.window {
       pendingChat = nil
@@ -131,7 +131,7 @@ enum SessionFocus {
 
   static func forgetChat() { pendingChat = nil }
 
-  /// A chat's composer or card came on screen: it takes the keyboard when its session asked for it.
+  /// A chat's composer came on screen: it takes the keyboard when its session asked for it.
   static func chatAppeared(_ view: NSView, session: String) {
     chats = chats.filter { $0.value.view != nil }
     chats[session] = WeakChatView(view)

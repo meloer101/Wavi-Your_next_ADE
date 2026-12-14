@@ -94,6 +94,8 @@ struct ComposerActions {
   var busy: () -> Bool = { false }
   var stop: () -> Void = {}
   var attach: ([AttachmentState]) -> Void = { _ in }
+  /// A key for the card waiting above the composer, asked while the field is empty; true when the card took it.
+  var card: (PromptKey) -> Bool = { _ in false }
   /// A key of the `/` menu; true when the menu took it (it is open).
   var menu: (ComposerMenuKey) -> Bool = { _ in false }
   /// The text is Markdown as typed: list items go on, code fences keep ⏎ and the code font.
@@ -211,6 +213,8 @@ final class ComposerTextView: NSTextView {
     {
       return
     }
+    // A card waits: with the field empty, ⏎ / Esc / 1–9 / ↑↓ are the card's first (Composer.tsx `cardKey`).
+    if string.isEmpty, !hasMarkedText(), let key = PromptKey(event), actions.card(key) { return }
     // While an input method composes, every key is its own: ⏎ confirms the text, Esc cancels it.
     guard !hasMarkedText(),
       let key = Self.key(code: event.keyCode, modifiers: event.modifierFlags, busy: actions.busy())

@@ -344,16 +344,17 @@ struct AppearancePane: View {
     return sizes.contains(current) ? sizes : (sizes + [current]).sorted()
   }
 
-  /// 1.0–2.2 in tenths, with the current value when it is between them.
-  private static func lineHeights(current: Double) -> [Double] {
-    let steps = (10...22).map { Double($0) / 10 }
+  /// 1.0–2.2 in steps of 0.05 (PRD v1.328, appearance-form.ts `lineHeightOptions`), with the current value when it
+  /// is between them.
+  static func lineHeights(current: Double) -> [Double] {
+    let steps = (20...44).map { Double($0) / 20 }
     return steps.contains(current) ? steps : (steps + [current]).sorted()
   }
 
   private static let chatSizes = (12...18).map(Double.init)
 
   /// 13 → "13", 1.2 → "1.2", 1.25 → "1.25", 1 → "1.0".
-  private static func number(_ value: Double) -> String {
+  static func number(_ value: Double) -> String {
     if value >= 9 { return String(Int(value)) }
     return (value * 10).rounded() == value * 10 ? String(format: "%.1f", value) : String(format: "%.2f", value)
   }

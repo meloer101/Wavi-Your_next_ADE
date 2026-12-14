@@ -24,7 +24,7 @@ extension StatusStore {
     for tab in state.worktrees.flatMap(\.tabs) where !rows.contains(tab.id) {
       let tile = state.board.first { $0.id == tab.id }
       let action = tile?.action ?? ""
-      let seconds = tile.map { age($0.meta.components(separatedBy: " · ").last ?? "") } ?? 0
+      let seconds = tile?.since.map { max(0, (now - $0) / 1000) } ?? 0
       store.track(
         tab.id, state: seed(kind(tile?.agent ?? .claude), tab.status, action, seconds, now: now), fallback: action)
     }

@@ -1,7 +1,7 @@
 // The GUI session screen (Figma 138A, 147): the transcript column, centred, as wide as 设置 · 外观 · 对话宽度 sets (窄:
-// 680, 600 with the right panel open; 铺满 with a 24 margin each side), and the composer floating over its bottom, or
-// the prompt bar while the agent waits on you (138C / 138D). Scrolled up while something new came below, 「↓ 回到最新」
-// floats over the composer (147F); a picture of the session opens in the image preview over it all (147E); before the
+// 680, 600 with the right panel open; 铺满 with a 24 margin each side), and the composer floating over its bottom,
+// with the prompt bar above it while the agent waits on you (138C2 / 138D2). Scrolled up while something new came
+// below, 「↓ 回到最新」 floats over the composer (147F); a picture of the session opens in the image preview over it all (147E); before the
 // first message the welcome line names the project (147K). A workspace session's chat comes from its agent
 // (GuiSessions).
 import SwiftUI
@@ -63,17 +63,17 @@ struct SessionDetail: View {
         // agent's 定时任务 to start, the reports that wait for 送进去.
         GuiDispatchBars(session: sessionID, agent: agent, chat: session)
           .id(sessionID)
-        // Figma 138C / 138D: while the agent waits on you, its card takes the composer's place (PromptBar/).
+        // Figma 138C2 / 138D2: while the agent waits on you, its card sits above the composer, which stays usable
+        // (PromptBar/; PRD v1.324 ①, v1.327 ③).
         if let prompt = prompts.prompt(sessionID) {
           PromptCard(sessionID: sessionID, prompt: prompt, agent: agent)
             .id("\(sessionID) \(prompt.id)")
-        } else {
-          // One editor per session (`id`): its undo history and an input method's composition never cross to another.
-          ComposerView(sessionID: sessionID, agent: agent)
-            .id(sessionID)
-            // The composer's pictures are a preview group of their own (Composer.tsx `draftGalleryOf`).
-            .environment(\.showImage) { image = .at($0, in: session.draftGallery) }
         }
+        // One editor per session (`id`): its undo history and an input method's composition never cross to another.
+        ComposerView(sessionID: sessionID, agent: agent)
+          .id(sessionID)
+          // The composer's pictures are a preview group of their own (Composer.tsx `draftGalleryOf`).
+          .environment(\.showImage) { image = .at($0, in: session.draftGallery) }
       }
       .frame(maxWidth: columnWidth)
       .padding(.horizontal, margin)

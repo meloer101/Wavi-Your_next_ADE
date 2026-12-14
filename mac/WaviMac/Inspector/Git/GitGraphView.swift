@@ -23,6 +23,7 @@ struct GitGraphView: View {
 
   var body: some View {
     let state = root.map(store.state) ?? RootGraph()
+    let _ = root.map { store.prefetch($0, known: known, sessions: sessions) }
     VStack(alignment: .leading, spacing: 12) {
       GraphBar(state: state) { scope in
         if let root { store.setScope(root, scope) }
@@ -90,7 +91,7 @@ struct GitGraphView: View {
     watch = watches.subscribe(root) { [store] change in
       if change.git { Task { await store.checkForUpdates(root) } }
     }
-    await store.loadGraph(root, known: known, sessions: sessions)
+    await store.load(root, known: known, sessions: sessions)
     while !Task.isCancelled {
       try? await Task.sleep(for: .milliseconds(GitGraphStore.pollMs))
       guard !Task.isCancelled else { return }
@@ -436,17 +437,40 @@ extension GraphPill {
 
 /// A commit's age as Figma 138H writes it: `2 分钟`, `5 小时`, `昨天`, `2 天`; older ones in weeks, months, years
 /// (graph-model.ts `commitAge`).
+@MainActor
 enum GraphAge {
   static func text(_ seconds: Double) -> String {
     let s = Int(max(0, seconds))
-    if s < 60 { return String(ui: "\(s) 秒") }
-    if s < 3600 { return String(ui: "\(s / 60) 分钟") }
-    if s < 86_400 { return String(ui: "\(s / 3600) 小时") }
+    if s < 60 { return GraphText.cached("s\(s)") { String(ui: "\(s) 秒") } }
+    if s < 3600 { return GraphText.cached("m\(s / 60)") { String(ui: "\(s / 60) 分钟") } }
+    if s < 86_400 { return GraphText.cached("h\(s / 3600)") { String(ui: "\(s / 3600) 小时") } }
     let days = s / 86_400
-    if days == 1 { return String(ui: "昨天") }
-    if days < 14 { return String(ui: "\(days) 天") }
-    if days < 60 { return String(ui: "\(days / 7) 周") }
-    if days < 365 { return String(ui: "\(days / 30) 个月") }
-    return String(ui: "\(days / 365) 年")
+    if days == 1 { return GraphText.cached("yesterday") { String(ui: "昨天") } }
+    if days < 14 { return GraphText.cached("d\(days)") { String(ui: "\(days) 天") } }
+    if days < 60 { return GraphText.cached("w\(days / 7)") { String(ui: "\(days / 7) 周") } }
+    if days < 365 { return GraphText.cached("mo\(days / 30)") { String(ui: "\(days / 30) 个月") } }
+    return GraphText.cached("y\(days / 365)") { String(ui: "\(days / 365) 年") }
+  }
+}
+
+/// The rows' catalog texts (ages, menu titles), each looked up once per language: `String(ui:)` reads the strings
+/// table from disk on every call (about 3 ms), and the first screen's rows asked for 100-odd of them in one layout.
+@MainActor
+enum GraphText {
+  private static var lang: Lang?
+  private static var texts: [String: String] = [:]
+
+  /// The text under `key`, from `resolve` the first time in this language. Reads the language, so a row redraws when
+  /// it changes, as with `String(ui:)`.
+  static func cached(_ key: String, _ resolve: () -> String) -> String {
+    let now = AppLang.shared.lang
+    if now != lang {
+      lang = now
+      texts = [:]
+    }
+    if let text = texts[key] { return text }
+    let text = resolve()
+    texts[key] = text
+    return text
   }
 }

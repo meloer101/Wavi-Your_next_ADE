@@ -19,7 +19,7 @@
 //    for more than 250 ms. A terminal shown by a click or a shortcut gets `echo walk-<n>` typed and must print it.
 // 4. Claude Code and Codex CLI and GUI each get `Reply with exactly: WALK-OK` and must answer it within 120 s.
 // 5. A permission: the Claude Code CLI session asks before `touch walk-perm.txt` in its own TUI (no card over a
-//    terminal, as in the Electron app) and ⏎ allows it; the GUI session's card takes the keyboard and ⏎ allows it.
+//    terminal, as in the Electron app) and ⏎ allows it; the GUI session's card shows over its composer and ⏎ allows it.
 // 6. ⌘D, the picker filtered by typing and ⏎, typing in both panes, ⌃⌘W closes the focused pane; ⌘W closes a tab and
 //    its neighbour is shown. The sessions stay running (no daemon shutdown) and `<profile>/walk-state.json` is written.
 // Phase 2 (`-WaviWalkPhase 2`, the same profile): every session of phase 1 is back, each terminal shows its last screen
@@ -758,18 +758,24 @@ extension View {
           if case .permission = self.prompts.prompt(spec.id) { return true }
           return false
         }
+        // PRD v1.324 ①: the card over the composer, which stays; its empty field gives ⏎ to the card.
         let card = await wait(5) { self.find(PromptKeyView.self) != nil }
-        let keyboard = await wait(3) { self.window.firstResponder is PromptKeyView }
+        let composer = find(ComposerTextView.self) != nil
+        let keyboard = await wait(3) {
+          self.window.firstResponder is PromptKeyView
+            || (self.window.firstResponder as? ComposerTextView)?.string.isEmpty == true
+        }
         let holder = responder()
         await regainFocus()
         press(36, "\r")
         let gone = await wait(15) { self.prompts.prompt(spec.id) == nil }
         let done = await wait(60) { FileManager.default.fileExists(atPath: guiFile) }
         check(
-          "5 · Claude Code GUI asks before `touch walk-perm-gui.txt`: the card shows (in the composer's place; PRD "
-            + "v1.324 ① puts it above the composer, R1), takes the keyboard, ⏎ allows it and the file exists",
-          asked && card && keyboard && gone && done,
-          "asked \(asked), card drawn \(card), keyboard \(holder), answered \(gone), file \(done); "
+          "5 · Claude Code GUI asks before `touch walk-perm-gui.txt`: the card shows over the composer (PRD v1.324 ①), "
+            + "the keyboard is on the card or the empty composer, ⏎ allows it and the file exists",
+          asked && card && composer && keyboard && gone && done,
+          "asked \(asked), card drawn \(card), composer under it \(composer), keyboard \(holder), answered \(gone), "
+            + "file \(done); "
             + describeChat(spec.id))
       }
     }

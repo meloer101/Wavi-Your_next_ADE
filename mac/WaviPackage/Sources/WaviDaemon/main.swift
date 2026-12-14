@@ -14,7 +14,8 @@ guard let dir = argument("--dir"), let socketPath = argument("--socket") else {
   exit(2)
 }
 
-/// Kept for the life of the process.
+/// Kept for the life of the process: the daemon's sources hold it unowned, so this reference is its only owner.
+// periphery:ignore
 var running: Daemon?
 
 // Created and started in the main queue's first block, not on this thread before `dispatchMain()`: after it, worker

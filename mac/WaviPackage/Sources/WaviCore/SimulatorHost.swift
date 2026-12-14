@@ -2,7 +2,8 @@
 // SimDeviceSession per device: boots it when needed, owns its helper and input socket, reads frames only while some
 // view shows it, and stops the helper a while after the last one stopped showing it. A simulator is never shut down
 // here. Everything runs on SimulatorActor, which plays the TS's event loop: work between two awaits is never
-// interleaved. The helper, stream, socket and timers are injected (SimulatorHostDeps), so tests drive it with fakes.
+// interleaved. The helper (which opens the stream and socket) and the timers are injected (SimulatorHostDeps), so tests
+// drive it with fakes.
 import Foundation
 import WaviKit
 
@@ -20,12 +21,10 @@ public struct SimulatorHostDeps: Sendable {
   public var listDevices: @Sendable () async throws -> [SimRuntimeGroup]?
   public var boot: @Sendable (String) async throws -> Void
   public var deviceHubHoldsInput: @Sendable (String) async -> Bool
-  /// Starts the helper for a device, logging its stderr lines.
+  /// Starts the streamer for a booted device, passing on the lines it logs.
   public var startHelper: @Sendable (String, @escaping @Sendable (String) -> Void) async throws -> any SimHelperHandle
-  /// `serve-sim repair-input`; false when it failed.
+  /// serve-sim's `repair-input`; false when it failed.
   public var repairInput: @Sendable (String) async -> Bool
-  public var openStream: @Sendable (String) -> any SimFrameSource
-  public var openSocket: @Sendable (String) -> any SimInputChannel
   /// How long a helper outlives the last view of its device.
   public var idleStopMs: Int
   /// The wait before a lost stream or socket is reconnected.
@@ -42,8 +41,6 @@ public struct SimulatorHostDeps: Sendable {
     deviceHubHoldsInput: @escaping @Sendable (String) async -> Bool,
     startHelper: @escaping @Sendable (String, @escaping @Sendable (String) -> Void) async throws -> any SimHelperHandle,
     repairInput: @escaping @Sendable (String) async -> Bool,
-    openStream: @escaping @Sendable (String) -> any SimFrameSource = { FrameStream(url: $0) },
-    openSocket: @escaping @Sendable (String) -> any SimInputChannel = { InputSocket(url: $0) },
     idleStopMs: Int, reconnectMs: Int = 500,
     sleep: @escaping @Sendable (Int) async throws -> Void = { try await Task.sleep(for: .milliseconds($0)) },
     lang: @escaping @Sendable () -> Lang, log: @escaping @Sendable (String) -> Void
@@ -53,8 +50,6 @@ public struct SimulatorHostDeps: Sendable {
     self.deviceHubHoldsInput = deviceHubHoldsInput
     self.startHelper = startHelper
     self.repairInput = repairInput
-    self.openStream = openStream
-    self.openSocket = openSocket
     self.idleStopMs = idleStopMs
     self.reconnectMs = reconnectMs
     self.sleep = sleep
@@ -62,25 +57,19 @@ public struct SimulatorHostDeps: Sendable {
     self.log = log
   }
 
-  /// The real thing: simctl through `devices`, serve-sim's `dist/serve-sim.js` at `serveSimPath` (the app bundle's copy)
-  /// run by the Node.js `node` finds, looked up again for every start. Without a usable one a start fails with
-  /// `SimulatorFailure.node` and a repair reports false.
+  /// The real thing: simctl through `devices` (the Device Hub repair too), and `startHelper` from the app (serve-sim's
+  /// capture and HID in its process).
   public static func live(
-    serveSimPath: String, node: SimNodeLookup = SimNodeLookup(), devices: SimulatorDevices = SimulatorDevices(),
-    idleStopMs: Int, lang: @escaping @Sendable () -> Lang, log: @escaping @Sendable (String) -> Void
+    startHelper: @escaping @Sendable (String, @escaping @Sendable (String) -> Void) async throws -> any SimHelperHandle,
+    devices: SimulatorDevices = SimulatorDevices(), idleStopMs: Int, lang: @escaping @Sendable () -> Lang,
+    log: @escaping @Sendable (String) -> Void
   ) -> SimulatorHostDeps {
     SimulatorHostDeps(
       listDevices: { try await devices.list() },
       boot: { try await devices.boot($0) },
       deviceHubHoldsInput: { await devices.deviceHubHoldsInput($0) },
-      startHelper: { udid, log in
-        guard let runtime = await node.runtime(cliPath: serveSimPath) else { throw SimulatorStartFailure(.node) }
-        return try await SimHelper.start(runtime, udid: udid, log: log)
-      },
-      repairInput: { udid in
-        guard let runtime = await node.runtime(cliPath: serveSimPath) else { return false }
-        return await SimHelper.repairInput(runtime, udid: udid)
-      },
+      startHelper: startHelper,
+      repairInput: { await devices.repairInput($0) },
       idleStopMs: idleStopMs, lang: lang, log: log)
   }
 }
@@ -162,7 +151,7 @@ private struct StartError: Error {
 
   public func rotate() { socket?.send(HidTag.orientation, SimWire.orientationPayload(state.orientation.rotatedRight)) }
 
-  /// 修复输入: serve-sim repair-input, then (when it worked) a fresh helper, which reconnects its guest services.
+  /// 修复输入: serve-sim's repair-input, then (when it worked) a fresh helper, which reconnects its guest services.
   public func repairInput() async -> Bool {
     let ok = await deps.repairInput(udid)
     if ok {
@@ -214,7 +203,7 @@ private struct StartError: Error {
     return task
   }
 
-  /// Drops the connections (not the helper process: callers stop it when they mean to).
+  /// Drops the connections (not the helper: callers stop it when they mean to).
   private func teardown() {
     generation += 1
     stream?.stop()
@@ -246,9 +235,7 @@ private struct StartError: Error {
         try await start(generation)
       } catch {
         guard generation == self.generation else { return }
-        let start =
-          error as? StartError
-          ?? (error as? SimulatorStartFailure).map { StartError(failure: $0.failure, message: $0.failure.text(.en)) }
+        let start = error as? StartError
         deps.log("[simulator] \(udid): \(start?.message ?? SimulatorError.message(of: error))")
         fail(start?.failure ?? .helper)
       }
@@ -282,11 +269,9 @@ private struct StartError: Error {
     }
     self.helper = helper
     starting = false
-    if helper.owned {
-      Task { @SimulatorActor [weak self] in
-        await helper.waitExit()
-        if let self, self.helper === helper { fail(.stopped) }
-      }
+    Task { @SimulatorActor [weak self] in
+      await helper.waitExit()
+      if let self, self.helper === helper { fail(.stopped) }
     }
     connectSocket(generation)
     let check = deps.deviceHubHoldsInput
@@ -299,7 +284,7 @@ private struct StartError: Error {
 
   private func connectSocket(_ generation: Int) {
     guard let helper else { return }
-    let socket = deps.openSocket(helper.endpoints.wsUrl)
+    let socket = helper.openSocket()
     self.socket = socket
     Task { @SimulatorActor [weak self] in
       for await event in socket.events {
@@ -327,7 +312,7 @@ private struct StartError: Error {
     }
     if stream != nil { return }
     let generation = generation
-    let stream = deps.openStream(helper.endpoints.streamUrl)
+    let stream = helper.openStream()
     self.stream = stream
     Task { @SimulatorActor [weak self] in
       for await event in stream.events {

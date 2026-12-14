@@ -10,6 +10,7 @@ struct ComposerView: View {
   let sessionID: String
   let agent: AgentMarkKind
   @Environment(ChatStore.self) private var chats
+  @Environment(PromptStore.self) private var prompts
   @Environment(\.colorScheme) private var colorScheme
   @State private var anchor = ComposerAnchor()
   /// The `/` query the menu was closed on (⎋); it opens again once the query changes.
@@ -40,6 +41,19 @@ struct ComposerView: View {
         }
       }
       composer
+    }
+    // This session's card went (answered by a click, or dropped while it held the keyboard): the keyboard comes back
+    // here, unless something else holds it — another pane's card included.
+    .onChange(of: prompts.composerFocusRequests(sessionID)) {
+      let anchor = anchor
+      let session = sessionID
+      DispatchQueue.main.async {
+        guard let view = anchor.view, let window = view.window else { return }
+        let holder = window.firstResponder
+        if holder == nil || holder === window || PromptKeyView.holds(holder, session: session) {
+          window.makeFirstResponder(view)
+        }
+      }
     }
   }
 
@@ -101,10 +115,7 @@ struct ComposerView: View {
     .padding(.horizontal, 10)
     .padding(.top, 14)
     .padding(.bottom, 10)
-    // Figma's dark glass (kit layer 「Fill + Shadow」: black 67 % at 67 %) is darker than the system's regular glass;
-    // the system glass with black at 50 % over it measures as Figma's (field 19 vs 38 without it, 1440 × 900).
-    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
-    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+    .composerGlass(colorScheme)
   }
 
   /// Figma 147K: 「想做什么？」 before the first message, 「回复」 after.
@@ -151,6 +162,7 @@ struct ComposerView: View {
       busy: { session.busy },
       stop: { session.stop() },
       attach: { session.attach($0) },
+      card: { [prompts, sessionID] key in prompts.composerKey(sessionID, key) },
       menu: { key in
         guard !matches.isEmpty else { return false }
         switch key {
@@ -523,5 +535,21 @@ private struct AttachmentChip: View {
     }
     .buttonStyle(.borderless)
     .accessibilityLabel(Text("移除 \(attachment.name)"))
+  }
+}
+
+extension View {
+  /// The composer's glass, also the prompt cards' (Figma 138A / 138C2 / 138D2). Figma's dark glass (kit layer 「Fill +
+  /// Shadow」: black 67 % at 67 %) is darker than the system's regular glass: black at 50 % under it measures as Figma's
+  /// (field 19 vs 38 without it, 1440 × 900); its light glass is a shade darker than the system's (#F2–#F7 against
+  /// #FA–#FC), black at 2.5 %. Figma's dark edge is a light rim (#4A at the top, #3E at the bottom, against the system
+  /// glass's #29 / #1F): white at 15 %.
+  func composerGlass(_ scheme: ColorScheme) -> some View {
+    let shape = RoundedRectangle(cornerRadius: 20)
+    return background(Color.black.opacity(scheme == .dark ? 0.5 : 0.025), in: shape)
+      .glassEffect(.regular, in: shape)
+      .overlay {
+        if scheme == .dark { shape.strokeBorder(.white.opacity(0.15), lineWidth: 1).allowsHitTesting(false) }
+      }
   }
 }

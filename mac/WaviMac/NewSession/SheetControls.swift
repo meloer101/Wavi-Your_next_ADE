@@ -172,11 +172,13 @@ struct SegmentedChoice: NSViewRepresentable {
 }
 
 /// 任务: the composer's text view (ComposerTextView: input methods own their keys; ⌘⏎ creates, ⏎ and ⇧⏎ make a new
-/// line as in the Electron sheet's textarea, Esc cancels) in a field of fixed height that scrolls. It takes the keyboard when the sheet opens. The
-/// composer's ComposerEditor sizes itself to its text, so this hosts the same text view at the kit field's height.
+/// line as in the Electron sheet's textarea, Esc cancels) in a field of fixed height that scrolls. It takes the keyboard
+/// when the sheet opens, unless 看板 · GitHub filled it in (`takesFocus`). The composer's ComposerEditor sizes itself to
+/// its text, so this hosts the same text view at the kit field's height.
 struct TaskField: NSViewRepresentable {
   @Binding var text: String
   @Binding var focused: Bool
+  var takesFocus = true
   let actions: ComposerActions
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -212,8 +214,8 @@ struct TaskField: NSViewRepresentable {
     scroll.documentView = view
     context.coordinator.view = view
     // The sheet opens with the task to write (138F draws the field focused).
-    DispatchQueue.main.async { [weak view] in
-      guard let view, let window = view.window else { return }
+    DispatchQueue.main.async { [weak view, takesFocus] in
+      guard takesFocus, let view, let window = view.window else { return }
       window.makeFirstResponder(view)
       view.setSelectedRange(NSRange(location: (view.string as NSString).length, length: 0))
     }

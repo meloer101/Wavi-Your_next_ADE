@@ -105,7 +105,7 @@ struct SettingsWindow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
       }
       .ignoresSafeArea(.container, edges: .top)
-      .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
+      .background(Color(nsColor: SettingsColors.content).ignoresSafeArea())
     }
     .frame(minWidth: 760, minHeight: 520)
     // 设置 · 外观 · 界面语言: every Text in the window looks its string up in it, and switches with it.
@@ -139,6 +139,8 @@ private struct SettingsNav: View {
       }
     }
     .listStyle(.sidebar)
+    // The main window's panel over the glass (Figma 141A: #131313 in dark, darker than the content; #F8F8F8 in light).
+    .background { SidebarPanel().ignoresSafeArea() }
     // Rows 34 apart (138N Nav: 32 high, 2 between); the sidebar list's own minimum spaced them 40 apart.
     .environment(\.defaultMinListRowHeight, 32)
     // The first row 48 below the sidebar's top, under the window controls (138N Nav).
@@ -187,7 +189,9 @@ private struct NavItem: View {
       .padding(.leading, 8)
       .padding(.trailing, 10)
       .frame(height: 32)
-      .background(.primary.opacity(selected ? 0.11 : 0), in: .rect(cornerRadius: 8))
+      .background(
+        Color(nsColor: SidebarPanelStyle.selection).opacity(selected ? 1 : 0), in: .rect(cornerRadius: 8)
+      )
       .contentShape(.rect)
       #if DEBUG
         .onGeometryChange(for: CGRect.self) {
@@ -238,7 +242,7 @@ struct SettingsGroup<Content: View>: View {
         .foregroundStyle(.secondary)
       VStack(spacing: 0) { content }
         .padding(.vertical, 4)
-        .background(.fill.quinary, in: .rect(cornerRadius: 12))
+        .background(Color(nsColor: SettingsColors.group), in: .rect(cornerRadius: 12))
     }
   }
 }
@@ -274,3 +278,15 @@ struct SettingsRow<Control: View>: View {
     static var listFocused = false
   }
 #endif
+
+/// The settings window's own fills (Figma 141A): its content is lighter than the main window's in dark (#2B2B2B, the
+/// panel #131313 and the groups #2F2F2F on it), white in light with #FAFAFA groups. Fixed components: the system's fills
+/// came out within two levels of the content in dark (#1E on #1E / #20), so the panel, the selected row and the groups
+/// did not read apart.
+enum SettingsColors {
+  static let content = NSColor.dynamic(
+    light: .white, dark: NSColor(srgbRed: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1))
+  static let group = NSColor.dynamic(
+    light: NSColor(srgbRed: 0xFA / 255, green: 0xFA / 255, blue: 0xFA / 255, alpha: 1),
+    dark: NSColor(srgbRed: 0x2F / 255, green: 0x2F / 255, blue: 0x2F / 255, alpha: 1))
+}
