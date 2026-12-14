@@ -19,6 +19,7 @@ import { subscribeClock } from '../sidebar/clock'
 import { shownEverywhere, useWorkspace } from '../state/workspace'
 import { usePaneView, useSidebarCollapsed, useWindowKey, useWindowScope } from '../state/window-scope'
 import { PaneHosts, TerminalArea, type PanePlacement } from '../terminal/TerminalArea'
+import { AgentIcon } from '../ui/AgentIcon'
 import { IconButton } from '../ui/IconButton'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import './font-zoom'
@@ -32,7 +33,7 @@ const M = defineMessages({
     resizeWidth: '调整宽度',
     resizeHeight: '调整高度',
     hairlineTitle: '拖动调整大小，双击两边等分',
-    pickerTitle: '选择这一格显示的会话',
+    pickerTitle: '选一个会话',
     keys: '↵ 显示 · Esc 取消',
     cancelPane: '取消这一格',
     searchPlaceholder: '搜索会话、项目或分支',
@@ -46,7 +47,7 @@ const M = defineMessages({
     resizeWidth: 'Resize width',
     resizeHeight: 'Resize height',
     hairlineTitle: 'Drag to resize, double-click to split evenly',
-    pickerTitle: 'Choose the session for this pane',
+    pickerTitle: 'Pick a session',
     keys: '↵ Show · Esc Cancel',
     cancelPane: 'Cancel this pane',
     searchPlaceholder: 'Search sessions, projects or branches',
@@ -225,7 +226,7 @@ const usePickerFocus = create<{ focused: boolean }>(() => ({ focused: false }))
 
 const useClockNow = (): number => useSyncExternalStore(subscribeClock, () => Math.floor(Date.now() / 15_000) * 15_000)
 
-/** ⌘D / ⇧⌘D's new pane (Figma 21G): the sessions not shown yet, filtered as you type; ↵ shows one, Esc cancels. */
+/** ⌘D / ⇧⌘D's new pane (Figma 21G, drawn as 139K): the sessions not shown yet, filtered as you type; ↵ shows one, Esc cancels. */
 function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: boolean }) {
   const m = useMessages(M)
   const [filter, setFilter] = useState('')
@@ -312,11 +313,15 @@ function PanePicker({ rect, top, lead }: { rect: PaneBox; top: boolean; lead: bo
                 onMouseEnter={() => setAt(i)}
                 onClick={() => pick(row.session.id)}
               >
-                <StatusGlyph status={glyphStatus(row.session)} />
-                <span className={styles.pickTitle}>{row.title}</span>
-                {row.where && <span className={styles.where}>{row.where}</span>}
-                <span className={styles.spacer} />
-                <span className={styles.status}>{[row.statusLabel, row.time].filter(Boolean).join(' · ')}</span>
+                <span className={styles.pickLine}>
+                  <StatusGlyph status={glyphStatus(row.session)} />
+                  <span className={styles.pickTitle}>{row.title}</span>
+                  <AgentIcon kind={row.session.kind} size={14} />
+                </span>
+                <span className={styles.pickMeta} data-attention={row.card === 'attention'}>
+                  <span className={styles.where}>{[row.summary || row.statusLabel, row.where].filter(Boolean).join(' · ')}</span>
+                  {row.time && <span className={styles.status}>{row.time}</span>}
+                </span>
               </button>
             ))}
           </div>
@@ -334,22 +339,27 @@ export function SessionDragGhost() {
   const drag = useSessionDrag((s) => (s.drag?.window === windowKey ? s.drag : null))
   const session = useWorkspace((s) => (drag ? s.sessions.find((x) => x.id === drag.id) : undefined))
   if (!drag || !session) return null
+  const ghost = (
+    <>
+      <StatusGlyph status={glyphStatus(session)} />
+      <span className={styles.ghostTitle}>{session.title}</span>
+    </>
+  )
   if (drag.outside) {
-    // Past the window's edge the ghost cannot follow: it waits at the edge and says what releasing does (F20 · 多窗口).
+    // Past the window's edge the ghost cannot follow: it waits at the edge with what releasing does under it (F20 ·
+    // 多窗口, Figma 142B).
     return (
-      <span
-        className={styles.hint}
-        style={{ left: clamp(drag.x + 14, 8, win.innerWidth - 220), top: clamp(drag.y + 18, 8, win.innerHeight - 40) }}
-        aria-hidden
-      >
-        {m.newWindow}
-      </span>
+      <div className={styles.outside} style={{ right: clamp(win.innerWidth - drag.x, 12, win.innerWidth - 220), top: clamp(drag.y - 16, 8, win.innerHeight - 84) }} aria-hidden>
+        <div className={styles.ghost} data-outside="true">
+          {ghost}
+        </div>
+        <span className={styles.hint}>{m.newWindow}</span>
+      </div>
     )
   }
   return (
     <div className={styles.ghost} style={{ left: drag.x + 14, top: drag.y + 18 }} aria-hidden>
-      <StatusGlyph status={glyphStatus(session)} />
-      <span className={styles.ghostTitle}>{session.title}</span>
+      {ghost}
     </div>
   )
 }

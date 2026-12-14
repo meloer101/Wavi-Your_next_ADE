@@ -49,7 +49,7 @@ const BASELINE: Record<string, number> = {
   'settings/WorktreePane.module.css': 2,
   'settings/controls.module.css': 1,
   'sidebar/UpdateEntry.module.css': 1,
-  'split/SplitArea.module.css': 5,
+  'split/SplitArea.module.css': 4,
   'ui/Segmented.module.css': 1
 }
 
