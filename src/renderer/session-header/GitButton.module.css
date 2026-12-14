@@ -68,24 +68,25 @@
   color: var(--status-done);
 }
 
-/* What this click does, on hovering the label (120′C1–C3); right-aligned with the button. */
+/* What this click does, on hovering the label (Figma 146E Tooltip): the system tooltip, 6 under the button, its left
+   edge on the button's. */
 .hint {
   position: absolute;
   top: calc(100% + var(--space-6));
-  right: 0;
+  left: 0;
   z-index: 200;
   display: none;
-  flex-direction: column;
-  gap: var(--space-4);
+  align-items: center;
+  gap: var(--space-8);
   width: max-content;
   max-width: 420px;
-  padding: var(--space-8) calc(var(--space-8) + var(--space-2));
-  border: 1px solid var(--border-default);
+  padding: var(--space-4) var(--space-8);
+  border: 1px solid var(--separator-vibrant);
   border-radius: var(--radius-md);
   background: var(--bg-raised);
-  color: var(--text-secondary);
-  font: var(--text-mono-s);
-  font-family: var(--font-ui);
+  box-shadow: var(--shadow-glass-menu);
+  color: var(--text-primary);
+  font: var(--text-caption);
   pointer-events: none;
 }
 
@@ -99,53 +100,52 @@
 }
 
 .shortcut {
-  color: var(--text-tertiary);
-  font: var(--text-mono-s);
+  color: var(--text-secondary);
 }
 
+/* A step's result (Figma 139O): one quiet line 8 under the button, right-aligned with it; no panel. */
 .toast {
   position: absolute;
-  top: calc(100% + var(--space-6));
+  top: calc(100% + var(--space-8));
   right: 0;
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   width: max-content;
   max-width: 480px;
-  height: 36px;
-  padding: 0 var(--space-12);
-  border-radius: var(--radius-note);
-  background: var(--float-bg);
-  box-shadow: var(--float-edge), var(--shadow-glass-menu);
-  font: var(--text-caption);
+  font: var(--text-callout);
   white-space: nowrap;
 }
 
 .toastText {
   flex: none;
-  color: var(--text-primary);
+  color: var(--text-secondary);
 }
 
 .toastDetail {
   overflow: hidden;
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   text-overflow: ellipsis;
 }
 
+/* 撤销: a link in the tint (the frame's medium weight has no 12 px token). */
 .undo {
   flex: none;
-  height: 24px;
-  padding: 0 var(--space-8);
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--text-secondary);
-  font: var(--text-caption);
+  color: var(--tint);
+  font: var(--text-callout);
   cursor: pointer;
 }
 
 .undo:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.undo:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+  border-radius: var(--radius-sm);
 }

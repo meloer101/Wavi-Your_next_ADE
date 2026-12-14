@@ -1,39 +1,38 @@
-/* Figma 67I′: a quiet mark after the session title; its popover (bg/popover, 12 radius) lists each timer as
- * time · prompt in two columns. Shown on hover and on keyboard focus. */
+/* Figma 142K: a toolbar label button after the tabs (the capsule, arrow.clockwise, 13 medium); its popover (Figma 67I′)
+ * lists each timer as time · prompt in two columns, on the popovers' surface. Shown on hover and on keyboard focus. */
 
 .badge {
+  composes: capsule from '../ui/capsule.module.css';
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-4);
-  height: 22px;
-  padding: 0 var(--space-6);
-  border-radius: var(--radius-sm);
-  background: var(--bg-selected);
-  font: var(--text-caption);
-  color: var(--text-secondary);
+  gap: 5px;
+  padding: 0 var(--space-12);
+  color: var(--text-primary);
+  font: var(--text-tab);
   white-space: nowrap;
-  -webkit-app-region: no-drag;
+}
+
+.badge:hover {
+  background: var(--capsule-selected);
 }
 
 .badge:focus-visible {
   outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
+  outline-offset: -2px;
 }
 
 .popover {
   position: absolute;
-  top: calc(100% + var(--space-4));
+  top: calc(100% + var(--space-6));
   left: 0;
   z-index: 50;
   display: none;
   flex-direction: column;
   gap: var(--space-8);
   width: 400px;
-  padding: var(--space-12);
+  padding: var(--space-12) calc(var(--space-12) + var(--space-2));
   border-radius: var(--radius-popover);
-  background: var(--bg-popover);
-  box-shadow: var(--shadow-card);
+  background: var(--float-bg);
+  box-shadow: var(--float-edge), var(--shadow-glass-menu);
   white-space: normal;
 }
 

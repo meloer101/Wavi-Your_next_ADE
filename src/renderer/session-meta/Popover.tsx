@@ -11,6 +11,11 @@ import styles from './SessionMeta.module.css'
 
 const EDGE = 8
 const GAP = 4
+/** Under a toolbar chip (Figma 142C). */
+const GAP_BELOW = 6
+/** Under the chip with an arrow (Figma 139J): the arrow's height, and how far it stays from the popover's corners. */
+const ARROW = 8
+const ARROW_INSET = 16
 
 export function Popover({
   anchor,
@@ -29,25 +34,28 @@ export function Popover({
   /**
    * `above`: over the anchor, left edges aligned — for an anchor near the window's foot (the sidebar's 更新, Figma 36G).
    * `above-end`: over the anchor, right edges aligned (the GUI composer's context ring, Figma 52G).
+   * `below-center`: under the anchor, centred on it, an arrow pointing at it (the header's meters chip, Figma 139J).
    */
-  placement?: 'below' | 'above' | 'above-end'
+  placement?: 'below' | 'above' | 'above-end' | 'below-center'
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
   // The window the chip is in (F20 · 多窗口).
   const { win } = useWindowScope()
-  const [position, setPosition] = useState<{ left: number; top: number; origin: string } | null>(null)
+  const [position, setPosition] = useState<{ left: number; top: number; origin: string; arrow?: number } | null>(null)
 
   useLayoutEffect(() => {
     const panel = ref.current
     const box = anchor.current?.getBoundingClientRect()
     if (!panel || !box) return
     const width = panel.offsetWidth
-    const above = placement !== 'below'
-    const wanted = placement === 'above' ? box.left : box.right - width
+    const above = placement === 'above' || placement === 'above-end'
+    const center = (box.left + box.right) / 2
+    const wanted = placement === 'above' ? box.left : placement === 'below-center' ? center - width / 2 : box.right - width
     const left = Math.max(EDGE, Math.min(wanted, win.innerWidth - EDGE - width))
-    const top = above ? Math.max(EDGE, box.top - GAP - panel.offsetHeight) : box.bottom + GAP
-    setPosition({ left, top, origin: originToward(box, { left, top }, { width, height: panel.offsetHeight }) })
+    const top = above ? Math.max(EDGE, box.top - GAP - panel.offsetHeight) : box.bottom + (placement === 'below-center' ? ARROW : GAP_BELOW)
+    const arrow = placement === 'below-center' ? Math.max(left + ARROW_INSET, Math.min(center, left + width - ARROW_INSET)) : undefined
+    setPosition({ left, top, origin: originToward(box, { left, top }, { width, height: panel.offsetHeight }), ...(arrow !== undefined ? { arrow } : {}) })
   }, [anchor, win, placement])
 
   useEffect(() => {
@@ -76,17 +84,20 @@ export function Popover({
   }, [anchor, onClose, win])
 
   return createPortal(
-    <div
-      ref={ref}
-      className={className ? `${styles.popover} ${className}` : styles.popover}
-      role="dialog"
-      aria-label={label}
-      data-covers-page
-      data-testid={testId}
-      style={position ? { left: position.left, top: position.top, transformOrigin: position.origin } : { visibility: 'hidden' }}
-    >
-      {children}
-    </div>,
+    <>
+      {position?.arrow !== undefined && <span className={styles.arrow} style={{ left: position.arrow, top: position.top - ARROW }} aria-hidden />}
+      <div
+        ref={ref}
+        className={className ? `${styles.popover} ${className}` : styles.popover}
+        role="dialog"
+        aria-label={label}
+        data-covers-page
+        data-testid={testId}
+        style={position ? { left: position.left, top: position.top, transformOrigin: position.origin } : { visibility: 'hidden' }}
+      >
+        {children}
+      </div>
+    </>,
     win.document.body
   )
 }

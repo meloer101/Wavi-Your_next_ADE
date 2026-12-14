@@ -621,7 +621,7 @@ test.describe('leader 会话', () => {
     await expect.poll(() => read(project, '.fake-argv'), WITHIN).toContain('--disallowedTools')
     const row = sidebar().locator(`[data-session-id="${id}"]`)
     await expect(row).toContainText('· leader')
-    await expect(page.getByTestId('leader-meta')).toHaveText('leader · 本小时叫醒 0 次')
+    await expect(page.getByTestId('leader-meta')).toHaveText('leader本小时叫醒 0 次')
     // One leader per project: the menu and the panel stop offering another.
     const again = await openProjectMenu()
     await expect(again.getByRole('menuitem', { name: '新建 leader…' })).toHaveCount(0)
