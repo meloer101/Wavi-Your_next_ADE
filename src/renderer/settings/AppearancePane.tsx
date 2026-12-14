@@ -2,12 +2,12 @@
 // chat's size, weight and width, screen reader mode — with a terminal preview beside it. Colours and material are not
 // choices: there is one light and one dark palette.
 import { useMemo } from 'react'
-import { LIMITS, type AppearancePatch, type AppearanceSettings, type ChatWeight } from '@shared/settings'
+import type { AppearancePatch, AppearanceSettings, ChatWeight, ChatWidth } from '@shared/settings'
 import { defineMessages, withLang, type LanguagePreference } from '@shared/i18n'
 import { Segmented } from '../ui/Segmented'
 import { useLang, useMessages } from '../ui/i18n'
-import { PreviewPage, Row, Section, Select, Slider, Toggle, type SelectOption } from './controls'
-import { CHAT_SIZE_OPTIONS, CHAT_WEIGHT_OPTIONS, CHAT_WIDTH_OPTIONS, THEME_OPTIONS, cjkOptions, fontSizeOptions, formatLineHeight, latinOption, previewCaption } from './appearance-form'
+import { PreviewPage, Row, Section, Select, Toggle, type SelectOption } from './controls'
+import { CHAT_SIZE_OPTIONS, CHAT_WEIGHT_OPTIONS, CHAT_WIDTH_OPTIONS, THEME_OPTIONS, cjkOptions, fontSizeOptions, formatLineHeight, latinOption, lineHeightOptions, previewCaption } from './appearance-form'
 import { withCurrent } from './fonts'
 import { useFontCatalog } from './local-fonts'
 import { PreviewTerminal } from './PreviewTerminal'
@@ -74,6 +74,10 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
     () => fontSizeOptions(appearance.fontSize).map((size) => ({ value: String(size), label: String(size) })),
     [appearance.fontSize]
   )
+  const lineHeights = useMemo<SelectOption[]>(
+    () => lineHeightOptions(appearance.lineHeight).map((value) => ({ value: String(value), label: formatLineHeight(value) })),
+    [appearance.lineHeight]
+  )
   // Each language's own name, whatever the interface shows (Figma 89).
   const languageOptions: ReadonlyArray<{ value: LanguagePreference; label: string }> = [
     { value: 'system', label: m.system },
@@ -85,7 +89,7 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
     <PreviewPage title={m.title} preview={<PreviewTerminal appearance={appearance} />} caption={previewCaption(appearance)}>
       <Section title={m.general}>
         <Row label={m.interfaceLanguage} id="language">
-          <Segmented label={m.interfaceLanguage} value={appearance.language} options={languageOptions} onChange={(language) => update({ language })} />
+          <Select label={m.interfaceLanguage} value={appearance.language} options={languageOptions} onChange={(language) => update({ language: language as LanguagePreference })} />
         </Row>
         <Row label={m.theme} id="theme">
           <Segmented label={m.theme} value={appearance.theme} options={THEME_OPTIONS} onChange={(theme) => update({ theme })} />
@@ -117,15 +121,7 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
           <Select label={m.size} value={String(appearance.fontSize)} options={sizeOptions} onChange={(size) => update({ fontSize: Number(size) })} />
         </Row>
         <Row label={m.lineHeight} id="lineHeight">
-          <Slider
-            label={m.lineHeight}
-            value={appearance.lineHeight}
-            min={LIMITS.lineHeight.min}
-            max={LIMITS.lineHeight.max}
-            step={0.05}
-            format={formatLineHeight}
-            onCommit={(lineHeight) => update({ lineHeight })}
-          />
+          <Select label={m.lineHeight} value={String(appearance.lineHeight)} options={lineHeights} onChange={(lineHeight) => update({ lineHeight: Number(lineHeight) })} />
         </Row>
         <Row label={m.ligatures} id="ligatures">
           <Toggle label={m.ligatures} checked={appearance.ligatures} onChange={(ligatures) => update({ ligatures })} />
@@ -141,7 +137,7 @@ export function AppearancePane({ appearance, update }: { appearance: AppearanceS
           <Segmented label={m.weight} value={`${chat.fontWeight}`} options={CHAT_WEIGHT_OPTIONS} onChange={(weight) => update({ chat: { fontWeight: Number(weight) as ChatWeight } })} />
         </Row>
         <Row label={m.chatWidth} id="chatWidth">
-          <Segmented label={m.chatWidth} value={chat.width} options={CHAT_WIDTH_OPTIONS} onChange={(width) => update({ chat: { width } })} />
+          <Select label={m.chatWidth} value={chat.width} options={CHAT_WIDTH_OPTIONS} onChange={(width) => update({ chat: { width: width as ChatWidth } })} />
         </Row>
       </Section>
 
