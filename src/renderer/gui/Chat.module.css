@@ -1886,8 +1886,7 @@ button.thumbButton:focus-visible {
   color: var(--text-primary);
 }
 
-/* The context ring (Figma 52F): a 16 ring on a 2 stroke, the used part drawn from the top, clockwise; heavier where the
-   agent starts warning. */
+/* The context ring (Figma 52F): a 16 ring on a 2 stroke, the used part drawn from the top, clockwise. */
 .ring {
   transform: rotate(-90deg);
 }

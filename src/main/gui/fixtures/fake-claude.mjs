@@ -302,6 +302,7 @@ function reply(text) {
     out({ type: 'control_request', request_id: 'req-ask', request: { subtype: 'can_use_tool', tool_name: 'AskUserQuestion', input, permission_suggestions: [], tool_use_id: 'tu-ask' } })
     turn.waiting = 'req-ask'
     turn.toolUse = 'tu-ask'
+    turn.tellBack = text.includes('tell back')
     return
   }
   if (text.includes('plan next')) {
@@ -457,7 +458,8 @@ function controlResponse(message) {
             }
           : undefined
   })
-  finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: allowed ? 'Wrote it' : 'Refused' }] }, session_id: SESSION, parent_tool_use_id: null })
+  const reply = !allowed ? 'Refused' : turn.tellBack ? `Answered ${Object.values(r.response.updatedInput.answers).join(' / ')}` : 'Wrote it'
+  finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: reply }] }, session_id: SESSION, parent_tool_use_id: null })
 }
 
 let buf = ''

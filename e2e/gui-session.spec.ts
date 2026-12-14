@@ -453,6 +453,11 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toBeVisible(WITHIN)
     const [above, box] = await Promise.all([card.boundingBox(), page.getByTestId('gui-composer-box').boundingBox()])
     expect(above!.y + above!.height).toBeLessThanOrEqual(box!.y)
+    // ⇧⏎ in the empty composer is a new line, not the card's 允许.
+    await input().focus()
+    await page.keyboard.press('Shift+Enter')
+    await expect(card).toBeVisible()
+    await expect(wrote).toHaveCount(before)
     await stop.click()
     await expect(card).toHaveCount(0, WITHIN)
     await settled()
@@ -477,6 +482,18 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(question).toContainText('2/2')
     await stop.click()
     await expect(question).toHaveCount(0, WITHIN)
+    await settled()
+    // A pick the focus has since left is not the answer: ⏎ takes the highlighted option, and the next question's
+    // highlight and focus start together.
+    await send('ask me and tell back')
+    await question.getByRole('radio', { name: 'Postgres' }).click()
+    await question.getByRole('radio', { name: 'SQLite' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(question).toContainText('2/2')
+    await expect(question.getByRole('checkbox', { name: 'lint' })).toBeFocused()
+    await page.keyboard.press('1')
+    await page.keyboard.press('Enter')
+    await expect(feed().getByText('Answered SQLite / lint')).toBeVisible(WITHIN)
     await settled()
   })
 

@@ -139,6 +139,12 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
   // What was typed into 其他…, per question: it stays while another option is picked.
   const [typed, setTyped] = useState<string[]>([])
   const otherRef = useRef<HTMLInputElement>(null)
+  const optionsRef = useRef<HTMLDivElement>(null)
+  // The next question reuses the option buttons: a focus left on one goes to the first, where the highlight is.
+  useEffect(() => {
+    const list = optionsRef.current
+    if (list?.contains(list.ownerDocument.activeElement)) list.querySelector('button')?.focus()
+  }, [step])
   const question = prompt.questions[step]
   const choice = choices[step]
   const count = (question?.options.length ?? 0) + 1
@@ -173,9 +179,14 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
   const primary = (): boolean => {
     if (pending || !question) return false
     if (choice !== undefined || question.multiSelect || focused >= count) return submit()
-    const next = pickChoice(question, undefined, focused)
+    return answerWith(focused)
+  }
+  /** Option `index` as this question's answer, and on to the next one. */
+  const answerWith = (index: number): boolean => {
+    if (pending || !question) return false
+    const next = pickChoice(question, undefined, index)
     if (next.kind === 'other') {
-      choose(focused)
+      choose(index)
       return true
     }
     const all = Object.assign([...choices], { [step]: next })
@@ -230,9 +241,18 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
         )
       }
     >
-      <div className={styles.options} role={question.multiSelect ? 'group' : 'radiogroup'} aria-label={question.header ?? question.question}>
+      <div ref={optionsRef} className={styles.options} role={question.multiSelect ? 'group' : 'radiogroup'} aria-label={question.header ?? question.question}>
         {question.options.map((option, index) => (
-          <button key={index} type="button" role={role} aria-checked={picked(index)} className={styles.option} data-focused={focused === index} onFocus={() => setFocused(index)} onClick={() => choose(index)}>
+          <button key={index} type="button" role={role} aria-checked={picked(index)} className={styles.option} data-focused={focused === index} onFocus={() => setFocused(index)}
+            onClick={() => choose(index)}
+            onKeyDown={(e) => {
+              // One answer: ⏎ takes the highlighted option, not an earlier pick the focus has since left.
+              if (e.key !== 'Enter' || e.repeat || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return
+              if (question.multiSelect || focused >= question.options.length) return
+              e.preventDefault()
+              answerWith(focused)
+            }}
+          >
             <span className={styles.optionNumber} aria-hidden>
               {index + 1}
             </span>

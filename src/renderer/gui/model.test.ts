@@ -604,7 +604,8 @@ describe('question card (49″F)', () => {
   })
 
   it('reads ↵ ⎋ 1–9 ↑↓, never while an input method composes or a modifier is held', () => {
-    const key = (k: string, patch = {}) => cardKey({ key: k, metaKey: false, ctrlKey: false, altKey: false, isComposing: false, ...patch }, false)
+    const plain = { metaKey: false, ctrlKey: false, altKey: false, shiftKey: false, repeat: false, isComposing: false }
+    const key = (k: string, patch = {}) => cardKey({ key: k, ...plain, ...patch }, false)
     expect(key('Enter')).toEqual({ type: 'primary' })
     expect(key('Escape')).toEqual({ type: 'dismiss' })
     expect(key('3')).toEqual({ type: 'pick', index: 2 })
@@ -612,8 +613,12 @@ describe('question card (49″F)', () => {
     expect(key('ArrowDown')).toEqual({ type: 'move', delta: 1 })
     expect(key('Enter', { isComposing: true })).toBeNull()
     expect(key('Enter', { metaKey: true })).toBeNull()
+    expect(key('Enter', { shiftKey: true })).toBeNull()
+    expect(key('Enter', { repeat: true })).toBeNull()
+    expect(key('Escape', { repeat: true })).toBeNull()
+    expect(key('ArrowDown', { repeat: true })).toEqual({ type: 'move', delta: 1 })
     // Typing in 其他…: only ⎋ is the card's.
-    expect(cardKey({ key: 'Enter', metaKey: false, ctrlKey: false, altKey: false, isComposing: false }, true)).toBeNull()
+    expect(cardKey({ key: 'Enter', ...plain }, true)).toBeNull()
   })
 })
 

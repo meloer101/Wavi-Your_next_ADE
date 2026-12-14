@@ -1028,8 +1028,11 @@ export type CardKey = { type: 'primary' } | { type: 'dismiss' } | { type: 'pick'
  * A key pressed while a card waits (it is answered from the keyboard wherever the focus is in the chat, except while
  * typing in the composer or 其他…): ↵ the primary button, ⎋ 拒绝 / 跳过, 1–9 an option, ↑↓ move between options.
  */
-export function cardKey(event: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; isComposing: boolean }, typing: boolean): CardKey {
+export function cardKey(event: { key: string; metaKey: boolean; ctrlKey: boolean; altKey: boolean; shiftKey: boolean; repeat: boolean; isComposing: boolean }, typing: boolean): CardKey {
   if (event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return null
+  // ⇧⏎ is a new line; a key held down must not answer the card that follows the one it answered.
+  if (event.key === 'Enter' && event.shiftKey) return null
+  if (event.repeat && (event.key === 'Enter' || event.key === 'Escape')) return null
   if (event.key === 'Escape') return { type: 'dismiss' }
   if (typing) return null
   if (event.key === 'Enter') return { type: 'primary' }

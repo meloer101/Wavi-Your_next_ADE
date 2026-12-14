@@ -297,8 +297,8 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   const routeCardKey = useCallback(
     (event: KeyboardEvent, inComposer: boolean): boolean => {
       if (!cardKeys.current) return false
-      const { key, metaKey, ctrlKey, altKey } = event
-      const action = cardKey({ key, metaKey, ctrlKey, altKey, isComposing: event.isComposing || event.keyCode === 229 }, false)
+      const { key, metaKey, ctrlKey, altKey, shiftKey, repeat } = event
+      const action = cardKey({ key, metaKey, ctrlKey, altKey, shiftKey, repeat, isComposing: event.isComposing || event.keyCode === 229 }, false)
       if (!action) return false
       if (inComposer && (action.type === 'pick' || action.type === 'move') && promptKind !== 'question') return false
       return cardKeys.current(action)
