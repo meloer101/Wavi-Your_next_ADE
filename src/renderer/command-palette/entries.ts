@@ -68,6 +68,7 @@ export type ActionId =
   | 'toggle-right-panel'
 
 export type ActionIcon =
+  | 'compose'
   | 'plus'
   | 'folder-plus'
   | 'sidebar'
@@ -266,7 +267,7 @@ export function buildActionEntries(input: PaletteInput): PaletteEntry[] {
   const entries: PaletteEntry[] = []
   if (project) {
     entries.push(
-      action('new-session', m.newSession, 'plus', m.newSessionKeys, project.name),
+      action('new-session', m.newSession, 'compose', m.newSessionKeys, project.name),
       action('new-claude', m.newClaude, 'plus', 'new claude code session', project.name),
       action('new-codex', m.newCodex, 'plus', 'new codex session', project.name),
       action('new-shell', m.newShell, 'plus', m.newShellKeys, project.name)

@@ -101,15 +101,16 @@ describe('buildPills', () => {
 describe('commitAge', () => {
   const now = Date.UTC(2026, 9, 17)
   const ago = (ms: number) => commitAge(now, (now - ms) / 1000)
-  it('reads like the sidebar times, extended to weeks, months and years', () => {
-    expect(ago(20_000)).toBe('<1m')
-    expect(ago(4 * 60_000)).toBe('4m')
-    expect(ago(3 * 3600_000)).toBe('3h')
-    expect(ago(2 * 86400_000)).toBe('2d')
-    expect(ago(20 * 86400_000)).toBe('2w')
-    expect(ago(90 * 86400_000)).toBe('3mo')
-    expect(ago(800 * 86400_000)).toBe('2y')
-    expect(commitAge(now, now / 1000 + 60)).toBe('<1m')
+  it('reads like the sidebar times, extended to 昨天, weeks, months and years', () => {
+    expect(ago(20_000)).toBe('刚刚')
+    expect(ago(4 * 60_000)).toBe('4 分钟')
+    expect(ago(3 * 3600_000)).toBe('3 小时')
+    expect(ago(86400_000)).toBe('昨天')
+    expect(ago(2 * 86400_000)).toBe('2 天')
+    expect(ago(20 * 86400_000)).toBe('2 周')
+    expect(ago(90 * 86400_000)).toBe('3 个月')
+    expect(ago(800 * 86400_000)).toBe('2 年')
+    expect(commitAge(now, now / 1000 + 60)).toBe('刚刚')
   })
 })
 

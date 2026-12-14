@@ -8,6 +8,7 @@ import {
   Bot,
   Clock,
   ExternalLink,
+  Compose,
   FolderPlus,
   GitCommitHorizontal,
   GitMerge,
@@ -37,6 +38,7 @@ import { useGitGroup } from './useGitGroup'
 const ICON = { size: 16 } as const
 
 const ACTION_ICONS: Record<ActionIcon, IconComponent> = {
+  compose: Compose,
   plus: Plus,
   'folder-plus': FolderPlus,
   sidebar: PanelLeft,
