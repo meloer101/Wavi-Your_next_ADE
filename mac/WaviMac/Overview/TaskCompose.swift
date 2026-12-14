@@ -193,9 +193,12 @@ struct TaskComposeBox: View {
       } icon: {
         Image(systemName: "gauge.with.needle")
       }
+      // 146F: the gauge and the level in secondary text at regular weight, under the leader's model.
+      .fontWeight(.regular)
+      .foregroundStyle(.secondary)
     }
     .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .buttonStyle(.plain)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel(Text("推理强度"))

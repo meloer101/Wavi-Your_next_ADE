@@ -409,6 +409,10 @@
       await github.openItem(item, gh: services.gh)
       let tasks = TaskBoardModel(preview: true)
       tasks.size = CGSize(width: 492, height: 220)
+      // 146F shows 高 picked for the leader (the box reads it when it is made).
+      let efforts = UserDefaults.standard.object(forKey: LeaderModels.effortsKey)
+      UserDefaults.standard.set(["claude": "high"], forKey: LeaderModels.effortsKey)
+      defer { UserDefaults.standard.set(efforts, forKey: LeaderModels.effortsKey) }
       let frames: [(String, CGSize, AnyView)] = [
         ("146A-commit", CGSize(width: 384, height: 300), AnyView(commitShot)),
         ("146B-worktree", CGSize(width: 384, height: 330), AnyView(worktreeShot)),
