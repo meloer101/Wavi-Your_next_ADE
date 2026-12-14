@@ -63,7 +63,7 @@ export async function burnAnnotations(snapshot: string, cssWidth: number, items:
     ctx.strokeStyle = WHITE
     ctx.stroke()
     ctx.fillStyle = WHITE
-    ctx.font = `600 ${11 * scale}px Inter, "Google Sans Variable", sans-serif`
+    ctx.font = `600 ${11 * scale}px -apple-system, BlinkMacSystemFont, sans-serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(String(i + 1), cx, cy + 0.5 * scale)

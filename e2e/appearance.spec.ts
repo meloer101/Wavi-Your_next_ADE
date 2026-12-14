@@ -74,7 +74,7 @@ async function shoot(name: string): Promise<Raster> {
   return decodePng(png)
 }
 
-const TERM_BG = { dark: [13, 13, 16], light: [255, 255, 255] } as const
+const TERM_BG = { dark: [30, 30, 30], light: [255, 255, 255] } as const
 const hex = (rgb: readonly number[]) => `#${rgb.map((c) => c.toString(16).padStart(2, '0')).join('')}`
 
 function pixel(raster: Raster, fx: number, fy: number): [number, number, number] {
@@ -136,7 +136,7 @@ test('ligatures toggle registers a joiner; line height applies', async () => {
 })
 
 for (const mode of ['dark', 'light'] as const) {
-  test(`the terminal takes the theme's color: ${mode === 'light' ? 'white' : 'near-black'} in ${mode} mode`, async () => {
+  test(`the terminal takes the theme's color: ${mode === 'light' ? 'white' : 'dark grey'} in ${mode} mode`, async () => {
     // Colors saved by an older version are dropped: the terminal follows the theme (PRD v1.263).
     await update({ appearance: { terminalBackground: { mode: 'custom', color: '#fdf6e3' } } } as unknown as SettingsPatch)
     await page.emulateMedia({ colorScheme: mode })
@@ -220,7 +220,7 @@ test('a terminal created after the change starts with the current appearance', a
 test('the window is opaque: one material, nothing behind it shows through (PRD v1.263)', async () => {
   const background = (selector: string) => page.locator(selector).first().evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).backgroundColor)
   expect(await page.evaluate(() => (globalThis as unknown as Dom).document.documentElement.dataset.material)).toBe('solid')
-  expect(await background('[data-glass-base]')).toBe('rgb(244, 244, 245)')
+  expect(await background('[data-glass-base]')).toBe('rgb(248, 248, 248)')
   expect(await background('[data-region="terminal"] [data-session-id][data-shown="true"]')).toBe('rgb(255, 255, 255)')
   await page.screenshot({ path: `${SHOTS}/appearance-window.png` })
 })

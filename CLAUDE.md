@@ -2,7 +2,7 @@
 
 macOS terminal for running many CLI coding agents (Claude Code, Codex) in parallel. Electron + xterm.js + node-pty + React 19 + zustand, built with electron-vite.
 
-**Native rewrite (PRD §6.21, ROADMAP 「进行中：原生重写」):** the whole desktop app is being rewritten in Swift under `mac/`. The Electron app is frozen since 2026-12-09: bug fixes only, no new features. Until the switch (N5) the TypeScript implementation is the behaviour reference for the Swift port.
+**Native rewrite paused (PRD §6.21 v1.320, 2026-12-13):** the Swift app under `mac/` is kept but no longer pushed forward; the installed app is the Electron one again (`npm run app:install`) and the Electron app takes new work. Current work: the Electron app restyled to the macOS 26 look of Figma sections 138 / 138′ in plain CSS (ROADMAP 「进行中：Electron 换成 macOS 26 外观」).
 
 - Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
 - Progress: `docs/ROADMAP.md` — what is done, in progress and not started.
@@ -14,15 +14,15 @@ macOS terminal for running many CLI coding agents (Claude Code, Codex) in parall
 
 ```bash
 npm run dev        # app with hot reload (own "Wavi Dev" profile, never the installed app's)
-npm run app:install:mac  # the installed app since 2026-12-12: native Release build → /Applications/Wavi.app (old one to the Trash)
-npm run app:install  # back to the Electron app: /Applications/Wavi.app linked to this checkout; `npm run build` updates it
+npm run app:install:mac  # native Release build → /Applications/Wavi.app (paused since 2026-12-13; not the installed app)
+npm run app:install  # the installed app (since 2026-12-13): /Applications/Wavi.app linked to this checkout; `npm run build` updates it
 npm run check      # typecheck + lint + dependency rules (.dependency-cruiser.cjs) + knip (`lint:dead`: unused files, exports, dependencies) + vitest — must pass before merging into main
 npm run audit:fields  # on demand, ~3 min, not in check: fields production code writes but never reads (TSV; candidates only)
 npm run test:e2e   # build + Playwright Electron smoke test — the full run, once before a release
 npm run check:mac  # native app (mac/): layer imports, package tests via xcodebuild, swift format lint, xcodegen + app build; last step of `npm run check`
 ```
 
-In a fresh worktree run `npm install` first. While developing, run `npm run typecheck`, `npm run lint` and only the tests of what changed (`npx vitest run <paths>`, `npx playwright test e2e/<spec> --project=parallel` after `npx electron-vite build`); before a branch merges into main, run the full `npm run check` and only the e2e specs of what changed. The native app's full `mac/check.sh` (10–25 min) runs once per merge into main, by whoever merges: while developing — executors included — run only the package tests and `-Wavi…Check` launches of what changed, and after a small fix on a branch that already passed, rerun only the step the fix touches, never the whole script again. After the merge, run `npm run app:install:mac` in the main checkout (it runs `npm run build` first): the installed Wavi is the native app built from that checkout and its `wavi` CLI runs that checkout's `out/main/wavi-cli.js`, so a merge without it leaves the app the user is looking at unchanged. A running Wavi keeps the old build until the user quits and reopens it; never quit it for them. The full `npm run test:e2e` runs once before a release. A failure unrelated to the change (load timeouts in the git-heavy tests) is rerun alone, not with another full run.
+In a fresh worktree run `npm install` first. While developing, run `npm run typecheck`, `npm run lint` and only the tests of what changed (`npx vitest run <paths>`, `npx playwright test e2e/<spec> --project=parallel` after `npx electron-vite build`); before a branch merges into main, run the full `npm run check` and only the e2e specs of what changed. The native app's full `mac/check.sh` (10–25 min) runs once per merge into main, by whoever merges: while developing — executors included — run only the package tests and `-Wavi…Check` launches of what changed, and after a small fix on a branch that already passed, rerun only the step the fix touches, never the whole script again. After the merge, run `npm run build` in the main checkout: the installed Wavi is the Electron app linked to that checkout (`npm run app:install`) and its `wavi` CLI runs that checkout's `out/main/wavi-cli.js`, so a merge without it leaves the app the user is looking at unchanged. A running Wavi keeps the old build until the user quits and reopens it; never quit it for them. The full `npm run test:e2e` runs once before a release. A failure unrelated to the change (load timeouts in the git-heavy tests) is rerun alone, not with another full run.
 
 ## Layout and ownership
 
