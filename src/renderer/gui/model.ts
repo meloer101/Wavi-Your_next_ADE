@@ -717,13 +717,13 @@ const ASKS_YOU: ReadonlySet<string> = new Set(['AskUserQuestion', 'ExitPlanMode'
 /** A run of steps as drawn: a row, or the steps folded into one summary row (`key` stays while the group grows). */
 export type StepPart = { kind: 'step'; item: StepItem } | { kind: 'group'; key: string; items: StepItem[] }
 
-/** Figma 138A2: a call that changed files and did not fail; its change is shown without a click. */
+/** Figma 138A2: a call that changed files and did not fail. Its row is its own, with the change shown under it. */
 export const isEditStep = (item: StepItem): boolean => item.kind === 'tool' && item.state !== 'error' && !!(item.files?.length || item.diff)
 
 /**
  * Figma 119 (PRD v1.266): the steps between two of the agent's words — calls and thinking — fold into one summary row. A
  * subagent's row, a question or plan the agent asks, and what `apart` says (the call waiting on a permission, the
- * dispatch graph) are never folded: they split the run.
+ * dispatch graph) are never folded: they split the run. An edit (isEditStep) splits it too, as a group of one.
  */
 export function stepParts(items: readonly StepItem[], apart: (item: StepItem) => boolean): StepPart[] {
   const parts: StepPart[] = []
@@ -736,6 +736,9 @@ export function stepParts(items: readonly StepItem[], apart: (item: StepItem) =>
     if (item.kind === 'tool' && (isSubagentTool(item.name) || ASKS_YOU.has(item.name) || apart(item))) {
       flush()
       parts.push({ kind: 'step', item })
+    } else if (isEditStep(item)) {
+      flush()
+      parts.push({ kind: 'group', key: `group-${item.id}`, items: [item] })
     } else run.push(item)
   }
   flush()

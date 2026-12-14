@@ -252,7 +252,7 @@ function reply(text) {
     return finish()
   }
   if (text.includes('read then patch')) {
-    // A read and an edit with no words between them: one summary row (Figma 119), the edit's diff open inside it.
+    // A read and an edit with no words between them: a row each, the edit's diff open under it (Figma 138A2).
     const path = `${process.cwd()}/src/auth/refresh.ts`
     const tool = (id, name, input, extra) => {
       out({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, session_id: SESSION, parent_tool_use_id: null })

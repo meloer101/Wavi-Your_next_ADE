@@ -61,7 +61,6 @@ import {
   reportedChildren,
   lastUserAt,
   dispatchOutcomes,
-  isEditStep,
   stepParts,
   type StepItem,
   groupView
@@ -109,10 +108,11 @@ describe('tool groups (Figma 70′B / 70C)', () => {
     expect(ids(stepParts([thinking('t1'), tool('w'), thinking('t2'), tool('e')] as StepItem[], (item) => item.id === 'w'))).toEqual([['t1'], 'w', ['t2', 'e']])
   })
 
-  it('folds an edit like any call, and shows its change unless it failed (Figma 138A2)', () => {
+  it('makes an edit a group of its own, unless it failed (Figma 138A2)', () => {
     const diff = { path: 'a.ts', hunks: [], added: 1, removed: 0, truncated: false }
-    expect(ids(stepParts([tool('r'), tool('e', { diff }), tool('b')], never))).toEqual([['r', 'e', 'b']])
-    expect([tool('e', { diff }), tool('f', { files: [diff] }), tool('x', { diff, state: 'error' }), tool('r')].map((i) => isEditStep(i as StepItem))).toEqual([true, true, false, false])
+    const items = [thinking('t1'), tool('r'), tool('e', { diff }), tool('f', { files: [diff] }), tool('b')] as StepItem[]
+    expect(ids(stepParts(items, never))).toEqual([['t1', 'r'], ['e'], ['f'], ['b']])
+    expect(ids(stepParts([tool('r'), tool('x', { diff, state: 'error' }), tool('b')], never))).toEqual([['r', 'x', 'b']])
   })
 
   it('leaves a question or a plan the agent asks out of any group', () => {

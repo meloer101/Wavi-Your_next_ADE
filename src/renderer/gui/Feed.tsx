@@ -933,13 +933,14 @@ function Thinking({ item }: { item: Extract<StepItem, { kind: 'thinking' }> }) {
  * Figma 119 / 138A2: the steps between two of the agent's words as one row — the mark of the first call (the brain for
  * thinking alone; the status glyph while one runs, or a lone call failed) · what they did (读取了 2 个文件，运行了 1 条命令;
  * one call: 读取 a.ts; thinking alone: 思考了 3s) · › after the words · +N −M · N 个失败 at the end. While a call runs it
- * stays closed, the call after the summary (· 运行 pnpm test) swept by light; a lone call's own words are swept. A lone
- * edit opens by itself, its diff under the row (Figma 138A2). Opened,
+ * stays closed, the call after the summary (· 运行 pnpm test) swept by light; a lone call's own words are swept. An edit
+ * is a group of its own (stepParts) and opens by itself, its diff under the row. A single call's row has no chevron
+ * (Figma 138A2). Opened,
  * right of a line as under a subagent's row, up to 320 high: the rows, each with its icon; a lone call's output or
  * tasks, under its thinking. A lone call's diff is a block of its own under the row, which then has no counts.
  */
 function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: ReadonlyMap<string, readonly NestedItem[]> }) {
-  // null: a lone edit is open, any other row closed; a click decides from then on.
+  // null: an edit is open, any other row closed; a click decides from then on.
   const [chosen, setOpen] = useState<boolean | null>(null)
   const view = groupView(items)
   const { call } = view
@@ -983,7 +984,7 @@ function ToolGroup({ items, nested }: { items: readonly StepItem[]; nested: Read
             <span className={styles.groupArg}>{view.live.arg}</span>
           </Shimmer>
         )}
-        {openable && <span className={styles.chevron}>{open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</span>}
+        {openable && !call && <span className={styles.chevron}>{open ? <ChevronDown {...ICON} className={styles.rowChevron} /> : <ChevronRight {...ICON} className={styles.rowChevron} />}</span>}
         <span className={styles.groupFill} />
         {counted && view.added !== undefined && <span className={styles.added}>+{view.added}</span>}
         {counted && view.removed !== undefined && <span className={styles.removed}>−{view.removed}</span>}

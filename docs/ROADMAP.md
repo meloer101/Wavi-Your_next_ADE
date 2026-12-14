@@ -232,7 +232,7 @@
 - [x] 1 · tokens（2026-12-13）：系统字体 13（`-apple-system` + PingFang SC，去掉 Google Sans）、Apple 色板（深色内容 #1e1e1e / 侧栏 #0e0e0e，浅色内容 #ffffff / 侧栏 #f8f8f8；文字四级、分隔线、状态色、强调色）、选中行和当前标签改成灰底；`tokens.css`、`shared/appearance.ts` 的窗口底色。已验证：typecheck、lint、knip、`src/renderer` + `src/shared` vitest 2853 条、e2e appearance / settings / smoke / command-palette / overview，深浅截图 9 屏。结构（侧栏浮起、红绿灯、会话头）留给第 2、3 步
 - [x] 2 · 窗口外壳和侧栏（2026-12-13，PRD v1.321 / v1.322）：窗口内容色、浮起侧栏、红绿灯在侧栏里、会话行和分组头按 138′ / 141、导航和底部按 141C、SF Symbols。第一版与设计稿不一致，v1.322 照设计稿重做。已验证：typecheck、lint、lint:deps、knip、vitest、相关 e2e，应用内深浅截图。未做：装好的 app 带真实会话走一遍（合并并 `npm run build` 后）
 - [x] 3 · 会话头（2026-12-13，PRD v1.322）：标签胶囊、额度胶囊、git 分体按钮、右侧栏工具组，内容区去掉卡片边。验证同第 2 步
-- [x] 4 · GUI 对话、输入框、CLI 终端外框（2026-12-13，PRD v1.323，138A2 / 138B）：对话正文 13 / 19、列 680、工具行和 diff、气泡、文件签、任务清单块、输入框、终端文字区的边距；2026-12-14 改文件步骤的 diff 默认展开（合并规则不变）。已验证：typecheck、lint、lint:deps、knip、`src/renderer` + `src/shared` vitest、WaviKit 测试（默认字号同步）、GUI、任务看板与终端相关 e2e（改动前就失败的 no-dead-ends、tasks-board、browser-panel 用例除外；`gui-session` 两条滚动用例改动前后都偶发失败），应用内深浅截图。未做：装好的 app 带真实会话走一遍（合并并 `npm run build` 后）；真实 agent 的 GUI 会话未实测（只跑了测试用的假 agent）
+- [x] 4 · GUI 对话、输入框、CLI 终端外框（2026-12-13，PRD v1.323，138A2 / 138B）：对话正文 13 / 19、列 680、工具行和 diff、气泡、文件签、任务清单块、输入框、终端文字区的边距；2026-12-14 改文件的步骤单独一行、diff 默认展开，单个调用的行去掉箭头。已验证：typecheck、lint、lint:deps、knip、`src/renderer` + `src/shared` vitest、WaviKit 测试（默认字号同步）、GUI、任务看板与终端相关 e2e（改动前就失败的 no-dead-ends、tasks-board、browser-panel 用例除外；`gui-session` 两条滚动用例改动前后都偶发失败），应用内深浅截图。未做：装好的 app 带真实会话走一遍（合并并 `npm run build` 后）；真实 agent 的 GUI 会话未实测（只跑了测试用的假 agent）
 - [ ] 5 · 提问栏（权限 / 提问）、⌘K、新建会话（138C–F）
 - [ ] 6 · 总览（138G）、右侧栏 6 个视图（138H–M）、设置·外观（138N）
 
