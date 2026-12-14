@@ -209,6 +209,19 @@ final class GitGraphStore {
   @ObservationIgnored private var checks: [String: (running: Bool, again: Bool)] = [:]
   @ObservationIgnored private let service = GitGraphService(
     runner: GitRunner(lang: AppLang.lang))
+  /// A root's first load, started while the view is first laid out (`prefetch`); the view's task joins it.
+  @ObservationIgnored private var early: [String: Early] = [:]
+  #if DEBUG
+    /// Called with the root right after a load from the top is applied (AcceptanceCheck times the first page by it).
+    @ObservationIgnored var loaded: ((String) -> Void)?
+  #endif
+
+  private struct Early {
+    var known: [String]
+    var sessions: [String: [String]]
+    var started: ContinuousClock.Instant
+    var task: Task<Void, Never>
+  }
 
   func state(_ root: String) -> RootGraph { roots[root] ?? RootGraph() }
 
@@ -218,8 +231,40 @@ final class GitGraphStore {
     roots[root] = state
   }
 
+  /// Starts a root's first load from the view's body: its `.task` starts only after the panel's first frame, and git
+  /// then runs alongside that frame instead of after it. Nothing for a root loaded before (switching back reloads from
+  /// the task, as before).
+  func prefetch(_ root: String, known: [String], sessions: [String: [String]]) {
+    guard generations[root] == nil, early[root] == nil else { return }
+    let load = startLoad(root, known: known, sessions: sessions, extra: 0)
+    early[root] = Early(known: known, sessions: sessions, started: .now, task: Task { await finishLoad(root, load) })
+  }
+
+  /// The view's load: the early one when it asked for the same and is no older than a poll, else a load.
+  func load(_ root: String, known: [String], sessions: [String: [String]]) async {
+    if let early = early.removeValue(forKey: root), early.known == known, early.sessions == sessions,
+      early.started.duration(to: .now) < .milliseconds(Self.pollMs)
+    {
+      await early.task.value
+      return
+    }
+    await loadGraph(root, known: known, sessions: sessions)
+  }
+
   /// (Re)loads the graph from the top, keeping at least as many commits as were loaded (plus `extra`).
   func loadGraph(_ root: String, known: [String]? = nil, sessions: [String: [String]]? = nil, extra: Int = 0) async {
+    await finishLoad(root, startLoad(root, known: known, sessions: sessions, extra: extra))
+  }
+
+  /// A load from the top under way: git and the layout already running off the main actor.
+  private struct Load {
+    var generation: Int
+    /// The sessions its pills were built for.
+    var paths: [String: [String]]
+    var work: Task<GraphLoad, Never>
+  }
+
+  private func startLoad(_ root: String, known: [String]?, sessions: [String: [String]]?, extra: Int) -> Load {
     if let known { self.known[root] = known }
     if let sessions { self.sessions[root] = sessions }
     let generation = (generations[root] ?? 0) + 1
@@ -231,7 +276,7 @@ final class GitGraphStore {
       scope: current.scope.log, remotes: current.remotes, known: self.known[root] ?? [])
     let service = service
     let paths = self.sessions[root] ?? [:]
-    let result = await Task.detached { () -> GraphLoad in
+    let work = Task.detached { () -> GraphLoad in
       guard await service.gitAvailable() else { return .noGit }
       do {
         guard let page = try await service.logPage(request) else { return .notRepo }
@@ -239,13 +284,21 @@ final class GitGraphStore {
       } catch {
         return .failed("\(error)")
       }
-    }.value
-    guard generations[root] == generation else { return }
+    }
+    return Load(generation: generation, paths: paths, work: work)
+  }
+
+  private func finishLoad(_ root: String, _ load: Load) async {
+    let result = await load.work.value
+    guard generations[root] == load.generation else { return }
     update(root) {
-      $0.graph = repilled(root, result, from: paths)
+      $0.graph = repilled(root, result, from: load.paths)
       $0.loadingMore = false
       $0.loads += 1
     }
+    #if DEBUG
+      loaded?(root)
+    #endif
   }
 
   /// The workspace's sessions per worktree changed: the pills follow without a reload (GitView.tsx recomputes them).
