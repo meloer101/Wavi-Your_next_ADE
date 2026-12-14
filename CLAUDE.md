@@ -2,7 +2,7 @@
 
 macOS terminal for running many CLI coding agents (Claude Code, Codex) in parallel. Electron + xterm.js + node-pty + React 19 + zustand, built with electron-vite.
 
-**Native rewrite paused (PRD §6.21 v1.320, 2026-12-13):** the Swift app under `mac/` is kept but no longer pushed forward; the installed app is the Electron one again (`npm run app:install`) and the Electron app takes new work. Current work: the Electron app restyled to the macOS 26 look of Figma sections 138 / 138′ in plain CSS (ROADMAP 「进行中：Electron 换成 macOS 26 外观」).
+**Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). The installed app stays the Electron one (`npm run app:install`) until the native app's crashes of 2026-12-13 are fixed and a test build has run 3 days with no crash report (ROADMAP 「进行中：原生重写」 R0). The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
 
 - Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
 - Progress: `docs/ROADMAP.md` — what is done, in progress and not started.
