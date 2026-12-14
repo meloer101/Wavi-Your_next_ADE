@@ -96,8 +96,13 @@
         near(item.minX, 26) && near(item.minY, 56) && near(item.width, 184) && near(item.height, 32),
         "row frame \(item), list frame \(SettingsProbe.list ?? .null)")
 
-      guard let list = first(NSTableView.self, in: window.contentView) else {
-        check("section list", false, "no table view in the settings window")
+      // The section list is a focusable stack (rows 34 apart, Figma 141A), not a table: the view that holds the
+      // keyboard when the window opens is it.
+      guard SettingsProbe.listFocused, let list = window.firstResponder else {
+        check(
+          "section list", false,
+          "the list does not hold the keyboard at opening (first responder \(String(describing: window.firstResponder)))"
+        )
         return results
       }
       window.makeFirstResponder(list)

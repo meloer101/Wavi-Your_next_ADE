@@ -77,7 +77,7 @@ struct DispatchConfirmBar: View {
       .buttonStyle(.borderedProminent)
       .keyboardShortcut(.return, modifiers: .command)
     }
-    .controlSize(.small)
+    // Regular push buttons, 24 high (139M), in a 32-high row.
     .frame(height: 32)
   }
 

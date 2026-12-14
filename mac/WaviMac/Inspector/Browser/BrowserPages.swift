@@ -62,6 +62,19 @@ final class BrowserPages {
 
   /// Each worktree's 标注, kept until the page loads another document (PRD v1.301).
   private(set) var annotations: [String: [BrowserAnnotate.Annotation]] = [:]
+  /// The worktrees whose view is in 标注 (the panel's title row draws its button on).
+  private(set) var annotating: Set<String> = []
+
+  func setAnnotating(_ worktree: String, _ on: Bool) {
+    guard annotating.contains(worktree) != on else { return }
+    if on { annotating.insert(worktree) } else { annotating.remove(worktree) }
+  }
+
+  /// 标注 can start: a page is shown, loaded and without an error.
+  func canAnnotate(_ worktree: String) -> Bool {
+    let state = state(worktree)
+    return !state.url.isEmpty && state.loadError == nil && !state.loading && webView(worktree) != nil
+  }
 
   /// The listening ports of the watched sessions.
   @ObservationIgnored let scanner: PortScanner
