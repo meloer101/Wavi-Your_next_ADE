@@ -6,23 +6,23 @@
   -webkit-app-region: no-drag;
 }
 
+/* Figma 138A2 split button: one glass capsule, no divider; each side lights up on its own (120′G). */
 .button {
-  display: inline-flex;
-  height: 28px;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  composes: capsule from '../ui/capsule.module.css';
+  padding: 0 var(--space-2);
 }
 
 .main,
 .chevron {
   display: inline-flex;
   align-items: center;
+  height: var(--capsule-item-height);
   border: 0;
+  border-radius: var(--radius-capsule);
   background: transparent;
   cursor: pointer;
 }
 
-/* No divider: each side lights up on its own (120′G). */
 .main:hover:not([aria-disabled='true']),
 .chevron:hover:not(:disabled),
 .button[data-menu-open] .chevron {
@@ -31,23 +31,21 @@
 
 .main {
   gap: var(--space-6);
-  padding: 0 var(--space-2) 0 calc(var(--space-8) + var(--space-2));
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  padding: 0 var(--space-4) 0 calc(var(--space-8) + var(--space-2));
   color: var(--text-primary);
-  font: var(--text-caption-strong);
+  font: var(--text-tab);
   white-space: nowrap;
 }
 
 .main[aria-disabled='true'] {
-  color: var(--text-tertiary);
+  color: var(--text-disabled);
   cursor: default;
 }
 
 .chevron {
   justify-content: center;
-  padding: 0 var(--space-6) 0 var(--space-2);
-  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
-  color: var(--text-secondary);
+  padding: 0 var(--space-8) 0 var(--space-4);
+  color: var(--text-primary);
 }
 
 .chevron:disabled {

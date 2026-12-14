@@ -1,5 +1,5 @@
 // What the iPhone app (ios/, PRD F22) takes from the desktop instead of keeping its own copy: status words, agent names
-// and marks, the icons it uses (the desktop's Hugeicons set, src/renderer/ui/icons.tsx), the words of generated branch names and the
+// and marks, the icons it uses (Hugeicons, src/renderer/ui/glyphs.ts), the words of generated branch names and the
 // link's limits, and the words and icons of a chat's tool rows (the desktop's gui/model.ts). The native Mac app (mac/, PRD §6.21)
 // takes the agent marks the same way. This test writes them into ios/ and mac/ from the shared modules and fails when the
 // files there differ, so the Swift apps cannot drift;
@@ -21,7 +21,7 @@ const SHARED = join(IOS, 'Resources/Shared.json')
 const MARKS = join(IOS, 'Assets.xcassets/Agents')
 const ICONS = join(IOS, 'Assets.xcassets/Icons')
 const MAC_MARKS = join(__dirname, '../../../mac/WaviMac/Assets.xcassets/Agents')
-/** The icons the app draws, by asset name (`Image("Icons/git-branch")`): the desktop's glyphs (ui/glyphs.ts) by name. */
+/** The icons the app draws, by asset name (`Image("Icons/git-branch")`): the glyphs of ui/glyphs.ts by name. */
 const ICON_NAMES: Record<string, GlyphName> = {
   'arrow-left': 'ArrowLeft',
   'arrow-up': 'ArrowUp',

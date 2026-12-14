@@ -1,6 +1,6 @@
 // Project and session entry points in the sidebar (Figma 09 · B–D): hover actions, empty projects, the nav entry,
 // and the in-app menus behind ＋ / … / right-click.
-import { expect, test, type Locator } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -87,6 +87,14 @@ interface StatusHooks {
   __trWorkspace: { getState(): { patchSession(id: string, patch: { status: string }): void } }
 }
 
+/** 会话分组 is the context menu of the session list: a right click on its empty space under the last group. */
+async function openGroupBy(page: Page): Promise<void> {
+  // The list follows the nav; it has no group in an empty workspace.
+  const list = page.locator('[data-region="sidebar"] nav').locator('xpath=following-sibling::div[1]')
+  const box = (await list.boundingBox())!
+  await list.click({ button: 'right', position: { x: 20, y: box.height - 10 } })
+}
+
 test('会话分组 switches the sidebar to status groups, most urgent first (PRD §3.3, Figma 53C)', async () => {
   const app = await launchApp()
   const page = await app.firstWindow()
@@ -98,8 +106,7 @@ test('会话分组 switches the sidebar to status groups, most urgent first (PRD
   // Fixed statuses: 结算页性能优化 waits for the user; the fixtures have an error, an unread finish and an idle shell.
   await page.evaluate(() => (globalThis as unknown as StatusHooks).__trWorkspace.getState().patchSession('s-perf', { status: 'needs_you' }))
 
-  const button = sidebar.getByRole('button', { name: '会话分组' })
-  await button.click()
+  await openGroupBy(page)
   const menu = page.getByRole('menu')
   await expect(menu.getByText('分组')).toBeVisible()
   await expect(menu.getByRole('menuitemradio')).toHaveText(['项目', '状态'])
@@ -117,8 +124,9 @@ test('会话分组 switches the sidebar to status groups, most urgent first (PRD
   await expect(sections.nth(1)).toHaveAttribute('aria-label', '出错')
   await expect(sidebar.locator('section[aria-label="acme-web"]')).toHaveCount(0)
   const waiting = sidebar.locator('section[aria-label="等你处理"]')
-  await expect(waiting.locator('[data-session-id="s-perf"]')).toContainText('acme-web › jacob/checkout-perf')
-  await expect(sidebar.locator('section[aria-label="出错"] [data-session-id="s-graph"]')).toContainText('terminal-reborn › jacob/graph-layout')
+  // A row says what it says under its project, without naming the project (Figma 141H).
+  await expect(waiting.locator('[data-session-id="s-perf"]')).not.toContainText('›')
+  await expect(sidebar.locator('section[aria-label="出错"] [data-session-id="s-graph"]')).not.toContainText('›')
   await expect(sidebar.locator('section[aria-label="已完成"] [data-session-id="s-nav"]')).toBeVisible()
   // A status group's header has no ＋ / ….
   await expect(sidebar.getByRole('button', { name: '在 等你处理 新建会话' })).toHaveCount(0)
@@ -142,7 +150,7 @@ test('会话分组 switches the sidebar to status groups, most urgent first (PRD
   await expect(sidebar.locator('[data-session-id="s-graph"]')).toBeVisible()
 
   // Back to projects.
-  await button.click()
+  await openGroupBy(page)
   await page.getByRole('menu').getByRole('menuitemradio', { name: '项目' }).click()
   await expect(sections.first()).toHaveAttribute('aria-label', 'acme-web')
   await app.close()
@@ -152,8 +160,7 @@ test('the sidebar grouping is kept across restarts', async () => {
   const profile = mkdtempSync(join(tmpdir(), 'tr-e2e-group-by-'))
   let app = await launchApp({}, { userDataDir: profile })
   let page = await app.firstWindow()
-  const button = page.locator('[data-region="sidebar"]').getByRole('button', { name: '会话分组' })
-  await button.click()
+  await openGroupBy(page)
   await page.getByRole('menu').getByRole('menuitemradio', { name: '状态' }).click()
   const file = join(profile, 'workspace.json')
   await expect
@@ -163,7 +170,7 @@ test('the sidebar grouping is kept across restarts', async () => {
 
   app = await launchApp({}, { userDataDir: profile })
   page = await app.firstWindow()
-  await page.locator('[data-region="sidebar"]').getByRole('button', { name: '会话分组' }).click()
+  await openGroupBy(page)
   await expect(page.getByRole('menu').getByRole('menuitemradio', { name: '状态' })).toHaveAttribute('aria-checked', 'true')
   await app.close()
 })

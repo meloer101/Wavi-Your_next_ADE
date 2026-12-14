@@ -1,5 +1,5 @@
 // Window layout rules (phase 2b · B13, F17). Pure, so the breakpoints are unit-tested.
-// Widths mirror tokens.css (--card-gap, --main-min-width); the sidebar's and the panel's widths are the user's. Main's
+// Widths mirror tokens.css (--card-gap, --sidebar-inset, --main-min-width); the sidebar's and the panel's widths are the user's. Main's
 // minimum counts inside the surface's padding (AppShell .surface), so the glass at the window's edge never squeezes it.
 
 import { PANEL_WIDTH_MIN, SIDEBAR_WIDTH_MIN } from '@shared/workspace-file'
@@ -7,18 +7,20 @@ import { PANEL_WIDTH_MIN, SIDEBAR_WIDTH_MIN } from '@shared/workspace-file'
 export const MAIN_MIN_WIDTH = 560
 /** The glass between the right panel's card and main (= --card-gap). */
 export const PANEL_INSET = 6
-/** The glass between the cards and the window's right edge — and the left edge too while the sidebar is hidden (= --card-gap). */
+/** The glass between the cards' surface and the window's edges or the sidebar (= --card-gap). */
 export const WINDOW_INSET = 6
+/** How far the floating sidebar sits in from the window's left edge (= --sidebar-inset). */
+export const SIDEBAR_INSET = 8
 
-/** The glass left and right of the cards' surface: the sidebar column is the left side's while the sidebar is shown. */
-const surfaceGutters = (sidebarWidth: number): number => WINDOW_INSET * (sidebarWidth > 0 ? 1 : 2)
+/** The width beside main that is not main or the panel: the surface's margins, and the sidebar's inset while it is shown. */
+const surfaceGutters = (sidebarWidth: number): number => WINDOW_INSET * 2 + (sidebarWidth > 0 ? SIDEBAR_INSET : 0)
 
 /** docked = a column beside main; overlay = floats over main's right edge, so main never drops below its minimum. */
 export type PanelMode = 'docked' | 'overlay'
 
 /** The sidebar's width as shown: the saved width, narrowed so main keeps its minimum (never below the sidebar's own). */
 export function sidebarWidthFor(windowWidth: number, savedWidth: number): number {
-  return Math.max(SIDEBAR_WIDTH_MIN, Math.min(savedWidth, windowWidth - WINDOW_INSET - MAIN_MIN_WIDTH))
+  return Math.max(SIDEBAR_WIDTH_MIN, Math.min(savedWidth, windowWidth - SIDEBAR_INSET - WINDOW_INSET * 2 - MAIN_MIN_WIDTH))
 }
 
 /**

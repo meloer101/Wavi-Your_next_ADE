@@ -1,7 +1,6 @@
 /*
- * Figma 44B SubagentRow — one line of 18, padding 6/8: 30 high. Its text starts where the sessions of the same level
- * start their titles (depth 1: --indent-tree + 16 = 48, depth 2: + 32 = 64), the status glyph hangs in the 16px column
- * left of it.
+ * Figma 142D SubagentRow — one line of 18, padding 6/8: 30 high. Its text starts 10 in from the session's title (depth
+ * 2: 16 more), the status glyph hangs in the 16px column left of it.
  */
 .row {
   position: relative;
@@ -9,14 +8,14 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  --row-text-inset: calc(var(--indent-tree) + var(--space-16));
-  padding: var(--space-6) var(--space-8) var(--space-6) var(--row-text-inset);
-  border-radius: var(--radius-md);
+  --row-text-inset: calc(var(--indent-tree) + var(--space-8) + var(--space-2));
+  padding: var(--space-6) var(--sidebar-row-pad) var(--space-6) var(--row-text-inset);
+  border-radius: var(--radius-row);
   cursor: default;
 }
 
 .row[data-depth='2'] {
-  --row-text-inset: calc(var(--indent-tree) + var(--space-32));
+  --row-text-inset: calc(var(--indent-tree) + var(--space-24) + var(--space-2));
 }
 
 .row:hover {
@@ -27,14 +26,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-6);
   min-width: 0;
   height: 18px;
 }
 
 .glyph {
   position: absolute;
-  left: calc(-1 * (var(--space-8) + 16px));
+  left: calc(-1 * (var(--space-6) + 16px));
   top: 0;
   display: flex;
   align-items: center;
@@ -43,14 +42,19 @@
   height: 18px;
 }
 
+.glyph svg {
+  width: 14px;
+  height: 14px;
+}
+
 .title {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-caption);
-  color: var(--text-secondary);
+  font: var(--text-callout);
+  color: var(--text-primary);
 }
 
 .model {
@@ -72,7 +76,6 @@
 
 /* Figma 74D: a workflow run's name is its script's; its phases sit one column in. */
 .row[data-kind='workflow'] .title {
-  font: var(--text-caption);
   font-variant-numeric: tabular-nums;
 }
 
@@ -81,23 +84,28 @@
 }
 
 /*
- * Figma 82′F: Claude's agent team under its lead. 队伍 · N 人 is a quiet head; each
- * teammate has a second line (what it is doing, or what it waits on you for).
+ * Figma 142D: Claude's agent team under its lead. 队伍 · N 人 heads it with person.3 (20 wide, 10 before the words; the
+ * symbol is wider than its box, hence size 13); each teammate has a second line
+ * (what it is doing, or what it waits on you for).
  */
-.row[data-kind='team'] {
-  padding-left: calc(var(--row-text-inset) - var(--space-16) - var(--space-8));
+.teamGlyph {
+  position: absolute;
+  left: calc(-1 * (var(--space-24) + var(--space-6)));
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  color: var(--text-secondary);
 }
 
-.row[data-kind='team'] .title {
-  color: var(--text-tertiary);
+.row[data-kind='team'] {
+  padding-left: calc(var(--row-text-inset) + var(--space-12));
 }
 
 .row[data-kind='teammate'] {
   gap: var(--space-2);
-}
-
-.row[data-kind='teammate'] .title {
-  color: var(--text-primary);
 }
 
 .detail {

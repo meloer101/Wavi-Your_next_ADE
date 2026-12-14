@@ -1,7 +1,7 @@
 /*
- * Figma 34P SessionRow — two lines of 20 (title) and 18 (the text tokens' line heights, PRD v1.236), --row-gap apart, padding 6/8. The status glyph hangs in a 16px column,
- * so every line's text starts on the sidebar's text line (--indent-tree: 8 + 16 + 8), where the nav labels and project
- * names start too. Selected is the block under the row (SelectionDrop); attention recolors the branch line only.
+ * Figma 138A2 Session Row — 46 high: 7 padding, a title line of 16 and a second line of 14, 2 apart; radius 8. 8 to the
+ * status glyph's 16 box, 6, the title; the second line starts under the title. The agent mark closes the title line and
+ * the time the second one. Selected is the block under the row (SelectionDrop); attention recolors the second line only.
  */
 .row {
   position: relative;
@@ -11,10 +11,10 @@
   width: 100%;
   /* Where the text starts in this row; the todo line (SessionMeta.module.css) starts there too. */
   --row-text-inset: var(--indent-tree);
-  --row-gap: var(--space-4);
-  padding: var(--space-6) var(--space-8) var(--space-6) var(--row-text-inset);
+  --row-gap: var(--space-2);
+  padding: var(--sidebar-row-pad-block) var(--sidebar-row-pad) var(--sidebar-row-pad-block) var(--row-text-inset);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -72,30 +72,29 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-6);
   min-width: 0;
-  height: 18px;
+  height: 14px;
 }
 
 .line:first-child {
-  height: 20px;
+  height: 16px;
 }
 
-/* Hangs left of the text line, centred in the 16px column under the nav icons and project chevrons. */
+/* Hangs left of the text line, 6 before it. */
 .glyph {
   position: absolute;
-  left: calc(-1 * (var(--space-8) + 16px));
+  left: calc(-1 * (var(--space-6) + 16px));
   top: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 16px;
-  height: 20px;
+  height: 16px;
 }
 
-/* Text takes what it needs; tags follow it, and the time or mark is pushed to the right edge. */
 .title,
-.branch {
+.action {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -104,26 +103,25 @@
 }
 
 .title {
-  font: var(--text-body);
+  font: var(--text-tab);
   color: var(--text-primary);
 }
 
-.branch {
+.action {
   font: var(--text-caption);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
-.row[data-attention='true'] .branch {
+.row[data-attention='true'] .action {
   color: var(--status-attention);
 }
 
 .time {
   flex: none;
   margin-left: auto;
-  padding-left: var(--space-4);
   font: var(--text-caption);
   font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
+  color: var(--text-disabled);
   white-space: nowrap;
 }
 
@@ -133,32 +131,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* The model `wavi run --model` asked for (Figma 44B): after the branch, which gives way first. Sidebar text is the
-   interface font throughout, numbers tabular so a column of times lines up (PRD v1.235). */
-.model {
-  flex: none;
-  margin-left: var(--space-4);
-  font: var(--text-caption);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-
-/* Which agent runs here (Figma 34K · K1): the CLI's mark in one colour, black or white, closing the last line. */
+/* Which agent runs here (Figma 34K · K1): the CLI's mark in one colour, black or white, closing the title line. */
 .mark {
   flex: none;
   display: flex;
   margin-left: auto;
-  padding-left: var(--space-4);
   gap: var(--space-4);
   color: var(--text-primary);
 }
 
 .agent {
   display: flex;
-}
-
-/* On a title line with nothing under it, the mark follows the time instead of sharing the free space with it. */
-.time + .mark {
-  margin-left: 0;
 }

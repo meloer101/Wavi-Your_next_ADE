@@ -9,7 +9,7 @@ import { sessionTime } from './format-elapsed'
  */
 export function SessionTimeLabel({ session, status, className }: { session: Session; status: SessionStatus; className?: string }) {
   const snapshot = useSyncExternalStore(subscribeClock, () => {
-    const time = sessionTime(session, status, Date.now())
+    const time = sessionTime(session, status, Date.now(), 'bare')
     return `${time.emphasis ? '1' : '0'}${time.text}`
   })
   return (

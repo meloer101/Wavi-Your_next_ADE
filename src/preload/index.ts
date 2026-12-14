@@ -17,6 +17,7 @@ import { isLang, type Lang } from '@shared/i18n'
 import { isMenuCommand } from '@shared/shortcuts'
 import { isSecondaryKey } from '@shared/window-layout'
 import type { SessionId } from '@shared/types'
+import type { SymbolImages } from '@shared/symbols'
 import { browserApi } from './browser'
 
 // One ipcRenderer listener per channel, fanned out by session id. Per-session listeners
@@ -162,6 +163,7 @@ const api: TrApi = {
   app: {
     version: String(ipcRenderer.sendSync(IPC.appVersion)),
     language: initialLanguage(),
+    symbols: ipcRenderer.sendSync(IPC.appSymbols) as SymbolImages,
     onLanguage: (listener) => listen(IPC.appLanguageChanged, (lang: unknown) => { if (isLang(lang)) listener(lang) }),
     checkForUpdates: () => ipcRenderer.invoke(IPC.appCheckForUpdates),
     pendingUpdate: async () => {

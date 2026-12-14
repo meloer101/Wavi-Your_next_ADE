@@ -1,20 +1,16 @@
 /* The worktree's tabs (PRD v1.296, Figma 131A / 131B): the strip takes what the header leaves, the tabs shrink together
    down to 120 px and then scroll sideways, and the + stays at the strip's right end. */
 .strip {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
+  composes: capsule from '../ui/capsule.module.css';
   flex: 0 1 auto;
+  padding: 0 var(--space-2);
   min-width: 0;
-  /* The header is the window's drag region; the tabs are controls. */
-  -webkit-app-region: no-drag;
 }
 
 .scroller {
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
   min-width: 0;
   overflow-x: auto;
   scrollbar-width: none;
@@ -24,20 +20,29 @@
   display: none;
 }
 
+/* The + closes the capsule, a 32 circle. */
+.strip > button {
+  flex: none;
+  width: var(--capsule-item-height);
+  height: var(--capsule-item-height);
+  border-radius: var(--radius-capsule);
+  color: var(--text-primary);
+}
+
+/* Figma Tab: status glyph, 6, title; the selected one is a grey capsule. */
 .tab {
   flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: var(--space-6);
   box-sizing: border-box;
-  height: 28px;
-  min-width: 120px;
+  height: var(--capsule-item-height);
+  min-width: 96px;
   max-width: 280px;
-  padding: 0 var(--space-8);
-  /* No border: the active tab's edge is drawn by its box-shadow, which a border would push 1px in from the edge. */
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  font: var(--text-body);
+  padding: 0 var(--space-12) 0 calc(var(--space-8) + var(--space-2));
+  border-radius: var(--radius-capsule);
+  color: var(--text-primary);
+  font: var(--text-tab);
   cursor: default;
   user-select: none;
 }
@@ -46,12 +51,9 @@
   background: var(--bg-hover);
 }
 
-/* The tab the pane is on reads like the selected sidebar row: the same raised glass chip (PRD v1.306). */
 .tab[data-active='true'],
 .tab[data-active='true']:hover {
-  background: var(--selected-raised-bg);
-  box-shadow: var(--selected-raised-finish);
-  color: var(--text-primary);
+  background: var(--capsule-selected);
 }
 
 /* Side by side, the pane the keyboard is in keeps the primary title; the others step back (Figma 21 PaneHeader). */
@@ -73,9 +75,17 @@
   outline-offset: -1px;
 }
 
+/* The status glyph; under the pointer the tab's × takes its place. */
 .glyph {
   flex: none;
-  display: flex;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.glyph > * {
+  grid-area: 1 / 1;
 }
 
 .title {
@@ -89,41 +99,37 @@
   white-space: nowrap;
 }
 
-/* The agent's mark closes the tab; under the pointer it becomes ×. */
-.mark {
-  flex: none;
-  display: flex;
-  align-items: center;
-  color: var(--text-primary);
-}
-
 .close {
-  display: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--text-secondary);
   cursor: default;
+  opacity: 0;
 }
 
 .close:hover {
   color: var(--text-primary);
 }
 
-.tab:hover .agent,
-.tab:focus-visible .agent,
-.tab:has(:focus-visible) .agent {
-  display: none;
+.status {
+  display: grid;
+}
+
+.tab:hover .status,
+.tab:focus-visible .status,
+.tab:has(:focus-visible) .status {
+  opacity: 0;
 }
 
 .tab:hover .close,
 .tab:focus-visible .close,
 .tab:has(:focus-visible) .close {
-  display: flex;
-}
-
-.agent {
-  display: flex;
+  opacity: 1;
 }
 
 /* A tab being dragged along the strip lands where the line is (Figma 131B · B5). */

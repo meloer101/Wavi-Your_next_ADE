@@ -59,6 +59,12 @@ export function composedClasses(css: string): Set<string> {
   return names
 }
 
+/** The classes `text` (the module at `from`) composes out of the module at `target`. */
+function composedFrom(text: string, from: string, target: string): string[] {
+  const matches = stripCss(text).matchAll(/composes:\s*([^;}]+?)\s+from\s+['"]([^'"]+)['"]/g)
+  return [...matches].filter((m) => resolve(dirname(from), m[2]!) === target).flatMap((m) => m[1]!.split(/\s+/))
+}
+
 /** The names a source file reads from the module it imports as `ident`. */
 export function readNames(source: string, ident: string): Set<string> {
   const names = new Set<string>()
@@ -95,6 +101,8 @@ describe('every class in a CSS module is applied (a)', () => {
       if ((importers.get(css) ?? []).some(({ source, ident }) => computedRead(source, ident))) continue
       const text = read(css)
       const used = composedClasses(text)
+      // `composes: x from './this.module.css'` in another module reads the class too.
+      for (const other of moduleCss) for (const name of composedFrom(read(other), other, css)) used.add(name)
       for (const { source, ident } of importers.get(css) ?? []) for (const name of readNames(source, ident)) used.add(name)
       for (const name of classesOf(text)) if (!used.has(name)) dead.push(`${rel(css)}: .${name}`)
     }
@@ -107,6 +115,9 @@ const DYNAMIC_TOKENS: { prefix: string; reason: string }[] = [
   { prefix: '--lane-', reason: 'src/renderer/panels/git/graph-model.ts builds `--lane-${n}` for the graph lanes' }
 ]
 
+/** Tokens only the iPhone app reads: it takes them from Shared.json (src/main/remote/phone-assets.test.ts). */
+const PHONE_TOKENS = ['--status-attention-bg']
+
 describe('every token in tokens.css is read (b)', () => {
   it('has no custom property that nothing reads', () => {
     const defined = new Set([...stripCss(read(TOKENS)).matchAll(/(--[A-Za-z][\w-]*)\s*:/g)].map((match) => match[1]!))
@@ -118,7 +129,7 @@ describe('every token in tokens.css is read (b)', () => {
     const own = [...stripCss(read(TOKENS)).matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!)
     const dead = [...defined].filter((name) => {
       if (DYNAMIC_TOKENS.some((dynamic) => name.startsWith(dynamic.prefix))) return false
-      if (own.includes(name)) return false
+      if (own.includes(name) || PHONE_TOKENS.includes(name)) return false
       return !new RegExp(`var\\(\\s*${name}(?![\\w-])|['"\`]${name}(?![\\w-])`).test(readers)
     })
     expect(dead.map((name) => `src/renderer/styles/tokens.css: ${name}`), 'tokens nothing reads through var(--name) or by name from TS: delete them').toEqual([])

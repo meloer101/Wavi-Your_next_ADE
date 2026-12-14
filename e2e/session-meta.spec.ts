@@ -221,7 +221,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect(header().getByTestId('session-meta')).toHaveCount(0)
     repo.step(statusLine(62, { five: 13, seven: 26 }))
     // One chip for both (PRD v1.309): the face is the plan usage; context is in its popover.
-    await expect(header().getByTestId('meters-button')).toHaveText('7d 26%', WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveText('26%7 天', WITHIN)
     await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', 'Claude 额度 7 天已用 26%，context 已用 62%')
     await expect.poll(repo.statusLines, WITHIN).toContain('USER-SL')
   })
@@ -286,7 +286,7 @@ test.describe('session metrics: todo · context · usage', () => {
     const title = await sidebarRow('s-cookie').locator('span').nth(2).boundingBox()
     const subText = await rows.nth(0).locator('span').nth(2).boundingBox()
     expect((await rows.nth(0).boundingBox())?.height).toBe(30)
-    expect(Math.round((subText?.x ?? 0) - (title?.x ?? 0))).toBe(16)
+    expect(Math.round((subText?.x ?? 0) - (title?.x ?? 0))).toBe(10)
 
     // Its ask shows on its own row, shape and colour (the session's line says what is asked).
     repo.step({ hook: 'PermissionRequest', payload: { transcript_path, agent_id: 'a22', tool_name: 'Bash', tool_input: { command: 'pnpm lint' } } })
@@ -426,7 +426,7 @@ test.describe('session metrics: todo · context · usage', () => {
     })
     repo.step(statusLine(62, { five: 13, seven: 84 }))
     const chip = header().getByTestId('meters-button')
-    await expect(chip).toHaveText('7d 84%', WITHIN)
+    await expect(chip).toHaveText('84%7 天', WITHIN)
     await expect(chip).toHaveAttribute('data-level', 'high')
     await chip.click()
     const popover = page.getByTestId('meters-popover')
@@ -457,7 +457,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await sidebarRow('s-cookie').click()
   })
 
-  test('with the right panel open the tools sit above it (the todo item and the vendor drop at 480), the header has no branch chip (PRD v1.297)', async () => {
+  test('with the right panel open the tools sit above it (the todo item drops at 480), the header has no branch chip (PRD v1.297)', async () => {
     await header().getByRole('button', { name: 'Git', exact: true }).click()
     await expect(page.locator('[data-region="panel"]')).toBeVisible()
     // Figma 28G: the session's tools stay at the window's right side, in the row above the panel.
@@ -465,7 +465,6 @@ test.describe('session metrics: todo · context · usage', () => {
     await expect(header().getByTestId('todo-chip')).toHaveCount(0)
     await expect.poll(() => tools.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(720)
     await expect(tools.locator('[data-part="todo-current"]')).toBeHidden()
-    await expect(tools.locator('[data-part="usage-vendor"]')).toBeHidden()
     await expect(header().getByText('jacob/session-cookie')).toHaveCount(0)
     await expect(tools.getByTestId('todo-chip')).toHaveText('3/7', { useInnerText: true })
     await shoot('17B-narrow')
@@ -526,14 +525,14 @@ test.describe('session metrics: todo · context · usage', () => {
   test('a Codex session shows its context and Codex usage, and no todo', async () => {
     await fromMain('agent:event', { sessionId: 's-graph', agent: 'codex', at: Date.now(), event: { type: 'context', context: { percent: 41, usedTokens: 105000, windowTokens: 258400 } } })
     await sidebarRow('s-graph').click()
-    await expect(header().getByTestId('meters-button')).toHaveText('5h 40%')
+    await expect(header().getByTestId('meters-button')).toHaveText('40%5 小时')
     await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', /^Codex 额度 .*，context 已用 41%$/)
     await expect(header().getByTestId('todo-chip')).toHaveCount(0)
     await shoot('17B-codex')
   })
 
   test('看板 · 进度 has one usage chip per vendor', async () => {
-    await page.locator('[data-region="sidebar"]').getByText('看板').click()
+    await page.locator('[data-region="sidebar"]').getByText('总览').click()
     const overview = page.locator('[data-region="overview"]')
     await expect(overview.getByTestId('plan-usage')).toBeVisible()
     await expect(overview.getByTestId('usage-chip-claude')).toHaveText('7d 85%')
@@ -554,7 +553,7 @@ test.describe('session metrics: todo · context · usage', () => {
         { minutes: 10080, percent: 30, resetsAt: Date.now() + 5 * 86400_000 }
       ]
     })
-    await page.locator('[data-region="sidebar"]').getByText('看板').click()
+    await page.locator('[data-region="sidebar"]').getByText('总览').click()
     const chip = page.locator('[data-region="overview"]').getByTestId('usage-chip-codex')
     await expect(chip).toHaveText(/^5h 用完 · (?:\d+ 月 \d+ 日 )?\d\d:\d\d 恢复$/, WITHIN)
     await expect(chip).toHaveAttribute('data-level', 'exhausted')
@@ -568,7 +567,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await fromMain('agent:usage-account', { vendor: 'codex', state: 'ok', plan: 'plus', at: Date.now() })
     await fromMain('agent:usage-account', { vendor: 'claude', state: 'ok', plan: 'max', at: Date.now() })
     // 定时任务 sits under 看板 at the top; 额度 is at the foot with 更新 · 设置 (PRD v1.194).
-    await expect(page.locator('[data-region="sidebar"]').getByRole('navigation', { name: '导航' }).getByRole('button')).toHaveText([/^打开项目/, /^跳转到/, /^看板/, /^定时任务/])
+    await expect(page.locator('[data-region="sidebar"]').getByRole('navigation', { name: '导航' }).getByRole('button')).toHaveText([/^总览/, /^打开项目/])
     await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^额度/ }).click()
     const dialog = page.getByRole('dialog', { name: '设置' })
     await expect(dialog.getByRole('tab', { name: '额度' })).toHaveAttribute('aria-selected', 'true')
@@ -619,7 +618,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await page.keyboard.type('claude')
     await page.keyboard.press('Enter')
     repo.shellStep(statusLine(55, { five: 20, seven: 85 }))
-    await expect(header().getByTestId('meters-button')).toHaveText('7d 85%', WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveText('85%7 天', WITHIN)
     await expect(header().getByTestId('meters-button')).toHaveAttribute('aria-label', /context 已用 55%$/, WITHIN)
     await expect(page.locator('[data-region="sidebar"] [data-session-id="s-main"]')).toContainText('main')
     await shoot('shell-claude')
@@ -639,11 +638,11 @@ test.describe('session metrics: todo · context · usage', () => {
     await page.keyboard.press('Enter')
     repo.shellStep(statusLine(30, { five: 20, seven: 85 }))
     // Without the account's figures the chip falls back to the context face.
-    await expect(header().getByTestId('meters-button')).toHaveText('context30%', WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveText('30%上下文', WITHIN)
     // The account's usage is still there for the sessions on it.
     await expect(page.locator('[data-region="sidebar"]')).toBeVisible()
     await sidebarRow('s-cookie').click()
-    await expect(header().getByTestId('meters-button')).toHaveText(/^7d /, WITHIN)
+    await expect(header().getByTestId('meters-button')).toHaveText(/7 天$/, WITHIN)
     repo.shellStep({ exit: 0 })
   })
 })

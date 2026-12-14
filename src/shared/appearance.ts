@@ -4,10 +4,10 @@ import type { ThemePreference } from './settings'
 
 export type ResolvedTheme = 'dark' | 'light'
 
-/** Window background per theme: the shell colour (`--glass-shell-color` in tokens.css), so the first frame matches the sidebar. */
+/** Window background per theme: the window's colour (`--glass-shell-color` in tokens.css), which the sidebar floats on. */
 export const WINDOW_BACKGROUND: Record<ResolvedTheme, string> = {
-  dark: '#0e0e0e',
-  light: '#f8f8f8'
+  dark: '#1e1e1e',
+  light: '#ffffff'
 }
 
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {

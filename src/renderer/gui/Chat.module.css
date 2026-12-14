@@ -3,7 +3,7 @@
    8 apart.
    Colour only on status. */
 
-/* The card, like a terminal pane (TerminalArea.module.css). Its text size, weight and column follow 设置 · 外观 · 对话
+/* The session on the window, like a terminal pane (TerminalArea.module.css). Its text size, weight and column follow 设置 · 外观 · 对话
    (appearance/map.ts sets the --chat-* variables on <html>); the font is the interface's. */
 .pane {
   --column: var(--chat-column, 720px);
@@ -37,17 +37,6 @@
   isolation: isolate;
   border-radius: var(--radius-window);
   background: var(--bg-app);
-  box-shadow: var(--card-shadow);
-}
-
-.pane::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  border-radius: inherit;
-  box-shadow: var(--card-edge);
-  pointer-events: none;
 }
 
 .pane[data-shown='false'] {

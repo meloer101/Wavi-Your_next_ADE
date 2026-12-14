@@ -220,7 +220,9 @@ test('a terminal created after the change starts with the current appearance', a
 test('the window is opaque: one material, nothing behind it shows through (PRD v1.263)', async () => {
   const background = (selector: string) => page.locator(selector).first().evaluate((el) => (globalThis as unknown as Dom).getComputedStyle(el).backgroundColor)
   expect(await page.evaluate(() => (globalThis as unknown as Dom).document.documentElement.dataset.material)).toBe('solid')
-  expect(await background('[data-glass-base]')).toBe('rgb(248, 248, 248)')
+  // The window is the content's colour; the sidebar floats on it in its own.
+  expect(await background('[data-glass-base]')).toBe('rgb(255, 255, 255)')
+  expect(await background('[data-region="sidebar"] > div')).toBe('rgb(248, 248, 248)')
   expect(await background('[data-region="terminal"] [data-session-id][data-shown="true"]')).toBe('rgb(255, 255, 255)')
   await page.screenshot({ path: `${SHOTS}/appearance-window.png` })
 })

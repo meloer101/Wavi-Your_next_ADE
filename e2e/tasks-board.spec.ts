@@ -86,7 +86,7 @@ async function openTasks(view?: { x: number; y: number; zoom: number }): Promise
   }, view)
   await page.reload()
   await page.waitForFunction(() => Boolean((globalThis as unknown as { __trStatus?: unknown }).__trStatus))
-  await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^看板/ }).first().click()
+  await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^总览/ }).first().click()
   await overview().getByRole('tab', { name: '任务' }).click()
   await expect(board()).toBeVisible(WITHIN)
 }

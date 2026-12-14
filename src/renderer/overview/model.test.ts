@@ -65,11 +65,11 @@ describe('buildOverview', () => {
       where: 'acme-web › jacob/cookie',
       summary: '等你确认：运行 pnpm prisma migrate dev',
       stat: '+42 −18',
-      time: '已等 3m'
+      time: '已等 3 分钟'
     })
     expect(groups[0]?.rows[1]).toMatchObject({ statusLabel: '等你处理', where: 'terminal-reborn › jacob/graph', stat: '' })
-    expect(groups[1]?.rows[0]).toMatchObject({ statusLabel: '出错', card: 'error', summary: 'pnpm build 失败', time: '5m 前' })
-    expect(groups[3]?.rows[0]).toMatchObject({ statusLabel: '运行中', card: 'working', time: '30m' })
+    expect(groups[1]?.rows[0]).toMatchObject({ statusLabel: '出错', card: 'error', summary: 'pnpm build 失败', time: '5 分钟前' })
+    expect(groups[3]?.rows[0]).toMatchObject({ statusLabel: '运行中', card: 'working', time: '30 分钟' })
     expect(groups[2]?.rows[0]?.card).toBe('review')
     expect(groups[4]?.rows[0]).toMatchObject({ where: 'acme-web', summary: '终端 · /a', card: 'idle' })
   })
@@ -84,8 +84,8 @@ describe('buildOverview', () => {
       ],
       now: NOW
     })
-    expect(g.find((x) => x.key === 'done_unread')?.rows[0]).toMatchObject({ summary: '修好了登录', time: '4m 前' })
-    expect(g.find((x) => x.key === 'needs_you')?.rows[0]).toMatchObject({ time: '已等 6m', timeEmphasis: true })
+    expect(g.find((x) => x.key === 'done_unread')?.rows[0]).toMatchObject({ summary: '修好了登录', time: '4 分钟前' })
+    expect(g.find((x) => x.key === 'needs_you')?.rows[0]).toMatchObject({ time: '已等 6 分钟', timeEmphasis: true })
   })
 
   it('a starting agent counts as running; a restored one is idle and says so', () => {

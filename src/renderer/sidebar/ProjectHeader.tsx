@@ -1,4 +1,4 @@
-import { Ellipsis, Folder, Plus } from '../ui/icons'
+import { ChevronDown, Ellipsis, Plus } from '../ui/icons'
 import { defineMessages } from '@shared/i18n'
 import type { SessionStatus } from '@shared/types'
 import { useMessages } from '../ui/i18n'
@@ -29,9 +29,7 @@ const ICON = { size: 16 } as const
 
 interface Props {
   name: string
-  /** The project's folder colour, a palette index (project-color.ts). Absent on a status group. */
-  color?: number
-  /** Sessions in the project — written only while it is collapsed, when its rows can't be counted (Figma 34P). */
+  /** Sessions under the header: a status group always writes it (Figma 141H), a project only while collapsed. */
   count: number
   collapsed: boolean
   /** Shown on a collapsed header so a folded project can't hide a session that needs you. */
@@ -44,18 +42,15 @@ interface Props {
 }
 
 /**
- * Figma component `ProjectHeader` (50:1473; Figma 34P). The project is the parent of its sessions, so it carries the
- * strongest type in the list (Body/Heading, primary). Its chevron hangs in the same column as the rows' status glyphs
- * and the name starts on the sidebar's text line. Collapsed, it shows the most urgent status and the session count;
- * hover / keyboard focus swaps the count for ＋ and … (the status stays). A status group in the 按状态 view (Figma 53C)
- * draws the same header without ＋ and …, so its count stays.
+ * Figma 138A2 Section Header: the name and a disclosure chevron at the right. A collapsed project shows the most urgent
+ * status and the session count; hover / keyboard focus shows ＋ and … before the chevron (the status stays). A status
+ * group in the 按状态 view (Figma 141H) draws the same header without ＋ and …, always with its count.
  */
-export function ProjectHeader({ name, color, count, collapsed, attention, onToggle, onNewSession, onMenu }: Props) {
+export function ProjectHeader({ name, count, collapsed, attention, onToggle, onNewSession, onMenu }: Props) {
   const m = useMessages(M)
   return (
     <div
       className={styles.header}
-      data-plain={onMenu ? undefined : ''}
       onContextMenu={(e) => {
         if (!onMenu) return
         e.preventDefault()
@@ -69,7 +64,6 @@ export function ProjectHeader({ name, color, count, collapsed, attention, onTogg
         title={collapsed ? m.expand : m.collapse}
         onClick={onToggle}
       >
-        <span className={styles.chevron} data-color={color}><Folder {...ICON} /></span>
         <h2 className={styles.name}>{name}</h2>
       </button>
       {collapsed && attention && (
@@ -77,7 +71,7 @@ export function ProjectHeader({ name, color, count, collapsed, attention, onTogg
           <StatusGlyph status={attention} />
         </span>
       )}
-      {collapsed && count > 0 && <span className={styles.count}>{count}</span>}
+      {(collapsed || !onNewSession) && count > 0 && <span className={styles.count}>{count}</span>}
       {onNewSession && onMenu && (
         <span className={styles.actions}>
           <button type="button" className={styles.action} aria-label={m.newSessionIn(name)} title={m.newSession} aria-haspopup="dialog" onClick={() => onNewSession()}>
@@ -88,6 +82,10 @@ export function ProjectHeader({ name, color, count, collapsed, attention, onTogg
           </button>
         </span>
       )}
+      {/* The name's button above does the same for the keyboard. */}
+      <button type="button" className={styles.disclosure} aria-hidden tabIndex={-1} aria-expanded={!collapsed} onClick={onToggle}>
+        <ChevronDown size={12} />
+      </button>
     </div>
   )
 }

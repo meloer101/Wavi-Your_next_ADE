@@ -16,7 +16,8 @@
 
 .header {
   flex: none;
-  height: var(--titlebar-height);
+  /* Centred on the traffic lights' line, 28 below the window's top. */
+  height: 44px;
   display: flex;
   align-items: center;
   gap: var(--space-12);
@@ -25,7 +26,7 @@
 }
 
 .header[data-sidebar-collapsed='true'] {
-  padding-left: 80px;
+  padding-left: var(--traffic-lights-inset);
 }
 
 .header {

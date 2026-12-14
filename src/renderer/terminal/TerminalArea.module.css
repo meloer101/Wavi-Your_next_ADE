@@ -17,31 +17,18 @@
   display: none;
 }
 
-/* Each terminal is a card (Figma 28 / 131E): the agent's CLI, under its pane's header (SplitArea), which is on the window. The
+/* The agent's CLI, under its pane's header (SplitArea), on the window itself (Figma 138A2: no card edge or shadow). The
    background is the terminal's own (theme, picked or imported), never the shell's. */
 .pane {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: clip;
-  /* Its own stacking context, so the edge overlay below never draws over a header's popover hanging into the card. */
   isolation: isolate;
   border-radius: var(--radius-window);
   background: var(--term-bg);
-  box-shadow: var(--card-shadow);
   user-select: text;
   cursor: text;
-}
-
-/* The card's hairline edge and top light, drawn over xterm's canvas (an inset shadow would sit under it). */
-.pane::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  border-radius: inherit;
-  box-shadow: var(--card-edge);
-  pointer-events: none;
 }
 
 /* The find bar (⌘F) floats over the focused pane's terminal; only the bar itself takes clicks. */
@@ -64,7 +51,7 @@
    scrollbar free at the right of the grid, so the right padding is that much smaller and the grid's right edge sits
    as far in as its left. A host elsewhere (the right panel's 终端 view) sets its own through --term-padding. */
 .host :global(.xterm) {
-  padding: var(--term-padding, var(--space-12) var(--space-2) var(--space-12) var(--space-16));
+  padding: var(--term-padding, var(--space-12) var(--space-16) var(--space-12) calc(var(--space-24) + var(--space-6)));
   height: 100%;
 }
 

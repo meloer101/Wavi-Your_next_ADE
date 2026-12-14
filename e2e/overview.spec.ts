@@ -25,7 +25,7 @@ const shoot = async (name: string) => {
   }
   await setTheme('dark')
 }
-const navEntry = () => page.locator('[data-region="sidebar"]').getByRole('button', { name: /^看板/ })
+const navEntry = () => page.locator('[data-region="sidebar"]').getByRole('button', { name: /^总览/ })
 const setTheme = (theme: 'dark' | 'light') =>
   page.evaluate((t) => {
     ;(globalThis as unknown as { document: { documentElement: { dataset: Record<string, string> } } }).document.documentElement.dataset.theme = t

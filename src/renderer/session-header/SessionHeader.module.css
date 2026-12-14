@@ -4,11 +4,11 @@
   height: var(--pane-header-height);
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  /* The first tab's left edge is the card's (Figma 131A). 2 on top: the row's centre stays at 22, on the traffic lights'
-     (PRD v1.308). */
-  padding: var(--space-2) var(--space-8) 0 0;
+  gap: var(--space-8);
+  padding: 0 var(--space-6) 0 var(--space-8);
   -webkit-app-region: drag;
+  position: relative;
+  z-index: 1;
 }
 
 /* In a split (PRD F20) only the panes along the window's top edge drag the window. */
@@ -18,7 +18,7 @@
 
 /* Leave room for the traffic lights when the sidebar is hidden; the title glides with the sidebar's drawer. */
 .header[data-sidebar-collapsed='true'] {
-  padding-left: 80px;
+  padding-left: var(--traffic-lights-inset);
 }
 
 /* Full screen (AppShell's `data-fullscreen` on the main window's shell) has no traffic lights: the button's glyph (16 in the 28 box) starts where the terminal text does
@@ -85,13 +85,40 @@
 .tools {
   display: inline-flex;
   gap: var(--space-8);
-  padding-left: var(--space-8);
 }
 
-/* Pane switcher (Figma 13, 149:6398): 2 between icons, 8 before the session menu. */
-.panes {
-  display: inline-flex;
-  gap: var(--space-2);
+/* Figma 138A2 Trailing toolbar: each control is a glass capsule; the panel views share one (36 per button). */
+.capsule {
+  composes: capsule from '../ui/capsule.module.css';
+}
+
+.capsule[role='group'] {
+  padding: 0 var(--space-2);
+}
+
+.capsule[role='group'] > button {
+  width: calc(var(--capsule-height) - var(--space-2));
+}
+
+.capsule > button {
+  width: var(--capsule-height);
+  height: var(--capsule-height);
+  border-radius: var(--radius-capsule);
+  color: var(--text-primary);
+}
+
+.capsule > button:hover {
+  box-shadow: none;
+}
+
+.capsule > button[data-active='true'] {
+  background: transparent;
+  box-shadow: none;
+  color: var(--tint);
+}
+
+.capsule > button[data-active='true']:hover {
+  background: var(--bg-hover);
 }
 
 /* Figma Screen 10 C "Hooks unavailable" 64:2357 — 16 alert icon, 6 gap, caption in tertiary text. */
@@ -136,15 +163,9 @@
   display: flex;
 }
 
-/* A full header shares its width between the tabs and the tools: as it narrows the todo item goes, then the vendor. */
+/* A full header shares its width between the tabs and the tools: as it narrows the todo item's text goes first. */
 @container session-header (max-width: 900px) {
   .header[data-part='full'] [data-part='todo-current'] {
-    display: none;
-  }
-}
-
-@container session-header (max-width: 800px) {
-  .header[data-part='full'] [data-part='usage-vendor'] {
     display: none;
   }
 }
@@ -158,15 +179,9 @@
 }
 
 /* The tools alone, above the right panel (400–1200 wide): every chip fits down to the panel's minimum except the todo
-   item's text and, on the narrowest panels, the vendor's name. */
+   item's text. */
 @container session-header (max-width: 640px) {
   .header[data-part='tools'] [data-part='todo-current'] {
-    display: none;
-  }
-}
-
-@container session-header (max-width: 480px) {
-  .header[data-part='tools'] [data-part='usage-vendor'] {
     display: none;
   }
 }

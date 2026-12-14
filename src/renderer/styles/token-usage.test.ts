@@ -39,20 +39,19 @@ export function violations(css: string): number {
 const BASELINE: Record<string, number> = {
   'dispatch/DispatchStrip.module.css': 1,
   'gui/Chat.module.css': 12,
-  'overview/Overview.module.css': 2,
+  'overview/Overview.module.css': 1,
   'overview/SessionOverlay.module.css': 3,
   'panels/files/FilesView.module.css': 1,
   'panels/files/MarkdownView.module.css': 1,
   'panels/git/GitView.module.css': 3,
   'panels/merge/MergeSheet.module.css': 1,
-  'session-header/SessionHeader.module.css': 1,
-  'session-meta/SessionMeta.module.css': 3,
+  'session-meta/SessionMeta.module.css': 2,
   'settings/PhonePane.module.css': 2,
   'settings/PreviewTerminal.module.css': 2,
   'settings/WorktreePane.module.css': 2,
   'settings/controls.module.css': 3,
   'sidebar/UpdateEntry.module.css': 1,
-  'split/SplitArea.module.css': 6,
+  'split/SplitArea.module.css': 5,
   'ui/Segmented.module.css': 1
 }
 

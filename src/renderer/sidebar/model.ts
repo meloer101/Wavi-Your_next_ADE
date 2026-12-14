@@ -51,18 +51,17 @@ export interface SessionRowModel {
   /** The title drawn: a nested session named `<its parent's title> · Codex` shows only `Codex`. */
   title: string
   /**
-   * Second line: the agent's lifecycle or current action; once a turn is over, its last reply
-   * (prefixed "已完成" while unread, so the state is never color-only). Empty before the first turn.
+   * The second line (Figma 138A2): what the agent is doing or waits on you for; once a turn is over, its last reply
+   * (prefixed "已完成" while unread, so the state is never color-only); else, for a scheduled run or a snapshot, that;
+   * else the status and branch ("空闲 · main").
    */
   secondary: string
   /** Only `needs_you` recolors the secondary line (Figma SessionRow `attention`). */
   attention: boolean
-  /** The worktree's branch: the row's third line, which ends in the agent's mark (Figma 34P). Empty outside git. */
+  /** The worktree's branch: the agent mark's tooltip, and the second line beside a PR tag. Empty outside git. */
   branch: string
   /** 1: started by a session above it through Wavi's `wavi run` (PRD F21), drawn one step in; 2: by one of those. */
   depth: 0 | 1 | 2
-  /** The model `wavi run --model` asked for, before the agent mark on the branch line (Figma 44B); '' when none. */
-  model: string
   /** Subagent rows drawn right after this row (its own, then its dispatcher's when it is the last child). */
   after?: SubagentRowModel[]
   /** The fold row drawn right after this row, before its members (PRD v1.243); absent when the session has no members. */
@@ -156,7 +155,7 @@ export interface SidebarInput {
   /** Absent = by project. */
   groupBy?: SidebarGroupBy
   collapsedStatusGroups?: readonly SessionStatus[]
-  /** Each project's leader session (PRD F21 v1.198): its branch line reads `leader · <branch>` (Figma 81A). */
+  /** Each project's leader session (PRD F21 v1.198): its title ends in `· leader` (Figma 141I). */
   leaderSessions?: Readonly<Record<ProjectId, SessionId | undefined>>
   /** Sessions whose members are drawn under them (PRD v1.243); every other session's members are folded into one row. A worktree's group is open when any of its tabs is listed. */
   expandedGroups?: readonly SessionId[]
@@ -178,17 +177,25 @@ export function nestedTitle(title: string, parentTitle: string | undefined): str
 }
 
 function toRow(session: Session, worktree: Worktree | undefined, { depth, parentTitle, after, fold }: NestedRow, tabs: readonly Session[], leader = false): SessionRowModel {
-  // The project header already says which folder this is; the branch has its own line (Figma 34P).
-  const branch = session.dispatchBase === 'snapshot' ? pick(M).snapshot : session.scheduledBy ? pick(M).scheduled(worktree?.branch ?? '') : (worktree?.branch ?? '')
+  // The project header already says which folder this is.
+  const branch = worktree?.branch ?? ''
+  // What the run started from, said while the agent has nothing to tell.
+  const place = needsAttention(session.status)
+    ? undefined
+    : session.dispatchBase === 'snapshot'
+      ? pick(M).snapshot
+      : session.scheduledBy
+        ? pick(M).scheduled(branch)
+        : undefined
+  const line = phaseLine(session) ?? session.currentAction ?? afterTurn(session)
+  const title = depth > 0 ? nestedTitle(session.title, parentTitle) : session.title
   return {
     session,
-    title: depth > 0 ? nestedTitle(session.title, parentTitle) : session.title,
-    secondary: phaseLine(session) ?? session.currentAction ?? afterTurn(session) ?? '',
+    title: leader ? `${title} · leader` : title,
+    secondary: line || place || [STATUS_LABEL[session.status], branch].filter(Boolean).join(' · '),
     attention: session.status === 'needs_you',
-    // A snapshot has no branch (detached): its line says so instead; a leader's says it leads.
-    branch: leader ? (branch ? `leader · ${branch}` : 'leader') : branch,
+    branch,
     depth,
-    model: session.dispatchModel ?? '',
     tabs: tabs.map(({ id, kind }) => ({ id, kind })),
     ...(after ? { after } : {}),
     ...(fold ? { fold } : {})
@@ -578,8 +585,7 @@ export function buildSidebarGroups(input: SidebarInput): SidebarGroup[] {
  * The sidebar's 按状态 view (PRD §3.3, Figma 53C): one group per status, most urgent first (等你处理 → 出错 → 已完成 →
  * 运行中 → 空闲 → 已退出); a status no listed row has is not drawn. A worktree is one row (PRD v1.296) in the group of its
  * representative session's status. Within a group, rows keep the 按项目 order (projects, then the worktrees' order), so a row
- * only moves when its status does. Rows are flat — a dispatched worktree goes to its own status's group — and their last
- * line reads `<project> › <branch>`. A row's own subagents, team and workflow runs fold under it.
+ * only moves when its status does. Rows are flat — a dispatched worktree goes to its own status's group. A row's own subagents, team and workflow runs fold under it.
  */
 export function buildStatusGroups({ projects, worktrees, sessions, collapsedStatusGroups = [], subagents, leaderSessions = {}, expandedGroups = [], worktreeTabs = {} }: SidebarInput): SidebarGroup[] {
   const worktreeById = new Map(worktrees.map((w) => [w.id, w]))
@@ -614,7 +620,7 @@ export function buildStatusGroups({ projects, worktrees, sessions, collapsedStat
               const open = !g || ctx.expanded.has(session.id)
               const subs = shownItems(ctx.items(session.id), open)
               const fold: FoldRowModel | undefined = g && { ownerId: session.id, expanded: open, total: g.total, counts: g.counts, depth: 1 }
-              const row = toRow(
+              return toRow(
                 session,
                 worktree,
                 {
@@ -626,7 +632,6 @@ export function buildStatusGroups({ projects, worktrees, sessions, collapsedStat
                 unit.tabs,
                 leaderSessions[project.id] === session.id
               )
-              return { ...row, branch: row.branch ? `${project.name} › ${row.branch}` : project.name }
             }),
         sessionCount: own.length,
         collapsed: isCollapsed,

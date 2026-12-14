@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from '@shared/types'
-import { formatElapsed, sessionTime, showsTime } from './format-elapsed'
+import { formatElapsed, sessionTime } from './format-elapsed'
 
 const MIN = 60_000
 
 describe('formatElapsed', () => {
   it.each([
-    [0, '<1m'],
-    [-5000, '<1m'],
-    [59_999, '<1m'],
-    [MIN, '1m'],
-    [4 * MIN + 30_000, '4m'],
-    [59 * MIN, '59m'],
-    [60 * MIN, '1h'],
-    [119 * MIN, '1h'],
-    [23 * 60 * MIN, '23h'],
-    [24 * 60 * MIN, '1d'],
-    [50 * 60 * MIN, '2d']
+    [0, '0 秒'],
+    [-5000, '0 秒'],
+    [59_999, '59 秒'],
+    [MIN, '1 分钟'],
+    [4 * MIN + 30_000, '4 分钟'],
+    [59 * MIN, '59 分钟'],
+    [60 * MIN, '1 小时'],
+    [119 * MIN, '1 小时'],
+    [23 * 60 * MIN, '23 小时'],
+    [24 * 60 * MIN, '1 天'],
+    [50 * 60 * MIN, '2 天']
   ])('%i ms -> %s', (ms, expected) => {
     expect(formatElapsed(ms)).toBe(expected)
   })
@@ -30,29 +30,23 @@ function timed(extra: Partial<Session> = {}): Session {
 
 describe('sessionTime', () => {
   it('running counts this turn, not the session', () => {
-    expect(sessionTime(timed({ turnStartedAt: NOW - 3 * MIN }), 'running', NOW).text).toBe('3m')
-    expect(sessionTime(timed(), 'running', NOW).text).toBe('1h')
+    expect(sessionTime(timed({ turnStartedAt: NOW - 3 * MIN }), 'running', NOW).text).toBe('3 分钟')
+    expect(sessionTime(timed(), 'running', NOW).text).toBe('1 小时')
   })
 
   it('needs_you counts from when the wait began and gets heavier after five minutes', () => {
-    expect(sessionTime(timed({ statusSince: NOW - 3 * MIN }), 'needs_you', NOW)).toEqual({ text: '已等 3m', emphasis: false })
-    expect(sessionTime(timed({ statusSince: NOW - 5 * MIN }), 'needs_you', NOW)).toEqual({ text: '已等 5m', emphasis: true })
+    expect(sessionTime(timed({ statusSince: NOW - 3 * MIN }), 'needs_you', NOW)).toEqual({ text: '已等 3 分钟', emphasis: false })
+    expect(sessionTime(timed({ statusSince: NOW - 5 * MIN }), 'needs_you', NOW)).toEqual({ text: '已等 5 分钟', emphasis: true })
+  })
+
+  it('the sidebar writes a wait as a bare time (Figma 138A2)', () => {
+    expect(sessionTime(timed({ statusSince: NOW - 2 * MIN }), 'needs_you', NOW, 'bare').text).toBe('2 分钟')
   })
 
   it('idle and done_unread count from the finish, not from later activity', () => {
     const session = timed({ finishedAt: NOW - 7 * MIN, statusSince: NOW - 2 * MIN })
-    expect(sessionTime(session, 'idle', NOW).text).toBe('7m')
-    expect(sessionTime(session, 'done_unread', NOW).text).toBe('7m')
-    expect(sessionTime(timed({ statusSince: NOW - 4 * MIN }), 'error', NOW).text).toBe('4m')
-  })
-})
-
-describe('showsTime', () => {
-  it('hides exited, and idle sessions that never finished a turn', () => {
-    expect(showsTime({}, 'exited')).toBe(false)
-    expect(showsTime({}, 'idle')).toBe(false)
-    expect(showsTime({ finishedAt: 1 }, 'idle')).toBe(true)
-    expect(showsTime({}, 'running')).toBe(true)
-    expect(showsTime({}, 'done_unread')).toBe(true)
+    expect(sessionTime(session, 'idle', NOW).text).toBe('7 分钟')
+    expect(sessionTime(session, 'done_unread', NOW).text).toBe('7 分钟')
+    expect(sessionTime(timed({ statusSince: NOW - 4 * MIN }), 'error', NOW).text).toBe('4 分钟')
   })
 })

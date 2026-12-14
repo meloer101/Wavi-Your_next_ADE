@@ -32,6 +32,27 @@
   cursor: row-resize;
 }
 
+/* The panes have no edge of their own (Figma 138A2): a hairline down the gap separates them. */
+.hairline::before {
+  content: '';
+  position: absolute;
+  background: var(--border-default);
+}
+
+.hairline[data-dir='row']::before {
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+}
+
+.hairline[data-dir='column']::before {
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+}
+
 /* SplitHandle (Figma 21): 2 × 32, border/default; border/strong while hovered or dragged. */
 .hairline::after {
   content: '';
@@ -151,7 +172,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: var(--space-2) var(--space-8) 0 var(--space-16);
+  padding: 0 var(--space-8) 0 var(--space-16);
   -webkit-app-region: no-drag;
 }
 
@@ -160,7 +181,7 @@
 }
 
 .pickerBar[data-sidebar-collapsed='true'] {
-  padding-left: 80px;
+  padding-left: var(--traffic-lights-inset);
 }
 
 .pickerBar {

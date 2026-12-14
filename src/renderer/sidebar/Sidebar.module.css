@@ -1,21 +1,64 @@
-/* Figma Sidebar 14:3 — titlebar (--titlebar-height) · nav · sessions (flex) · footer. Width/background/border come from AppShell. */
+/* Figma 138′ Sidebar — top row · nav · sessions (flex) · footer. The panel itself (size, colour, edge) comes from AppShell.
+   Rows are inset 18 from the panel's edges, so a selected row's block floats inside it. */
 .titlebar {
   flex: none;
-  height: var(--titlebar-height);
+  /* 8 + the 24 of its buttons + 12 down to the first row. The buttons' centre is the traffic lights', 20 below the panel's top. */
+  height: 44px;
   display: flex;
-  align-items: center;
-  /* 会话分组 · 隐藏侧栏 sit 4 apart (Figma 53C). */
+  align-items: flex-start;
   gap: var(--space-4);
-  /* The buttons (28 high) are centred on the session header row's centre line, 22 below the window's top
-     (the header row's 2 top inset + half its 40 below): 8 above them, 28 + 8 = 36 in all, so the nav below stays where it was. */
-  padding: var(--space-8) var(--space-8) 0 var(--space-16);
+  padding: var(--space-8) var(--space-12) 0 var(--space-16);
   -webkit-app-region: drag;
 }
 
-/* Reserved for the native macOS traffic lights (52px wide, starting at x=16). */
+/* The capsule buttons at the top right (Figma 138′ Window/Button, Medium). */
+.topButton {
+  /* Narrower at the sidebar's smallest widths, so the three never reach under the traffic lights. */
+  flex: 0 1 36px;
+  min-width: 28px;
+  display: inline-grid;
+  place-items: center;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-popover);
+  background: var(--toolbar-button-bg);
+  box-shadow: var(--toolbar-button-finish);
+  color: var(--text-primary);
+  -webkit-app-region: no-drag;
+  transition: transform var(--duration-press) var(--ease-out);
+}
+
+.topButton:hover,
+.topButton[data-menu-open] {
+  background: var(--bg-selected);
+}
+
+.topButton:active {
+  transform: scale(0.97);
+}
+
+.topButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topButton {
+    transition: none;
+  }
+
+  .topButton:active {
+    transform: none;
+  }
+}
+
+/* Reserved for the native macOS traffic lights. */
 .trafficLights {
   flex: 1;
-  min-width: 52px;
+  /* Up to 4 past the traffic lights (x 25–85 in the window; the panel starts at 8, this spacer at 24). */
+  min-width: 65px;
+  height: 24px;
   display: flex;
   align-items: center;
 }
@@ -35,7 +78,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4) var(--space-8) var(--space-8);
+  padding: 0 var(--sidebar-gutter) var(--space-2);
 }
 
 .sessions {
@@ -46,8 +89,8 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
-  padding: var(--space-8);
+  gap: var(--space-2);
+  padding: 0 var(--sidebar-gutter) var(--space-8);
 }
 
 .group {
@@ -62,7 +105,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  border-radius: var(--radius-md); /* the selection block's 5 (SelectionDrop.module.css) */
+  border-radius: var(--radius-row); /* the selection block's (SelectionDrop.module.css) */
 }
 
 /* The selected session is one of the members (Figma 111I): the group is tinted, the member's own block sits on its row. */
@@ -75,7 +118,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-8) var(--space-8) var(--card-gap-bottom);
+  padding: var(--space-8) var(--sidebar-gutter) var(--sidebar-row-pad);
 }
 
 /* Figma 14 · no projects yet: one quiet line; "打开项目…" is already in the nav above and on the welcome page. */
@@ -90,12 +133,12 @@
 .newSession {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   width: 100%;
   height: 30px;
   padding: 0 var(--space-12) 0 var(--space-8);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: transparent;
   font: var(--text-body);
   color: var(--text-tertiary);

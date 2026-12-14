@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { useShallow } from 'zustand/react/shallow'
-import { agentName } from '@shared/agents'
 import { defineMessages } from '@shared/i18n'
 import { SHORTCUTS } from '@shared/shortcuts'
 import type { SessionId } from '@shared/types'
@@ -8,7 +7,6 @@ import { glyphStatus } from '../lifecycle/present'
 import { pressSession } from '../split/drag'
 import { closeSessionInteractive, renameSession } from '../state/session-actions'
 import { shownEverywhereCached, useWorkspace } from '../state/workspace'
-import { AgentIcon } from '../ui/AgentIcon'
 import { IconButton } from '../ui/IconButton'
 import { Plus, X } from '../ui/icons'
 import { useMessages } from '../ui/i18n'
@@ -145,7 +143,12 @@ export function Tabs({ sessionId, renaming, onRename }: { sessionId: SessionId; 
               }}
             >
               <span className={styles.glyph}>
-                <StatusGlyph status={glyphStatus(tab)} />
+                <span className={styles.status}>
+                  <StatusGlyph status={glyphStatus(tab)} />
+                </span>
+                <button type="button" className={styles.close} aria-label={m.closeTab} title={m.closeTab} tabIndex={-1} onClick={(e) => { e.stopPropagation(); void closeSessionInteractive(tab.id) }}>
+                  <X size={14} />
+                </button>
               </span>
               {editing ? (
                 <TitleEditor
@@ -162,14 +165,6 @@ export function Tabs({ sessionId, renaming, onRename }: { sessionId: SessionId; 
               ) : (
                 <span className={styles.title}>{tab.title}</span>
               )}
-              <span className={styles.mark}>
-                <span className={styles.agent} title={agentName(tab.kind)}>
-                  <AgentIcon kind={tab.kind} />
-                </span>
-                <button type="button" className={styles.close} aria-label={m.closeTab} title={m.closeTab} tabIndex={-1} onClick={(e) => { e.stopPropagation(); void closeSessionInteractive(tab.id) }}>
-                  <X size={16} />
-                </button>
-              </span>
             </div>
           )
         })}

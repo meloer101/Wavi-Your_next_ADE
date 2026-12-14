@@ -3,7 +3,7 @@
 // figures) opening context over usage (PRD v1.309); on the overview UsageChip + UsagePopover (27B). The
 // popovers show only the figures (as UsageRows' tick gauges, Figma 118) — no captions, no trend. Neutral meters and numbers only — no status colors; near
 // the limit is drawn heavier. No data, no chip.
-import { Check } from '../ui/icons'
+import { Check, Gauge, ListTodo } from '../ui/icons'
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import {
   contextHigh,
@@ -46,6 +46,7 @@ const M = defineMessages({
     usageAria: (vendor: string, window: string, exhausted: boolean, percent: number) =>
       `${vendor} 额度 ${window}${exhausted ? '已用完' : `已用 ${percent}%`}`,
     usage: '额度',
+    context: '上下文',
     contextAndUsage: 'context 和额度',
     separator: '，'
   },
@@ -60,6 +61,7 @@ const M = defineMessages({
     usageAria: (vendor: string, window: string, exhausted: boolean, percent: number) =>
       `${vendor} usage ${window} ${exhausted ? 'used up' : `${percent}% used`}`,
     usage: 'Usage',
+    context: 'context',
     contextAndUsage: 'Context and usage',
     separator: ', '
   }
@@ -100,7 +102,7 @@ export function TodoChip({ items }: { items: TodoItem[] }) {
       <button
         ref={anchor}
         type="button"
-        className={`${styles.chip} ${styles.todoChip}`}
+        className={styles.todoChip}
         data-open={open}
         data-testid="todo-chip"
         aria-haspopup="dialog"
@@ -109,6 +111,7 @@ export function TodoChip({ items }: { items: TodoItem[] }) {
         onMouseDown={keepFocus}
         onClick={() => setOpen((v) => !v)}
       >
+        <ListTodo size={16} aria-hidden />
         <span className={styles.todoCount}>
           {progress.done}/{progress.total}
         </span>
@@ -169,15 +172,6 @@ export function TodoLine({ sessionId }: { sessionId: SessionId }) {
 // Meter
 // ---------------------------------------------------------------------------------------------
 
-/** Figma 18 MiniMeter 274:10397: how much is used (the context chip; plan windows use PaceMeter below). */
-function MiniMeter({ percent }: { percent: number }) {
-  return (
-    <span className={styles.meter} aria-hidden>
-      <span className={styles.meterUsed} style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-    </span>
-  )
-}
-
 /**
  * The usage chip's 28 × 4 bar (Figma 33F · A): under the used part, how much of the window's time has passed; the used
  * part past that is heavier. Used up, the whole bar is heavy.
@@ -198,9 +192,9 @@ function PaceMeter({ w, now }: { w: UsageWindow; now: number }) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * The session header's one meter chip (PRD v1.309): the face is this session's vendor's UsageChip (mark, PaceMeter,
- * `7d 13%`), or ContextChip v2's `context ▬ 62%` while there are no plan figures; a click opens the context block over
- * every vendor's windows. Where the agent itself starts warning about context (20k before it compacts by itself; else
+ * The session header's one meter chip (PRD v1.309, Figma 138A2 · 139J): a gauge, then this session's vendor's most used
+ * plan window (`57% 5 小时`), or the context (`62% 上下文`) while there are no plan figures; a click opens the context
+ * block over every vendor's windows. Where the agent itself starts warning about context (20k before it compacts by itself; else
  * 80 %) /compact appears beside it and puts the command into the input line.
  */
 export function MetersChip({
@@ -241,7 +235,7 @@ export function MetersChip({
       <button
         ref={anchor}
         type="button"
-        className={usage && top ? `${styles.chip} ${styles.usageChip}` : styles.chip}
+        className={styles.meterChip}
         data-level={usageLevel ?? (high ? 'high' : 'normal')}
         data-open={open}
         data-testid="meters-button"
@@ -251,20 +245,21 @@ export function MetersChip({
         onMouseDown={keepFocus}
         onClick={() => setOpen((v) => !v)}
       >
+        <Gauge size={16} aria-hidden />
         {usage && top && pace ? (
-          <>
-            <span className={styles.usageVendor} data-part="usage-vendor">
-              <AgentIcon kind={usage.vendor} />
-            </span>
-            {!pace.exhausted && <PaceMeter w={top} now={now} />}
-            <span className={styles.usageValue}>{usageChipText(top, now)}</span>
-          </>
+          pace.exhausted ? (
+            <span className={styles.meterValue}>{usageChipText(top, now)}</span>
+          ) : (
+            <>
+              <span className={styles.meterValue}>{top.percent}%</span>
+              <span className={styles.meterName}>{windowLabel(usage.vendor, top.minutes, top.scope)}</span>
+            </>
+          )
         ) : (
           context && (
             <>
-              <span className={styles.contextLabel}>context</span>
-              <MiniMeter percent={context.percent} />
-              <span className={styles.contextValue}>{context.percent}%</span>
+              <span className={styles.meterValue}>{context.percent}%</span>
+              <span className={styles.meterName}>{m.context}</span>
             </>
           )
         )}
@@ -344,7 +339,7 @@ export function UsageChip({ usage, current, all, opensOnRequest = false }: { usa
         onMouseDown={keepFocus}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className={styles.usageVendor} data-part="usage-vendor">
+        <span className={styles.usageVendor}>
           <AgentIcon kind={usage.vendor} />
         </span>
         {!pace.exhausted && <PaceMeter w={top} now={now} />}
@@ -382,6 +377,20 @@ function UsageList({ all, current, now, context }: { all: VendorUsage[]; current
 // Session header group
 // ---------------------------------------------------------------------------------------------
 
+/** Marks the strip while it holds more than it has room for. The window is the element's own (secondary windows). */
+function watchOverflow(el: HTMLSpanElement): () => void {
+  const view = el.ownerDocument.defaultView!
+  const mark = () => el.toggleAttribute('data-overflow', el.scrollWidth > el.clientWidth)
+  const size = new view.ResizeObserver(mark)
+  size.observe(el)
+  const content = new view.MutationObserver(mark)
+  content.observe(el, { childList: true, subtree: true, characterData: true })
+  return () => {
+    size.disconnect()
+    content.disconnect()
+  }
+}
+
 /**
  * The header's metrics, in Figma 17A order: todo · context and usage in one chip (this session's vendor; PRD v1.309) ·
  * `children` (actions on them). Without `meters` only the todo and `children`: a GUI session shows context and usage under its composer
@@ -397,7 +406,7 @@ export function SessionMetaChips({ sessionId, vendor, meters = true, children }:
   const context = meters ? metrics?.context : undefined
   if (!metrics?.todos && !context && !showsUsage && !children) return null
   return (
-    <span className={styles.headerChips} data-testid="session-meta">
+    <span ref={watchOverflow} className={styles.headerChips} data-testid="session-meta">
       {metrics?.todos && <TodoChip items={metrics.todos} />}
       {(context || showsUsage) && <MetersChip sessionId={sessionId} context={context} usage={showsUsage ? usage : undefined} current={vendor} all={all} />}
       {children}

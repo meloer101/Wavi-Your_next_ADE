@@ -6,7 +6,6 @@ import { defineMessages, localized } from '@shared/i18n'
 import type { WorktreeArchive } from '@shared/archive'
 import { canLead } from '@shared/dispatch'
 import type { Workdir } from '@shared/new-session'
-import { nextProjectColor } from '@shared/project-color'
 import { hasPane, paneIds, persistedSplit, PICKER_PANE, removePane, replacePane, sessionsIn, type SplitNode } from '@shared/split-layout'
 import type { AgentKind, Project, ProjectId, Session, SessionId, SessionStatus, SessionUi, Worktree, WorktreeId } from '@shared/types'
 import { MAX_RECENT_PROJECTS, sanitizeLeaders, WORKSPACE_FILE_VERSION, type PersistedRightPanel, type SidebarGroupBy, type WorkspaceFile } from '@shared/workspace-file'
@@ -62,7 +61,7 @@ export function addProject(
 ): { data: WorkspaceData; projectId: ProjectId } {
   const existing = data.projects.find((p) => p.rootPath === rootPath)
   if (existing) return { data, projectId: existing.id }
-  const project: Project = { id: makeId('p'), name: basename(rootPath), rootPath, color: nextProjectColor(data.projects) }
+  const project: Project = { id: makeId('p'), name: basename(rootPath), rootPath }
   // Branch stays empty until git is read (syncWorktreeBranches); it stays so outside git.
   const worktree: Worktree = { id: makeId('w'), projectId: project.id, branch: '', path: rootPath, isMain: true }
   return {
@@ -443,7 +442,7 @@ export function serializeWorkspace(
   const panels = pruneRightPanels(ui.rightPanelBySession, new Set(data.sessions.map((s) => s.id)))
   return {
     version: WORKSPACE_FILE_VERSION,
-    projects: data.projects.map(({ id, name, rootPath, color }) => ({ id, name, rootPath, ...(color === undefined ? {} : { color }) })),
+    projects: data.projects.map(({ id, name, rootPath }) => ({ id, name, rootPath })),
     worktrees: data.worktrees.map(({ id, projectId, branch, path, isMain, baseBranch, archived }) => ({
       id,
       projectId,

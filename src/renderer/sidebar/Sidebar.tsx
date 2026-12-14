@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Clock, Folder, Gauge, LayoutList, ListTree, PanelLeft, Plus, Search, SlidersHorizontal } from '../ui/icons'
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { Clock, Compose, Folder, Gauge, Gear, LayoutGrid, PanelLeft, Plus } from '../ui/icons'
 import { useShallow } from 'zustand/react/shallow'
 import { MAIN_WINDOW, shownIn } from '@shared/window-layout'
 import { shownEverywhere, useWorkspace, windowEffects } from '../state/workspace'
@@ -11,25 +11,25 @@ import {
   openPickedSessionsMenu,
   openProjectInteractive,
   openProjectMenu,
-  openSessionContextMenu
+  openSessionContextMenu,
+  quickNewSession
 } from '../state/session-actions'
-import { IconButton } from '../ui/IconButton'
 import { plateSvg, WORD } from '../ui/wavi-logo'
-import { popupMenu, type MenuAnchor } from '../ui/menu'
+import { pointerAnchor, popupMenu, type MenuAnchor } from '../ui/menu'
 import { NavItem } from './NavItem'
 import { UpdateEntry } from './UpdateEntry'
-import { openCommandPalette } from '../command-palette'
 import { compareByUrgency, needsAttention } from '@shared/session-status'
 import { toggleOverview } from '../overview/store'
-import { StatusGlyph } from '../ui/StatusGlyph'
 import { openSettings } from '../settings/SettingsDialog'
-import { openSchedules } from '../schedules/store'
+import { followSchedules, openSchedules, useSchedules } from '../schedules/store'
 import { ProjectHeader } from './ProjectHeader'
 import { SelectionDrops } from './SelectionDrop'
 import { SessionRow } from './SessionRow'
 import { FoldRow } from './FoldRow'
 import { SubagentRow } from './SubagentRow'
 import { useSessionMeta } from '../session-meta/store'
+import { useMetaNow, useUsageList } from '../session-meta/MetaChips'
+import { topWindow } from '@shared/session-meta'
 import { useDispatch } from '../dispatch/store'
 import type { SubagentInfo } from '@shared/agent-events'
 import type { SessionId } from '@shared/types'
@@ -45,18 +45,18 @@ import { defineMessages, pick } from '@shared/i18n'
 import { useLang, useMessages } from '../ui/i18n'
 
 const ICON = { size: 16 } as const
+/** An 18pt symbol: the nav and footer rows' (Figma 141C). */
+const NAV_ICON = { size: 22 } as const
 
 const M = defineMessages({
   zh: {
     group: '分组',
     byProject: '项目',
     byStatus: '状态',
-    groupSessions: '会话分组',
     hideSidebar: '隐藏侧栏',
     nav: '导航',
     openProject: '打开项目…',
-    jumpTo: '跳转到…',
-    board: '看板',
+    board: '总览',
     waiting: (n: number) => `${n} 个会话需要你`,
     usage: '额度',
     newSession: '新建会话',
@@ -68,12 +68,10 @@ const M = defineMessages({
     group: 'Group by',
     byProject: 'Project',
     byStatus: 'Status',
-    groupSessions: 'Group sessions',
     hideSidebar: 'Hide sidebar',
     nav: 'Navigation',
     openProject: 'Project',
-    jumpTo: 'Jump to…',
-    board: 'Board',
+    board: 'Overview',
     waiting: (n: number) => (n === 1 ? '1 session needs you' : `${n} sessions need you`),
     usage: 'Usage',
     newSession: 'New session',
@@ -87,8 +85,8 @@ const M = defineMessages({
 const LOGO_HEIGHT = 14
 const PLATE_SVG = plateSvg()
 
-/** The titlebar's 会话分组 button (Figma 53C): 项目 or 状态, kept in the workspace file. */
-async function chooseGroupBy(anchor: Element): Promise<void> {
+/** The session list's context menu (Figma 141H): 项目 or 状态, kept in the workspace file. */
+async function chooseGroupBy(anchor: MenuAnchor): Promise<void> {
   const current = useWorkspace.getState().sidebarGroupBy
   const m = pick(M)
   const choice = await popupMenu(
@@ -147,6 +145,13 @@ export function Sidebar() {
       }))
     )
   const overview = windowKey === MAIN_WINDOW && mainOverview
+  // The footer's figures (Figma 141C): the plan window most used now, and how many scheduled tasks are on.
+  const now = useMetaNow()
+  const usageList = useUsageList()
+  const usagePercents = usageList.flatMap((vendor) => topWindow(vendor, now)?.percent ?? [])
+  const usagePercent = usagePercents.length > 0 ? Math.max(...usagePercents) : undefined
+  const scheduled = useSchedules((s) => s.schedules.filter((x) => x.enabled).length)
+  useEffect(followSchedules, [])
   const paneView = usePaneView()
   const activeSessionId = paneView.activeSessionId
   // The sessions this window's panes show: each has a glass block under its row (Figma 37B).
@@ -300,7 +305,7 @@ export function Sidebar() {
   return (
     <>
       <div className={styles.titlebar}>
-        {/* Native traffic lights (hiddenInset, x=16 y=17) sit over this gap; full screen has none, so the wordmark shows. */}
+        {/* Native traffic lights (main/windows.ts trafficLightPosition) sit over this gap; full screen has none, so the wordmark shows. */}
         <div className={styles.trafficLights} aria-hidden>
           <svg
             className={styles.logo}
@@ -311,35 +316,36 @@ export function Sidebar() {
             <path d={PLATE_SVG.d} fill="currentColor" fillRule="evenodd" />
           </svg>
         </div>
-        <IconButton label={m.groupSessions} aria-haspopup="menu" onClick={(e) => void chooseGroupBy(e.currentTarget)}>
-          <ListTree {...ICON} />
-        </IconButton>
-        <IconButton label={m.hideSidebar} title={`${m.hideSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
+        <button type="button" className={styles.topButton} aria-label={m.hideSidebar} title={`${m.hideSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
           <PanelLeft {...ICON} />
-        </IconButton>
+        </button>
+        <button type="button" className={styles.topButton} aria-label={m.newSession} title={`${m.newSession} · ${formatAccelerator(SHORTCUTS['new-session'])}`} aria-haspopup="dialog" onClick={() => void quickNewSession()}>
+          <Compose {...ICON} />
+        </button>
       </div>
       <nav className={styles.nav} aria-label={m.nav}>
-        <NavItem icon={<Folder {...ICON} />} label={m.openProject} shortcut={formatAccelerator(SHORTCUTS['open-project'])} onClick={() => void openProjectInteractive()} />
-        <NavItem icon={<Search {...ICON} />} label={m.jumpTo} shortcut={formatAccelerator(SHORTCUTS['command-palette'])} onClick={openCommandPalette} />
         <NavItem
-          icon={<LayoutList {...ICON} />}
+          icon={<LayoutGrid {...NAV_ICON} />}
           label={m.board}
           shortcut={formatAccelerator(SHORTCUTS['toggle-overview'])}
           selected={overview}
           title={waiting.length > 0 ? `${m.waiting(waiting.length)} · ${formatAccelerator(SHORTCUTS['toggle-overview'])}` : `${m.board} · ${formatAccelerator(SHORTCUTS['toggle-overview'])}`}
-          badge={
-            waiting[0] && (
-              <>
-                <StatusGlyph status={waiting[0].status} />
-                {waiting.length}
-              </>
-            )
-          }
+          badge={waiting.length > 0 && waiting.length}
           onClick={onOverview}
         />
-        <NavItem icon={<Clock {...ICON} />} label={m.schedules} shortcut={formatAccelerator(SHORTCUTS['open-schedules'])} onClick={() => openSchedules()} />
+        <NavItem icon={<Folder {...NAV_ICON} />} label={m.openProject} shortcut={formatAccelerator(SHORTCUTS['open-project'])} onClick={() => void openProjectInteractive()} />
       </nav>
-      <div className={styles.sessions} ref={listRef} onKeyDown={onListKeyDown}>
+      <div
+        className={styles.sessions}
+        ref={listRef}
+        onKeyDown={onListKeyDown}
+        onContextMenu={(e) => {
+          // A row and a project header have their own menus.
+          if (e.defaultPrevented) return
+          e.preventDefault()
+          void chooseGroupBy(pointerAnchor(e))
+        }}
+      >
         <SelectionDrops ids={inPaneRows} />
         {groups.map((group) => (
           <section key={group.id} className={styles.group} aria-label={group.title}>
@@ -355,7 +361,6 @@ export function Sidebar() {
             ) : (
               <ProjectHeader
                 name={group.title}
-                color={projects.find((p) => p.id === group.id)?.color}
                 count={group.sessionCount}
                 collapsed={group.collapsed}
                 attention={group.attention}
@@ -416,8 +421,9 @@ export function Sidebar() {
       </div>
       <div className={styles.footer}>
         <UpdateEntry />
-        <NavItem icon={<Gauge {...ICON} />} label={m.usage} shortcut={formatAccelerator(SHORTCUTS['open-usage'])} onClick={() => openSettings('usage')} />
-        <NavItem icon={<SlidersHorizontal {...ICON} />} label={m.settings} shortcut={formatAccelerator(SHORTCUTS.settings)} onClick={() => openSettings()} />
+        <NavItem icon={<Gauge {...NAV_ICON} />} label={m.usage} shortcut={formatAccelerator(SHORTCUTS['open-usage'])} badge={usagePercent !== undefined && `${usagePercent}%`} onClick={() => openSettings('usage')} />
+        <NavItem icon={<Clock {...NAV_ICON} />} label={m.schedules} shortcut={formatAccelerator(SHORTCUTS['open-schedules'])} badge={scheduled > 0 && scheduled} onClick={() => openSchedules()} />
+        <NavItem icon={<Gear {...NAV_ICON} />} label={m.settings} shortcut={formatAccelerator(SHORTCUTS.settings)} onClick={() => openSettings()} />
       </div>
     </>
   )

@@ -1,6 +1,6 @@
 /*
  * Figma 111G / 111H FoldRow — one line of 18, padding 6/8, like a SubagentRow. The chevron hangs in the glyph column of
- * the level it folds (depth 1: centre 32, depth 2: centre 48), the label starts on that level's text line, and the
+ * the level it folds, the label starts on that level's text line, and the
  * counts follow it: a 12px status glyph and a caption number each, 8 apart.
  */
 .row {
@@ -8,12 +8,12 @@
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   width: 100%;
   --row-text-inset: calc(var(--indent-tree) + var(--space-16));
-  padding: var(--space-6) var(--space-8) var(--space-6) calc(var(--row-text-inset) - var(--space-8) - var(--space-16));
+  padding: var(--space-6) var(--sidebar-row-pad) var(--space-6) calc(var(--row-text-inset) - var(--space-6) - var(--space-16));
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: transparent;
   color: var(--text-secondary);
   font: var(--text-caption);
