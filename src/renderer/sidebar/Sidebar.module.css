@@ -13,6 +13,8 @@
 
 /* The capsule buttons at the top right (Figma 138′ Window/Button, Medium). */
 .topButton {
+  composes: glass from '../ui/glass.module.css';
+  position: relative;
   /* Narrower at the sidebar's smallest widths, so the three never reach under the traffic lights. */
   flex: 0 1 36px;
   min-width: 28px;
@@ -23,7 +25,7 @@
   border: 0;
   border-radius: var(--radius-popover);
   background: var(--toolbar-button-bg);
-  box-shadow: var(--toolbar-button-finish);
+  box-shadow: var(--capsule-finish);
   color: var(--text-primary);
   -webkit-app-region: no-drag;
   transition: transform var(--duration-press) var(--ease-out);

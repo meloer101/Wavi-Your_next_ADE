@@ -18,6 +18,8 @@
   --space-40: 40px;
   /* The terminal's find bar (Figma 140G); the grid starts under it while it is open. */
   --find-bar-height: 36px;
+  /* The lit ring of Liquid Glass (ui/glass.module.css). */
+  --glass-rim-width: 1px;
   /* 标注 (PRD v1.301): frames and numbers drawn over any page are black and white in both themes. */
   --mark-black: #0a0a0a;
   --mark-white: #ffffff;
@@ -412,7 +414,11 @@
   --separator-vibrant: #404042;
   --on-tint: #ffffff;
   --capsule-bg: #161616;
-  --capsule-finish: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #ffffff1f, 0 8px 40px #0000001f;
+  /* Liquid Glass (ui/glass.module.css): the rim lit at the top-left and bottom-right, and the bevel inside it. */
+  --glass-rim: linear-gradient(135deg, #ffffff73 0%, #ffffff1f 24%, #ffffff0d 50%, #ffffff1f 76%, #ffffff59 100%);
+  --glass-depth: inset 1px 1px 5px -2px #ffffff24, inset -1px -1px 5px -2px #ffffff14, inset 0 0 12px #ffffff05;
+  --capsule-finish: var(--glass-depth), 0 8px 40px #0000001f;
+  --sidebar-edge: var(--glass-depth);
   --capsule-selected: #2a2a2a;
   --capsule-height: 36px;
   --tint: #0d6fff;
@@ -472,7 +478,10 @@
   --separator-vibrant: #3c3c434a;
   --on-tint: #ffffff;
   --capsule-bg: #f7f7f7;
-  --capsule-finish: 0 8px 40px #0000001f;
+  --glass-rim: linear-gradient(135deg, #ffffff 0%, #0000000f 26%, #00000014 50%, #0000000f 74%, #ffffffe6 100%);
+  --glass-depth: inset 1px 1px 2px #ffffff, inset 0 0 10px #0000000a;
+  --capsule-finish: var(--glass-depth), 0 8px 40px #0000001f;
+  --sidebar-edge: var(--glass-depth);
   --capsule-selected: #e6e6e6;
   --capsule-height: 36px;
   --tint: #0d6fff;

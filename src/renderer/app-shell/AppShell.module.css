@@ -43,6 +43,8 @@
 
 /* The floating panel (Figma 138′): always its full width; the aside's width reveals it. */
 .sidebarInner {
+  composes: glass from '../ui/glass.module.css';
+  position: relative;
   flex: none;
   margin: var(--sidebar-inset) 0 var(--sidebar-inset) var(--sidebar-inset);
   display: flex;

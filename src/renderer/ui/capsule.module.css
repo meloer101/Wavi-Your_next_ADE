@@ -1,5 +1,7 @@
 /* Figma 「macos设计体系」: the toolbar's Liquid Glass capsule, 36 high. One definition for every header control. */
 .capsule {
+  composes: glass from './glass.module.css';
+  position: relative;
   flex: none;
   display: inline-flex;
   align-items: center;

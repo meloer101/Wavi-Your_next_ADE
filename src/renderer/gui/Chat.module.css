@@ -1421,6 +1421,10 @@
 
 /* Figma 138A2: the chat's own composer over the shared box above (the 任务 board's compose keeps that one until its
    step) — one glass panel with no edge and no focus state; the text, then 6 below it the controls, 28 high. */
+.chatComposer {
+  composes: glass from '../ui/glass.module.css';
+}
+
 .chatComposer,
 .chatComposer:focus-within {
   gap: var(--space-6);
