@@ -608,7 +608,7 @@ private struct Shimmer: ViewModifier {
 
   // Only the band is redrawn every frame: the words stay outside the per-frame TimelineView, so a call or argument
   // changing under the band is one ordinary update, not a rebuild inside a frame-by-frame closure while the transcript
-  // above grows (that pattern is behind SwiftUI's EXC_BAD_ACCESS in HVStack.updateCache on macOS 26, ROADMAP R0).
+  // above grows. Suspected, not proven, trigger of SwiftUI's EXC_BAD_ACCESS in HVStack.updateCache on macOS 26 (ROADMAP R0).
   func body(content: Content) -> some View {
     content.overlay {
       if !reduceMotion {
