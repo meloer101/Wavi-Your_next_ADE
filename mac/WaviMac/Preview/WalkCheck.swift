@@ -301,7 +301,6 @@ extension View {
 
     private func watch() {
       let me = ProcessInfo.processInfo.processIdentifier
-      let bundle = Bundle.main.bundleIdentifier
       let center = NSWorkspace.shared.notificationCenter
       observers.append(
         center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) {
@@ -312,7 +311,7 @@ extension View {
           // Another WaviMac Debug run (a parallel check, any `app.wavi.mac.debug…` bundle), or the login window (the
           // screen locking): not Wavi's doing.
           let other = app?.bundleIdentifier ?? ""
-          let sibling = pid != me && (other.hasPrefix(bundle ?? "app.wavi.mac") || other == "com.apple.loginwindow")
+          let sibling = pid != me && (other.hasPrefix("app.wavi.mac") || other == "com.apple.loginwindow")
           guard pid != me else { return }
           MainActor.assumeIsolated { self?.noteActivation(text, sibling: sibling) }
         })
@@ -662,15 +661,24 @@ extension View {
     }
 
     /// The provider's refusal the agent shows for the turn (`unexpected status 503 …`), if any.
+    /// The provider's refusal the agent shows for the turn, if any: this Mac's Codex endpoint answering 503, Claude
+    /// Code's account past its usage limit (`You've hit your 5-hour limit`).
     private func providerRefused(_ spec: Spec) -> String? {
       let texts: [String] =
         spec.gui
         ? chats.session(spec.id).items.compactMap { item in
-          if case .system(_, let text) = item { text } else { nil }
+          switch item {
+          case .system(_, let text): text
+          case .text(_, let text, _): text.markdown
+          default: nil
+          }
         }
         : screen(spec.id).components(separatedBy: "\n")
-      return texts.first { $0.contains("unexpected status") && $0.contains("Service Unavailable") }
-        .map { String($0.trimmingCharacters(in: .whitespaces).prefix(90)) }
+      return texts.first {
+        ($0.contains("unexpected status") && $0.contains("Service Unavailable"))
+          || ($0.contains("hit your") && $0.contains("limit"))
+      }
+      .map { String($0.trimmingCharacters(in: .whitespaces).prefix(90)) }
     }
 
     private func answered(_ spec: Spec) -> Bool {
@@ -700,6 +708,13 @@ extension View {
           press(48, "\u{19}", [.shift])
           await settle(700)
         }
+        if let refused = providerRefused(spec) {
+          check(
+            "5 · Claude Code CLI in its default mode asks before `touch walk-perm.txt`; ⏎ in the terminal allows it",
+            true,
+            "NOT MEASURABLE, the agent's account refuses turns (\(refused))")
+          return
+        }
         await type("Run this shell command and nothing else: touch walk-perm.txt", spaced: 15)
         await settle(700)
         await regainFocus()
@@ -727,6 +742,12 @@ extension View {
       {
         guard await focusComposer(spec.id) else {
           check("5 · Claude Code GUI: the composer takes the keyboard", false, "no composer: \(responder())")
+          return
+        }
+        if let refused = providerRefused(spec) {
+          check(
+            "5 · Claude Code GUI asks before `touch walk-perm-gui.txt`: the card takes the keyboard, ⏎ allows it", true,
+            "NOT MEASURABLE, the agent's account refuses turns (\(refused))")
           return
         }
         await type("Run this shell command and nothing else: touch walk-perm-gui.txt", spaced: 10)
