@@ -77,7 +77,7 @@ export function PromptCard(props: Omit<CardProps<GuiPrompt>, 'prompt'> & { promp
 
 function Card({ label, title, aside, children, testId }: { label: string; title: ReactNode; aside?: ReactNode; children: ReactNode; testId: string }) {
   return (
-    <section className={styles.card} aria-label={label} data-testid={testId}>
+    <section className={styles.card} aria-label={label} data-testid={testId} data-gui-card>
       <header className={styles.cardHeader}>
         <StatusGlyph status="needs_you" />
         <h3 className={styles.cardTitle}>{title}</h3>
@@ -286,7 +286,7 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
             e.stopPropagation()
             // ⏎ here means what is written here, not an option picked since.
             const text = typed[step]
-            const all = text ? Object.assign([...choices], { [step]: { kind: 'other' as const, text } }) : choices
+            const all = text?.trim() ? Object.assign([...choices], { [step]: { kind: 'other' as const, text } }) : choices
             setChoices(all)
             submit(all)
           } else if (e.key === 'Escape') {

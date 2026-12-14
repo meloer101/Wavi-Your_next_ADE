@@ -472,6 +472,8 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(refused).toHaveCount(refusedBefore + 1, WITHIN)
     await expect(wrote).toHaveCount(before)
     await settled()
+    // Answered by ⏎, the composer does not take the focus: a second ⏎ must not answer a card not yet seen.
+    await expect(input()).not.toBeFocused()
     // A question's options are the exception: the highlight follows the focus, and ⏎ takes it.
     const question = page.getByTestId('gui-question')
     await send('ask me')

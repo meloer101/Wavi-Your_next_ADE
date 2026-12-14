@@ -184,13 +184,15 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, willQueue, users]
   )
   const interrupt = useCallback(() => void window.tr.gui.interrupt(sessionId).catch(() => {}), [sessionId])
-  // A card's button goes with the card and takes the focus with it: the composer gets it, and hands the next card its
-  // keys. Focus that is anywhere else stays there.
-  const lastPrompt = useRef<string | undefined>(undefined)
+  // A card's button clicked goes with the card and takes the focus with it: the composer gets it back. Not after ⏎ —
+  // a second one would answer the next card unseen.
+  const clickedCard = useRef<string | undefined>(undefined)
   useEffect(() => {
+    const clicked = clickedCard.current
+    if (!clicked || clicked === prompt?.id) return
+    clickedCard.current = undefined
     const doc = rootRef.current?.ownerDocument
-    if (active && doc && lastPrompt.current && lastPrompt.current !== prompt?.id && doc.activeElement === doc.body) requestComposerFocus(sessionId)
-    lastPrompt.current = prompt?.id
+    if (active && doc && doc.activeElement === doc.body) requestComposerFocus(sessionId)
   }, [prompt?.id, active, sessionId])
   const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
 
@@ -322,6 +324,10 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
       data-testid="gui-chat"
       data-gui-chat
       data-empty={empty || undefined}
+      onClickCapture={(event) => {
+        if (event.detail > 0 && (event.target as HTMLElement).closest('[data-gui-card] button')) clickedCard.current = prompt?.id
+      }}
+      onKeyDownCapture={() => (clickedCard.current = undefined)}
       onKeyDown={(event) => {
         // A waiting card answers from the keyboard. The composer routes its own keys (Composer); typing elsewhere
         // (其他…, a queued message) keeps its keys.
