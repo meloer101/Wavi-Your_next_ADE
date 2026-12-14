@@ -65,43 +65,59 @@ enum OverlayName: String {
 /// PRD v1.329 (Figma 138F2): a sheet over a Wavi window — 新建会话, 合并, 归档, 定时任务, the git button's asks — sits in
 /// the middle of the window, not hung from its toolbar (the Electron sheets share one centred scrim). AppKit places a
 /// sheet where its parent's delegate says (`window(_:willPositionSheet:using:)`); SwiftUI's window delegate says
-/// nothing there, so the window's delegate gets that one method added, through a subclass made at run time as KVO
-/// does, and everything else stays SwiftUI's.
+/// nothing there. So that one method is given to the delegate's class, once per class: added when the class has none,
+/// wrapped (the old one still runs for other windows) when it has one. The object's class is never changed (a KVO
+/// subclass of it, made before or after, finds the method through its superclass), and only windows that asked for it
+/// (`register`) are centred; every other window's sheet goes where it went before.
 struct CentredSheets: NSViewRepresentable {
   func makeNSView(context: Context) -> NSView { Probe() }
-  func updateNSView(_ view: NSView, context: Context) { CentredSheets.install(on: view.window) }
+  func updateNSView(_ view: NSView, context: Context) { CentredSheets.register(view.window) }
 
   private final class Probe: NSView {
     override func viewDidMoveToWindow() {
       super.viewDidMoveToWindow()
-      CentredSheets.install(on: window)
+      CentredSheets.register(window)
     }
   }
 
-  private static let selector = #selector(NSWindowDelegate.window(_:willPositionSheet:using:))
-  private static let prefix = "WaviCentredSheets_"
+  private typealias Place = @convention(c) (AnyObject, Selector, NSWindow, NSWindow, NSRect) -> NSRect
 
-  /// Gives the window's delegate the sheet placement; nothing when it has it already or has no delegate.
-  static func install(on window: NSWindow?) {
-    guard let window, let delegate = window.delegate as? NSObject, let base = object_getClass(delegate) else { return }
-    let baseName = NSStringFromClass(base)
-    guard !baseName.hasPrefix(prefix) else { return }
-    let name = prefix + baseName
-    let made: AnyClass
-    if let known = NSClassFromString(name) {
-      made = known
-    } else {
-      guard let added = objc_allocateClassPair(base, name, 0),
-        let types = protocol_getMethodDescription(NSWindowDelegate.self, selector, false, true).types
-      else { return }
-      let place: @convention(block) (NSObject, NSWindow, NSWindow, NSRect) -> NSRect = { _, window, sheet, _ in
-        MainActor.assumeIsolated { rect(for: sheet, in: window) }
-      }
-      class_addMethod(added, selector, imp_implementationWithBlock(place), types)
-      objc_registerClassPair(added)
-      made = added
+  private static let selector = #selector(NSWindowDelegate.window(_:willPositionSheet:using:))
+  /// The windows whose sheets are centred, held weakly.
+  private static let windows = NSHashTable<NSWindow>.weakObjects()
+  /// The delegate classes given the method.
+  private static var patched: Set<ObjectIdentifier> = []
+
+  /// Centres `window`'s sheets from now on.
+  static func register(_ window: NSWindow?) {
+    guard let window else { return }
+    if !windows.contains(window) { windows.add(window) }
+    guard let delegate = window.delegate, var base: AnyClass = object_getClass(delegate) else { return }
+    // A KVO subclass (`NSKVONotifying_…`) is the observing machinery's: the method goes on the class it stands for.
+    while NSStringFromClass(base).hasPrefix("NSKVONotifying_"), let parent = class_getSuperclass(base) { base = parent }
+    patch(base)
+  }
+
+  private static func patch(_ base: AnyClass) {
+    guard !patched.contains(ObjectIdentifier(base)),
+      let types = protocol_getMethodDescription(NSWindowDelegate.self, selector, false, true).types
+    else { return }
+    patched.insert(ObjectIdentifier(base))
+    // The implementation the class has now, its own or inherited; nil when none answers the selector.
+    let old = class_getInstanceMethod(base, selector).map {
+      unsafeBitCast(method_getImplementation($0), to: Place.self)
     }
-    object_setClass(delegate, made)
+    let selector = selector
+    let place: @convention(block) (AnyObject, NSWindow, NSWindow, NSRect) -> NSRect = { delegate, window, sheet, rect in
+      let centred = MainActor.assumeIsolated { windows.contains(window) }
+      if centred { return MainActor.assumeIsolated { CentredSheets.rect(for: sheet, in: window) } }
+      return old?(delegate, selector, window, sheet, rect) ?? rect
+    }
+    let implementation = imp_implementationWithBlock(place)
+    // Added to this class (an inherited one stays its parent's); replaced only when the class defines its own.
+    if !class_addMethod(base, selector, implementation, types), let own = class_getInstanceMethod(base, selector) {
+      method_setImplementation(own, implementation)
+    }
   }
 
   /// Where the sheet's top edge goes: half the sheet above the middle of the window (its content runs under the
