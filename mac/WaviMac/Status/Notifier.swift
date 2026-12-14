@@ -1,6 +1,7 @@
-// Posts a session's notification through the system, only when the user has already allowed Wavi's notifications.
-// It never asks for that permission: when to ask is not decided yet. A click shows the notification's session, or the
-// overview for a merged one, in the main window (the Electron app's handleNotificationClick).
+// Posts a session's notification through the system. The first one asks for the permission (the system's prompt, as the
+// Electron app's first notification does); once the user has answered, a denied permission drops the notification. A
+// click shows the notification's session, or the overview for a merged one, in the main window (the Electron app's
+// handleNotificationClick).
 import AppKit
 import UserNotifications
 
@@ -9,7 +10,11 @@ enum Notifier {
     let (title, body, tag) = (notice.title, notice.body, notice.tag)
     Task {
       let center = UNUserNotificationCenter.current()
-      let status = await center.notificationSettings().authorizationStatus
+      var status = await center.notificationSettings().authorizationStatus
+      if status == .notDetermined && !launchedForCheck {
+        _ = try? await center.requestAuthorization(options: [.alert, .sound])
+        status = await center.notificationSettings().authorizationStatus
+      }
       guard status == .authorized || status == .provisional else { return }
       let content = UNMutableNotificationContent()
       content.title = title
@@ -18,6 +23,15 @@ enum Notifier {
       content.threadIdentifier = tag
       try? await center.add(UNNotificationRequest(identifier: tag, content: content, trigger: nil))
     }
+  }
+
+  /// A Debug run started for a check, snapshot or preview (`-Wavi…`): no permission prompt on the screen it runs on.
+  private static var launchedForCheck: Bool {
+    #if DEBUG
+      CommandLine.arguments.contains { $0.hasPrefix("-Wavi") }
+    #else
+      false
+    #endif
   }
 }
 
