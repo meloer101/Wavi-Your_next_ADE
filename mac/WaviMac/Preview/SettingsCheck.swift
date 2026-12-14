@@ -3,7 +3,7 @@
 // need not be in front — writes what each step did and quits (0 when all pass): ⌘, opens it on 外观 where 138N puts
 // its parts; ↑ / ↓ move through the sections and stop at the ends; Tab leaves the list for the pane's controls; each
 // theme applies at once and is stored; 字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on
-// screen; 对话 · 英文字体 is stored and redraws the messages in it while the composer keeps the system font; the launch appearance is `-WaviAppearance` when given, else the stored theme; Esc and ⌘W close it, and ⌘,
+// screen; 对话 · 英文字体 is stored and redraws the messages in it while the composer keeps the system font; the launch appearance is `-WaviAppearance` when given, else the stored theme; Esc and ⌘W close it (⌘W no session), and ⌘,
 // opens it again on the section it was closed on. The stored theme, weight, chat font and section are put back at the
 // end.
 #if DEBUG
@@ -253,17 +253,18 @@
         "⌘, opens it again on the section it was closed on",
         closedOn == .instructions && SettingsProbe.section == .instructions,
         "closed on \(closedOn?.rawValue ?? "nil"), reopened on \(SettingsProbe.section?.rawValue ?? "nil")")
-      // ⌘W is the File menu's 关闭, which sends performClose: to the key window; this app is not in front, so it has no
-      // key window and the check sends what the item would.
+      // ⌘W as AppKit routes it (the window's key equivalents before the menus): the File menu's ⌘W is 关闭会话, so it
+      // closes settings only if the window takes it first, and no session may close.
+      let sessions = NSApp.windows.filter { $0.isVisible && $0.canBecomeMain }.count
+      press(again, code: 13, "w", [.command])
+      await settle(600)
       let close = menuItems(NSApp.mainMenu).first {
         $0.keyEquivalent == "w" && $0.keyEquivalentModifierMask == .command
       }
-      if close?.action == #selector(NSWindow.performClose(_:)) { again.performClose(close) }
-      await settle(600)
       check(
-        "⌘W (关闭 → performClose:) closes settings", close != nil && !again.isVisible,
-        "menu item \(close?.title ?? "none") → \(close?.action.map(NSStringFromSelector) ?? "nil"), "
-          + "visible \(again.isVisible)")
+        "⌘W closes settings, not a session", !again.isVisible && SettingsProbe.closedSessions == 0,
+        "visible \(again.isVisible), sessions closed \(SettingsProbe.closedSessions), main windows \(sessions), "
+          + "menu's ⌘W \(close?.title ?? "none")")
       return results
     }
 

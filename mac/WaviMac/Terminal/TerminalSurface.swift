@@ -1370,6 +1370,7 @@ final class TerminalPreviewHost: NSView {
   init() {
     super.init(frame: .zero)
     clipsToBounds = true
+    engine.inert = true
     addSubview(engine)
   }
 
@@ -1409,6 +1410,12 @@ final class TerminalPreviewHost: NSView {
 }
 
 private final class PreviewEngine: TerminalView {
+  /// The settings preview: Tab passes it by (PreviewTerminal.tsx is `inert`); its host already takes no clicks.
+  /// SwiftTerm's `acceptsFirstResponder` cannot be overridden here.
+  var inert = false
+
+  override var canBecomeKeyView: Bool { inert ? false : super.canBecomeKeyView }
+
   override init(frame: CGRect) {
     super.init(frame: frame)
     paintSystemColors()

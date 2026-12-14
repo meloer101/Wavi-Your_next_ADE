@@ -119,13 +119,13 @@ enum ChatTypeface {
   }
 }
 
-/// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, one under the setting, so the
-/// default 14 draws 138A's 13 pt (Electron draws its CSS 14 px); lines keep 138A's 19 / 13 leading.
+/// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, as Electron draws it in px; the
+/// default 13 is 138A2's 13 pt (PRD v1.323); lines keep 138A2's 19 / 13 leading.
 enum ChatSize {
   static let key = "appearance.chat.fontSize"
 
   static func points(_ size: Double) -> CGFloat {
-    CGFloat(min(max(size, AppSettings.chatFontSizeRange.lowerBound), AppSettings.chatFontSizeRange.upperBound) - 1)
+    CGFloat(min(max(size, AppSettings.chatFontSizeRange.lowerBound), AppSettings.chatFontSizeRange.upperBound))
   }
 
   static func lineHeight(_ size: Double) -> CGFloat { (points(size) * 19 / 13).rounded() }
