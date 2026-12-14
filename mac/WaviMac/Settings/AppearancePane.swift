@@ -334,9 +334,10 @@ struct AppearancePane: View {
     .frame(width: width)
   }
 
-  /// One width for the name menus and one for the number menus (138N), so a long font name does not widen its row.
-  private static let menuWidth: CGFloat = 168
-  private static let numberWidth: CGFloat = 76
+  /// One width for the name menus and one for the number menus (138N / 149A: 180 and 80, measured), so a long font name
+  /// does not widen its row.
+  private static let menuWidth: CGFloat = 180
+  private static let numberWidth: CGFloat = 80
 
   /// The Electron app's size presets within 9–28, with the current size when it is not one.
   private static func fontSizes(current: Double) -> [Double] {
