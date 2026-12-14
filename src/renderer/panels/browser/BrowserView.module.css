@@ -1,37 +1,30 @@
-/* 浏览器 view — Figma 13A (147:7040) / 13E (151:7248); toolbar = BrowserBar (130:283). No dividers inside the card. */
+/* 浏览器 view (Figma 138J): under the title row, the address row and the page's box, 12 in. */
 
-/* Pane header (147:7041): 40 high, the bar takes the row, × at 6 from the right. */
-.header {
+/* Back · forward · reload, then the address. */
+.bar {
   flex: none;
   display: flex;
   align-items: center;
-  height: var(--space-40);
-  padding-right: var(--space-6);
+  padding: 0 var(--space-12) var(--space-12);
 }
 
-/* BrowserBar: 8 side padding, 2 between the icons. */
-.bar {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0 var(--space-8);
+.bar > button {
+  width: 22px;
+  height: 24px;
 }
 
-/* URL (130:296): borderless bg/inset field, 26 high, 8 side padding, globe · host · path. */
 .address {
   position: relative;
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-6);
-  height: 26px;
+  height: 24px;
+  margin-left: var(--space-4);
   padding: 0 var(--space-8);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  background: var(--bg-inset);
-  box-shadow: var(--field-finish);
+  background: var(--bg-raised);
   cursor: text;
   -webkit-app-region: no-drag;
 }
@@ -39,11 +32,6 @@
 .address:focus-within {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
-}
-
-.globe {
-  flex: none;
-  color: var(--text-secondary);
 }
 
 .addressInput {
@@ -68,7 +56,7 @@
 
 .addressText {
   position: absolute;
-  inset: 0 var(--space-8) 0 calc(var(--space-8) + 16px + var(--space-6));
+  inset: 0 var(--space-8);
   display: flex;
   align-items: center;
   overflow: hidden;
@@ -90,11 +78,6 @@
   text-overflow: ellipsis;
 }
 
-.gap {
-  flex: none;
-  width: var(--space-4);
-}
-
 /* Ports (147:7072): 32 high, 14 left / 6 right, 4 between. Also carries notices. */
 .row {
   flex: none;
@@ -102,7 +85,7 @@
   align-items: center;
   gap: var(--space-4);
   height: var(--space-32);
-  padding: 0 var(--space-6) 0 calc(var(--space-12) + var(--space-2));
+  padding: 0 var(--space-12);
 }
 
 .rowLabel {
@@ -149,13 +132,17 @@
   flex: 1;
 }
 
-/* Viewport well (147:7083): 8 side inset; the page sits in a bg/inset rounded area. */
+/* The page's box: white, a hairline, 12 in from the panel. */
 .wellArea {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0 var(--space-8);
+  padding: 0 var(--space-12);
+}
+
+.wellArea:last-child {
+  padding-bottom: var(--space-12);
 }
 
 .well {
@@ -165,13 +152,15 @@
   flex-direction: column;
   align-items: center;
   overflow: hidden;
-  border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-box);
+  background: var(--bg-raised);
 }
 
 /* Mobile (375 viewport): the page is a 375-wide frame centered with 12 above and below. */
 .well[data-mobile='true'] {
   padding: var(--space-12) 0;
+  background: var(--bg-inset);
 }
 
 .page {
@@ -180,7 +169,7 @@
   align-self: stretch;
   min-height: 0;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-box);
 }
 
 .well[data-mobile='true'] .page {

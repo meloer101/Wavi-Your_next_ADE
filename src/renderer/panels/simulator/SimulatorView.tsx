@@ -1,7 +1,7 @@
 // iOS 模拟器 view (PRD F17, Figma 76C / 76D): one simulator, drawn and driven through main (serve-sim). Global, not per
 // worktree. States: 需要 Xcode · 选择设备 (simulators by runtime) · 正在启动 · the screen, with the Device Hub row when
 // Xcode 27 holds the device's input. Frames flow only while this view is shown and the window is visible.
-import { ChevronDown, Circle, AlertCircle, RotateCw, Smartphone } from '../../ui/icons'
+import { ChevronsUpDown, Circle, AlertCircle, RotateCw, Smartphone } from '../../ui/icons'
 import { useEffect, useState, type MouseEvent } from 'react'
 import { findDevice, initialDevice, type SimRuntimeGroup, type SimulatorScreen as Screen } from '@shared/simulator'
 import { defineMessages } from '@shared/i18n'
@@ -15,7 +15,7 @@ import styles from './SimulatorView.module.css'
 
 const M = defineMessages({
   zh: {
-    title: 'iOS 模拟器',
+    title: '模拟器',
     chooseDevice: '选择设备',
     home: '主屏幕',
     rotate: '旋转',
@@ -31,7 +31,7 @@ const M = defineMessages({
     boot: '启动'
   },
   en: {
-    title: 'iOS Simulator',
+    title: 'Simulator',
     chooseDevice: 'Choose device',
     home: 'Home',
     rotate: 'Rotate',
@@ -145,21 +145,7 @@ export function SimulatorView() {
     <>
       <div className={panel.header}>
         <h2 className={panel.title}>{m.title}</h2>
-        <span className={styles.context}>
-          {listing.kind === 'devices' && (
-            <button
-              type="button"
-              className={styles.picker}
-              data-empty={!device}
-              aria-haspopup="menu"
-              onClick={(e) => void openPicker(e)}
-              data-testid="simulator-picker"
-            >
-              <span className={styles.pickerLabel}>{device ? `${device.name} · ${device.runtime}` : m.chooseDevice}</span>
-              <ChevronDown size={12} aria-hidden />
-            </button>
-          )}
-        </span>
+        <span className={styles.spacer} />
         <span className={panel.actions}>
           {device && (
             <>
@@ -174,6 +160,14 @@ export function SimulatorView() {
           <ClosePanelButton />
         </span>
       </div>
+      {listing.kind === 'devices' && (
+        <div className={styles.deviceRow}>
+          <button type="button" className={styles.picker} data-empty={!device} aria-haspopup="menu" onClick={(e) => void openPicker(e)} data-testid="simulator-picker">
+            <span className={styles.pickerLabel}>{device ? `${device.name} · ${device.runtime}` : m.chooseDevice}</span>
+            <ChevronsUpDown size={11} aria-hidden />
+          </button>
+        </div>
+      )}
       {current?.inputBlocked && (
         <div className={styles.notice} role="alert">
           <AlertCircle {...ICON} aria-hidden />

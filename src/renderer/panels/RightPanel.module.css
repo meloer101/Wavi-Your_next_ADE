@@ -17,16 +17,6 @@
   color: var(--text-primary);
 }
 
-/* The 终端 view: the terminal under its rows carries its own opacity (the cells, or the ring around them), so the card
-   paints only the rows above it — one translucent layer everywhere, not the panel's under the terminal's. */
-.card[data-view='terminal'] {
-  background: none;
-}
-
-.card[data-view='terminal'] > :not([data-testid='panel-terminal']) {
-  background: var(--bg-sidebar);
-}
-
 /* The card's hairline edge and top light, over the rows (an inset shadow would sit under their backgrounds). */
 .card::after {
   content: '';

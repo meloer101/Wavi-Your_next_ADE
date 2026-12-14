@@ -1,13 +1,14 @@
-// BrowserBar (Figma 130:283): back · forward · reload · borderless address field · 标注 (v1.301, Figma 132A) · phone
-// viewport · open in the system browser.
+// The 浏览器 view's two top rows (Figma 138J): the title with 标注 (v1.301, Figma 132A) · phone viewport · open in the
+// system browser · ×, then back · forward · reload · the address field.
 // The address shows the host in the primary color and the path in tertiary; focused, it is a plain text field.
-import { ArrowLeft, ArrowRight, CursorSelect, ExternalLink, Globe, RotateCw, Smartphone } from '../../ui/icons'
+import { ArrowLeft, ArrowRight, CursorSelect, ExternalLink, RotateCw, Smartphone } from '../../ui/icons'
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseAddress, splitUrl, type BrowserPageState } from '@shared/browser'
 import { defineMessages } from '@shared/i18n'
 import { useMessages } from '../../ui/i18n'
 import { IconButton } from '../../ui/IconButton'
-import { ClosePanelButton } from '../PaneHeader'
+import { PANEL_VIEW_LABEL } from '../../state/workspace-model'
+import { PaneHeader } from '../PaneHeader'
 import styles from './BrowserView.module.css'
 
 const M = defineMessages({
@@ -94,7 +95,24 @@ export function BrowserBar({
   }
 
   return (
-    <div className={styles.header}>
+    <>
+      <PaneHeader title={PANEL_VIEW_LABEL.browser}>
+        <IconButton label={annotating ? m.exitAnnotate : m.annotate} active={annotating} aria-pressed={annotating} disabled={!canAnnotate && !annotating} onClick={onToggleAnnotate}>
+          <CursorSelect size={16} />
+        </IconButton>
+        <IconButton
+          label={mobile ? m.exitMobile : m.mobile}
+          active={mobile}
+          aria-pressed={mobile}
+          disabled={!url}
+          onClick={() => browser.setMobile(worktree, !mobile)}
+        >
+          <Smartphone size={16} />
+        </IconButton>
+        <IconButton label={m.openExternal} disabled={!url} onClick={() => browser.openExternal(worktree)}>
+          <ExternalLink size={16} />
+        </IconButton>
+      </PaneHeader>
       <div className={styles.bar}>
         <IconButton label={m.back} disabled={!page?.canGoBack} onClick={() => browser.back(worktree)}>
           <ArrowLeft size={16} />
@@ -106,7 +124,6 @@ export function BrowserBar({
           <RotateCw size={16} />
         </IconButton>
         <label className={styles.address} data-editing={editing}>
-          <Globe className={styles.globe} size={16} aria-hidden />
           <input
             ref={input}
             className={styles.addressInput}
@@ -133,24 +150,7 @@ export function BrowserBar({
             </span>
           )}
         </label>
-        <span className={styles.gap} />
-        <IconButton label={annotating ? m.exitAnnotate : m.annotate} active={annotating} aria-pressed={annotating} disabled={!canAnnotate && !annotating} onClick={onToggleAnnotate}>
-          <CursorSelect size={16} />
-        </IconButton>
-        <IconButton
-          label={mobile ? m.exitMobile : m.mobile}
-          active={mobile}
-          aria-pressed={mobile}
-          disabled={!url}
-          onClick={() => browser.setMobile(worktree, !mobile)}
-        >
-          <Smartphone size={16} />
-        </IconButton>
-        <IconButton label={m.openExternal} disabled={!url} onClick={() => browser.openExternal(worktree)}>
-          <ExternalLink size={16} />
-        </IconButton>
       </div>
-      <ClosePanelButton />
-    </div>
+    </>
   )
 }

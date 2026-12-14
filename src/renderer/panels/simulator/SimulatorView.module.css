@@ -1,38 +1,38 @@
 /* iOS 模拟器 view — Figma 76C (1201:57385) / 76D (1202:57473). Header rows come from RightPanel.module.css. */
 
-/* The header's context slot: the device picker, flush with the title's 8 gap. */
-.context {
+.spacer {
   flex: 1;
-  min-width: 0;
-  display: flex;
 }
 
-/* Device picker: device · runtime in tertiary mono and a chevron; 选择设备 in caption. Opens the device menu. */
+/* Device pop-up (Figma 138M): the panel's width less 12 each side, a pale fill and the double chevron. */
+.deviceRow {
+  flex: none;
+  padding: 0 var(--space-12) var(--space-12);
+}
+
 .picker {
-  min-width: 0;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--space-2);
+  justify-content: space-between;
+  gap: var(--space-8);
+  width: 100%;
   height: 24px;
-  margin-left: calc(-1 * var(--space-4));
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-8) 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--text-tertiary);
-  font: var(--text-mono-s);
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  font: var(--text-body);
   -webkit-app-region: no-drag;
 }
 
 .picker[data-empty='true'] {
-  font: var(--text-caption);
   color: var(--text-secondary);
 }
 
 .picker:hover,
 .picker[data-menu-open] {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  background: var(--bg-selected);
 }
 
 .picker:focus-visible {
