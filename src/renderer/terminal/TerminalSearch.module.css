@@ -1,6 +1,6 @@
 /* Find bar (B18, Figma 140G): a 36 high strip across the top of the terminal, a hairline under it — the search field,
-   the count, ‹ ›, then 完成 on the right. It lies over the terminal's top padding instead of pushing the grid down, so
-   opening it never resizes the PTY. */
+   the count, ‹ ›, then 完成 on the right. It pushes the grid down (TerminalArea's .host[data-find]), so a match in the
+   top row is never under it. */
 .bar {
   position: absolute;
   top: 0;
@@ -10,7 +10,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  height: 36px;
+  height: var(--find-bar-height);
   padding: 0 var(--space-20);
   border-bottom: 1px solid var(--separator-vibrant);
   border-radius: var(--radius-window) var(--radius-window) 0 0;

@@ -47,6 +47,11 @@
   inset: 0;
 }
 
+/* While the find bar is open over this pane (Figma 140G) the grid starts under it, one PTY resize each way. */
+.host[data-find] {
+  top: var(--find-bar-height);
+}
+
 /* Breathing room lives on xterm's own element, which the fit addon subtracts. Figma 138B's Terminal Surface: 8 below
    the header, 20 from the sidebar and the window's right edge, 16 from the bottom, 12 / 14 inside — counted here from
    the pane, which is 6 from those edges. The fit addon also keeps xterm's 14px scrollbar free at the right of the grid,
