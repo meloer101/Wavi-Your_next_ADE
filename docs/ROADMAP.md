@@ -258,6 +258,7 @@
   - 修：切换会话时主线程每次卡 130–1100 ms（Debug，walk 的卡顿项 14 / 44 次超过 250 ms）。原因：WaviKit 的 `localized`（`LocalizedStringResource(…, locale:, bundle: .atURL(…))`）和 app 的 `String(ui:)`（给 resource 设了 `locale`）按指定语言查文案时，Foundation 每次都重读整张字符串表，约 0.5 ms 一次（采样：主线程忙的时间里约一半在 `_copyStringTable`），工具栏的 git 按钮（`GitButtons.rawState` → `GitButton.state`）、菜单、侧栏每次更新要查几百次。改成 WaviKit 按语言打开一次 `.lproj` 查（输出逐条一样，约 0.008 ms），`String(ui:)` 记住查过的文案（同一 resource 同一结果）；之后每次切换 46–140 ms。
   - 修：切换后键盘不在显示的会话里（walk 11 / 44 次）：点侧栏行、标签或 ⌃Tab 切到 GUI 会话时键盘留在侧栏，打字没反应；侧栏 ↑↓ 切到 CLI 会话时终端一进窗口就抢走键盘，下一个 ↓ 进了终端（shell 的历史、agent 的选项）。原因：只有拆分时才把键盘交给会话（`SplitArea` 的 `layout.split != nil`），聊天什么也不拿；终端出现时总是拿键盘；侧栏的点击也把键盘留给列表。改成显示的会话一变键盘就跟进它的终端或输入框（卡片在时进卡片），同 Electron `useFocusActiveTerminal` / `requestComposerFocus`；侧栏 ↑↓ 例外，键盘留在侧栏，下一个箭头接着走（`SessionFocus`）。
   - 修：⌘J 用的是窗口上次重画时算好的目标：会话状态不被观察，所以菜单项要么灰着、要么跳到已经不需要你的会话；改成按下时再算（同 Electron `jumpToNextAttention`）。只按代码改，walk 量不到：这次启动的菜单栏拿不到任何 focused scene value（见下面「没修」）。
+  - 修：会话文件夹经过符号链接时（/var → /private/var、/tmp），Codex CLI 每次启动都问「Trust and continue」：Wavi 按次传的 `-c projects={…}={trust_level="trusted"}` 的键来自 `resolvingSymlinksInPath`（它会去掉 /private），不是 Electron `realpathSync` 那样的 realpath(3)，和 Codex 自己读到的文件夹对不上；CLI 启动、hooks 准备和 GUI 启动改用 `FileSystem.realOrSelf`。walk 检查每个 Codex 启动的信任键是不是文件夹的 realpath。
 - [ ] 测试版装到 /Applications 以外，带真实会话日用 3 天，`~/Library/Logs/DiagnosticReports` 里没有 WaviMac 崩溃报告
 
 ### R1 · 补上暂停期间的决定
