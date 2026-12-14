@@ -18,7 +18,6 @@ import { StatusGlyph } from '../ui/StatusGlyph'
 import { PromptCard, type CardKeys } from './Cards'
 import { Composer } from './Composer'
 import { Feed } from './Feed'
-import { GALLERY_KEY_ATTRIBUTE } from './ImagePreview'
 import { TodoCard } from './Todos'
 import { DispatchStripGui } from './Dispatch'
 import { retargetGuiSession } from './launch'
@@ -339,11 +338,11 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         if (event.defaultPrevented) return
         const target = event.target as HTMLElement
         if (target.tagName === 'INPUT' || target.closest('[data-gui-input]')) return
-        // The image preview is a portal, so its keys bubble here through the React tree; and ⏎ on a focused
-        // thumbnail opens it. Neither is the card's.
-        if (target.closest('[data-image-preview]') || (event.key === 'Enter' && target.closest(`[${GALLERY_KEY_ATTRIBUTE}]`))) return
-        // ⏎ on the card's 停止 presses it: it must not answer the card.
-        if (event.key === 'Enter' && target.closest('[data-card-stop]')) return
+        // The image preview is a portal, so its keys bubble here through the React tree: they are not the card's.
+        if (target.closest('[data-image-preview]')) return
+        // ⏎ presses the button or link it is on (拒绝 refuses, a thumbnail opens), never the card's primary. A
+        // question's options are the exception: ↵ there answers with the one the focus is on.
+        if (event.key === 'Enter' && target.closest('a[href], button:not([role="radio"]):not([role="checkbox"])')) return
         if (routeCardKey(event.nativeEvent)) {
           event.preventDefault()
           event.stopPropagation()

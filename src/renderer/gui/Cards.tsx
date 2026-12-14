@@ -101,11 +101,11 @@ function Button({ label, primary = false, disabled, onClick, title }: { label: s
   )
 }
 
-/** 停止, apart from the answers. `data-card-stop`: ⏎ on it stops, it is not the card's primary (ChatPane). */
+/** 停止, apart from the answers. */
 function StopButton({ stop }: { stop(): void }) {
   const m = useMessages(M)
   return (
-    <button type="button" className={`${styles.button} ${styles.stopButton}`} data-card-stop="" onClick={stop}>
+    <button type="button" className={`${styles.button} ${styles.stopButton}`} onClick={stop}>
       <Square size={11} aria-hidden />
       {m.stop}
     </button>
@@ -249,7 +249,7 @@ function QuestionCard({ prompt, answer, pending, bindKeys, stop }: CardProps<Ext
     >
       <div className={styles.options} role={question.multiSelect ? 'group' : 'radiogroup'} aria-label={question.header ?? question.question}>
         {question.options.map((option, index) => (
-          <button key={index} type="button" role={role} aria-checked={picked(index)} className={styles.option} data-focused={focused === index} onClick={() => choose(index)}>
+          <button key={index} type="button" role={role} aria-checked={picked(index)} className={styles.option} data-focused={focused === index} onFocus={() => setFocused(index)} onClick={() => choose(index)}>
             <span className={styles.optionNumber} aria-hidden>
               {index + 1}
             </span>

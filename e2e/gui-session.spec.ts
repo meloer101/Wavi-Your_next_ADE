@@ -442,7 +442,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await settled()
   })
 
-  test('停止 on a waiting card ends the turn, by click or by ⏎ on it, and never takes the focus', async () => {
+  test('停止 on a waiting card ends the turn and never takes the focus; ⏎ presses the button it is on', async () => {
     const wrote = feed().getByText('Wrote it')
     const before = await wrote.count()
     const card = page.getByTestId('gui-permission')
@@ -462,9 +462,25 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
     await settled()
     await expect(wrote).toHaveCount(before)
+    // ⏎ on any other button presses that button too: 拒绝 refuses.
+    const refused = feed().getByText('Refused')
+    const refusedBefore = await refused.count()
+    await send('please write a file')
+    await expect(card).toBeVisible(WITHIN)
+    await card.getByRole('button', { name: '拒绝' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(card).toHaveCount(0, WITHIN)
+    await expect(refused).toHaveCount(refusedBefore + 1, WITHIN)
+    await expect(wrote).toHaveCount(before)
+    await settled()
+    // A question's options are the exception: the highlight follows the focus, and ⏎ takes it.
     const question = page.getByTestId('gui-question')
     await send('ask me')
     await expect(question).toBeVisible(WITHIN)
+    await question.getByRole('radio', { name: 'SQLite' }).focus()
+    await expect(question.getByRole('radio', { name: 'SQLite' })).toHaveAttribute('data-focused', 'true')
+    await page.keyboard.press('Enter')
+    await expect(question).toContainText('2/2')
     await question.getByRole('button', { name: '停止' }).click()
     await expect(question).toHaveCount(0, WITHIN)
     await settled()
