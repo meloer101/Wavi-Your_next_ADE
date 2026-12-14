@@ -18922,6 +18922,42 @@
           }
         }
       }
+    },
+    "切换项目" : {
+      "comment" : "GUI welcome line: hover text of the project pop-up (Figma 147K)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换项目"
+          }
+        }
+      }
+    },
+    "装 %@ 后可用" : {
+      "comment" : "GUI model menu: a greyed agent whose GUI adapter is missing (Figma 147K)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available after installing %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "装 %@ 后可用"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

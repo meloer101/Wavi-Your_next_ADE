@@ -30,6 +30,8 @@ final class GuiSessions {
   @ObservationIgnored private var created: Set<String> = []
   /// 创建's first message, by session, sent once its agent is up.
   @ObservationIgnored private var firstMessages: [String: String] = [:]
+  /// Sessions moving to another agent or project (Figma 147K): opened again only once the old agent is gone.
+  @ObservationIgnored private var retargeting: Set<String> = []
   /// The agents' models before a session's agent lists its own (Figma 65B).
   @ObservationIgnored let catalog: GuiCatalogProbe
 
@@ -88,7 +90,7 @@ final class GuiSessions {
   /// Opens the session's agent once: started, or reattached to the process the daemon kept. A session whose worktree
   /// is still being made waits for it.
   func open(_ id: String) async {
-    guard !store.isPreview, entries[id] == nil, store.session(id)?.gui == true else { return }
+    guard !store.isPreview, entries[id] == nil, !retargeting.contains(id), store.session(id)?.gui == true else { return }
     if !settled { await withCheckedContinuation { waiting.append($0) } }
     while store.isMakingWorktree(id) {
       try? await Task.sleep(for: .milliseconds(300))
@@ -102,6 +104,9 @@ final class GuiSessions {
     entry.session = session
     entry.chat = chats.attach(id, backend: entry)
     entry.chat?.project = store.project(of: id)?.name
+    entry.chat?.projectId = worktree.projectId
+    entry.chat?.projectChoices = store.projectChoices
+    entry.chat?.agentChoices = agentChoices(agent)
     entry.chat?.cwd = worktree.path
     entries[id] = entry
     follow(entry)
@@ -281,6 +286,80 @@ final class GuiSessions {
     }
   }
 
+  /// Figma 147K: the agents an empty session's model menu lists (model.ts `guiAgentMenu`): every agent with a GUI, in
+  /// 新建会话's order — the installed ones that run as GUI, then those whose adapter is missing, then the ones not
+  /// installed (or CLI-only here) — each with the models and the pick it last ran with.
+  private func agentChoices(_ current: CliAgent) -> [AgentChoice] {
+    let listed = Set(store.agents.listed)
+    let all = CliAgent.allCases.filter { $0.gui != nil }.map { agent -> AgentChoice in
+      let picks = store.file.guiPicks[agent.rawValue]
+      var use = AgentChoice.Use.notInstalled
+      if listed.contains(agent) {
+        switch GuiAvailability.of(agent, store.agents) {
+        case .available: use = .ready
+        case .needsAdapter(let binary, _): use = .needsAdapter(binary)
+        case .cliOnly: use = .notInstalled
+        }
+      }
+      return AgentChoice(
+        agent: agent, models: (picks?.models ?? []).map { PickOption(value: $0.value, label: $0.label) },
+        picked: picks?.model, current: agent == current, use: agent == current ? .ready : use)
+    }
+    func rank(_ choice: AgentChoice) -> Int {
+      switch choice.use {
+      case .ready: 0
+      case .needsAdapter: 1
+      case .notInstalled: 2
+      }
+    }
+    return all.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+  }
+
+  /// The models of an agent no session has listed, asked of it and kept as its picks' list (as 新建会话 from the phone
+  /// keeps them), unless a session of it listed its own since.
+  fileprivate func models(of agent: CliAgent) async -> [PickOption] {
+    if let known = store.file.guiPicks[agent.rawValue]?.models, !known.isEmpty {
+      return known.map { PickOption(value: $0.value, label: $0.label) }
+    }
+    guard case .ok(let found) = await catalog.models(agent) else { return [] }
+    if store.file.guiPicks[agent.rawValue]?.modelsFrom != "live" {
+      var next = store.file.guiPicks[agent.rawValue] ?? GuiPicks()
+      next.models = found.models.map { GuiPicks.Model(value: $0.value, label: $0.label) }
+      next.modelsFrom = "probe"
+      store.noteGuiPicks(agent, next)
+    }
+    return found.models.map { PickOption(value: $0.value, label: $0.label) }
+  }
+
+  /// Figma 65 / 147K (launch.ts `retargetGuiSession`): before anything is said, the session runs another agent and / or
+  /// in another project's main worktree. It changes at once (its id and tab stay); its agent is ended, then the new
+  /// one starts there with that agent's last picks — `model` among them when one was chosen. Nothing once the chat has
+  /// anything in it, or for a change the workspace refuses.
+  fileprivate func retarget(_ entry: GuiEntry, agent: CliAgent?, model: String?, worktreeId: String?) {
+    let id = entry.id
+    guard entries[id] === entry, let session = entry.session, GuiRetarget.isEmpty(session.state),
+      store.retargetGui(id, agent: agent, worktreeId: worktreeId)
+    else { return }
+    if let agent, let model {
+      var picks = store.file.guiPicks[agent.rawValue] ?? GuiPicks()
+      picks.model = model
+      store.noteGuiPicks(agent, picks)
+    }
+    entries[id] = nil
+    retargeting.insert(id)
+    prompts.set(id, [])
+    entry.chat?.backend = nil
+    // The welcome line names where the session is now while the old agent ends.
+    entry.chat?.project = store.project(of: id)?.name
+    entry.chat?.projectId = store.worktree(of: id)?.projectId
+    Task {
+      await session.end()
+      retargeting.remove(id)
+      created.insert(id)
+      await open(id)
+    }
+  }
+
   /// A picker: the agent's option for it set to `value`.
   fileprivate func set(_ entry: GuiEntry, _ category: GuiConfigOption.Category, _ value: String) {
     guard let session = entry.session,
@@ -445,6 +524,11 @@ final class GuiEntry: ChatBackend {
   func stopWorkflow(_ taskId: String) async -> Bool { await session?.stopTask(taskId) ?? false }
   func choose(fast: Bool) { owner?.set(self, .fast, fast ? "on" : "off") }
   func choose(ultracode: Bool) { owner?.set(self, .ultracode, ultracode ? "on" : "off") }
+  func switchAgent(_ agent: CliAgent, model: String?) {
+    owner?.retarget(self, agent: agent, model: model, worktreeId: nil)
+  }
+  func switchProject(worktreeId: String) { owner?.retarget(self, agent: nil, model: nil, worktreeId: worktreeId) }
+  func models(of agent: CliAgent) async -> [PickOption] { await owner?.models(of: agent) ?? [] }
 
   func edit(_ id: String, text: String) async -> String? {
     guard let session else { return GuiHostTextUnavailable.reason }

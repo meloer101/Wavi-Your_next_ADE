@@ -751,6 +751,22 @@ final class WorkspaceStore {
     set(next)
   }
 
+  /// Figma 65 / 147K (workspace-model.ts `retargetSession`): an empty GUI session runs another agent and / or in another
+  /// project's main worktree, keeping its id and tab (GuiRetarget); its live status restarts as the new agent's. False
+  /// when the change is refused or changes nothing. The caller ends the old agent first.
+  @discardableResult
+  func retargetGui(_ id: String, agent: CliAgent?, worktreeId: String?) -> Bool {
+    guard !isPreview, let next = GuiRetarget.retarget(file, session: id, agent: agent, worktreeId: worktreeId),
+      let session = next.sessions.first(where: { $0.id == id })
+    else { return false }
+    set(next)
+    track(session)
+    return true
+  }
+
+  /// The projects an empty GUI session can move to (Figma 147K), by their main worktrees.
+  var projectChoices: [GuiRetarget.ProjectChoice] { GuiRetarget.projectChoices(file) }
+
   /// The conversation id an agent's SessionStart hook reports (session-start-plan.ts `agentSessionIdPatch`): saved, so
   /// the session's next start resumes it; a later one (after `/clear`) replaces it.
   func noteAgentSessionId(_ id: String, _ agentSessionId: String) {
