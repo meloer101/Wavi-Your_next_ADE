@@ -120,6 +120,7 @@ struct Sidebar: View {
                 SessionRow(row: row)
                   .padding(.leading, CGFloat(row.depth) * SideLineRow.indent)
               }
+              .walkFrame("row:\(row.id)")
               .sessionDragSource(row.id, layout: panes)
               .contextMenu { rowMenu(row.id, picks: picks) }
               .id(SidebarSelection.session(row.id))
@@ -249,6 +250,7 @@ struct Sidebar: View {
       } add: {
         newSession(in: group)
       }
+      .walkFrame("section:\(group.id)")
       .contextMenu { projectMenu(group) }
     case .status(let glyph):
       SectionHeader(title: glyph.word, count: section.rows.count, expanded: expanded, toggle: toggle)

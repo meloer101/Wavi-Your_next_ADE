@@ -391,6 +391,7 @@ private struct SessionTab: View {
       button
         // Dragged into the panes, the tab steps back while the chip follows the pointer (141L).
         .opacity(panes?.drag?.id == tab.id ? 0.4 : 1)
+        .walkFrame("tab:\(tab.id)")
     }
   }
 
