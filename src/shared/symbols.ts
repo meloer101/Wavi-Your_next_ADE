@@ -65,7 +65,6 @@ export const SYMBOLS = {
   GitPullRequestDraft: 'arrow.trianglehead.pull',
   Globe: 'globe',
   Image: 'photo',
-  Inbox: 'tray',
   Italic: 'italic',
   LayoutGrid: 'square.grid.2x2',
   LayoutList: 'list.bullet.below.rectangle',

@@ -181,8 +181,9 @@
   padding: var(--space-2) 0;
   border: 0;
   background: none;
-  font: var(--text-caption);
-  color: var(--text-primary);
+  font: var(--text-callout);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .foldToggle:hover {
@@ -448,6 +449,17 @@
   margin: calc(var(--gap-step) - var(--space-6)) 0 0 var(--subagent-rail);
   padding-left: var(--space-16);
   border-left: 1px solid var(--border-subtle);
+}
+
+/* Figma 147H: a subagent's time at its row's end in the caption face; what it did one step smaller (12 / 16, 5 apart). */
+.tool[data-subagent] > .toolRow .elapsed {
+  font: var(--text-caption);
+}
+
+.tool[data-subagent] > .subagentSteps {
+  --type-step: 400 calc(var(--chat-px) * 12 / 13) / calc(var(--chat-px) * 16 / 13) var(--chat-family);
+  --type-code: 400 calc(var(--chat-px) * 12 / 13) / calc(var(--chat-px) * 16 / 13) var(--font-mono);
+  --gap-step: calc(var(--chat-px) * 5 / 13);
 }
 
 /* Figma 119 / 138A2: the steps between two of the agent's words as one row — the icon, the summary in the verb's style,
@@ -1404,7 +1416,7 @@
 }
 
 .editBox:focus-within {
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  box-shadow: inset 0 0 0 1.5px var(--tint);
 }
 
 /* Figma 138A2: the chat's own composer over the shared box above (the 任务 board's compose keeps that one until its
@@ -1919,13 +1931,13 @@ button.thumbButton:focus-visible {
   padding: var(--space-16);
 }
 
-/* Figma 54A / 54B: a message's actions, 24 high, shown while the pointer is on the message (or the keyboard in them);
-   their place is kept so nothing moves. */
+/* Figma 54A / 54B, 147A: a message's actions — time · copy · edit · rewind, 10 apart — shown while the pointer is on
+   the message (or the keyboard in them); their place is kept so nothing moves. */
 .messageActions {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  height: 24px;
+  gap: var(--space-4);
+  height: 20px;
   opacity: 0;
   transition: opacity var(--duration-fast) var(--ease-out);
 }
@@ -1941,7 +1953,7 @@ button.thumbButton:focus-visible {
 }
 
 .messageTime {
-  padding: 0 var(--space-4);
+  padding-right: var(--space-6);
   font: var(--text-caption);
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -1970,6 +1982,11 @@ button.thumbButton:focus-visible {
   outline-offset: 2px;
 }
 
+.messageActions .actionIcon {
+  width: 20px;
+  height: 20px;
+}
+
 /* A code block or a tool's output with its copy button in the top-right corner, shown on hover (54B). */
 .codeWrap {
   position: relative;
@@ -1989,8 +2006,8 @@ button.thumbButton:focus-visible {
   opacity: 1;
 }
 
-/* 54C: editing an earlier message — a text box in its place (the composer's look, 480 at most); what came after it
-   is faded until the edit is sent or cancelled. */
+/* 54C / 147C: editing an earlier message — a box in its place, the bubble's fill inside a 1.5 tint edge, 420 at most;
+   取消 · 发送 under the words on the right. What came after it is faded until the edit is sent or cancelled. */
 .feed > [data-faded] {
   opacity: 0.4;
 }
@@ -1998,21 +2015,67 @@ button.thumbButton:focus-visible {
 .editBox {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: calc(var(--space-8) + var(--space-2));
   box-sizing: border-box;
-  width: 480px;
+  width: 420px;
   max-width: 100%;
-  padding: var(--space-8) var(--space-8) var(--space-8) var(--space-12);
-  border-radius: var(--radius-smooth);
-  corner-shape: var(--corner-smooth);
-  background: var(--bg-section);
-  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  padding: calc(var(--space-8) + var(--space-2)) calc(var(--space-8) + var(--space-2)) var(--space-8) var(--space-12);
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
+  box-shadow: inset 0 0 0 1.5px var(--tint);
 }
 
 .editButtons {
   display: flex;
   justify-content: flex-end;
+  gap: var(--space-8);
+}
+
+/* Figma 147C / 147L / 148F: a card's button — 22 high, 10 in, 12 medium; the default one on the tint. */
+.cardButton {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
   gap: var(--space-4);
+  height: 22px;
+  padding: 0 calc(var(--space-8) + var(--space-2));
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--bg-hover);
+  font: var(--text-callout);
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  transition: transform var(--duration-press) var(--ease-out);
+}
+
+.cardButton:hover:not(:disabled) {
+  background: var(--bg-selected);
+}
+
+.cardButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cardButton[data-primary='true'] {
+  background: var(--tint);
+  font-weight: 600;
+  color: var(--on-tint);
+}
+
+.cardButton[data-primary='true']:hover:not(:disabled) {
+  background: var(--tint);
+  opacity: 0.9;
+}
+
+.cardButton:disabled {
+  opacity: 0.5;
+}
+
+.cardButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 /* Stop (a running turn) / send: a 28 circle, filled. */
@@ -2088,8 +2151,7 @@ button.thumbButton:focus-visible {
 .slashMenu {
   bottom: calc(100% + var(--space-4));
   left: 0;
-  width: 420px;
-  max-width: 100%;
+  width: 100%;
   max-height: 320px;
   transform-origin: bottom left;
 }
@@ -2178,7 +2240,7 @@ button.thumbButton:focus-visible {
   flex-direction: column;
 }
 
-/* Figma 59H: name (code, primary) · argument hint (code, tertiary) · description (step, secondary, one line). */
+/* Figma 59H / 147D: name (step, primary) · argument hint (caption, tertiary) · description (callout, secondary, one line). */
 .command {
   display: flex;
   flex: none;
@@ -2195,7 +2257,7 @@ button.thumbButton:focus-visible {
 
 .commandName {
   flex-shrink: 0;
-  font: var(--type-code);
+  font: var(--type-step);
   color: var(--text-primary);
 }
 
@@ -2203,7 +2265,7 @@ button.thumbButton:focus-visible {
   flex-shrink: 0;
   max-width: 40%;
   overflow: hidden;
-  font: var(--type-code);
+  font: var(--text-caption);
   color: var(--text-tertiary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2213,6 +2275,7 @@ button.thumbButton:focus-visible {
   flex: 1;
   min-width: 0;
   overflow: hidden;
+  font: var(--text-callout);
   color: var(--text-secondary);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -2610,7 +2673,7 @@ button.testHead:hover {
   min-height: 0;
 }
 
-/* 「↓ 回到最新」 centered 12 above the composer, on the menus' surface. */
+/* Figma 147F: 「↓ 回到最新」 centered 12 above the composer — a pill on the content surface, a hairline round it. */
 .jumpToLatest {
   position: absolute;
   bottom: var(--space-12);
@@ -2620,12 +2683,13 @@ button.testHead:hover {
   align-items: center;
   gap: var(--space-4);
   height: 28px;
-  padding: 0 var(--space-12) 0 var(--space-8);
-  border: 0;
+  padding: 0 var(--space-12);
+  border: 1px solid var(--separator-vibrant);
   border-radius: 100vmax; /* a pill: clamped to half its height */
-  background: var(--float-bg);
-  box-shadow: var(--float-edge), var(--shadow-glass-menu);
-  font: var(--type-step);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-glass-menu);
+  font: var(--text-callout);
+  font-weight: 500;
   color: var(--text-primary);
   translate: -50% 0;
   cursor: pointer;
@@ -2644,11 +2708,17 @@ button.testHead:hover {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  height: 24px;
+  height: 16px;
 }
 
+.versionSwitch .actionIcon {
+  width: 16px;
+  height: 16px;
+}
+
+/* Figma 147A: ‹ 2 / 2 › in the caption size, secondary. */
 .versionCount {
-  font: var(--type-code);
+  font: var(--text-caption);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }

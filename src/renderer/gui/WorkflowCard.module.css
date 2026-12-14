@@ -1,12 +1,14 @@
-/* A workflow run in a GUI chat (Figma 74A–C): a bg/section block, rows of phases and agents with the numbers in fixed
-   right-hand columns. Type and spacing come from the chat (Chat.module.css --type-step / --type-code). */
+/* A workflow run in a GUI chat (Figma 74A–C, 147L / 147M): a card on the bubble's fill inside a hairline, 12 round;
+   the name in the title weight, numbers in the callout size, phases 13 medium, their agents 12 and 20 in. Type that
+   follows 对话 · 字号 comes from the chat (Chat.module.css --type-step). */
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
-  padding: var(--space-8) var(--space-12);
-  border-radius: var(--radius-window);
-  background: var(--bg-section);
+  gap: var(--space-8);
+  padding: var(--space-12) var(--space-12) var(--space-12) calc(var(--space-12) + var(--space-2));
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-box);
+  background: var(--fill-quinary);
   font: var(--type-step);
   color: var(--text-primary);
 }
@@ -21,7 +23,7 @@
 }
 
 .head {
-  min-height: 24px;
+  min-height: 22px;
 }
 
 .mark {
@@ -32,7 +34,8 @@
 .name {
   min-width: 0;
   overflow: hidden;
-  font: var(--type-code);
+  font: var(--type-step);
+  font-weight: 600;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -43,6 +46,7 @@
   flex-shrink: 0;
   align-items: center;
   gap: var(--space-4);
+  font: var(--text-callout);
   color: var(--text-secondary);
 }
 
@@ -51,12 +55,7 @@
   color: var(--status-error);
 }
 
-.status[data-outcome='ask'] {
-  color: var(--status-attention);
-}
-
 .count {
-  font: var(--type-code);
   font-variant-numeric: tabular-nums;
 }
 
@@ -66,7 +65,7 @@
 
 .mono {
   flex-shrink: 0;
-  font: var(--type-code);
+  font: var(--text-callout);
   font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -76,7 +75,7 @@
 .time {
   flex-shrink: 0;
   width: 44px;
-  font: var(--type-code);
+  font: var(--text-caption);
   font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
   text-align: right;
@@ -93,31 +92,44 @@
 }
 
 .phases {
-  gap: var(--space-2);
+  gap: var(--space-6);
+}
+
+/* A run's phase: its row, then its agents under it (an ask's phase is the row itself). */
+.phases > li:not(.row) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
 }
 
 .phases .row {
-  min-height: 26px;
+  min-height: 16px;
+}
+
+.agents {
+  gap: var(--space-8);
 }
 
 .agents .row {
-  min-height: 24px;
+  min-height: 14px;
   padding-left: var(--space-20);
 }
 
-.phase {
+.phase,
+.phaseIdle {
   flex-shrink: 0;
+  font-weight: 500;
 }
 
 .phaseIdle {
-  flex-shrink: 0;
   color: var(--text-secondary);
 }
 
 .index {
   flex-shrink: 0;
-  width: 14px;
-  font: var(--type-code);
+  width: 10px;
+  font: var(--text-callout);
+  font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
 
@@ -126,25 +138,28 @@
 .agentIdle {
   min-width: 0;
   overflow: hidden;
-  font: var(--text-caption);
+  font: var(--text-callout);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.detail,
-.agent {
+.detail {
   color: var(--text-secondary);
 }
 
+.agent {
+  color: var(--text-primary);
+}
+
 .agentIdle {
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .agentError {
   min-width: 0;
   max-width: 50%;
   overflow: hidden;
-  font: var(--type-code);
+  font: var(--text-callout);
   color: var(--status-error);
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -153,7 +168,7 @@
 .error,
 .reason {
   margin: 0;
-  font: var(--type-code);
+  font: var(--text-callout);
   overflow-wrap: anywhere;
 }
 
@@ -165,37 +180,12 @@
   color: var(--text-secondary);
 }
 
+/* 拒绝 · 运行 at the card's foot, on the right. */
 .actions {
-  padding-top: var(--space-6);
-}
-
-.button,
-.primary {
-  height: 24px;
-  padding: 0 var(--space-12);
-  border: 0;
-  border-radius: var(--radius-md);
-  font: var(--text-caption);
-  white-space: nowrap;
+  justify-content: flex-end;
+  padding-top: var(--space-2);
 }
 
 .button {
-  flex-shrink: 0;
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-
-.button:hover {
-  background: var(--bg-selected);
-}
-
-.primary {
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
-}
-
-.button:disabled,
-.primary:disabled {
-  opacity: 0.5;
+  composes: cardButton from './Chat.module.css';
 }
