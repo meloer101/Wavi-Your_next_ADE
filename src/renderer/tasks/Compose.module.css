@@ -2,7 +2,7 @@
    ground (a card may be under it), the menu's shadow and the leave animation. */
 .compose {
   /* The composer's text, which the chat defines on its pane (设置 · 对话 · 字号 and 字重). */
-  --text-composer: var(--chat-weight, 400) var(--chat-size, 14px) / var(--chat-leading, 22px) var(--font-ui);
+  --text-composer: var(--chat-weight, 400) var(--chat-size, 13px) / var(--chat-leading, 19px) var(--font-ui);
   position: absolute;
   z-index: 4;
   left: 50%;

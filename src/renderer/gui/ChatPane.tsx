@@ -382,14 +382,9 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
             <span className={styles.failureText}>{state.failure ?? sendError}</span>
           </div>
         )}
-        {/* PRD v1.245: the question and the task list are trays on the composer's top edge — the question next to it,
-            the tasks above it. */}
-        {(todos || (prompt && questionTray && !workflowAsk)) && (
-          <div className={styles.trays}>
-            {todos && <TodoCard sessionId={sessionId} todos={todos} />}
-            {prompt && questionTray && !workflowAsk && promptCard}
-          </div>
-        )}
+        {/* Figma 138A2: the task list is a box above the composer; the question stays a tray on its top edge (PRD v1.245). */}
+        {todos && <TodoCard todos={todos} />}
+        {prompt && questionTray && !workflowAsk && <div className={styles.trays}>{promptCard}</div>}
         <Composer
           sessionId={sessionId}
           agent={agent}

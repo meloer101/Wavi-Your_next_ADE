@@ -118,7 +118,7 @@ function PermissionCard({ prompt, agentLabel, answer, pending, bindKeys }: CardP
       {body.files.length > 0 && (
         <div className={styles.cardDiffs} data-several={body.files.length > 1}>
           {body.files.map((file, i) => (
-            <DiffBlock key={i} diff={file} header className={styles.cardDiff} />
+            <DiffBlock key={i} diff={file} className={styles.cardDiff} />
           ))}
         </div>
       )}

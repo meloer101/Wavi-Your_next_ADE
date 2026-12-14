@@ -104,7 +104,7 @@ public struct AppSettings: Hashable, Sendable {
     appearance: Appearance(
       language: .system, theme: .system, latinFont: "JetBrains Mono Variable", cjkFont: "PingFang SC", fontSize: 13,
       // xterm multiplies the font's own line height: 1 is what a normal terminal shows.
-      lineHeight: 1, ligatures: false, screenReader: false, chat: Chat(width: .narrow, fontWeight: 400, fontSize: 14)),
+      lineHeight: 1, ligatures: false, screenReader: false, chat: Chat(width: .narrow, fontWeight: 400, fontSize: 13)),
     portBase: defaultPortBase, archiveAfterMerge: false, usageAlerts: true,
     pr: Pr(evidence: true, writer: .auto, writerClaudeModel: "haiku", writerCodexModel: "", writeOnOpen: false),
     dispatch: Dispatch(tools: true, autoApprove: false, leader: false),

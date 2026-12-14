@@ -46,6 +46,14 @@
      jumps there). Set both on the same rule. */
   --radius-smooth: 15px;
   --corner-smooth: superellipse(1.43);
+  /* The GUI chat (PRD v1.323, Figma 138A2): a diff block, the task list, your message's bubble, and the composer
+     (the design's continuous 20, which is 25 on the superellipse). */
+  --radius-block: 8px;
+  --radius-box: 12px;
+  --radius-bubble: 16px;
+  --radius-composer: 25px;
+  /* How far the composer's words sit in from its controls (Figma Composer's field). */
+  --composer-text-inset: 7px;
   --glass-scrim-blur: 4px;
   --glass-blur: 28px;
 
@@ -402,6 +410,13 @@
   --float-edge: inset 0 1px 0 #ffffff14, inset 0 0 0 1px #ffffff1c;
   --primary-finish: inset 0 -1px 0 #0000002e, 0 1px 3px #00000073;
   --composer-finish: inset 0 1px 0 #ffffff1a, 0 8px 24px -8px #00000080;
+  /* The GUI chat (Figma 138A2): the composer's glass, the pale fill of a bubble, a file chip and the task list, the
+     context ring's track, a diff block's frame, and white on the tint. */
+  --composer-glass: #0f0f0f;
+  --fill-quinary: #ffffff05;
+  --fill-quaternary: #ffffff1a;
+  --separator-vibrant: #404042;
+  --on-tint: #ffffff;
   --capsule-bg: #161616;
   --capsule-finish: inset 0 1px 0 #ffffff33, inset 0 0 0 1px #ffffff1f, 0 8px 40px #0000001f;
   --capsule-selected: #2a2a2a;
@@ -457,6 +472,11 @@
   --composer-bg: #ffffff;
   --composer-border: #0000001a;
   --composer-finish: 0 2px 8px #0000000d;
+  --composer-glass: #f8f8f8;
+  --fill-quinary: #00000005;
+  --fill-quaternary: #0000001a;
+  --separator-vibrant: #3c3c434a;
+  --on-tint: #ffffff;
   --capsule-bg: #f7f7f7;
   --capsule-finish: 0 8px 40px #0000001f;
   --capsule-selected: #e6e6e6;

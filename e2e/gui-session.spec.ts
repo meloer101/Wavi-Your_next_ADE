@@ -440,14 +440,14 @@ test.describe('F23 GUI session (Claude)', () => {
 
   test('tool rows read as icon · verb · target; a command’s output keeps its colors (Figma 59J)', async () => {
     await send('show colors')
-    // Figma 119B: the read and the command are one row (the command failed) with no icon at its start; it opens to them.
+    // Figma 119B / 138A2: the read and the command are one row (the command failed) behind the first call's icon.
     const group = feed().getByRole('button', { name: /^读取了 1 个文件，运行了 1 条命令\s*1 个失败$/ })
     await expect(group).toBeVisible(WITHIN)
     await expect(group).toHaveAttribute('aria-expanded', 'false')
     await expect(feed().getByRole('button', { name: /运行\s*pnpm vitest run server\/auth/ })).toHaveCount(0)
-    // Its one mark is the chevron, after the words.
-    await expect(group.locator('svg')).toHaveCount(1)
-    expect(await group.evaluate((el) => el.firstElementChild?.querySelector('svg') === null)).toBe(true)
+    // Its two marks: the icon before the words and the chevron after them.
+    await expect(group.locator('svg')).toHaveCount(2)
+    await expect(group.locator(':scope > :first-child svg')).toHaveCount(1)
     await page.screenshot({ path: join(SHOTS, 'tool-group.png') })
     await group.click()
     // Figma 119C: opened, each row has its own icon and no chevron.
@@ -554,7 +554,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await send('make tasks')
     const card = page.getByTestId('gui-todos')
     await expect(card).toBeVisible(WITHIN)
-    await expect(card.locator('header')).toHaveText('任务1/3')
+    await expect(card.locator('header')).toHaveText('任务1 / 3')
     await expect(card.locator('li')).toHaveText(['登录接口改成 Set-Cookie', '跑 auth 测试并修失败', '确认 Safari 的 SameSite 行为'])
     await expect(card.locator('li[data-status="in_progress"]')).toHaveText('跑 auth 测试并修失败')
     // Directly above the composer.
@@ -770,7 +770,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(words).toBeVisible()
     expect(await message.innerText()).not.toContain(root)
     const [chip, bubble] = await Promise.all([chips.nth(0).boundingBox(), words.boundingBox()])
-    expect(chip!.height).toBe(24)
+    expect(chip!.height).toBe(22)
     expect(chip!.y + chip!.height).toBeLessThanOrEqual(bubble!.y)
 
     await chips.nth(0).getByRole('button').click()
@@ -1148,9 +1148,9 @@ test.describe('F23 GUI session (Claude)', () => {
     await app.evaluate(({ dialog }, files) => {
       dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog
     }, [readme])
-    // One line of text over + · pickers · … · send (28 each), 8 inside: 78 high (Figma 65D).
+    // One line of text over + · pickers · … · send (28 each), 14 above, 6 between, 10 below: 81 high (Figma 138A2).
     const box = page.getByTestId('gui-composer-box')
-    expect((await box.boundingBox())!.height).toBe(78)
+    expect((await box.boundingBox())!.height).toBe(81)
     const [addBox, sendBox, textBox] = await Promise.all([
       composer().getByRole('button', { name: '添加附件' }).boundingBox(),
       composer().getByRole('button', { name: '发送' }).boundingBox(),

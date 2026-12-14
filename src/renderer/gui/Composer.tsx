@@ -6,7 +6,7 @@
 // Before anything is said (`switchable`) the model menu lists the agents first, each with its models (Figma 65B).
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode, type RefObject } from 'react'
 import type { Editor } from '@tiptap/react'
-import { ArrowUp, Check, ChevronDown, ChevronRight, Gauge, ListTodo, Pencil, Plus, Shield, ShieldAlert, ShieldCheck, Square, Workflow, X, Zap, ZapOutline } from '../ui/icons'
+import { ArrowUp, Check, ChevronRight, ChevronsUpDown, Gauge, ListTodo, Pencil, Plus, Shield, ShieldAlert, ShieldCheck, Square, Workflow, X, Zap, ZapOutline } from '../ui/icons'
 import { agentName, type CliAgent } from '@shared/agents'
 import { guiAdapterOf } from '@shared/gui-agents'
 import { matchCommands, type GuiCatalogResult, type GuiCommand, type GuiConfigOption } from '@shared/gui-chat'
@@ -232,7 +232,7 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
   return (
     <div className={styles.composerWrap} data-testid="gui-composer">
       {menuOpen && <SlashMenu groups={groups} index={menuIndex} onHover={setMenuIndex} onPick={pick} />}
-      <div className={styles.composer} data-testid="gui-composer-box">
+      <div className={`${styles.composer} ${styles.chatComposer}`} data-testid="gui-composer-box">
         {attachments.length > 0 && (
           // Its own preview group: ← → go through the unsent pictures only (the feed's provider does not reach here).
           <ImageGalleryProvider images={draftGalleryOf(sessionId, attachments)}>
@@ -257,7 +257,7 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
         <div className={styles.controls}>
           {/* The buttons leave the keyboard and the caret in the text. */}
           <button type="button" className={styles.barIcon} aria-label={m.addAttachment} title={m.addAttachment} onMouseDown={(e) => e.preventDefault()} onClick={attach}>
-            <Plus {...ICON} />
+            <Plus size={18} aria-hidden />
           </button>
           {shown.map((button) =>
             button.toggle && button.options[0]?.category === 'ultracode' ? (
@@ -312,7 +312,7 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
                     </span>
                   ) : null
                 )}
-                <ChevronDown size={12} aria-hidden />
+                <ChevronsUpDown size={11} className={styles.pickerChevron} aria-hidden />
               </button>
             )
           )}
@@ -320,7 +320,7 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
           <ContextButton sessionId={sessionId} agent={agent} />
           {busy ? (
             <button type="button" className={styles.round} aria-label={m.stop} title={m.stopTitle} onClick={interrupt}>
-              <Square {...ICON} />
+              <Square {...SMALL} />
             </button>
           ) : (
             <button type="button" className={styles.round} aria-label={m.send} title={m.sendTitle} disabled={empty} onClick={submit}>

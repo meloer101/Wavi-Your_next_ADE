@@ -674,6 +674,9 @@ export interface ToolView {
 // output draws their colors (ansi.ts).
 export const plainOutput = (text: string): string => text.replace(ESCAPES, '').replace(CUT_ESCAPE, '…')
 
+/** A tool's icon, without reading what it printed (a group's summary row shows its first call's). */
+export const toolIcon = (name: string): ToolIcon => toolWords(name)?.[0] ?? 'wrench'
+
 export function toolView(item: Extract<ChatItem, { kind: 'tool' }>, waiting: boolean): ToolView {
   const status: SessionStatus = waiting ? 'needs_you' : item.state === 'running' ? 'running' : item.state === 'error' ? 'error' : 'done_unread'
   const output = item.output === undefined ? undefined : plainOutput(item.output)
@@ -681,7 +684,8 @@ export function toolView(item: Extract<ChatItem, { kind: 'tool' }>, waiting: boo
     ?.split('\n')
     .map((line) => line.trim())
     .find((line) => line !== '')
-  const [icon, verb] = toolWords(item.name) ?? ['wrench', item.name]
+  const icon = toolIcon(item.name)
+  const verb = toolWords(item.name)?.[1] ?? item.name
   // Without output a command is worth opening only when the row shows less of it (its lines, its length).
   const hidden = item.input !== undefined && item.input.trim() !== item.arg
   // A change to several files counts all of them.
