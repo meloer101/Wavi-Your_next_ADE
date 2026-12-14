@@ -317,7 +317,7 @@ function RunButton({ action, command, port, onPress }: { action: RunAction; comm
     .filter(Boolean)
     .join(' · ')
   return (
-    <IconButton label={RUN_LABEL[action]} title={title} active={action === 'show'} data-run={action} data-testid="run-script" onClick={() => onPress(action)}>
+    <IconButton label={RUN_LABEL[action]} title={title} active={action === 'show'} data-testid="run-script" onClick={() => onPress(action)}>
       {action === 'stop' ? <Square size={20} /> : <Play size={20} />}
     </IconButton>
   )

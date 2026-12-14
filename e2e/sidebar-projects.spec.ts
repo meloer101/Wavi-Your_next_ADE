@@ -62,7 +62,7 @@ test('projects stay listed and offer 新建会话; hovering a header reveals ＋
   const menu = page.getByRole('menu')
   const cookie = sidebar.locator('[data-session-id="s-cookie"]')
   await cookie.click({ button: 'right' })
-  await expect(menu.getByRole('menuitem')).toHaveText(['移到新窗口', '关闭会话⌘W', '归档 worktree…'])
+  await expect(menu.getByRole('menuitem')).toHaveText(['移到新窗口', '归档 worktree…', '关闭会话⌘W'])
   await page.screenshot({ path: 'test-results/sidebar-session-context-menu.png' })
   // A press outside dismisses it without choosing anything.
   await page.mouse.click(700, 400)
