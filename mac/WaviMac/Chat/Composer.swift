@@ -482,20 +482,25 @@ private struct SendButton: View {
   }
 }
 
-/// A file waiting in the composer: a picture as a 64 pt thumbnail, any other file by its name; × takes it out.
+/// A file waiting in the composer: a picture as a 64 pt thumbnail (decoded off the main thread, `ChatImages`) that
+/// opens the preview among the composer's own pictures (Composer.tsx, PRD F23 v1.258), any other file by its name; ×
+/// takes it out.
 private struct AttachmentChip: View {
   let attachment: AttachmentState
   let remove: () -> Void
+  @Environment(\.showImage) private var showImage
 
   var body: some View {
     Group {
-      if attachment.image, let image = NSImage(contentsOfFile: attachment.path) {
-        Image(nsImage: image)
-          .resizable()
-          .scaledToFill()
-          .frame(width: 64, height: 64)
-          .clipShape(.rect(cornerRadius: 8))
-          .overlay(alignment: .topTrailing) { removeButton.padding(3) }
+      if attachment.image {
+        Button {
+          showImage?(attachment.path)
+        } label: {
+          Thumbnail(path: attachment.path, size: 64)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("预览图片 \(attachment.name)"))
+        .overlay(alignment: .topTrailing) { removeButton.padding(3) }
       } else {
         HStack(spacing: 4) {
           Image(systemName: "document").font(.system(size: 11))

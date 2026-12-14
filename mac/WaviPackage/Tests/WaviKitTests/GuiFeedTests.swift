@@ -181,3 +181,19 @@ private func command(_ value: JSONValue) -> GuiCommand {
     #expect([ImageZoom.ratioLabel(fit), ImageZoom.ratioLabel(1.255)] == vector["ratio"]?.strings)
   }
 }
+
+@Test func markdownPicturesMatchTheTS() {
+  let texts = feed["markdownImages"]?.array ?? []
+  #expect(!texts.isEmpty)
+  for vector in texts {
+    let text = vector["text"]?.string ?? ""
+    #expect(GuiFeed.markdownImageSources(text) == vector["sources"]?.strings, "\(text)")
+  }
+  let paths = feed["imagePaths"]?.array ?? []
+  #expect(!paths.isEmpty)
+  for vector in paths {
+    let src = vector["src"]?.string ?? ""
+    #expect(GuiFeed.markdownImagePath(src, cwd: "/Users/m/proj/") == vector["inFolder"]?.string, "\(src)")
+    #expect(GuiFeed.markdownImagePath(src, cwd: nil) == vector["noFolder"]?.string, "\(src)")
+  }
+}

@@ -402,4 +402,6 @@ struct Thumbnail: View {
 extension EnvironmentValues {
   /// Opens the image preview on a picture of the session (SessionDetail sets it).
   @Entry var showImage: ((String) -> Void)? = nil
+  /// The session's folder, which a relative Markdown picture is read against (SessionDetail sets it).
+  @Entry var chatFolder: String? = nil
 }

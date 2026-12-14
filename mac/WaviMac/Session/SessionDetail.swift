@@ -45,10 +45,8 @@ struct SessionDetail: View {
       if bottom { behind = false }
     }
     .onChange(of: session.items.count) { if !atBottom { behind = true } }
-    .environment(\.showImage) { path in
-      let paths = session.gallery
-      image = ImagePreviewState(paths: paths.contains(path) ? paths : [path], index: paths.firstIndex(of: path) ?? 0)
-    }
+    .environment(\.chatFolder, session.cwd)
+    .environment(\.showImage) { image = .at($0, in: session.gallery) }
     .safeAreaInset(edge: .bottom) {
       VStack(spacing: 8) {
         if behind {
@@ -73,6 +71,8 @@ struct SessionDetail: View {
           // One editor per session (`id`): its undo history and an input method's composition never cross to another.
           ComposerView(sessionID: sessionID, agent: agent)
             .id(sessionID)
+            // The composer's pictures are a preview group of their own (Composer.tsx `draftGalleryOf`).
+            .environment(\.showImage) { image = .at($0, in: session.draftGallery) }
         }
       }
       .frame(maxWidth: columnWidth)

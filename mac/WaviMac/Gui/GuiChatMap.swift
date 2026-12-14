@@ -184,8 +184,10 @@ final class GuiChatMap {
     switch source {
     case .text(let text):
       seen.insert(text.id)
-      if let kept = texts[text.id], kept.text == text.text { return .text(id: text.id, text: kept.parsed, at: text.at) }
-      let parsed = AgentText(text.text)
+      if let kept = texts[text.id], kept.text == text.text, kept.parsed.images == text.images ?? [] {
+        return .text(id: text.id, text: kept.parsed, at: text.at)
+      }
+      let parsed = AgentText(text.text, images: text.images ?? [])
       texts[text.id] = (text.text, parsed)
       return .text(id: text.id, text: parsed, at: text.at)
     case .tool(var tool):
@@ -204,7 +206,7 @@ final class GuiChatMap {
     case .user(let user):
       return .user(UserItemState(id: user.id, text: user.text, files: user.attachments ?? [], at: user.at))
     case .text(let text):
-      return .text(id: text.id, text: AgentText(text.text), at: text.at)
+      return .text(id: text.id, text: AgentText(text.text, images: text.images ?? []), at: text.at)
     case .thinking(let thinking):
       return .thinking(id: thinking.id, text: thinking.text, seconds: thinking.ms.map { Int(($0 / 1000).rounded()) })
     case .tool(let tool):
@@ -332,11 +334,11 @@ struct LiveMarkdown {
     var tail = String(text[start...])
     if let cut = Self.lastBreak(tail) {
       let finished = String(tail[..<cut])
-      blocks += ChatMarkdown.blocks(finished).map { RenderedBlock($0) }
+      blocks += ChatMarkdown.blocks(finished).flatMap(RenderedBlock.blocks)
       done += finished
       tail = String(tail[cut...])
     }
-    var rest = ChatMarkdown.blocks(tail).map { RenderedBlock($0) }
+    var rest = ChatMarkdown.blocks(tail).flatMap(RenderedBlock.blocks)
     if Self.fences(tail) % 2 == 1, case .code(let language, let code, _)? = rest.last {
       rest[rest.count - 1] = .code(language: language, code: code, open: true)
     }

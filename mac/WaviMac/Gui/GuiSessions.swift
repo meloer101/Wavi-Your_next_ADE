@@ -102,6 +102,7 @@ final class GuiSessions {
     entry.session = session
     entry.chat = chats.attach(id, backend: entry)
     entry.chat?.project = store.project(of: id)?.name
+    entry.chat?.cwd = worktree.path
     entries[id] = entry
     follow(entry)
     Task { [weak entry] in
