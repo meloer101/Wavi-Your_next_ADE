@@ -6,8 +6,10 @@
 // and reads the drawn view's pixels, injects mouse and key events into the screen view and compares what reached the
 // socket with Simulator's mapping, presses the header's actions through the model, hides and shows the view, covers
 // and uncovers the window (a Debug occlusion override, as the run is in the background), boots a
-// device, fails one for want of Node.js (the live start with an empty PATH), then lists nothing booted and no Xcode.
-// Last, the bundled serve-sim is where SimulatorHostDeps.live runs it.
+// device, fails one the real in-process start cannot find, then lists nothing booted and no Xcode, and checks the bundle
+// carries no serve-sim JavaScript. With `-WaviSimulatorLiveCheck <udid>` (a simulator that is shut down) it then drives
+// the real service with no view: boots that simulator, reads its frames, drags on its home screen and presses home
+// (the frames change), rotates it, and shuts it down (the device reads 模拟器已关闭); the caller deletes it afterwards.
 #if DEBUG
   import AppKit
   import ImageIO
@@ -302,13 +304,13 @@
         "booting \(booting), started \(u2Started), live \(u2Live), pop-up \(drawn.picker), simulator.json "
           + "\(remembered), previous stream stopped \(u1Stream?.stopped == true)")
 
-      // 11. No Node.js 20: the live start fails with the service's reason.
+      // 11. The real start (serve-sim in this process) for a device CoreSimulator does not have fails with the reason.
       model.choose(u3)
-      let nodeText = SimulatorFailure.node.text(Simulators.lang)
-      let noNode = await wait(ms: 10000) { drawn.placeholder == [nodeText, "重新连接"] }
+      let helperText = SimulatorFailure.helper.text(Simulators.lang)
+      let notFound = await wait(ms: 10000) { drawn.placeholder == [helperText, "重新连接"] }
       check(
-        "without Node.js 20 on the login PATH the device shows the service's reason (需要 Node.js 20 …) · 重新连接",
-        noNode && nodeText.contains("Node.js 20"), "drawn \(drawn.placeholder), reason \(nodeText)")
+        "the in-process start for a device CoreSimulator does not have shows 没能连接到模拟器 · 重新连接",
+        notFound, "drawn \(drawn.placeholder)")
 
       // 12. Nothing booted: 选择设备 with the list, nothing shown.
       scenario.listing = .noneBooted
@@ -332,12 +334,176 @@
           && opened?.absoluteString == Simulator.xcodeAppStoreURL,
         "state \(drawn.state), drawn \(drawn.placeholder), opened \(opened?.absoluteString ?? "nil")")
 
-      // 14. The bundled serve-sim.
+      // 14. No serve-sim JavaScript in the bundle: the streamer is compiled in.
+      let bundledServeSim = NodePath.join(Bundle.main.resourcePath ?? "", "serve-sim")
       check(
-        "the app bundles serve-sim where SimulatorHostDeps.live runs it", bundled().isEmpty,
-        bundled().joined(separator: "; "))
+        "the app bundles no serve-sim JavaScript (Contents/Resources/serve-sim)",
+        !FileManager.default.fileExists(atPath: bundledServeSim), bundledServeSim)
       model.disappeared()
+      if let udid = UserDefaults.standard.string(forKey: "WaviSimulatorLiveCheck") {
+        results += await liveRun(udid)
+      }
       return results
+    }
+
+    // MARK: The live run
+
+    /// What the live run's feed has shown.
+    final class LiveSeen: @unchecked Sendable {
+      private let lock = NSLock()
+      private var _screens: [SimulatorScreen] = []
+      private var _frames = 0
+      private var _latest: Data?
+
+      func screen(_ screen: SimulatorScreen?) { if let screen { lock.withLock { _screens.append(screen) } } }
+      func frame(_ jpeg: Data) {
+        lock.withLock {
+          _frames += 1
+          _latest = jpeg
+        }
+      }
+      var screens: [SimulatorScreen] { lock.withLock { _screens } }
+      var frames: Int { lock.withLock { _frames } }
+      var latest: Data? { lock.withLock { _latest } }
+    }
+
+    private static func liveRun(_ udid: String) async -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: "live: " + name, pass: pass, detail: detail))
+      }
+      let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
+      let nodeOnPath = AgentsInstalled.executableOnPath(path, "node")
+      let live = Simulators(
+        userData: NodePath.join(NSTemporaryDirectory(), "wavi-simulator-live-check"), deps: Simulators.liveDeps)
+      let service = await live.service
+      let feed = SimulatorFeed()
+      let seen = LiveSeen()
+      let screens = Task { for await screen in feed.screens { seen.screen(screen) } }
+      await service.show(feed, udid: udid)
+      let frames = Task { for await jpeg in feed.frames { seen.frame(jpeg) } }
+
+      // L1. Boots, then streams in this process.
+      let streaming = await wait(ms: 240_000) { seen.screens.last?.phase == .live && seen.frames >= 3 }
+      let booted = seen.screens.contains { $0.phase == .booting }
+      let size = seen.latest.flatMap(jpegSize).map { "\($0.0)×\($0.1)" } ?? "none"
+      let children = childProcesses()
+      check(
+        "boots the shut-down simulator, then streams its frames in this process, with no node on PATH or as a child",
+        streaming && booted && nodeOnPath == nil && !children.contains("node"),
+        "booting seen \(booted), live \(streaming), frames \(seen.frames), size \(size), PATH \(path), node on PATH "
+          + "\(nodeOnPath ?? "none"), children [\(children)], last \(seen.screens.last.map { "\($0)" } ?? "nil")")
+
+      // L2. A drag left on the home screen changes the screen far more than the same wait without one. With Settings
+      // opened (simctl), home brings the home screen back (serve-sim's home relaunches SpringBoard, so it changes
+      // nothing over the home screen itself). The home screen settles first.
+      try? await Task.sleep(for: .seconds(10))
+      let before = seen.latest
+      try? await Task.sleep(for: .seconds(2))
+      let still = seen.latest
+      for step in 0...10 {
+        let x = 0.85 - 0.07 * Double(step)
+        let phase: SimTouchPhase = step == 0 ? .begin : step == 10 ? .end : .move
+        if let touch = SimTouch(phase: phase, x: x, y: 0.5, edge: 0) { await service.touch(feed, touch) }
+        try? await Task.sleep(for: .milliseconds(30))
+      }
+      try? await Task.sleep(for: .seconds(2))
+      let dragged = seen.latest
+      let settings = simctl(["launch", udid, "com.apple.Preferences"])
+      try? await Task.sleep(for: .seconds(4))
+      let inSettings = seen.latest
+      await service.home(feed)
+      try? await Task.sleep(for: .seconds(3))
+      let home = seen.latest
+      let idle = difference(before, still)
+      let drag = difference(still, dragged)
+      let back = difference(inSettings, home)
+      check(
+        "a drag on the screen reaches the simulator (the frame changes), and home leaves Settings for the home screen",
+        drag > 8 && drag > 3 * idle && settings == 0 && back > 8,
+        String(
+          format: "mean pixel change: idle %.2f, after the drag %.2f, Settings → home %.2f (simctl launch exit %d)",
+          idle, drag, back, settings))
+
+      // L3. Rotating turns the device.
+      await service.rotate(feed)
+      let turned = await wait(ms: 5000) { seen.screens.last?.orientation == .landscapeRight }
+      check(
+        "rotate turns the device (its orientation reads landscape_right)", turned,
+        "orientation \(seen.screens.last?.orientation.rawValue ?? "nil")")
+
+      // L4. A simulator shut down under the view: 模拟器已关闭.
+      let shutdown = simctl(["shutdown", udid])
+      let stoppedText = SimulatorFailure.stopped.text(Simulators.lang)
+      let noticed = await wait(ms: 15000) {
+        seen.screens.last?.phase == .failed && seen.screens.last?.error == stoppedText
+      }
+      check(
+        "a simulator shut down under the view reads 模拟器已关闭", noticed,
+        "simctl shutdown exit \(shutdown), last \(seen.screens.last.map { "\($0)" } ?? "nil")")
+
+      await service.hide(feed)
+      await live.stopAll()
+      screens.cancel()
+      frames.cancel()
+      return results
+    }
+
+    /// `xcrun simctl …`'s exit status.
+    private static func simctl(_ args: [String]) -> Int32 {
+      let process = Process()
+      process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
+      process.arguments = ["simctl"] + args
+      process.standardOutput = FileHandle.nullDevice
+      guard (try? process.run()) != nil else { return -1 }
+      process.waitUntilExit()
+      return process.terminationStatus
+    }
+
+    /// This process's children, by command name.
+    private static func childProcesses() -> String {
+      let pgrep = Process()
+      let pipe = Pipe()
+      pgrep.executableURL = URL(fileURLWithPath: "/usr/bin/pgrep")
+      pgrep.arguments = ["-l", "-P", String(getpid())]
+      pgrep.standardOutput = pipe
+      try? pgrep.run()
+      pgrep.waitUntilExit()
+      let out = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+      return out.split(separator: "\n").joined(separator: ", ")
+    }
+
+    private static func jpegSize(_ jpeg: Data) -> (Int, Int)? {
+      guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+        let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+      else { return nil }
+      return (image.width, image.height)
+    }
+
+    /// The mean change per channel (0…255) between two frames drawn at 48×104; 0 when either is missing.
+    private static func difference(_ a: Data?, _ b: Data?) -> Double {
+      guard let a = a.flatMap(thumbnail), let b = b.flatMap(thumbnail), a.count == b.count, !a.isEmpty else { return 0 }
+      var total = 0
+      for i in a.indices { total += abs(Int(a[i]) - Int(b[i])) }
+      return Double(total) / Double(a.count)
+    }
+
+    private static func thumbnail(_ jpeg: Data) -> [UInt8]? {
+      guard let source = CGImageSourceCreateWithData(jpeg as CFData, nil),
+        let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+      else { return nil }
+      let (width, height) = (48, 104)
+      var pixels = [UInt8](repeating: 0, count: width * height * 4)
+      let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+        guard
+          let context = CGContext(
+            data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return false }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return true
+      }
+      return drawn ? pixels : nil
     }
 
     // MARK: Fakes
@@ -392,12 +558,8 @@
       }
 
       func deps() -> SimulatorHostDeps {
-        // The live start for the iPhone 16 Pro, on a PATH with no node.
-        let empty = NodePath.join(NSTemporaryDirectory(), "wavi-simulator-check-no-node")
-        let noNode = SimulatorHostDeps.live(
-          serveSimPath: Simulators.serveSimPath,
-          node: SimNodeLookup(environment: ["PATH": empty, "HOME": NSHomeDirectory()], loginPath: { empty }),
-          idleStopMs: Simulators.idleStopMs, lang: { Simulators.lang }, log: { print($0) })
+        // The real start for the iPhone 16 Pro, whose udid CoreSimulator does not have.
+        let live = Simulators.liveDeps
         return SimulatorHostDeps(
           listDevices: { [self] in
             self.listing == .noXcode ? nil : Simulator.parseSimctlDevices(OrderedJSON.parse(self.simctl()))
@@ -408,10 +570,10 @@
           },
           deviceHubHoldsInput: { [self] _ in self.hubHeld },
           startHelper: { [self] udid, log in
-            if udid == u3 { return try await noNode.startHelper(udid, log) }
+            if udid == u3 { return try await live.startHelper(udid, log) }
             let helper = lock.withLock {
               _started.append(udid)
-              let helper = CheckHelper(udid: udid, n: (_helpers[udid] ?? []).count)
+              let helper = CheckHelper(udid: udid, scenario: self)
               _helpers[udid, default: []].append(helper)
               return helper
             }
@@ -421,35 +583,38 @@
             lock.withLock { _repairs.append(udid) }
             return true
           },
-          openStream: { [self] url in
-            let stream = CheckStream()
-            lock.withLock { _streams[Self.udid(url), default: []].append(stream) }
-            return stream
-          },
-          openSocket: { [self] url in
-            let socket = CheckSocket()
-            lock.withLock { _sockets[Self.udid(url), default: []].append(socket) }
-            return socket
-          },
           idleStopMs: Simulators.idleStopMs, lang: { Simulators.lang }, log: { print($0) })
       }
 
-      private static func udid(_ url: String) -> String {
-        url.split(separator: "/").dropFirst().first.map(String.init) ?? ""
+      fileprivate func makeStream(_ udid: String) -> CheckStream {
+        let stream = CheckStream()
+        lock.withLock { _streams[udid, default: []].append(stream) }
+        return stream
+      }
+
+      fileprivate func makeSocket(_ udid: String) -> CheckSocket {
+        let socket = CheckSocket()
+        lock.withLock { _sockets[udid, default: []].append(socket) }
+        return socket
       }
     }
 
     final class CheckHelper: SimHelperHandle, @unchecked Sendable {
-      let endpoints: HelperEndpoints
-      let owned = true
+      private let udid: String
+      private unowned let scenario: Scenario
       private let lock = NSLock()
       private var exited = false
       private var waiters: [CheckedContinuation<Void, Never>] = []
       private var _stops = 0
 
-      init(udid: String, n: Int) {
-        endpoints = HelperEndpoints(streamUrl: "check:/\(udid)/stream/\(n)", wsUrl: "check:/\(udid)/ws/\(n)", port: 1)
+      init(udid: String, scenario: Scenario) {
+        self.udid = udid
+        self.scenario = scenario
       }
+
+      func openStream() -> any SimFrameSource { scenario.makeStream(udid) }
+
+      func openSocket() -> any SimInputChannel { scenario.makeSocket(udid) }
 
       var stops: Int { lock.withLock { _stops } }
 
@@ -635,31 +800,6 @@
       CGImageDestinationAddImage(destination, image, nil)
       CGImageDestinationFinalize(destination)
       return data as Data
-    }
-
-    /// What is missing of the bundled serve-sim (empty when nothing is).
-    private static func bundled() -> [String] {
-      let cli = Simulators.serveSimPath
-      let root = ((cli as NSString).deletingLastPathComponent as NSString).deletingLastPathComponent
-      let files = FileManager.default
-      var missing: [String] = []
-      for file in ["package.json", "dist/serve-sim.js", "node_modules/ws/package.json", "node_modules/ws/wrapper.mjs"]
-      where !files.fileExists(atPath: NodePath.join(root, file)) {
-        missing.append("no \(file)")
-      }
-      let addon = NodePath.join(root, "dist/native/serve-sim-native.node")
-      let magic = (try? FileHandle(forReadingFrom: URL(fileURLWithPath: addon)).readData(ofLength: 4)) ?? Data()
-      // A universal (fat) Mach-O.
-      if magic != Data([0xCA, 0xFE, 0xBA, 0xBE]) {
-        missing.append("dist/native/serve-sim-native.node is not a fat Mach-O")
-      }
-      for tool in [
-        "dist/simduo/serve-sim-duo-hid", "dist/simduo/serve-sim-duo-render", "dist/simcam/serve-sim-camera-helper",
-        "dist/simax/serve-sim-ax-settings",
-      ] where !files.isExecutableFile(atPath: NodePath.join(root, tool)) {
-        missing.append("\(tool) not executable")
-      }
-      return missing
     }
 
     private static func wait(ms: Int, _ condition: () -> Bool) async -> Bool {
