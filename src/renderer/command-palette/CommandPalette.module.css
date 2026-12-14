@@ -1,4 +1,4 @@
-/* ⌘K sheet. No Figma frame: built from the sidebar's patterns (NavItem / SessionRow density, hairlines, --radius-md rows). */
+/* ⌘K (Figma 138E): a glass panel over the window, the search field, then 会话 · 操作 · Git · 历史. */
 .scrim {
   position: fixed;
   inset: 0;
@@ -6,22 +6,21 @@
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding: 14vh var(--space-16) 0;
-  background: var(--scrim);
+  padding: 12vh var(--space-16) 0;
   -webkit-app-region: no-drag;
 }
 
 .sheet {
   display: flex;
   flex-direction: column;
-  width: 560px;
+  width: 640px;
   max-width: 100%;
-  max-height: min(460px, 72vh);
+  max-height: min(520px, 72vh);
+  padding: var(--space-8);
   overflow: hidden;
-  background: var(--bg-raised);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
-  box-shadow: var(--shadow-overlay);
+  background: var(--composer-glass);
+  border-radius: var(--radius-palette);
+  box-shadow: var(--capsule-finish);
   color: var(--text-primary);
 }
 
@@ -29,11 +28,10 @@
   flex: none;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  height: 44px;
-  padding: 0 var(--space-16);
-  border-bottom: 1px solid var(--border-subtle);
-  color: var(--text-tertiary);
+  gap: calc(var(--space-8) + var(--space-2));
+  padding: var(--space-8) var(--space-12) var(--space-12);
+  border-bottom: 1px solid var(--separator-vibrant);
+  color: var(--text-primary);
 }
 
 .icon {
@@ -44,22 +42,16 @@
 .input {
   flex: 1;
   min-width: 0;
-  height: 100%;
+  height: 26px;
   padding: 0;
   border: 0;
   outline: 0;
   background: transparent;
   color: var(--text-primary);
-  font: var(--text-composer);
+  font: var(--text-palette);
 }
 
 .input::placeholder {
-  color: var(--text-tertiary);
-}
-
-.kbd {
-  flex: none;
-  font: var(--text-mono-s);
   color: var(--text-tertiary);
 }
 
@@ -67,33 +59,31 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-4) var(--space-8) var(--space-8);
+  padding-top: var(--space-6);
 }
 
 .section {
-  padding: var(--space-8) var(--space-8) var(--space-4);
+  padding: var(--space-8) 0 var(--space-4) calc(var(--space-8) + var(--space-2));
   font: var(--text-caption-strong);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: calc(var(--space-8) + var(--space-2));
   width: 100%;
-  height: 32px;
-  padding: 0 var(--space-8);
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
+  height: 36px;
+  padding: 0 calc(var(--space-8) + var(--space-2));
+  border-radius: var(--radius-item);
   cursor: default;
 }
 
 .row[data-selected='true'] {
-  background: var(--bg-selected);
-  color: var(--text-primary);
+  background: var(--capsule-selected);
 }
 
-/* 16px slot so status glyphs (14px) and action icons (16px) share one column. */
+/* 16px slot so status glyphs and action icons share one column. */
 .lead {
   flex: none;
   display: flex;
@@ -109,7 +99,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font: var(--text-body);
-  color: var(--text-primary);
 }
 
 .subtitle {
@@ -118,11 +107,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-caption);
-  color: var(--text-tertiary);
-}
-
-.row[data-selected='true'] .subtitle {
+  font: var(--text-body);
   color: var(--text-secondary);
 }
 
@@ -133,7 +118,7 @@
 /* The same command's shortcut outside the palette. */
 .shortcut {
   flex: none;
-  font: var(--text-mono-s);
+  font: var(--text-body);
   color: var(--text-tertiary);
 }
 

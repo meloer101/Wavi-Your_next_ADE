@@ -186,7 +186,7 @@ function Sheet() {
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={m.palette} data-testid="command-palette" onKeyDown={onKeyDown}>
         <div className={styles.inputRow}>
           <span className={styles.icon} aria-hidden="true">
-            <Search {...ICON} />
+            <Search size={20} />
           </span>
           <input
             ref={inputRef}
@@ -205,9 +205,6 @@ function Sheet() {
               setSelected(0)
             }}
           />
-          <span className={styles.kbd} aria-hidden="true">
-            esc
-          </span>
         </div>
         <div
           ref={listRef}

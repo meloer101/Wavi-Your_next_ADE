@@ -52,6 +52,9 @@
   --radius-box: 12px;
   --radius-bubble: 16px;
   --radius-composer: 25px;
+  /* ⌘K (Figma 138E): the panel's corner and a row's. */
+  --radius-palette: 26px;
+  --radius-item: 10px;
   /* How far the composer's words sit in from its controls (Figma Composer's field). */
   --composer-text-inset: 7px;
   --glass-scrim-blur: 4px;
@@ -88,6 +91,7 @@
   --text-body-strong: 590 13px/16px var(--font-ui);
   --text-body: 400 13px/16px var(--font-ui);
   --text-composer: 400 13px/19px var(--font-ui);
+  --text-palette: 400 20px/26px var(--font-ui);
   --text-caption: 400 11px/14px var(--font-ui);
   --text-caption-strong: 590 11px/14px var(--font-ui);
   --text-section-header: 700 11px/14px var(--font-ui);
