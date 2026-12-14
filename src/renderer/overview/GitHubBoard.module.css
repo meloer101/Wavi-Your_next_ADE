@@ -1,5 +1,5 @@
-/* 看板 · GitHub (Figma 77′B–77′F): rows 36 high, one left edge (24 from the card), fixed columns at the row's end;
- * color only for what needs the user (待你审阅, 要求修改, 失败). */
+/* 看板 · GitHub (Figma 146C): rows 36 high under a vibrant hairline each, fixed columns at the row's end; color only
+ * for state (an open item's green mark) and what needs the user (待你审阅, 要求修改, 失败). */
 
 .board {
   display: flex;
@@ -88,33 +88,47 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: 1px;
 }
 
+/* 「Issue 4」: the name in 13 semibold, the count beside it in tertiary. */
 .groupHeader {
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  height: 32px;
-  padding: 0 var(--space-8);
+  height: 24px;
+  padding: 0 var(--space-4) var(--space-8);
 }
 
 .groupHeader h3 {
   margin: 0;
-  font: var(--text-caption-strong);
-  color: var(--text-secondary);
+  font: var(--text-body-strong);
+  color: var(--text-primary);
 }
 
 .count {
-  font: var(--text-mono-s);
+  font: var(--text-body);
   color: var(--text-tertiary);
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   height: 36px;
   border-radius: var(--radius-md);
+}
+
+/* The hairline under each row, 16 short of the column's end. */
+.row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: var(--space-16);
+  bottom: -1px;
+  height: 1px;
+  background: var(--separator-vibrant);
+  pointer-events: none;
 }
 
 .row:hover {
@@ -144,12 +158,12 @@
 .icon {
   flex: none;
   display: flex;
-  color: var(--text-primary);
+  color: var(--status-done);
 }
 
 .number {
   flex: none;
-  font: var(--text-mono-s);
+  font: var(--text-callout);
   color: var(--text-tertiary);
 }
 
@@ -164,7 +178,7 @@
 
 .tag {
   flex: none;
-  font: var(--text-caption);
+  font: var(--text-callout);
   color: var(--text-secondary);
   white-space: nowrap;
 }
@@ -189,7 +203,7 @@
 
 .checks {
   width: 64px;
-  font: var(--text-caption);
+  font: var(--text-callout);
   color: var(--text-secondary);
 }
 
@@ -203,14 +217,16 @@
 
 .comments {
   width: 36px;
-  font: var(--text-mono-s);
+  font: var(--text-caption);
   color: var(--text-tertiary);
 }
 
+/* 「2 小时」 never breaks; the slot grows to the left for it. */
 .time {
-  width: 32px;
-  font: var(--text-mono-s);
+  min-width: 32px;
+  font: var(--text-caption);
   color: var(--text-tertiary);
+  white-space: nowrap;
 }
 
 /* Takes the 评论 + 时间 slot (36 + 8 + 32) and grows to the left with a longer name. */
@@ -228,8 +244,8 @@
   border: 0;
   border-radius: var(--radius-md);
   background: transparent;
-  font: var(--text-caption);
-  color: var(--text-primary);
+  font: var(--text-callout);
+  color: var(--text-secondary);
   cursor: default;
 }
 
@@ -336,15 +352,16 @@
   -webkit-app-region: no-drag;
 }
 
-/* As tall as its content, up to the session overlay's height (Figma 77′C / 77′D). */
+/* Figma 146D: as tall as its content, 820 wide, the content's ground under a vibrant hairline; one flow of rows 14
+   apart, the text on the bar's left edge. */
 .dialog {
   display: flex;
   flex-direction: column;
-  width: min(calc(100vw - 96px), 880px);
+  width: min(calc(100vw - 96px), 820px);
   max-height: min(calc(100vh - 64px), 1040px);
   overflow: hidden;
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-smooth);
   background: var(--bg-app);
   box-shadow: var(--shadow-overlay);
   outline: none;
@@ -355,8 +372,12 @@
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  height: 48px;
-  padding: 0 var(--space-12) 0 var(--space-20);
+  min-height: 24px;
+  padding: calc(var(--space-12) + var(--space-2)) var(--space-16) 0 var(--space-20);
+}
+
+.dialogBar .number {
+  font: var(--text-body);
 }
 
 .dialogTitle {
@@ -365,8 +386,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-body-heading);
+  font: var(--text-title-m);
   color: var(--text-primary);
+}
+
+.dialogBar .repo {
+  font: var(--text-callout);
+}
+
+/* 交给 agent: the tinted button, 24 high. */
+.dialogBar .primary {
+  height: 24px;
+  padding: 0 var(--space-12);
+  background: var(--tint);
+  box-shadow: none;
+  font: var(--text-callout);
+  font-weight: 590;
+  color: var(--on-tint);
 }
 
 .spacer {
@@ -388,18 +424,17 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
-  /* The text starts under the bar's #number (20 + icon 16 + gap 8). */
-  padding: var(--space-4) var(--space-40) var(--space-32) calc(var(--space-20) + var(--space-24));
+  gap: calc(var(--space-12) + var(--space-2));
+  padding: calc(var(--space-12) + var(--space-2)) var(--space-16) var(--space-20) var(--space-20);
 }
 
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4) var(--space-8);
-  font: var(--text-caption);
-  color: var(--text-secondary);
+  gap: var(--space-4) var(--space-6);
+  font: var(--text-callout);
+  color: var(--text-tertiary);
 }
 
 .sep {
@@ -407,8 +442,8 @@
 }
 
 .metaStrong {
-  font: var(--text-caption-strong);
-  color: var(--text-primary);
+  font: var(--text-callout);
+  color: var(--text-secondary);
 }
 
 .mono {
@@ -432,7 +467,7 @@
   width: 100%;
   margin: 0;
   border: 0;
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--separator-vibrant);
 }
 
 .checkList {
@@ -442,7 +477,7 @@
 
 /* In the overlay the headers sit on the text's left edge, as the body does. */
 .dialogBody .groupHeader {
-  height: 28px;
+  height: 16px;
   padding: 0;
 }
 
@@ -493,7 +528,7 @@
 .commentWho {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+  gap: var(--space-4);
+  font: var(--text-callout);
+  color: var(--text-secondary);
 }

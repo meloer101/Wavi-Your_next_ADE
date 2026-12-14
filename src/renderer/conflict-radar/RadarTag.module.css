@@ -1,10 +1,10 @@
-/* Conflict radar mark: caption text in the secondary color, the icon carries the status color. */
+/* Conflict radar mark (Figma 142H): 12 px text in the secondary color, a filled triangle in the status color. */
 .tag {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
-  font: var(--text-caption);
+  font: var(--text-callout);
   line-height: 20px;
   color: var(--text-secondary);
   white-space: nowrap;
