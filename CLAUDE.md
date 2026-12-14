@@ -93,7 +93,7 @@ The loop:
 4. Commander: `wavi read <id>`, read the diff, run the acceptance checks itself in that worktree.
 5. Sonnet: review the diff, by risk: every unit that touches the daemon, storage, a data path or security; UI units once at the end of their phase. The review before a branch merges into main stays.
 6. Commander: open the lines each finding cites, drop the ones that do not hold, send the rest to the executor in one `wavi send <id>`; back to 4.
-7. Commander: the merge checks in Commands, then the report to the user. The merge itself is the user's, in Wavi.
+7. Commander: the merge checks in Commands, then merge into main and `npm run build` in the main checkout without asking, then the report to the user. Each step merges as soon as it is committed and its checks pass; never stack finished steps for one merge. Pushing still needs the user's word.
 
 Hand-offs. The executor and Sonnet see nothing of the commander's conversation, so each one stands alone:
 
