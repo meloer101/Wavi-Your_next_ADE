@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-13：原生重写暂停（PRD v1.320）：/Applications/Wavi.app 换回 Electron 版，Electron 解冻；现在做「进行中：Electron 换成 macOS 26 外观」。原生重写一节保留为暂停时的状态。
 - 2026-12-09：定下桌面端整体改写为原生 Swift、Electron 版冻结（只修 bug），见下方「进行中：原生重写」和 PRD §6.21 v1.313。其余「进行中」条目在 Electron 版上暂停，原生版追平后在原生版继续。
 - 2026-12-08：发布 v0.26.0（worktree 标签页和卡片上方的会话头、agent 操作内置浏览器和「标注」、DeepSeek Harness、Git 图谱和 Worktree 悬停卡、Hugeicons 线条图标、黑白 agent 标志，PRD v1.289–v1.312）。
 - [x] 2026-12-08：官网 SEO 第一步（PRD v1.317）：`site/src/i18n.ts` 首页 title 换成口号句，`layouts/Base.astro` 的 JSON-LD 加 `FAQPage`、分享图 alt 用首屏标题，新增 `pages/llms.txt.ts`；中文字体子集按新 title 重做。已验证：`site` 的 `npm run check`、`npm run build` 后 `dist/` 里两页的 title、JSON-LD 和 `dist/llms.txt`。未做：Search Console / Bing 验证（作者）、agent 落地页（设计中）；`agent-marks.test.ts` 失败是原有问题（官网没有 DeepSeek Harness 的标志）。
@@ -224,7 +225,18 @@
 - 2026-10-20：定下多 agent 的方向——一个人消化多个 agent 的产出（PRD §1.2 v1.48），排期见下面“进行中：多 agent”；第一批三项已全部合进 main（2026-10-21：额度恢复和 F16 在 v0.4.0 里，状态准确性、规模基线和守护进程 SIGTERM 修复在 main 上，等下一个版本）。
 - 2026-10-20：P0 里能交给 agent 的几项已合进 main（中文输入和链接、WebGL 中文乱码、手动确认项自动化、README 和 issue 表单、官网）。剩下的都要作者动手：Apple Developer 账号、推送 main 并开启 Pages、仓库改名、Discussions 和用户群，以及两份人工清单（清单在作者的「Wavi 待办清单与优先级」文档里）。
 
-## 进行中：原生重写（2026-12-09 定，PRD §6.21 v1.313）
+## 进行中：Electron 换成 macOS 26 外观（2026-12-13 定，PRD v1.320）
+
+目标是 Figma 138 / 138′ 节的日用 14 屏，深浅两套，纯 CSS。每步做完：改到的每一屏深浅各截一张和 Figma 并排比对、typecheck / lint / 相关 vitest 和 e2e、用装好的 app 带真实会话走一遍改到的操作且没有新的崩溃报告，作者用过再做下一步。
+
+- [ ] 1 · tokens：系统字体 13（`-apple-system` + PingFang SC）、Apple 色板（文字四级、分隔线、状态色、强调色）、选中态改成灰底
+- [ ] 2 · 窗口外壳和侧栏（138A/B 框架、138′ 浮起侧栏），红绿灯在侧栏里
+- [ ] 3 · 会话头：标签胶囊、工具栏按钮组、git 分体按钮
+- [ ] 4 · GUI 对话、输入框、CLI 终端外框（138A/B）
+- [ ] 5 · 提问栏（权限 / 提问）、⌘K、新建会话（138C–F）
+- [ ] 6 · 总览（138G）、右侧栏 6 个视图（138H–M）、设置·外观（138N）
+
+## 暂停：原生重写（2026-12-09 定，2026-12-13 暂停，PRD §6.21 v1.313 / v1.320）
 
 每个单元：单元卡（PRD / Figma / 被移植的 TS 文件 / 验收命令 / 内存预算）→ Claude Code（Opus 5.5 high）在自己的 worktree 实现 → 指挥会话读 diff、亲自跑验收 → Sonnet 审阅 → 合进 main、在这里勾掉。每个阶段结束：全量检查、架构健康检查、内存实测对比。
 
