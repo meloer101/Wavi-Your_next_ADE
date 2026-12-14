@@ -28,7 +28,7 @@ import type { WorkflowAsk } from './WorkflowCard'
 import type { WorkflowRun } from '@shared/workflow-run'
 import { cardKey, chatIsEmpty, currentTodos, projectChoices, runRowOf, shortAgentName, userCount, waitingToolId, withPendingSend, type PendingSend, type Point } from './model'
 import { ProjectChip } from './ProjectChip'
-import { addAttachments, clearComposer, insertIntoDraft, notePick, setDraft, setGuiState, useGuiSessions } from './store'
+import { addAttachments, clearComposer, draftOf, insertIntoDraft, notePick, requestComposerFocus, setDraft, setGuiState, useGuiSessions } from './store'
 import { popupMenu } from '../ui/menu'
 import { useMessages } from '../ui/i18n'
 import styles from './Chat.module.css'
@@ -126,7 +126,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   const scope = useSecondaryWindow()?.projectId ?? null
   const choices = useMemo(() => projectChoices(scope ? projects.filter((p) => p.id === scope) : projects, worktrees), [scope, projects, worktrees])
   const projectId = worktrees.find((w) => w.id === worktreeId)?.projectId
-  const questionTray = prompt?.kind === 'question'
   const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
   // Figma 59J: the agent's current task list, above the composer.
   const todos = useMemo(() => currentTodos(state.items), [state.items])
@@ -147,6 +146,19 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         : null,
     [workflowPrompt, answering, answer]
   )
+  // A card up in the composer's place takes its keys too — unless a message is half written: ⏎ must not answer what
+  // it was typed past. When the card goes, the composer has the focus back.
+  const cardUp = !!prompt && !workflowAsk
+  const wasUp = useRef(false)
+  useEffect(() => {
+    const root = rootRef.current
+    if (!active || !root) return
+    const focused = document.activeElement
+    const ours = focused === document.body || root.contains(focused)
+    if (cardUp && ours && !draftOf(sessionId)) root.focus({ preventScroll: true })
+    else if (!cardUp && wasUp.current && ours) requestComposerFocus(sessionId)
+    wasUp.current = cardUp
+  }, [cardUp, prompt?.id, active, sessionId])
   const stopWorkflow = useCallback(
     (run: WorkflowRun) => {
       if (!run.taskId) return
@@ -315,6 +327,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
       className={styles.chat}
       data-testid="gui-chat"
       data-gui-chat
+      tabIndex={-1}
       data-empty={empty || undefined}
       onKeyDown={(event) => {
         // A waiting card answers from the keyboard. The composer routes its own keys (Composer); typing elsewhere
@@ -372,7 +385,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
           <PaneStrips sessionId={sessionId} active={active} />
         </div>
         <DispatchStripGui parentId={sessionId} />
-        {prompt && !workflowAsk && !questionTray && promptCard}
         {state.queued.map((queued) => (
           <QueuedBar key={queued.id} sessionId={sessionId} id={queued.id} text={queued.text} />
         ))}
@@ -382,9 +394,11 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
             <span className={styles.failureText}>{state.failure ?? sendError}</span>
           </div>
         )}
-        {/* Figma 138A2: the task list is a box above the composer; the question stays a tray on its top edge (PRD v1.245). */}
+        {/* Figma 138A2: the task list is a box above the composer. */}
         {todos && <TodoCard todos={todos} />}
-        {prompt && questionTray && !workflowAsk && <div className={styles.trays}>{promptCard}</div>}
+        {/* Figma 138C / 138D: what waits on you takes the composer's place; the composer keeps its draft, hidden. */}
+        {cardUp && promptCard}
+        <div hidden={cardUp}>
         <Composer
           sessionId={sessionId}
           agent={agent}
@@ -400,6 +414,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
           switchable={empty}
           switchAgent={switchAgent}
         />
+        </div>
       </div>
     </div>
   )

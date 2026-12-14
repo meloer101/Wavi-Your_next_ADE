@@ -63,6 +63,7 @@
   /* Figma 59J: where a subagent's 1px line starts, so it runs down the middle of the row's mark (16); its rows start
      16 right of it, at --step-indent. */
   --subagent-rail: calc(var(--space-8) - 1px);
+  outline: none;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1012,10 +1013,12 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: var(--space-12) var(--space-12) var(--space-12) var(--space-16);
-  border-radius: var(--radius-window);
-  background: var(--bg-section);
+  gap: calc(var(--space-8) + var(--space-2));
+  padding: calc(var(--space-12) + var(--space-2)) calc(var(--space-12) + var(--space-2)) var(--space-12);
+  border-radius: var(--radius-composer);
+  corner-shape: var(--corner-smooth);
+  background: var(--composer-glass);
+  box-shadow: var(--capsule-finish);
 }
 
 .cardHeader {
@@ -1030,28 +1033,32 @@
 }
 
 .cardTitle {
+  flex: 1;
+  min-width: 0;
   margin: 0;
-  font: 500 14px/20px var(--font-ui);
+  font: var(--type-step);
+  font-weight: 600;
   color: var(--text-primary);
   overflow-wrap: anywhere;
+}
+
+.questionCount {
+  flex-shrink: 0;
+  font: var(--type-step);
+  color: var(--text-secondary);
 }
 
 .cardDetail {
   max-height: 160px;
   margin: 0;
-  padding: var(--space-8) 10px;
+  padding: var(--space-8) calc(var(--space-8) + var(--space-2));
   overflow: auto;
-  border-radius: var(--radius-md);
-  background: var(--bg-inset);
+  border-radius: var(--radius-block);
+  background: var(--fill-quinary);
   font: var(--type-code);
   color: var(--text-primary);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-
-/* Figma 59I: the change a permission is about, at most 200 high, then it scrolls. */
-.cardDiff {
-  background: var(--bg-inset);
 }
 
 .cardDiff .fileLines {
@@ -1101,83 +1108,6 @@
 
 .card:has(.planBody) {
   gap: var(--space-8);
-}
-
-/* Trays on the composer (Figma 113A / 113D′, PRD v1.245): 12 narrower than the composer each side, on its top edge with
-   no gap (the dock's gap is taken back) and no bottom line; the top corners round, bg/section, a hairline on top and
-   both sides. The question sits next to the composer, the tasks above it, a hairline between; only the top block is
-   round. */
-.trays {
-  display: flex;
-  flex-direction: column;
-  margin: 0 var(--space-12) calc(-1 * var(--space-8));
-}
-
-.tray {
-  display: flex;
-  flex-direction: column;
-  padding: var(--space-6) var(--space-12) var(--space-8);
-  border: 1px solid var(--border-subtle);
-  border-bottom: 0;
-  background: var(--bg-section);
-}
-
-.tray:first-child {
-  border-radius: var(--radius-window) var(--radius-window) 0 0;
-}
-
-.tray[data-testid='gui-question'] {
-  padding-top: var(--space-8);
-  padding-bottom: var(--space-12);
-}
-
-.trayHeader {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
-  height: 28px;
-  min-width: 0;
-}
-
-.trayTitle {
-  min-width: 0;
-  overflow: hidden;
-  font: var(--text-caption);
-  color: var(--text-secondary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.trayCount {
-  flex-shrink: 0;
-  font: var(--text-mono-s);
-  color: var(--text-secondary);
-}
-
-.traySpacer {
-  flex: 1;
-}
-
-.trayButton {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 16px;
-  height: 16px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text-secondary);
-}
-
-.trayButton:hover:not(:disabled) {
-  color: var(--text-primary);
-}
-
-.trayButton:focus-visible {
-  outline: 1px solid var(--border-strong);
-  outline-offset: 2px;
 }
 
 /* Figma 138A2: the task list above the composer — the pale fill, the header, then its rows 6 below, 8 apart. */
@@ -1268,17 +1198,17 @@
   overflow-wrap: anywhere;
 }
 
-/* Button (Figma 9:33): Secondary has a hairline, Primary is filled; the shortcut sits inline. */
+/* Button (Figma 138C, the macOS push button): 24 high; neutral on a pale fill, the default one on the tint. */
 .button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--border-default);
+  height: 24px;
+  padding: 0 var(--space-16);
+  border: 0;
   border-radius: var(--radius-md);
-  background: transparent;
+  background: var(--bg-hover);
   font: var(--text-body-strong);
   color: var(--text-primary);
   white-space: nowrap;
@@ -1286,7 +1216,7 @@
 }
 
 .button:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--bg-selected);
 }
 
 .button:active:not(:disabled) {
@@ -1294,157 +1224,77 @@
 }
 
 .button[data-primary='true'] {
-  border-color: transparent;
-  background: var(--fill-primary);
-  box-shadow: var(--primary-finish);
-  color: var(--text-inverse);
+  background: var(--tint);
+  color: var(--on-tint);
 }
 
-/* Hover keeps the fill (the plain hover's bg/hover under white text read as disabled). */
 .button[data-primary='true']:hover:not(:disabled) {
-  background: var(--fill-primary);
-  opacity: 0.88;
+  background: var(--tint);
+  opacity: 0.9;
 }
 
 .button:disabled {
   opacity: 0.5;
 }
 
-.buttonShortcut {
-  font: var(--text-mono-s);
-  color: var(--text-tertiary);
-}
-
-.button[data-primary='true'] .buttonShortcut {
-  color: inherit;
-  opacity: 0.55;
-}
-
-/* Question tray (Figma 113D′): the question 15/22 under the header, indented to the header's text; options are
-   borderless rows (radius --radius-md): mark · label over its description · the key. */
-.trayQuestion {
-  margin: 0;
-  padding: var(--space-4) 0 var(--space-8) var(--glyph-indent);
-  font: 500 15px/22px var(--font-ui);
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
-
 .options {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
 }
 
+/* Figma 138D: number · label · description on one line; the highlighted row is what ↵ takes. */
 .option {
   display: flex;
   align-items: flex-start;
-  gap: calc(var(--space-8) + var(--space-2));
-  padding: var(--space-8) var(--space-6);
+  gap: var(--space-8);
+  padding: var(--space-6) var(--space-8);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-block);
   background: transparent;
+  font: var(--type-step);
   color: var(--text-primary);
   text-align: left;
 }
 
-.option[data-other] {
-  align-items: center;
-  padding: var(--space-6);
-}
-
 .option[data-focused='true'] {
-  background: var(--bg-hover);
+  background: var(--capsule-selected);
 }
 
-.optionMark,
-.optionMarkButton {
-  display: flex;
+.option > svg {
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 16px;
-  height: 16px;
+  align-self: center;
 }
 
-.option:not([data-other]) .optionMark {
-  margin-top: var(--space-2);
-}
-
-.optionMarkButton {
-  padding: 0;
-  border: 0;
-  background: transparent;
-}
-
-.optionMark {
-  border: 1.5px solid var(--text-secondary);
-  border-radius: 50%;
-  color: var(--text-inverse);
-}
-
-.optionMark[data-multi='true'] {
-  border-radius: var(--radius-sm);
-}
-
-.optionMark[data-checked='true'] {
-  border-color: var(--text-primary);
-}
-
-.optionMark[data-multi='false'][data-checked='true'] {
-  background: radial-gradient(circle, var(--text-primary) 0 3px, transparent 3.5px);
-}
-
-.optionMark[data-multi='true'][data-checked='true'] {
-  background: var(--text-primary);
+.optionNumber {
+  flex-shrink: 0;
+  width: var(--space-12);
+  font-weight: 500;
+  color: var(--text-secondary);
 }
 
 .optionText {
   display: flex;
   flex: 1;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex-wrap: wrap;
+  column-gap: var(--space-8);
   min-width: 0;
-}
-
-.optionLabel {
-  font: var(--text-body-strong);
-  color: var(--text-primary);
+  overflow-wrap: anywhere;
 }
 
 .optionDescription {
-  font: var(--text-caption);
   color: var(--text-secondary);
-}
-
-.optionKey {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  box-sizing: border-box;
-  height: 18px;
-  margin-top: calc(var(--space-2) / 2);
-  padding: 0 var(--space-4);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  font: var(--fs-text-mono-s);
-  color: var(--text-secondary);
-}
-
-.option[data-other] .optionKey {
-  margin-top: 0;
 }
 
 .otherInput {
-  flex: 1;
-  min-width: 0;
   box-sizing: border-box;
-  height: 30px;
-  padding: 0 var(--space-12);
-  border: 1px solid var(--border-default);
+  width: 100%;
+  height: 24px;
+  padding: 0 var(--space-8);
+  border: 1px solid var(--separator-vibrant);
   border-radius: var(--radius-md);
-  background: transparent;
-  font: var(--text-body);
+  background: var(--bg-raised);
+  font: var(--type-step);
   color: var(--text-primary);
   outline: none;
 }
@@ -1453,16 +1303,9 @@
   color: var(--text-tertiary);
 }
 
+.otherInput[data-focused='true'],
 .otherInput:focus {
-  border-color: var(--border-strong);
-}
-
-.trayActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-8);
-  padding-top: calc(var(--space-8) + var(--space-2));
+  border-color: var(--focus-ring);
 }
 
 /* Queued (49″C): 排队 · the message · ×. */
@@ -2204,7 +2047,6 @@ button.thumbButton:focus-visible {
 .round:focus-visible,
 .button:focus-visible,
 .option:focus-visible,
-.optionMarkButton:focus-visible,
 .toolRow:focus-visible,
 .thinkingRow:focus-visible,
 .queuedText:focus-visible,

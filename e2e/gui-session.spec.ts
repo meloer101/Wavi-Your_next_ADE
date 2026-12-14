@@ -603,25 +603,33 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
   })
 
-  test('the question tray lists each option with its description; 2 then ↵ answers; in 其他, ⎋ clears the text and a second ⎋ skips (Figma 113D′)', async () => {
+  test('the question card takes the composer’s place and lists each option with its description; 2 then ↵ answers; in 其他, ⎋ clears the text and a second ⎋ skips (Figma 138D)', async () => {
     const tray = page.getByTestId('gui-question')
     const wrote = feed().getByText('Wrote it')
     const before = await wrote.count()
     await send('ask me')
     await expect(tray).toBeVisible(WITHIN)
-    await expect(tray).toContainText('数据库')
+    await expect(composer()).toBeHidden()
     await expect(tray).toContainText('1/2')
-    await expect(tray.getByRole('radio')).toHaveCount(3)
+    await expect(tray.getByRole('radio')).toHaveCount(2)
     await expect(tray).toContainText('Postgres')
     await expect(tray).toContainText('已经装好了')
+    for (const theme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: theme })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      await page.waitForTimeout(300)
+      await page.screenshot({ path: join(SHOTS, `question-${theme}.png`) })
+    }
     await page.keyboard.press('2')
     await expect(tray.getByRole('radio', { name: 'SQLite' })).toBeChecked()
     await page.keyboard.press('Enter')
     await expect(tray).toContainText('2/2')
-    await expect(tray.getByRole('checkbox')).toHaveCount(3)
+    await expect(tray.getByRole('checkbox')).toHaveCount(2)
     await page.keyboard.press('1')
     await page.keyboard.press('Enter')
     await expect(tray).toHaveCount(0, WITHIN)
+    await expect(composer()).toBeVisible()
+    await expect(input()).toBeFocused()
     await expect(wrote).toHaveCount(before + 1, WITHIN)
     await settled()
     // 其他: ⎋ clears what was typed, a second ⎋ skips.
@@ -630,10 +638,9 @@ test.describe('F23 GUI session (Claude)', () => {
     const other = tray.getByLabel('其他', { exact: true })
     await other.click()
     await other.fill('mypy')
-    await expect(tray.getByRole('radio').nth(2)).toBeChecked()
+    await expect(tray.getByRole('radio', { checked: true })).toHaveCount(0)
     await other.press('Escape')
     await expect(other).toHaveValue('')
-    await expect(tray.getByRole('radio').nth(2)).not.toBeChecked()
     await other.press('Escape')
     await expect(tray).toHaveCount(0, WITHIN)
     await settled()
@@ -1066,11 +1073,12 @@ test.describe('F23 GUI session (Claude)', () => {
     await app.evaluate(({ dialog }, files) => {
       dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog
     }, [picture])
+    // Sent with the message: the card takes the composer's place, the thumbnail over the bubble stays.
+    await composer().getByRole('button', { name: '添加附件' }).click()
     await send('please write a file')
     const card = page.getByTestId('gui-permission')
     await expect(card).toBeVisible(WITHIN)
-    await composer().getByRole('button', { name: '添加附件' }).click()
-    const thumb = composer().getByRole('button', { name: '预览图片 card-keys.png' })
+    const thumb = feed().getByTestId('gui-message-pictures').getByRole('button', { name: /^预览图片 / }).last()
     await thumb.click()
     const dialog = page.getByRole('dialog', { name: '图片预览' })
     await expect(dialog).toBeFocused(WITHIN)
@@ -1095,7 +1103,6 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
-    await composer().getByRole('button', { name: `移除 ${picture}` }).click()
     await card.getByRole('button', { name: /^允许/ }).click()
     await expect(card).toHaveCount(0, WITHIN)
     await settled()
