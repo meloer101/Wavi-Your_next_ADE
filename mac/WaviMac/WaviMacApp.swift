@@ -155,6 +155,7 @@ struct WaviMacApp: App {
       HookCheck.scheduleIfRequested(store, terminals)
       SignalCheck.scheduleIfRequested(terminals)
       LifecycleCheck.scheduleIfRequested(store, terminals, guis)
+      StressCheck.scheduleIfRequested(store, terminals, chats)
       MenuCheck.scheduleIfRequested(store, terminals, guis, gitButtons)
       AppearanceCheck.scheduleIfRequested(store, terminals)
       SidebarCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation)
