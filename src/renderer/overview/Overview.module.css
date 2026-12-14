@@ -52,14 +52,16 @@
   display: flex;
   align-items: center;
   height: var(--capsule-height);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-4);
   border-radius: var(--radius-capsule);
   background: var(--capsule-bg);
   box-shadow: var(--capsule-finish);
 }
 
 .tabs > [role='tablist'] button {
-  height: var(--capsule-item-height);
+  position: relative;
+  height: calc(var(--capsule-height) - 2 * var(--space-4));
+  padding: 0 var(--space-6);
   border-radius: var(--radius-capsule);
   font: var(--text-tab);
   color: var(--text-primary);
@@ -67,6 +69,17 @@
 
 .tabs > [role='tablist'] button[data-selected='true'] {
   background: var(--capsule-selected);
+}
+
+/* Figma 138G: a hairline between two segments of which neither is the chosen one. */
+.tabs > [role='tablist'] button:not([data-selected='true']) + button:not([data-selected='true'])::before {
+  content: '';
+  position: absolute;
+  top: var(--space-6);
+  bottom: var(--space-6);
+  left: -1px;
+  width: 1px;
+  background: var(--border-default);
 }
 
 .tabs > [role='tablist'] > span {

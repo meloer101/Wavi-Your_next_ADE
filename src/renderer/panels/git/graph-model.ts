@@ -1,5 +1,6 @@
 // Pure parts of the Git · 图谱 view (PRD F17 13B / 13H): row geometry, lane colours, ref pills, relative time.
 import type { GitRef, GitWorktreeEntry } from '@shared/git-graph/log'
+import { defineMessages, pick } from '@shared/i18n'
 import type { GraphRow } from '@shared/git-graph/lanes'
 import type { SessionId, SessionStatus } from '@shared/types'
 import { AGENT_SPECS, CLI_AGENTS, type CliAgent } from '@shared/agents'
@@ -118,18 +119,43 @@ export function buildPills(refs: readonly GitRef[], worktrees: readonly GitWorkt
 
 // --- time ---------------------------------------------------------------------------------------------------------
 
-/** Compact age of a commit: `<1m`, `4m`, `3h`, `2d`, `5w`, `8mo`, `2y`. */
+const AGE = defineMessages({
+  zh: {
+    now: '刚刚',
+    minutes: (n: number) => `${n} 分钟`,
+    hours: (n: number) => `${n} 小时`,
+    yesterday: '昨天',
+    days: (n: number) => `${n} 天`,
+    weeks: (n: number) => `${n} 周`,
+    months: (n: number) => `${n} 个月`,
+    years: (n: number) => `${n} 年`
+  },
+  en: {
+    now: '<1m',
+    minutes: (n: number) => `${n}m`,
+    hours: (n: number) => `${n}h`,
+    yesterday: '1d',
+    days: (n: number) => `${n}d`,
+    weeks: (n: number) => `${n}w`,
+    months: (n: number) => `${n}mo`,
+    years: (n: number) => `${n}y`
+  }
+})
+
+/** Age of a commit (Figma 138H): `4 分钟`, `3 小时`, `昨天`, `2 天`, then weeks, months and years. */
 export function commitAge(nowMs: number, timeSec: number): string {
+  const m = pick(AGE)
   const minutes = Math.floor(Math.max(0, nowMs - timeSec * 1000) / 60_000)
-  if (minutes < 1) return '<1m'
-  if (minutes < 60) return `${minutes}m`
+  if (minutes < 1) return m.now
+  if (minutes < 60) return m.minutes(minutes)
   const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
+  if (hours < 24) return m.hours(hours)
   const days = Math.floor(hours / 24)
-  if (days < 14) return `${days}d`
-  if (days < 60) return `${Math.floor(days / 7)}w`
-  if (days < 365) return `${Math.floor(days / 30)}mo`
-  return `${Math.floor(days / 365)}y`
+  if (days === 1) return m.yesterday
+  if (days < 14) return m.days(days)
+  if (days < 60) return m.weeks(Math.floor(days / 7))
+  if (days < 365) return m.months(Math.floor(days / 30))
+  return m.years(Math.floor(days / 365))
 }
 
 // --- hover cards (PRD F17 v1.310) -----------------------------------------------------------------------------------

@@ -132,7 +132,7 @@ function toRow(session: Session, worktree: Worktree | undefined, project: Projec
     branch,
     summary: summaryOf(session, worktree),
     stat: added + removed > 0 ? `+${added} −${removed}` : '',
-    ...timeFields(sessionTime(session, status, now, 'ago'))
+    ...timeFields(sessionTime(session, status, now, 'bare'))
   }
 }
 

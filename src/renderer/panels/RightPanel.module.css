@@ -10,7 +10,8 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* Figma 138H: the same floating panel as the sidebar. */
+  /* Figma 138H: the same floating panel as the sidebar, its top 56 from the window's. */
+  margin-top: var(--space-4);
   border-radius: var(--radius-sidebar);
   background: var(--bg-sidebar);
   box-shadow: var(--card-shadow);

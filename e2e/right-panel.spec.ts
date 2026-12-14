@@ -154,7 +154,7 @@ test.describe('F17 right panel · 文件', () => {
     await expect(tree()).toBeVisible()
   })
 
-  test('the panel sits 6px in from the window\'s right edge and 44px under its top (the header row), 480 wide, and resizes from its left edge (min 400)', async () => {
+  test('the panel sits 6px in from the window\'s right edge and 56px under its top (below the header row), 480 wide, and resizes from its left edge (min 400)', async () => {
     const card = panel().getByTestId('right-panel')
     const box = async () => (await card.boundingBox())!
     const width = await page.evaluate(() => window.innerWidth)
@@ -162,9 +162,10 @@ test.describe('F17 right panel · 文件', () => {
     await expect.poll(async () => Math.round((await box()).width)).toBe(480)
     await expect.poll(async () => Math.round(width - ((await box()).x + (await box()).width))).toBe(6)
     const b = await box()
-    // 6px in from the window's right edge, under the header row, where the session's tools are (PRD v1.297, Figma 131E).
+    // 6px in from the window's right edge, under the header row, where the session's tools are (PRD v1.297); 56 from
+    // the top (Figma 138H).
     expect(Math.round(width - (b.x + b.width))).toBe(6)
-    expect(Math.round(b.y)).toBe(52)
+    expect(Math.round(b.y)).toBe(56)
 
     const handle = panel().getByRole('separator', { name: '调整右侧栏宽度' })
     const h = (await handle.boundingBox())!
