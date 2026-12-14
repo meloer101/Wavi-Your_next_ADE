@@ -345,6 +345,11 @@ struct TerminalPane: View {
       if TerminalDrops.shared.target == session { TerminalDropOutline(textInsets: insets) }
     }
     .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+    // A Claude terminal on screen reads its prompt box for the toolbar's Ultracode mark (Figma 147N).
+    .task(id: session) {
+      guard request.agent == CliAgent.claude.rawValue else { return }
+      await UltracodeMarks.shared.follow(session)
+    }
   }
 
   private var insets: EdgeInsets {
