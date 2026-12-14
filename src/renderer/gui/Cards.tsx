@@ -1,14 +1,13 @@
-// What a GUI session's agent waits on (PRD F23, Figma 138C / 138D): a card in the composer's place (ChatPane), its
+// What a GUI session's agent waits on (PRD F23, Figma 138C / 138D): a card above the composer (ChatPane), in its
 // glass, magenta only on the status glyph. Permission: 拒绝 (⎋) · 总是允许 · 允许 (↵), a change to a file drawn between
 // the title and the buttons (Figma 59I). Question: the question as the title, numbered options with their descriptions,
 // the 其他… field, 跳过 (⎋) · 下一题 / 提交 (↵). Plan: 继续规划 · 批准，编辑时问我 · 批准并自动接受编辑 (↵). Each card
-// answers keys through `bindKeys` (the chat routes them, see ChatPane). 停止, at the row's start, ends the turn: the
-// composer's button is under the card.
+// answers keys through `bindKeys` (the chat routes them, see ChatPane).
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GuiAnswer, GuiPrompt } from '@shared/gui-chat'
 import { defineMessages } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
-import { Check, Square } from '../ui/icons'
+import { Check } from '../ui/icons'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { ChatMarkdown } from './ChatMarkdown'
 import { DiffBlock } from './DiffBlock'
@@ -19,7 +18,6 @@ import styles from './Chat.module.css'
 const M = defineMessages({
   zh: {
     confirm: '等你确认',
-    stop: '停止',
     deny: '拒绝',
     alwaysAllow: '总是允许',
     allow: '允许',
@@ -36,7 +34,6 @@ const M = defineMessages({
   },
   en: {
     confirm: 'Confirm',
-    stop: 'Stop',
     deny: 'Deny',
     alwaysAllow: 'Always allow',
     allow: 'Allow',
@@ -64,8 +61,6 @@ interface CardProps<P> {
   /** An answer is on its way: the buttons wait. */
   pending: boolean
   bindKeys(keys: CardKeys | null): void
-  /** Ends the turn, and with it what waits. */
-  stop(): void
 }
 
 export function PromptCard(props: Omit<CardProps<GuiPrompt>, 'prompt'> & { prompt: GuiPrompt }) {
@@ -101,18 +96,7 @@ function Button({ label, primary = false, disabled, onClick, title }: { label: s
   )
 }
 
-/** 停止, apart from the answers. */
-function StopButton({ stop }: { stop(): void }) {
-  const m = useMessages(M)
-  return (
-    <button type="button" className={`${styles.button} ${styles.stopButton}`} onClick={stop}>
-      <Square size={11} aria-hidden />
-      {m.stop}
-    </button>
-  )
-}
-
-function PermissionCard({ prompt, agentLabel, answer, pending, bindKeys, stop }: CardProps<Extract<GuiPrompt, { kind: 'permission' }>>) {
+function PermissionCard({ prompt, agentLabel, answer, pending, bindKeys }: CardProps<Extract<GuiPrompt, { kind: 'permission' }>>) {
   const m = useMessages(M)
   const buttons = permissionButtons(prompt.options)
   const body = permissionBody(prompt)
@@ -139,7 +123,6 @@ function PermissionCard({ prompt, agentLabel, answer, pending, bindKeys, stop }:
         </div>
       )}
       <div className={styles.cardActions}>
-        <StopButton stop={stop} />
         {buttons.reject && <Button label={m.deny} disabled={pending} onClick={() => choose(buttons.reject?.id)} />}
         {buttons.always && buttons.always !== primary && <Button label={m.alwaysAllow} title={buttons.always.label} disabled={pending} onClick={() => choose(buttons.always?.id)} />}
         {primary && <Button label={primary === buttons.always ? m.alwaysAllow : m.allow} primary disabled={pending} onClick={() => choose(primary.id)} />}
@@ -148,7 +131,7 @@ function PermissionCard({ prompt, agentLabel, answer, pending, bindKeys, stop }:
   )
 }
 
-function QuestionCard({ prompt, answer, pending, bindKeys, stop }: CardProps<Extract<GuiPrompt, { kind: 'question' }>>) {
+function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<GuiPrompt, { kind: 'question' }>>) {
   const m = useMessages(M)
   const [step, setStep] = useState(0)
   const [choices, setChoices] = useState<(QuestionChoice | undefined)[]>([])
@@ -294,7 +277,6 @@ function QuestionCard({ prompt, answer, pending, bindKeys, stop }: CardProps<Ext
         }}
       />
       <div className={styles.cardActions}>
-        <StopButton stop={stop} />
         <Button label={m.skip} disabled={pending} onClick={skip} />
         <Button label={step < total - 1 ? m.next : m.submit} primary disabled={pending} onClick={primary} />
       </div>
@@ -302,7 +284,7 @@ function QuestionCard({ prompt, answer, pending, bindKeys, stop }: CardProps<Ext
   )
 }
 
-function PlanCard({ sessionId, prompt, answer, pending, bindKeys, stop }: CardProps<Extract<GuiPrompt, { kind: 'plan' }>>) {
+function PlanCard({ sessionId, prompt, answer, pending, bindKeys }: CardProps<Extract<GuiPrompt, { kind: 'plan' }>>) {
   const m = useMessages(M)
   const { title, body } = planParts(prompt.plan)
   const decide = (decision: 'keep-planning' | 'approve-ask' | 'approve-auto'): boolean => {
@@ -318,7 +300,6 @@ function PlanCard({ sessionId, prompt, answer, pending, bindKeys, stop }: CardPr
     <Card label={m.confirmPlan} title={title} testId="gui-plan">
       {body && <ChatMarkdown sessionId={sessionId} text={body} className={styles.planBody} />}
       <div className={`${styles.cardActions} ${styles.planActions}`}>
-        <StopButton stop={stop} />
         <Button label={m.keepPlanning} disabled={pending} onClick={() => decide('keep-planning')} />
         <Button label={m.approveAsk} disabled={pending} onClick={() => decide('approve-ask')} />
         <Button label={m.approveAuto} primary disabled={pending} onClick={() => decide('approve-auto')} />

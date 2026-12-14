@@ -27,7 +27,7 @@ import type { WorkflowAsk } from './WorkflowCard'
 import type { WorkflowRun } from '@shared/workflow-run'
 import { cardKey, chatIsEmpty, currentTodos, projectChoices, runRowOf, shortAgentName, userCount, waitingToolId, withPendingSend, type PendingSend, type Point } from './model'
 import { ProjectChip } from './ProjectChip'
-import { addAttachments, clearComposer, draftOf, insertIntoDraft, notePick, requestComposerFocus, setDraft, setGuiState, useGuiSessions } from './store'
+import { addAttachments, clearComposer, insertIntoDraft, notePick, setDraft, setGuiState, useGuiSessions } from './store'
 import { popupMenu } from '../ui/menu'
 import { useMessages } from '../ui/i18n'
 import styles from './Chat.module.css'
@@ -144,34 +144,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         : null,
     [workflowPrompt, answering, answer]
   )
-  // A card up in the composer's place takes its keys too — unless something is being typed (the hidden composer's
-  // half-written message, a queued or edited one): ⏎ must not answer what it was typed past. When the card goes, the
-  // composer has the focus back.
-  const cardUp = !!prompt && !workflowAsk
-  const wasUp = useRef(false)
-  const upRef = useRef(cardUp)
-  const composerBox = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const root = rootRef.current
-    upRef.current = cardUp
-    if (!active || !root) return
-    // The pane's own document: it may be in a project's window.
-    const doc = root.ownerDocument
-    const focused = doc.activeElement
-    const ours = focused === doc.body || root.contains(focused)
-    if (ours && !typingOutside(root, composerBox.current)) {
-      if (cardUp && !draftOf(sessionId)) root.focus({ preventScroll: true })
-      else if (!cardUp && wasUp.current) requestComposerFocus(sessionId)
-    }
-    wasUp.current = cardUp
-  }, [cardUp, prompt?.id, active, sessionId])
-  // The session asked for the keyboard (it was switched to): the composer cannot take it while a card is up, the card does.
-  const focusRequest = useGuiSessions((s) => s.focus[sessionId] ?? 0)
-  useEffect(() => {
-    const root = rootRef.current
-    if (!active || !root || focusRequest === 0 || !upRef.current) return
-    if (!typingOutside(root, composerBox.current)) root.focus({ preventScroll: true })
-  }, [focusRequest, active])
   const stopWorkflow = useCallback(
     (run: WorkflowRun) => {
       if (!run.taskId) return
@@ -212,7 +184,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, willQueue, users]
   )
   const interrupt = useCallback(() => void window.tr.gui.interrupt(sessionId).catch(() => {}), [sessionId])
-  const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} stop={interrupt} />
+  const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
 
   // Figma 90G′: edited messages' earlier versions, read from the transcript (main parses it whole): once when the chat
   // opens; after an edit or a rewind here, again at the end of every turn (the new version is written as it runs).
@@ -317,13 +289,23 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId]
   )
 
-  /** A key for the waiting card: true when the card took it. */
-  const routeCardKey = useCallback((event: KeyboardEvent): boolean => {
-    if (!cardKeys.current) return false
-    const { key, metaKey, ctrlKey, altKey } = event
-    const action = cardKey({ key, metaKey, ctrlKey, altKey, isComposing: event.isComposing || event.keyCode === 229 }, false)
-    return !!action && cardKeys.current(action)
-  }, [])
+  /**
+   * A key for the waiting card: true when the card took it. From the empty composer (it asks first, Composer) digits
+   * and arrows are the card's only for a question (Claude's TUI does the same).
+   */
+  const promptKind = prompt?.kind
+  const routeCardKey = useCallback(
+    (event: KeyboardEvent, inComposer: boolean): boolean => {
+      if (!cardKeys.current) return false
+      const { key, metaKey, ctrlKey, altKey } = event
+      const action = cardKey({ key, metaKey, ctrlKey, altKey, isComposing: event.isComposing || event.keyCode === 229 }, false)
+      if (!action) return false
+      if (inComposer && (action.type === 'pick' || action.type === 'move') && promptKind !== 'question') return false
+      return cardKeys.current(action)
+    },
+    [promptKind]
+  )
+  const composerCardKey = useCallback((event: KeyboardEvent) => routeCardKey(event, true), [routeCardKey])
 
   return (
     <div
@@ -331,10 +313,10 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
       className={styles.chat}
       data-testid="gui-chat"
       data-gui-chat
-      tabIndex={-1}
       data-empty={empty || undefined}
       onKeyDown={(event) => {
-        // A waiting card answers from the keyboard; typing (其他…, a queued or edited message) keeps its keys.
+        // A waiting card answers from the keyboard. The composer routes its own keys (Composer); typing elsewhere
+        // (其他…, a queued message) keeps its keys.
         if (event.defaultPrevented) return
         const target = event.target as HTMLElement
         if (target.tagName === 'INPUT' || target.closest('[data-gui-input]')) return
@@ -343,7 +325,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         // ⏎ presses the button or link it is on (拒绝 refuses, a thumbnail opens), never the card's primary. A
         // question's options are the exception: ↵ there answers with the one the focus is on.
         if (event.key === 'Enter' && target.closest('a[href], button:not([role="radio"]):not([role="checkbox"])')) return
-        if (routeCardKey(event.nativeEvent)) {
+        if (routeCardKey(event.nativeEvent, false)) {
           event.preventDefault()
           event.stopPropagation()
         }
@@ -401,9 +383,8 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         )}
         {/* Figma 138A2: the task list is a box above the composer. */}
         {todos && <TodoCard todos={todos} />}
-        {/* Figma 138C / 138D: what waits on you takes the composer's place; the composer keeps its draft, hidden. */}
-        {cardUp && promptCard}
-        <div ref={composerBox} hidden={cardUp}>
+        {/* Figma 138C / 138D: what waits on you, on a card right above the composer. */}
+        {prompt && !workflowAsk && promptCard}
         <Composer
           sessionId={sessionId}
           agent={agent}
@@ -411,23 +392,18 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
           busy={state.busy}
           commands={state.commands}
           config={state.config}
+          cardWaiting={!!prompt}
+          cardKey={composerCardKey}
           send={send}
           interrupt={interrupt}
           setConfig={setConfig}
           switchable={empty}
           switchAgent={switchAgent}
         />
-        </div>
       </div>
     </div>
   )
 })
-
-/** The keyboard is in a field of this chat that is not the composer (hidden under a card). */
-function typingOutside(root: HTMLElement, composer: HTMLElement | null): boolean {
-  const focused = root.ownerDocument.activeElement
-  return !!focused && root.contains(focused) && !composer?.contains(focused) && focused.matches('input, textarea, [contenteditable="true"]')
-}
 
 /** 49″C: a message sent while the turn runs. Click to edit (⏎ saves, ⎋ cancels, empty removes); × removes. */
 function QueuedBar({ sessionId, id, text }: { sessionId: SessionId; id: string; text: string }) {

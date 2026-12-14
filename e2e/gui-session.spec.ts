@@ -417,7 +417,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
   })
 
-  test('a card that arrives while a queued message is being edited leaves the keys there; switching to the session gives them to the card', async () => {
+  test('a card that arrives while a queued message is being edited leaves the keys there; switching to the session lets ⏎ answer it', async () => {
     await send('ask late')
     await send('queued words')
     const queued = page.getByTestId('gui-queued')
@@ -436,33 +436,27 @@ test.describe('F23 GUI session (Claude)', () => {
     const row = page.locator('[data-region="sidebar"] [data-session-id]').first()
     await row.focus()
     await row.click()
+    // The composer takes it, and hands the card its keys while empty.
+    await expect(input()).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(card).toHaveCount(0, WITHIN)
     await expect(feed().getByText('Hello: queued words')).toBeVisible(WITHIN)
     await settled()
   })
 
-  test('停止 on a waiting card ends the turn and never takes the focus; ⏎ presses the button it is on', async () => {
+  test('a waiting card sits above the composer, whose 停止 still ends the turn; ⏎ presses the button it is on', async () => {
     const wrote = feed().getByText('Wrote it')
     const before = await wrote.count()
     const card = page.getByTestId('gui-permission')
-    const stop = card.getByRole('button', { name: '停止' })
+    const stop = composer().getByRole('button', { name: '停止' })
     await send('please write a file')
     await expect(card).toBeVisible(WITHIN)
-    await expect(stop).not.toBeFocused()
+    const [above, box] = await Promise.all([card.boundingBox(), page.getByTestId('gui-composer-box').boundingBox()])
+    expect(above!.y + above!.height).toBeLessThanOrEqual(box!.y)
     await stop.click()
     await expect(card).toHaveCount(0, WITHIN)
     await settled()
-    await expect(input()).toBeVisible()
-    // ⏎ on the focused button stops the turn: it is not the card's 允许.
-    await send('please write a file')
-    await expect(card).toBeVisible(WITHIN)
-    await stop.focus()
-    await page.keyboard.press('Enter')
-    await expect(card).toHaveCount(0, WITHIN)
-    await settled()
-    await expect(wrote).toHaveCount(before)
-    // ⏎ on any other button presses that button too: 拒绝 refuses.
+    // ⏎ on a focused button presses that button: 拒绝 refuses, it is not the card's 允许.
     const refused = feed().getByText('Refused')
     const refusedBefore = await refused.count()
     await send('please write a file')
@@ -481,7 +475,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(question.getByRole('radio', { name: 'SQLite' })).toHaveAttribute('data-focused', 'true')
     await page.keyboard.press('Enter')
     await expect(question).toContainText('2/2')
-    await question.getByRole('button', { name: '停止' }).click()
+    await stop.click()
     await expect(question).toHaveCount(0, WITHIN)
     await settled()
   })
@@ -672,13 +666,13 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
   })
 
-  test('the question card takes the composer’s place and lists each option with its description; 2 then ↵ answers; in 其他, ⎋ clears the text and a second ⎋ skips (Figma 138D)', async () => {
+  test('the question card sits above the composer and lists each option with its description; 2 then ↵ answers; in 其他, ⎋ clears the text and a second ⎋ skips (Figma 138D)', async () => {
     const tray = page.getByTestId('gui-question')
     const wrote = feed().getByText('Wrote it')
     const before = await wrote.count()
     await send('ask me')
     await expect(tray).toBeVisible(WITHIN)
-    await expect(composer()).toBeHidden()
+    await expect(composer()).toBeVisible()
     await expect(tray).toContainText('1/2')
     await expect(tray.getByRole('radio')).toHaveCount(2)
     await expect(tray).toContainText('Postgres')
@@ -697,8 +691,6 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.keyboard.press('1')
     await page.keyboard.press('Enter')
     await expect(tray).toHaveCount(0, WITHIN)
-    await expect(composer()).toBeVisible()
-    await expect(input()).toBeFocused()
     await expect(wrote).toHaveCount(before + 1, WITHIN)
     await settled()
     // 其他: ⎋ clears what was typed, a second ⎋ skips.
@@ -1142,12 +1134,11 @@ test.describe('F23 GUI session (Claude)', () => {
     await app.evaluate(({ dialog }, files) => {
       dialog.showOpenDialog = (async () => ({ canceled: false, filePaths: files })) as typeof dialog.showOpenDialog
     }, [picture])
-    // Sent with the message: the card takes the composer's place, the thumbnail over the bubble stays.
-    await composer().getByRole('button', { name: '添加附件' }).click()
     await send('please write a file')
     const card = page.getByTestId('gui-permission')
     await expect(card).toBeVisible(WITHIN)
-    const thumb = feed().getByTestId('gui-message-pictures').getByRole('button', { name: /^预览图片 / }).last()
+    await composer().getByRole('button', { name: '添加附件' }).click()
+    const thumb = composer().getByRole('button', { name: '预览图片 card-keys.png' })
     await thumb.click()
     const dialog = page.getByRole('dialog', { name: '图片预览' })
     await expect(dialog).toBeFocused(WITHIN)
@@ -1172,6 +1163,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
 
+    await composer().getByRole('button', { name: `移除 ${picture}` }).click()
     await card.getByRole('button', { name: /^允许/ }).click()
     await expect(card).toHaveCount(0, WITHIN)
     await settled()

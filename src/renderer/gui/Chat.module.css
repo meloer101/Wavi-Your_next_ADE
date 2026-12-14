@@ -63,7 +63,6 @@
   /* Figma 59J: where a subagent's 1px line starts, so it runs down the middle of the row's mark (16); its rows start
      16 right of it, at --step-indent. */
   --subagent-rail: calc(var(--space-8) - 1px);
-  outline: none;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1231,10 +1230,6 @@
 .button[data-primary='true']:hover:not(:disabled) {
   background: var(--tint);
   opacity: 0.9;
-}
-
-.stopButton {
-  margin-right: auto;
 }
 
 .button:disabled {
