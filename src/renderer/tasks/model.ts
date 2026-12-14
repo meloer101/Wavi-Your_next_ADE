@@ -42,7 +42,7 @@ export function boardCounts(cards: readonly Card[], projectCount: number): { pro
 
 // ── 动态 ──────────────────────────────────────────────────────────────────────
 
-export type ActivityKind = 'added' | 'split' | 'dispatched' | 'started' | 'done' | 'attention' | 'error' | 'canceled' | 'notDispatched'
+type ActivityKind = 'added' | 'split' | 'dispatched' | 'started' | 'done' | 'attention' | 'error' | 'canceled' | 'notDispatched'
 
 export interface ActivityEvent {
   /** Unique, increasing: the list's key. */
