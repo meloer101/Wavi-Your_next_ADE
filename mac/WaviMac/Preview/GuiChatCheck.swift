@@ -847,6 +847,14 @@
         zoomed.map { abs($0.scale - expected) < 1e-9 && $0.offset.width < 0 && $0.offset.height < 0 } == true
           && panned.map { $0.offset == CGSize(width: -30, height: -40) } == true && fitting == nil,
         "zoomed \(String(describing: zoomed)), panned \(String(describing: panned))")
+      let wide = Thumbnail.naturalSize(CGSize(width: 1920, height: 1200), height: 120)
+      let tall = Thumbnail.naturalSize(CGSize(width: 300, height: 600), height: 120)
+      let banner = Thumbnail.naturalSize(CGSize(width: 4000, height: 200), height: 120)
+      check(
+        "a chat picture is 120 high and as wide as its shape, at most 560",
+        wide == CGSize(width: 192, height: 120) && tall == CGSize(width: 60, height: 120)
+          && banner == CGSize(width: 560, height: 120),
+        "\(wide) \(tall) \(banner)")
       check(
         "适应窗口 is greyed only while fitted",
         ImagePreviewView.isFitted(scale: nil, fit: fit, offset: .zero)
