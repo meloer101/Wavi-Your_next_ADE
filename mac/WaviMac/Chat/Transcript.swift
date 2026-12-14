@@ -606,13 +606,14 @@ extension View {
 private struct Shimmer: ViewModifier {
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  // Only the band is redrawn every frame: the words stay outside the per-frame TimelineView, so a call or argument
+  // changing under the band is one ordinary update, not a rebuild inside a frame-by-frame closure while the transcript
+  // above grows. Suspected, not proven, trigger of SwiftUI's EXC_BAD_ACCESS in HVStack.updateCache on macOS 26 (ROADMAP R0).
   func body(content: Content) -> some View {
-    if reduceMotion {
-      content
-    } else {
-      TimelineView(.animation) { context in
-        let phase = context.date.timeIntervalSince1970.truncatingRemainder(dividingBy: 2) / 2
-        content.overlay {
+    content.overlay {
+      if !reduceMotion {
+        TimelineView(.animation) { context in
+          let phase = context.date.timeIntervalSince1970.truncatingRemainder(dividingBy: 2) / 2
           LinearGradient(
             stops: [
               .init(color: .clear, location: phase * 1.6 - 0.4),
@@ -620,10 +621,10 @@ private struct Shimmer: ViewModifier {
               .init(color: .clear, location: phase * 1.6),
             ], startPoint: .leading, endPoint: .trailing
           )
-          .blendMode(.plusLighter)
-          .mask(content)
-          .allowsHitTesting(false)
         }
+        .blendMode(.plusLighter)
+        .mask(content)
+        .allowsHitTesting(false)
       }
     }
   }

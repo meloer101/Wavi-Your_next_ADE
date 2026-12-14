@@ -322,7 +322,7 @@ struct TaskNoteMotion: ViewModifier {
 
   private static let shortest = 0.001
 
-  private var script: Script {
+  private static func script(_ cue: TaskNoteCue?, reduce: Bool) -> Script {
     guard let cue else { return Script() }
     let entering: Bool
     var script = Script()
@@ -348,39 +348,52 @@ struct TaskNoteMotion: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    let s = script
+    let s = Self.script(cue, reduce: reduce)
+    content.keyframeAnimator(initialValue: Pose(), trigger: cue?.count ?? 0) { view, pose in
+      view.scaleEffect(pose.scale).rotationEffect(.degrees(pose.angle)).offset(y: pose.y).opacity(pose.opacity)
+    } keyframes: { _ in
+      Self.keyframes(s)
+    }
+  }
+
+  #if DEBUG
+    /// TaskBoardCheck: the motion a cue plays, to sample its poses.
+    static func timeline(_ cue: TaskNoteCue?, reduce: Bool) -> KeyframeTimeline<Pose> {
+      let s = script(cue, reduce: reduce)
+      return KeyframeTimeline(initialValue: Pose()) { keyframes(s) }
+    }
+  #endif
+
+  @KeyframesBuilder<Pose>
+  private static func keyframes(_ s: Script) -> some Keyframes<Pose> {
     let peak = s.peak ?? (s.from.scale + (1 - s.from.scale) / 3)
     let peakY = s.peakY ?? (s.from.y * 2 / 3)
     // A LinearKeyframe or CubicKeyframe of zero duration makes the whole track NaN from then on (macOS 26.3), and a
     // NaN scale aborts the app in -[NSView setFrameTransform:]; so those two never get less than a millisecond.
-    let delay = max(s.delay, Self.shortest)
-    let lead = max(s.duration * 0.4, Self.shortest)
-    let fade = max(min(s.duration, 0.2), Self.shortest)
-    content.keyframeAnimator(initialValue: Pose(), trigger: cue?.count ?? 0) { view, pose in
-      view.scaleEffect(pose.scale).rotationEffect(.degrees(pose.angle)).offset(y: pose.y).opacity(pose.opacity)
-    } keyframes: { _ in
-      KeyframeTrack(\.scale) {
-        MoveKeyframe(s.from.scale)
-        LinearKeyframe(s.from.scale, duration: delay)
-        CubicKeyframe(peak, duration: lead)
-        SpringKeyframe(1, duration: s.duration * 0.6, spring: .snappy)
-      }
-      KeyframeTrack(\.angle) {
-        MoveKeyframe(s.from.angle)
-        LinearKeyframe(s.from.angle, duration: delay)
-        SpringKeyframe(0, duration: s.duration, spring: .snappy)
-      }
-      KeyframeTrack(\.y) {
-        MoveKeyframe(s.from.y)
-        LinearKeyframe(s.from.y, duration: delay)
-        CubicKeyframe(peakY, duration: lead)
-        SpringKeyframe(0, duration: s.duration * 0.6, spring: .snappy)
-      }
-      KeyframeTrack(\.opacity) {
-        MoveKeyframe(s.from.opacity)
-        LinearKeyframe(s.from.opacity, duration: delay)
-        LinearKeyframe(1, duration: fade)
-      }
+    let delay = max(s.delay, shortest)
+    let lead = max(s.duration * 0.4, shortest)
+    let fade = max(min(s.duration, 0.2), shortest)
+    KeyframeTrack(\.scale) {
+      MoveKeyframe(s.from.scale)
+      LinearKeyframe(s.from.scale, duration: delay)
+      CubicKeyframe(peak, duration: lead)
+      SpringKeyframe(1, duration: s.duration * 0.6, spring: .snappy)
+    }
+    KeyframeTrack(\.angle) {
+      MoveKeyframe(s.from.angle)
+      LinearKeyframe(s.from.angle, duration: delay)
+      SpringKeyframe(0, duration: s.duration, spring: .snappy)
+    }
+    KeyframeTrack(\.y) {
+      MoveKeyframe(s.from.y)
+      LinearKeyframe(s.from.y, duration: delay)
+      CubicKeyframe(peakY, duration: lead)
+      SpringKeyframe(0, duration: s.duration * 0.6, spring: .snappy)
+    }
+    KeyframeTrack(\.opacity) {
+      MoveKeyframe(s.from.opacity)
+      LinearKeyframe(s.from.opacity, duration: delay)
+      LinearKeyframe(1, duration: fade)
     }
   }
 }

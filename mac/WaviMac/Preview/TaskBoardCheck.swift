@@ -26,13 +26,39 @@
       guard let path = defaults.string(forKey: "WaviTaskBoardCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          let results = await run(store, profile: defaults.string(forKey: "WaviProfile"))
+          let results = motion() + (await run(store, profile: defaults.string(forKey: "WaviProfile")))
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
           await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
         }
       }
+    }
+
+    /// Every card motion stays finite from its first frame to its last, reduced or not: a NaN scale or angle aborts
+    /// the app in -[NSView setFrameTransform:] (crash reports 2026-12-13 19:22, 19:23; a zero-length keyframe).
+    private static func motion() -> [Result] {
+      let kinds: [TaskNoteCue.Kind?] = [nil, .land, .slide(0), .slide(3), .pin, .done, .cancel]
+      var bad: [String] = []
+      var samples = 0
+      for kind in kinds {
+        for reduce in [false, true] {
+          let timeline = TaskNoteMotion.timeline(kind.map { TaskNoteCue(kind: $0, count: 1) }, reduce: reduce)
+          for frame in 0...Int((timeline.duration * 240).rounded(.up)) {
+            let pose = timeline.value(time: Double(frame) / 240)
+            samples += 1
+            if [pose.scale, pose.angle, pose.y, pose.opacity].allSatisfy(\.isFinite) { continue }
+            bad.append("\(kind.map { "\($0)" } ?? "none")\(reduce ? " reduced" : "") at \(frame) / 240 s")
+            break
+          }
+        }
+      }
+      return [
+        Result(
+          check: "every card motion (none, land, slide, pin, done, cancel; reduced or not) is finite at every frame",
+          pass: bad.isEmpty && samples > kinds.count * 2,
+          detail: bad.isEmpty ? "\(samples) poses" : bad.joined(separator: ", "))
+      ]
     }
 
     // One straight-line script, each step reading what the one before it left.

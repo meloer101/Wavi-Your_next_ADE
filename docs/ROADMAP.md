@@ -249,7 +249,11 @@
 
 ### R0 · 稳定（先做）
 - [ ] 复现并找到 12-13 三种崩溃的根因：SwiftUI `HVStack.updateCache` / `StackLayout.makeChildren` 里释放数组时的内存错误（7 次）、`-[NSView setFrameTransform:]` 中止（2 次）、`_NSViewUpdateConstraints` 异常（1 次）；用 Address Sanitizer、Thread Sanitizer、Main Thread Checker 的 Debug 构建
+  - 2026-12-14：`setFrameTransform` 中止：时长为 0 的 `LinearKeyframe` / `CubicKeyframe` 让整条 keyframe 轨道从下一帧起都是 NaN（macOS 26.3，独立程序复现），任务卡动效的 scale 因此是 NaN；9f443e3f 已修（至少 1 ms）。
+  - `HVStack.updateCache` 内存错误未复现。新的 `-WaviStressCheck`（工作区：3 个流式终端 + 4 个状态、动作、todo 每几百毫秒变化的 Claude Code 会话；`-WaviPreview`：流式 GUI 对话和运行行；两种都在侧栏、标签、会话区发鼠标移动，开关总览 / 右侧栏 / 侧栏，改窗口尺寸）在 ASan 300 s × 2、TSan 180 s、Main Thread Checker + MallocScribble 300 s 下都没有崩溃，app 进程没有 sanitizer 报告：排除 app 代码里的数据竞争和堆越界（崩溃 195953 里后台线程的 `WorkspaceFile.sanitizeBody` 只碰值类型）。12-13 的 9 次 Release 崩溃来自同一个构建，每次崩溃时 GUI 会话都有一轮在跑。疑似触发：运行行 shimmer 的每帧 `TimelineView` 包着会变的文字，与 Bloom 的同签名崩溃同一种结构（spatie/bloom#26）；已改为只重画光带，未证实。
+  - `_NSViewUpdateConstraints`（085530，Debug 构建，启动后 6 s）：报告里没有异常内容，未定位，Release 构建没出现过。12-12 的 `AppLang.preference()` 递归已在 59daeea8 修掉；12-10 的预览 Dock 角标断言对应的调用已不在 `App.init`。
 - [ ] 修复 + 能在检查里跑的回归（`-Wavi…Check` 或包测试）
+  - 2026-12-14：keyframe NaN 的回归是 `-WaviTaskBoardCheck` 的第一条（每种动效、减少动态效果与否，逐帧有限；去掉 1 ms 下限时失败）。内存错误的回归只有 `-WaviStressCheck`（在 sanitizer 构建里跑）和下一条的 3 天日用。
 - [ ] 测试版装到 /Applications 以外，带真实会话日用 3 天，`~/Library/Logs/DiagnosticReports` 里没有 WaviMac 崩溃报告
 
 ### R1 · 补上暂停期间的决定
