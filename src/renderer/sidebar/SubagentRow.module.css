@@ -84,12 +84,13 @@
 }
 
 /*
- * Figma 142D: Claude's agent team under its lead. 队伍 · N 人 heads it with person.3; each teammate has a second line
+ * Figma 142D: Claude's agent team under its lead. 队伍 · N 人 heads it with person.3 (20 wide, 10 before the words; the
+ * symbol is wider than its box, hence size 13); each teammate has a second line
  * (what it is doing, or what it waits on you for).
  */
 .teamGlyph {
   position: absolute;
-  left: calc(-1 * (var(--space-6) + 18px));
+  left: calc(-1 * (var(--space-24) + var(--space-6)));
   top: 0;
   display: flex;
   align-items: center;

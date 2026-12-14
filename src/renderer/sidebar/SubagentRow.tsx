@@ -41,7 +41,7 @@ export const SubagentRow = memo(
         <span className={styles.line}>
           {row.kind === 'team' ? (
             <span className={styles.teamGlyph}>
-              <Team size={20} aria-hidden />
+              <Team size={13} aria-hidden />
             </span>
           ) : (
             <span className={styles.glyph}>
