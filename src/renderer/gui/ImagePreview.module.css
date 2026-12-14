@@ -1,40 +1,52 @@
-/* The image preview (Figma 112G / 112G′ fitted, 112H zoomed): a layer over the whole window, the app's own colour and
-   opaque (at 94% the chat read through it; PRD v1.246 first said 94%). The top bar leaves the traffic lights (left, 92) alone; the stage takes the rest. */
+/* The image preview (Figma 112G / 112G′ fitted, 112H zoomed; 147E): an opaque panel over the window, 72% wide and
+   84% high, on the content surface inside a hairline with the overlay's shadow; the window under it is dimmed by the
+   scrim (its spread shadow) and cannot be clicked (::before). The bar on top, the stage on the section fill under it. */
 .layer {
   position: fixed;
-  inset: 0;
+  inset: 8vh 14vw;
   z-index: 1000;
   display: flex;
   flex-direction: column;
-  background: var(--bg-app);
+  overflow: hidden;
+  border: 1px solid var(--separator-vibrant);
+  border-radius: var(--radius-box);
+  background: var(--bg-raised);
+  box-shadow: 0 0 0 100vmax var(--scrim), var(--shadow-overlay);
   color: var(--text-primary);
   outline: none;
   user-select: none;
+}
+
+.layer::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  -webkit-app-region: no-drag;
 }
 
 .bar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  height: 52px;
-  padding: 0 var(--space-16);
-  padding-left: var(--traffic-lights-inset);
-  /* The bar is the window's title strip here: it drags it. */
-  -webkit-app-region: drag;
+  height: 46px;
+  padding: 0 var(--space-12) 0 var(--space-16);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .title {
   min-width: 0;
   overflow: hidden;
-  font: var(--text-caption-strong);
+  font: var(--text-body-strong);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .position {
   flex-shrink: 0;
-  margin-left: var(--space-16);
-  font: var(--text-mono-s);
+  margin-left: var(--space-12);
+  font: var(--text-caption);
+  font-variant-numeric: tabular-nums;
   color: var(--text-tertiary);
 }
 
@@ -69,7 +81,9 @@
 
 .text {
   padding: 0 var(--space-8);
-  font: var(--text-caption);
+  font: var(--text-callout);
+  font-weight: 500;
+  color: var(--text-primary);
 }
 
 .icon:hover,
@@ -84,7 +98,8 @@
 
 .ratio {
   min-width: 44px;
-  font: var(--text-mono-s);
+  font: var(--text-callout);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
   text-align: center;
 }
@@ -101,6 +116,7 @@
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  background: var(--bg-section);
 }
 
 .stage[data-pannable] {
@@ -143,8 +159,8 @@
   height: 32px;
   padding: 0;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  background: var(--bg-popover);
+  border-radius: 100vmax; /* a circle */
+  background: var(--bg-raised);
   color: var(--text-secondary);
   transform: translateY(-50%);
 }
