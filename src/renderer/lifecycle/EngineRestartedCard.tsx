@@ -17,7 +17,7 @@ const M = defineMessages({
 })
 
 /**
- * Figma Screen 10 "Engine restarted" (64:2344): shown in each session the pty-host crash took down.
+ * Figma Screen 10 "Engine restarted" (64:2344, drawn as 140A): shown in each session the pty-host crash took down.
  * The terminal process is gone but the workspace is intact; 全部恢复 respawns every affected session.
  */
 export function EngineRestartedCard({ sessionId }: { sessionId: SessionId }) {
@@ -42,7 +42,7 @@ export function EngineRestartedCard({ sessionId }: { sessionId: SessionId }) {
         <p className={styles.title}>{m.title}</p>
         <p className={styles.detail}>{m.lost(lostIds.length)}</p>
       </div>
-      <button type="button" className={styles.primary} disabled={busy} onClick={recover}>
+      <button type="button" className={styles.button} disabled={busy} onClick={recover}>
         {m.recover}
       </button>
     </div>
