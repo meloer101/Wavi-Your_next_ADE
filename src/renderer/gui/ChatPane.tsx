@@ -27,7 +27,7 @@ import type { WorkflowAsk } from './WorkflowCard'
 import type { WorkflowRun } from '@shared/workflow-run'
 import { cardKey, chatIsEmpty, currentTodos, projectChoices, runRowOf, shortAgentName, userCount, waitingToolId, withPendingSend, type PendingSend, type Point } from './model'
 import { ProjectChip } from './ProjectChip'
-import { addAttachments, clearComposer, insertIntoDraft, notePick, setDraft, setGuiState, useGuiSessions } from './store'
+import { addAttachments, clearComposer, insertIntoDraft, notePick, requestComposerFocus, setDraft, setGuiState, useGuiSessions } from './store'
 import { popupMenu } from '../ui/menu'
 import { useMessages } from '../ui/i18n'
 import styles from './Chat.module.css'
@@ -184,6 +184,14 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, willQueue, users]
   )
   const interrupt = useCallback(() => void window.tr.gui.interrupt(sessionId).catch(() => {}), [sessionId])
+  // A card's button goes with the card and takes the focus with it: the composer gets it, and hands the next card its
+  // keys. Focus that is anywhere else stays there.
+  const lastPrompt = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    const doc = rootRef.current?.ownerDocument
+    if (active && doc && lastPrompt.current && lastPrompt.current !== prompt?.id && doc.activeElement === doc.body) requestComposerFocus(sessionId)
+    lastPrompt.current = prompt?.id
+  }, [prompt?.id, active, sessionId])
   const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
 
   // Figma 90G′: edited messages' earlier versions, read from the transcript (main parses it whole): once when the chat
