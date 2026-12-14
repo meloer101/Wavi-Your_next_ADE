@@ -9,11 +9,27 @@ public enum Lang: Sendable {
   var locale: Locale { Locale(identifier: self == .zh ? "zh-Hans" : "en") }
 }
 
-/// The catalog's text for `value` in `lang`; Chinese is the key itself.
+/// The catalog's text for `value` in `lang`; Chinese is the key itself. Looked up in the language's own `.lproj`,
+/// opened once: a lookup in a locale of its own (`LocalizedStringResource(…, locale:, bundle: .atURL(…))`) reads the
+/// whole table again every time, about 0.5 ms, and the git button's state alone made dozens per redraw.
 func localized(_ value: String.LocalizationValue, _ lang: Lang) -> String {
-  String(
-    localized: LocalizedStringResource(
-      value, locale: lang.locale, bundle: .atURL(Bundle.module.bundleURL)))
+  guard let table = lang.table else {
+    return String(
+      localized: LocalizedStringResource(value, locale: lang.locale, bundle: .atURL(Bundle.module.bundleURL)))
+  }
+  return String(localized: value, bundle: table, locale: lang.locale)
+}
+
+extension Lang {
+  /// The compiled catalog of this language (`zh-Hans.lproj`, `en.lproj` in the module's bundle).
+  fileprivate var table: Bundle? { self == .zh ? Self.tables.zh : Self.tables.en }
+
+  private static let tables: (zh: Bundle?, en: Bundle?) = {
+    func open(_ name: String) -> Bundle? {
+      Bundle.module.path(forResource: name, ofType: "lproj").flatMap { Bundle(path: $0) }
+    }
+    return (open("zh-Hans"), open("en"))
+  }()
 }
 
 extension Lang {

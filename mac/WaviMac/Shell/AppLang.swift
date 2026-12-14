@@ -7,6 +7,7 @@
 // Settings) is kept aside and put back on 跟随系统.
 import Foundation
 import Observation
+import Synchronization
 import WaviCore
 import WaviKit
 
@@ -123,12 +124,36 @@ extension String {
     var resource = resource
     resource.locale = AppLang.locale
     if Thread.isMainThread { MainActor.assumeIsolated { _ = AppLang.shared.lang } }
-    self.init(localized: resource)
+    self = UIText.resolve(resource)
   }
 
   /// A catalog entry with its own key (`worktree.operation.merge`) and Chinese default.
   init(ui key: StaticString, defaultValue: String.LocalizationValue) {
     self.init(ui: LocalizedStringResource(key, defaultValue: defaultValue))
+  }
+}
+
+/// The catalog's texts already looked up. Foundation reads the whole table again for every lookup in a locale of its
+/// own (`LocalizedStringResource.locale`, which `String(ui:)` always sets), about 0.5 ms each; the menus, the toolbar and
+/// the sidebar made hundreds per window update, most of a session switch's main-thread time. The same resource (key,
+/// arguments, table, bundle, locale) always gives the same text.
+enum UIText {
+  private static let texts = Mutex<[String: String]>([:])
+  /// Arguments vary (counts, names, times): the cache starts again past this many entries.
+  private static let limit = 4096
+
+  static func resolve(_ resource: LocalizedStringResource) -> String {
+    let key = [
+      resource.locale.identifier, resource.table ?? "", resource.key, String(describing: resource.bundle),
+      String(describing: resource.defaultValue),
+    ].joined(separator: "\u{1}")
+    if let text = texts.withLock({ $0[key] }) { return text }
+    let text = String(localized: resource)
+    texts.withLock { texts in
+      if texts.count >= limit { texts.removeAll(keepingCapacity: true) }
+      texts[key] = text
+    }
+    return text
   }
 }
 
