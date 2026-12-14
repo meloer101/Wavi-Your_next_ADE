@@ -1233,6 +1233,10 @@
   opacity: 0.9;
 }
 
+.stopButton {
+  margin-right: auto;
+}
+
 .button:disabled {
   opacity: 0.5;
 }

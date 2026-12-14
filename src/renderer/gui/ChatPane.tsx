@@ -126,7 +126,6 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
   const scope = useSecondaryWindow()?.projectId ?? null
   const choices = useMemo(() => projectChoices(scope ? projects.filter((p) => p.id === scope) : projects, worktrees), [scope, projects, worktrees])
   const projectId = worktrees.find((w) => w.id === worktreeId)?.projectId
-  const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} />
   // Figma 59J: the agent's current task list, above the composer.
   const todos = useMemo(() => currentTodos(state.items), [state.items])
   // Figma 74: Claude's workflow runs, drawn at their Workflow calls; a Workflow ask is answered on that card.
@@ -214,6 +213,7 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
     [sessionId, willQueue, users]
   )
   const interrupt = useCallback(() => void window.tr.gui.interrupt(sessionId).catch(() => {}), [sessionId])
+  const promptCard = prompt && <PromptCard key={prompt.id} sessionId={sessionId} prompt={prompt} agentLabel={label} answer={answer} pending={answering === prompt.id} bindKeys={bindKeys} stop={interrupt} />
 
   // Figma 90G′: edited messages' earlier versions, read from the transcript (main parses it whole): once when the chat
   // opens; after an edit or a rewind here, again at the end of every turn (the new version is written as it runs).

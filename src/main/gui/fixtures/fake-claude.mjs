@@ -390,7 +390,8 @@ function control(message) {
   } else if (r.subtype === 'set_permission_mode' || r.subtype === 'apply_flag_settings') reply({})
   else if (r.subtype === 'interrupt') {
     reply({})
-    if (slow) {
+    // A turn streaming, or waiting on a permission or a question, ends; what it asked is gone with it.
+    if (slow || turn?.waiting) {
       clearInterval(slow)
       slow = null
       out({ type: 'result', subtype: 'error_during_execution', is_error: true, session_id: SESSION })

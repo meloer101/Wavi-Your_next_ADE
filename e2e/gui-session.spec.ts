@@ -442,6 +442,16 @@ test.describe('F23 GUI session (Claude)', () => {
     await settled()
   })
 
+  test('停止 on a waiting card ends the turn', async () => {
+    await send('please write a file')
+    const card = page.getByTestId('gui-permission')
+    await expect(card).toBeVisible(WITHIN)
+    await card.getByRole('button', { name: '停止' }).click()
+    await expect(card).toHaveCount(0, WITHIN)
+    await settled()
+    await expect(input()).toBeVisible()
+  })
+
   test('a permission to edit a file shows the change (Figma 59I)', async () => {
     await send('patch file')
     const card = page.getByTestId('gui-permission')
