@@ -365,3 +365,19 @@ func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   #expect(decode(5..<bytes.count) == "🙂")
   #expect(stream.finish() == "")
 }
+
+@Test @MainActor func outputRightAfterInputSkipsTheCoalescingInterval() async throws {
+  var emitted: [String] = []
+  let batcher = OutputBatcher { emitted.append($0) }
+  batcher.append("a", utf16Count: 1)
+  batcher.flush()
+  // Sustained output: the next chunk waits for the interval.
+  batcher.append("b", utf16Count: 1)
+  #expect(batcher.timerDelayed)
+  // Input reached the PTY: its echo goes out on the next turn of the main queue, with what was waiting.
+  batcher.inputWritten()
+  batcher.append("c", utf16Count: 1)
+  #expect(!batcher.timerDelayed)
+  for _ in 0..<100 where emitted.count < 2 { try await Task.sleep(for: .milliseconds(1)) }
+  #expect(emitted == ["a", "bc"])
+}

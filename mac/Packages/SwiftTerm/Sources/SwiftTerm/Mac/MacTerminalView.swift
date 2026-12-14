@@ -93,6 +93,11 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     private var findBarOptions: SearchOptions = SearchOptions()
     var debug: TerminalDebugView?
     var pendingDisplay: Bool = false
+    // Wavi: when new data last asked for an update, and until when output answers input just sent (`DispatchTime`
+    // uptime ns), for `queuePendingDisplay`'s throttle; whether an unthrottled update is queued.
+    var lastQueuedDisplay: UInt64 = 0
+    var echoUntil: UInt64 = 0
+    var pendingEchoDisplay = false
     
     var cellDimension: CellDimension!
     var caretView: CaretView!
