@@ -436,7 +436,7 @@ test.describe('F23 GUI session (Claude)', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await card.getByRole('button', { name: /^允许/ }).click()
     await expect(card).toHaveCount(0, WITHIN)
-    // Figma 138A2: an edit is a row of its own with its change shown, no click; a click closes it.
+    // Figma 138A2: an edit on its own shows its change, no click; a click closes it.
     const row = feed().getByRole('button', { name: /编辑\s*src\/auth\/refresh\.ts/ }).last()
     await expect(row).toHaveAttribute('aria-expanded', 'true', WITHIN)
     const shown = feed().getByTestId('gui-diff').last()
@@ -446,6 +446,22 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(row).toHaveAttribute('aria-expanded', 'false')
     await row.click()
     await expect(shown).toBeVisible()
+    // Folded with a read (Figma 119) the change is behind the summary row; opened, the edit's row already shows it.
+    await send('read then patch')
+    await expect(feed().getByText('Patched it')).toBeVisible(WITHIN)
+    await settled()
+    const folded = feed().getByRole('button', { name: /读取了 1 个文件，编辑了 1 个文件/ }).last()
+    await expect(folded).toHaveAttribute('aria-expanded', 'false')
+    await folded.click()
+    const steps = feed().getByTestId('gui-tool-group-steps').last()
+    await expect(steps.getByRole('button', { name: /编辑\s*src\/auth\/refresh\.ts/ })).toHaveAttribute('aria-expanded', 'true')
+    await expect(steps.getByTestId('gui-diff')).toBeVisible()
+    await page.emulateMedia({ colorScheme: 'light' })
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: join(SHOTS, 'edit-row-light.png') })
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await folded.click()
   })
 
   test('tool rows read as icon · verb · target; a command’s output keeps its colors (Figma 59J)', async () => {

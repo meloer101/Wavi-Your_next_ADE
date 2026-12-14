@@ -251,6 +251,17 @@ function reply(text) {
     out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'Todos have been modified successfully.' }] }, session_id: SESSION, parent_tool_use_id: null })
     return finish()
   }
+  if (text.includes('read then patch')) {
+    // A read and an edit with no words between them: one summary row (Figma 119), the edit's diff open inside it.
+    const path = `${process.cwd()}/src/auth/refresh.ts`
+    const tool = (id, name, input, extra) => {
+      out({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id, name, input }] }, session_id: SESSION, parent_tool_use_id: null })
+      out({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: 'ok' }] }, session_id: SESSION, parent_tool_use_id: null, tool_use_result: extra })
+    }
+    tool('tu-read-then', 'Read', { file_path: path })
+    tool('tu-then-patch', 'Edit', { file_path: path, old_string: 'a', new_string: 'b' }, { filePath: path, structuredPatch: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, lines: ['-a', '+b'] }] })
+    return finish({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Patched it' }] }, session_id: SESSION, parent_tool_use_id: null })
+  }
   if (text.includes('patch file')) {
     // An Edit asked about first (Figma 59I: the permission card shows its diff).
     const input = { file_path: `${process.cwd()}/src/auth/refresh.ts`, old_string: "export async function refresh(req) {\n  const token = localStorage.getItem('token')", new_string: 'export async function refresh(req) {\n  const token = req.cookies.session\n  if (!token) return unauthorized()' }
