@@ -23,7 +23,7 @@ import { useLiveSessions } from './live-sessions'
 import { ensureTerminal, getSurface, getXtermSurface, pruneTerminals, resyncTerminal, setTerminalShown } from './registry'
 import { pruneTyping } from './typing'
 import { addFiles, attachFileInput } from './file-input'
-import { closeTerminalSearch } from './search-store'
+import { closeTerminalSearch, useTerminalSearch } from './search-store'
 import { TerminalSearch } from './TerminalSearch'
 import styles from './TerminalArea.module.css'
 
@@ -156,6 +156,8 @@ const TerminalPane = memo(function TerminalPane({ sessionId, cwd, agent, active,
   useLang()
   // The overview may show this terminal in its own host for a while (borrow.ts).
   const borrowedHost = useBorrowedTerminal((s) => s.hosts[sessionId] ?? null)
+  // The find bar (Figma 140G) pushes the grid down: the host starts under it, so the observer refits the grid.
+  const findOpen = useTerminalSearch((s) => s.open)
   const placed = rect !== undefined
   const shown = placed || borrowedHost !== null
   // Spawn lazily: nothing is created until the session has been shown once (a live process is attached at once).
@@ -183,7 +185,7 @@ const TerminalPane = memo(function TerminalPane({ sessionId, cwd, agent, active,
         // The keyboard went into this pane's terminal (a click): its session becomes the active one (PRD F20).
         onFocus={() => useWorkspace.getState().focusPane(sessionId)}
       >
-        <div ref={hostRef} className={styles.host} />
+        <div ref={hostRef} className={styles.host} data-find={findOpen && active ? '' : undefined} />
       </div>
       {placed && <PaneStrips sessionId={sessionId} active={active} />}
     </div>
@@ -432,6 +434,7 @@ export function PaneHosts({ placements }: { placements: Readonly<Record<SessionI
 
 function PaneHost({ sessionId, rect, active }: { sessionId: SessionId; rect: PanePlacement; active: boolean }) {
   const hostRef = useRef<HTMLDivElement>(null)
+  const findOpen = useTerminalSearch((s) => s.open)
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
@@ -448,7 +451,7 @@ function PaneHost({ sessionId, rect, active }: { sessionId: SessionId; rect: Pan
         onClick={() => getSurface(sessionId)?.focus()}
         onFocus={() => useWorkspace.getState().focusPane(sessionId)}
       >
-        <div ref={hostRef} className={styles.host} />
+        <div ref={hostRef} className={styles.host} data-find={findOpen && active ? '' : undefined} />
       </div>
       <PaneStrips sessionId={sessionId} active={active} />
     </div>
