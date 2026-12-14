@@ -104,10 +104,6 @@ interface Props {
   busy: boolean
   commands: readonly GuiCommand[]
   config: readonly GuiConfigOption[]
-  /** A card waits: with the composer empty, ⏎ / ⎋ / 1–9 / ↑↓ go to `cardKey` first (ChatPane). */
-  cardWaiting: boolean
-  /** Answers the waiting card from a key typed into the empty composer; true when the card took it. */
-  cardKey(event: KeyboardEvent): boolean
   /** `from`: where the composer's first line was (Figma 98), for the message to fly from. */
   send(text: string, attachments: readonly string[], from?: Point): void
   interrupt(): void
@@ -139,7 +135,7 @@ function holdPlaceholder(editor: Editor | null): void {
   })
 }
 
-export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, commands, config, cardWaiting, cardKey, send, interrupt, setConfig, switchable, switchAgent }: Props) {
+export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, commands, config, send, interrupt, setConfig, switchable, switchAgent }: Props) {
   const m = useMessages(M)
   const draft = useGuiSessions((s) => s.drafts[sessionId]) ?? draftOf(sessionId)
   const attachments = useGuiSessions((s) => s.attachments[sessionId]) ?? []
@@ -186,8 +182,6 @@ export const Composer = memo(function Composer({ sessionId, agent, cwd, busy, co
   }
 
   const onKeyDown = (event: KeyboardEvent, caret: CaretContext): boolean => {
-    // An empty composer gives the card above it its keys (ChatPane).
-    if (cardWaiting && empty && !menuOpen && cardKey(event)) return true
     const { key, shiftKey, metaKey, ctrlKey, altKey, keyCode, isComposing } = event
     const action = composerKey({ key, shiftKey, metaKey, ctrlKey, altKey, keyCode, isComposing }, { menuOpen, busy, inCode: caret.inCode })
     const editor = editorRef.current

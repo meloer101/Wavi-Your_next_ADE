@@ -1,4 +1,4 @@
-// The commit graph (PRD F6, Figma 13B / 13H): one 28px row per commit — lanes drawn as SVG, ✓ on the active worktree's
+// The commit graph (PRD F6, Figma 13B / 13H): one 26px row per commit — lanes drawn as SVG, ✓ on the active worktree's
 // HEAD, GraphRef pills, subject and age. Rows have a fixed height, so only the visible window is rendered.
 import { Check, GitBranch, Globe } from '../../ui/icons'
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react'

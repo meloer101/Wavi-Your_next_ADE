@@ -2,7 +2,7 @@
 // per-launch hooks with the payloads Claude Code sends for Bash (PostToolUse = exit 0 with stdout, PostToolUseFailure =
 // `Exit code N`, PRD §6.6), so the checks travel the real path (hook → socket → main's classification → renderer).
 // Turn 1 runs the typecheck; turn 2 edits, passes the tests and fails lint, then says it is done. The overview's
-// 待审阅 row says `测试 ✓ · lint ✗ · 类型 未跑`.
+// 已完成 row says `测试 ✓ · lint ✗ · 类型 未跑`.
 // Screenshots in both themes go to test-results/turn-checks/.
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { execFileSync } from 'node:child_process'
@@ -95,7 +95,7 @@ test.describe('turn checks', () => {
     if (alive(agent?.pid() ?? null)) process.kill(agent.pid() as number, 'SIGTERM')
   })
 
-  test('the overview’s 待审阅 row says what ran this turn and how it came out', async () => {
+  test('the overview’s 已完成 row says what ran this turn and how it came out', async () => {
     // Turn 1, watched: only a typecheck. It makes the typecheck a check this session runs.
     agent.step({ hook: 'UserPromptSubmit', payload: { prompt: '先看看类型' } })
     agent.step({ hook: 'PostToolUse', payload: { tool_name: 'Bash', tool_input: { command: 'npx tsc --noEmit' }, tool_response: { stdout: '', stderr: '', interrupted: false } } })
@@ -119,7 +119,7 @@ test.describe('turn checks', () => {
 
     await page.keyboard.press('Meta+Shift+A')
     await expect(overview()).toBeVisible()
-    const row = overview().locator('section[aria-label="待审阅"]').locator(`[data-session-id="${ID}"]`)
+    const row = overview().locator('section[aria-label="已完成"]').locator(`[data-session-id="${ID}"]`)
     const tag = row.getByTestId('turn-checks')
     await expect(tag).toHaveAccessibleName('这一轮：测试通过，lint 没过，类型检查没跑', WITHIN)
     await expect(tag).toHaveText(/测试.*·.*lint.*·.*类型.*未跑/)
@@ -128,7 +128,7 @@ test.describe('turn checks', () => {
     await expect(tag.locator('[data-kind="typecheck"]')).toHaveAttribute('data-status', 'not-run')
     expect(await tag.getAttribute('title')).toContain('✗ npm run lint')
     await shoot('overview-review-row')
-    // Only 待审阅 rows carry it: the shell has none.
+    // Only 已完成 rows carry it: the shell has none.
     await expect(overview().getByTestId('turn-checks')).toHaveCount(1)
   })
 

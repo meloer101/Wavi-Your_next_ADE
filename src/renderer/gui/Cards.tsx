@@ -136,6 +136,8 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
   const [step, setStep] = useState(0)
   const [choices, setChoices] = useState<(QuestionChoice | undefined)[]>([])
   const [focused, setFocused] = useState(0)
+  // What was typed into 其他…, per question: it stays while another option is picked.
+  const [typed, setTyped] = useState<string[]>([])
   const otherRef = useRef<HTMLInputElement>(null)
   const question = prompt.questions[step]
   const choice = choices[step]
@@ -143,7 +145,8 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
 
   const choose = (index: number): void => {
     if (!question) return
-    const next = pickChoice(question, choice, index)
+    const picking = pickChoice(question, choice, index)
+    const next: QuestionChoice = picking.kind === 'other' ? { kind: 'other', text: typed[step] ?? '' } : picking
     setChoices((all) => Object.assign([...all], { [step]: next }))
     setFocused(index)
     if (next.kind === 'other') requestAnimationFrame(() => otherRef.current?.focus())
@@ -199,8 +202,8 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
         return true
       case 'move':
         setFocused((at) => stepIndex(at, key.delta, count))
-        // One answer: the highlight is what ↵ takes, so moving off a picked option drops the pick.
-        if (question && !question.multiSelect && choice?.kind === 'option') setChoices((all) => Object.assign([...all], { [step]: undefined }))
+        // One answer: the highlight is what ↵ takes, so moving drops the pick.
+        if (question && !question.multiSelect && choice) setChoices((all) => Object.assign([...all], { [step]: undefined }))
         return true
     }
   }
@@ -234,25 +237,26 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
               {index + 1}
             </span>
             <span className={styles.optionText}>
-              <span className={styles.optionLabel}>{option.label}</span>
+              <span>{option.label}</span>
               {option.description && <span className={styles.optionDescription}>{option.description}</span>}
             </span>
             {question.multiSelect && picked(index) && <Check size={16} aria-hidden />}
           </button>
         ))}
       </div>
-      {/* 其他 is always there; clicking or typing in it picks it. */}
+      {/* 其他 is always there; typing in it picks it (a click alone changes nothing). */}
       <input
         ref={otherRef}
         className={styles.otherInput}
         data-focused={focused === last || choice?.kind === 'other'}
         aria-label={m.other}
         placeholder={m.otherOption}
-        value={choice?.kind === 'other' ? choice.text : ''}
-        onClick={() => choose(last)}
+        value={typed[step] ?? ''}
+        onFocus={() => setFocused(last)}
         onChange={(e) => {
           const text = e.currentTarget.value
-          setChoices((all) => Object.assign([...all], { [step]: { kind: 'other', text } }))
+          setTyped((all) => Object.assign([...all], { [step]: text }))
+          setChoices((all) => Object.assign([...all], { [step]: text ? { kind: 'other', text } : undefined }))
           setFocused(last)
         }}
         onKeyDown={(e) => {
@@ -265,8 +269,10 @@ function QuestionCard({ prompt, answer, pending, bindKeys }: CardProps<Extract<G
             e.preventDefault()
             e.stopPropagation()
             // The pane ignores keys typed in an input, so a second ⎋ skips here.
-            if (choice?.kind === 'other') setChoices((all) => Object.assign([...all], { [step]: undefined }))
-            else skip()
+            if (typed[step]) {
+              setTyped((all) => Object.assign([...all], { [step]: '' }))
+              setChoices((all) => Object.assign([...all], { [step]: undefined }))
+            } else skip()
           }
         }}
       />

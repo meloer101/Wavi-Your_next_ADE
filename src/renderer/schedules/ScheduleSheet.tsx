@@ -583,12 +583,12 @@ function Sheet({ state }: { state: SheetState }) {
                   <input className={styles.mono} aria-label={m.precheck} value={form.precheck} spellCheck={false} placeholder={m.oneCommand} onChange={(e) => set('precheck', e.currentTarget.value)} />
                 </Field>
               ) : (
-                <button type="button" className={sheet.advanced} aria-expanded={false} onClick={() => setPrecheckOpen(true)}>
-                  <span className={sheet.label}>{m.precheck}</span>
-                  <span className={sheet.advancedBranch}>{m.noPrecheck}</span>
-                  <span className={sheet.spacer} />
-                  <ChevronRight {...ICON} />
-                </button>
+                <Field label={m.precheck}>
+                  <button type="button" className={styles.disclose} aria-label={m.precheck} aria-expanded={false} onClick={() => setPrecheckOpen(true)}>
+                    <span>{m.noPrecheck}</span>
+                    <ChevronRight size={11} aria-hidden />
+                  </button>
+                </Field>
               )}
             </>
           )}

@@ -162,10 +162,6 @@
   opacity: 1;
 }
 
-.spacer {
-  flex: 1;
-}
-
 .shortcut {
   font: var(--text-mono-s);
   opacity: 0.55;

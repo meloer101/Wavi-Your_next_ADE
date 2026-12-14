@@ -231,7 +231,7 @@ function ItemRow({ item, project, result }: { item: BoardItem; project: Project;
 
 /**
  * The session started on this item: its status (glyph and word) and title; a click enters it. A 自动领取 issue whose report
- * waits says 待审阅 — the word 看板 · 进度 gives done_unread — even when the user has already looked at the session (idle).
+ * waits says 待审阅 — done_unread's state, 进度's 已完成 column — even when the user has already looked at the session (idle).
  */
 function LinkedSession({ session, awaiting }: { session: Session; awaiting: boolean }) {
   const m = useMessages(M)

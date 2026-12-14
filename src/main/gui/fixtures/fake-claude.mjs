@@ -1,7 +1,7 @@
 // A stand-in for `claude -p --input-format stream-json --output-format stream-json …` (PRD §6.17, the message shapes
 // of scripts/spikes/53-gui-claude-stream-lab.mjs) for the GUI host's tests: no model, no tokens. A message containing
 // "write" asks `can_use_tool` for a Write first; "ask me" asks an AskUserQuestion, "plan next" an ExitPlanMode (the two
-// prompts the phone answers too, PRD F22 v1.220 ①); "die" exits with an error; "slow" streams until interrupted; "late echo"
+// prompts the phone answers too, PRD F22 v1.220 ①); "die" exits with an error; "ask late" asks for a Write 2.5 s in; "slow" streams until interrupted; "late echo"
 // replays the message 1.5 s late; "think" thinks for 1.2 s first and sends it without text (display omitted); "colors"
 // runs a command with colored output; "visuals" searches the web, fetches a page, runs a failing vitest and a crashing
 // dev server and names files in its reply (Figma 90); "tasks" writes a task list (TodoWrite), "tasks done" finishes it; "patch file" asks
@@ -123,6 +123,17 @@ function reply(text) {
   if (text.includes('die')) {
     process.stderr.write('Error: fake crash\n')
     process.exit(2)
+  }
+  if (text.includes('ask late')) {
+    // The permission comes after a while: time to be typing something else when the card arrives.
+    setTimeout(() => {
+      const input = { file_path: 'a.txt', content: 'hi' }
+      out({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'tool_use', id: 'tu1', name: 'Write', input }] }, session_id: SESSION, parent_tool_use_id: null })
+      out({ type: 'control_request', request_id: 'req-late', request: { subtype: 'can_use_tool', tool_name: 'Write', input, permission_suggestions: [{ type: 'addRules' }], tool_use_id: 'tu1' } })
+      turn.waiting = 'req-late'
+      turn.toolUse = 'tu1'
+    }, 2500)
+    return
   }
   if (text.includes('slow')) {
     slow = setInterval(() => out({ type: 'stream_event', event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '.' } }, session_id: SESSION }), 50)

@@ -417,6 +417,31 @@ test.describe('F23 GUI session (Claude)', () => {
     await expect(card).toHaveCount(0, WITHIN)
   })
 
+  test('a card that arrives while a queued message is being edited leaves the keys there; switching to the session gives them to the card', async () => {
+    await send('ask late')
+    await send('queued words')
+    const queued = page.getByTestId('gui-queued')
+    await expect(queued).toContainText('queued words', WITHIN)
+    await queued.getByRole('button', { name: 'queued words' }).click()
+    const editing = queued.getByRole('textbox')
+    await expect(editing).toBeFocused()
+    const card = page.getByTestId('gui-permission')
+    await expect(card).toBeVisible(WITHIN)
+    await expect(editing).toBeFocused()
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(500)
+    await expect(card).toBeVisible()
+    await expect(queued).toContainText('queued words')
+    // Its row in the sidebar hands the session the keyboard: ⏎ then answers the card.
+    const row = page.locator('[data-region="sidebar"] [data-session-id]').first()
+    await row.focus()
+    await row.click()
+    await page.keyboard.press('Enter')
+    await expect(card).toHaveCount(0, WITHIN)
+    await expect(feed().getByText('Hello: queued words')).toBeVisible(WITHIN)
+    await settled()
+  })
+
   test('a permission to edit a file shows the change (Figma 59I)', async () => {
     await send('patch file')
     const card = page.getByTestId('gui-permission')
