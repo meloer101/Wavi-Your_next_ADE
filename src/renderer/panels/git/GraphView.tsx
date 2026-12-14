@@ -1,7 +1,7 @@
 // The commit graph (PRD F6, Figma 13B / 13H): one 28px row per commit — lanes drawn as SVG, ✓ on the active worktree's
 // HEAD, GraphRef pills, subject and age. Rows have a fixed height, so only the visible window is rendered.
 import { Check, GitBranch, Globe } from '../../ui/icons'
-import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react'
 import type { GraphRow } from '@shared/git-graph/lanes'
 import type { GitCommit } from '@shared/git-graph/log'
 import { defineMessages } from '@shared/i18n'
@@ -240,7 +240,6 @@ interface RowProps {
 
 const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age, graphWidth, textLeft, cardKeys, onCardEnter, onCardLeave, onCardClose }: RowProps) {
   const m = useMessages(M)
-  const color = laneColor(row.color)
   const sessionPill = pills?.find((p) => p.kind === 'worktree' && p.sessionId)
 
   // pointerenter does not fire again when the pointer moves from a pill to the row around it, so the target decides.
@@ -287,8 +286,8 @@ const CommitRow = memo(function CommitRow({ index, commit, row, head, pills, age
       <Lanes row={row} head={head} width={graphWidth} />
       <div className={styles.commitText} style={{ left: textLeft }}>
         {head && <Check size={16} className={styles.headCheck} aria-label={m.head} />}
-        {pills && <Pills pills={pills} cardKeys={cardKeys} color={color} onOpen={openSession} />}
-        <span className={styles.subject} data-head={head || undefined}>
+        {pills && <Pills pills={pills} cardKeys={cardKeys} onOpen={openSession} />}
+        <span className={styles.subject}>
           {commit.subject}
         </span>
         <span className={styles.age}>{age}</span>
@@ -325,7 +324,7 @@ function Lanes({ row, head, width }: { row: GraphRow; head: boolean; width: numb
  * the first line, which CSS cannot do for a wrapped box, so the subject starts right after them instead of at the
  * box's full width.
  */
-function Pills({ pills, cardKeys, color, onOpen }: { pills: GraphPill[]; cardKeys: (string | null)[] | undefined; color: string; onOpen(sessionId: string): void }) {
+function Pills({ pills, cardKeys, onOpen }: { pills: GraphPill[]; cardKeys: (string | null)[] | undefined; onOpen(sessionId: string): void }) {
   const box = useRef<HTMLSpanElement>(null)
   useLayoutEffect(() => {
     const element = box.current
@@ -348,16 +347,15 @@ function Pills({ pills, cardKeys, color, onOpen }: { pills: GraphPill[]; cardKey
   return (
     <span ref={box} className={styles.pills}>
       {pills.map((pill, i) => (
-        <RefPill key={`${pill.kind}:${pill.name}`} pill={pill} cardKey={cardKeys?.[i] ?? null} color={color} onOpen={onOpen} />
+        <RefPill key={`${pill.kind}:${pill.name}`} pill={pill} cardKey={cardKeys?.[i] ?? null} onOpen={onOpen} />
       ))}
     </span>
   )
 }
 
-/** Figma GraphRef (153:210): stroke and icon take the commit's lane colour. */
-function RefPill({ pill, cardKey, color, onOpen }: { pill: GraphPill; cardKey: string | null; color: string; onOpen(sessionId: string): void }) {
+/** Figma 138H Ref: a branch or tag on a pale fill. */
+function RefPill({ pill, cardKey, onOpen }: { pill: GraphPill; cardKey: string | null; onOpen(sessionId: string): void }) {
   const m = useMessages(M)
-  const style = { '--pill-color': color } as CSSProperties
   const card = cardKey ? { [CARD_ATTR]: cardKey } : {}
   if (pill.kind === 'worktree' && pill.sessionId && pill.status) {
     const sessionId = pill.sessionId
@@ -366,7 +364,6 @@ function RefPill({ pill, cardKey, color, onOpen }: { pill: GraphPill; cardKey: s
         type="button"
         className={styles.pill}
         data-kind="worktree"
-        style={style}
         {...card}
         aria-label={m.switchTo(pill.name)}
         onClick={() => onOpen(sessionId)}
@@ -377,9 +374,9 @@ function RefPill({ pill, cardKey, color, onOpen }: { pill: GraphPill; cardKey: s
     )
   }
   return (
-    <span className={styles.pill} data-kind={pill.kind} style={style} {...card} title={pill.kind === 'local' ? undefined : pill.name}>
-      {pill.kind === 'local' && <GitBranch size={14} className={styles.pillIcon} aria-label={m.localBranch} />}
-      {pill.kind === 'remote' && <Globe size={14} className={styles.pillIcon} aria-label={m.remoteBranch} />}
+    <span className={styles.pill} data-kind={pill.kind} {...card} title={pill.kind === 'local' ? undefined : pill.name}>
+      {pill.kind === 'local' && <GitBranch size={12} className={styles.pillIcon} aria-label={m.localBranch} />}
+      {pill.kind === 'remote' && <Globe size={12} className={styles.pillIcon} aria-label={m.remoteBranch} />}
       <span className={styles.pillName}>{pill.name}</span>
     </span>
   )

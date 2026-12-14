@@ -42,7 +42,6 @@ const BASELINE: Record<string, number> = {
   'overview/SessionOverlay.module.css': 3,
   'panels/files/FilesView.module.css': 1,
   'panels/files/MarkdownView.module.css': 1,
-  'panels/git/GitView.module.css': 3,
   'panels/merge/MergeSheet.module.css': 1,
   'session-meta/SessionMeta.module.css': 2,
   'settings/PhonePane.module.css': 2,
