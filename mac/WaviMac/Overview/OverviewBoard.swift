@@ -388,7 +388,7 @@ struct OverviewBoard: View {
       enterSession: enter, stopSession: stop,
       dispatch: { card, agent, picked in
         let store = store
-        Task { await tasks.dispatchLeader(card, agent: agent, model: picked, store: store) }
+        Task { await tasks.dispatchLeader(card, agent: agent, options: picked, store: store) }
       },
       focusBoard: { boardFocused = true },
       missing: store.isPreview

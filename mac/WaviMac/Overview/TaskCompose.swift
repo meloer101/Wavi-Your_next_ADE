@@ -15,9 +15,9 @@ struct TaskComposeBox: View {
   var missing: [CliAgent] = []
   /// An agent's models as its CLI lists them (asked once per box), for the model column.
   var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
-  /// The card was made: the board takes the keyboard back and starts its leader with the model picked, if one was
-  /// chosen.
-  let onPasted: (TaskCard, CliAgent?, String?) -> Void
+  /// The card was made: the board takes the keyboard back and starts its leader with the model and effort picked, if
+  /// one was chosen.
+  let onPasted: (TaskCard, CliAgent?, LeaderOptions) -> Void
 
   @State private var text = ""
   @State private var project: String = ""
@@ -27,6 +27,7 @@ struct TaskComposeBox: View {
   @State private var attachments: [String] = []
   @State private var probed: [CliAgent: [GuiConfigValue]] = [:]
   @State private var picks = LeaderModels.saved()
+  @State private var efforts = LeaderModels.saved(LeaderModels.effortsKey)
 
   static let width: CGFloat = 460
   static let leaderKey = "taskBoard.leader"
@@ -66,6 +67,7 @@ struct TaskComposeBox: View {
             .accessibilityLabel(Text("项目"))
           }
           leaderMenu
+          if let agent = chosen, !LeaderPicks.efforts(agent).isEmpty { effortMenu(agent) }
         }
         Spacer()
         Button(action: paste) {
@@ -172,6 +174,43 @@ struct TaskComposeBox: View {
     .accessibilityLabel(Text("主理人"))
   }
 
+  /// The effort button (Figma 146F: the gauge and 高, no arrows), shown while the leader's CLI takes an effort; its menu
+  /// is 默认, then the agent's levels (LeaderPickers.tsx).
+  private func effortMenu(_ agent: CliAgent) -> some View {
+    let used = LeaderPicks.usedPick(efforts[agent.rawValue], offered: LeaderPicks.efforts(agent))
+    return Menu {
+      Section(String(ui: "推理强度")) {
+        Toggle(isOn: Binding(get: { used == nil }, set: { _ in pickEffort(agent, nil) })) { Text("默认") }
+        ForEach(LeaderPicks.efforts(agent), id: \.self) { value in
+          Toggle(isOn: Binding(get: { used == value }, set: { _ in pickEffort(agent, value) })) {
+            Text(Self.effortTitle(value))
+          }
+        }
+      }
+    } label: {
+      Label {
+        if let used { Text(Self.effortTitle(used)) } else { Text("默认推理强度") }
+      } icon: {
+        Image(systemName: "gauge.with.needle")
+      }
+    }
+    .menuStyle(.button)
+    .buttonStyle(.borderless)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .accessibilityLabel(Text("推理强度"))
+  }
+
+  /// A level's words (LeaderPickers.tsx `effortText`): Pi's `off` is 关.
+  private static func effortTitle(_ value: String) -> LocalizedStringResource {
+    value == "off" ? "关" : Effort.title(value)
+  }
+
+  private func pickEffort(_ agent: CliAgent, _ value: String?) {
+    efforts[agent.rawValue] = value
+    LeaderModels.save(efforts, LeaderModels.effortsKey)
+  }
+
   /// The model's label while one is picked and listed, else the agent's name.
   private func leaderLabel(_ agent: CliAgent) -> String {
     let listed = probed[agent] ?? []
@@ -229,9 +268,11 @@ struct TaskComposeBox: View {
       body: split.body.isEmpty ? nil : split.body, attachments: attachments.isEmpty ? nil : attachments,
       pos: state.pos)
     let agent = child ? nil : chosen
-    let picked = agent.flatMap { agent in
-      LeaderPicks.usedPick(picks[agent.rawValue], offered: (probed[agent] ?? []).map(\.value))
-    }
+    let picked = LeaderOptions(
+      model: agent.flatMap { agent in
+        LeaderPicks.usedPick(picks[agent.rawValue], offered: (probed[agent] ?? []).map(\.value))
+      },
+      effort: agent.flatMap { LeaderPicks.usedPick(efforts[$0.rawValue], offered: LeaderPicks.efforts($0)) })
     Task {
       defer { busy = false }
       guard let made = await model.create(draft) else { return }
@@ -251,16 +292,23 @@ struct TaskComposeBox: View {
   }
 }
 
-/// The model picked per agent for a card's leader, remembered on this Mac (picks.ts `leaderPicks.models`); absent
-/// means 默认.
+/// The model (and, under `effortsKey`, the effort) picked per agent for a card's leader, remembered on this Mac
+/// (picks.ts `leaderPicks.models` / `.efforts`); absent means 默认.
 enum LeaderModels {
   static let key = "taskBoard.leaderModels"
+  static let effortsKey = "taskBoard.leaderEfforts"
 
-  static func saved() -> [String: String] {
+  static func saved(_ key: String = key) -> [String: String] {
     (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:]
   }
 
-  static func save(_ picks: [String: String]) { UserDefaults.standard.set(picks, forKey: key) }
+  static func save(_ picks: [String: String], _ key: String = key) { UserDefaults.standard.set(picks, forKey: key) }
+}
+
+/// What a card's leader starts with beyond its agent; nil passes none (默认).
+struct LeaderOptions: Equatable {
+  var model: String?
+  var effort: String?
 }
 
 /// A card's files (Figma 146F / 146G): a picture is a 64 pt thumbnail, any other file a chip with its name; `remove`

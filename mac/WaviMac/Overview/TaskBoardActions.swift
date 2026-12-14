@@ -186,7 +186,9 @@ extension TaskBoardModel {
 
   /// Starts the card's leader: a new worktree session of `agent` with the card as its first message, bound to the
   /// card. A failure is said on the card (its note) and in 「动态」; a success clears an earlier failure's note.
-  func dispatchLeader(_ card: TaskCard, agent: CliAgent, model: String? = nil, store: WorkspaceStore) async {
+  func dispatchLeader(
+    _ card: TaskCard, agent: CliAgent, options: LeaderOptions = LeaderOptions(), store: WorkspaceStore
+  ) async {
     // One claim shared with `wavi run --task` (DispatchHub), then the card as it is now: that may have bound a session.
     guard dispatching.insert(card.id).inserted else { return }
     defer { dispatching.remove(card.id) }
@@ -194,7 +196,7 @@ extension TaskBoardModel {
       card.sessionId.map({ store.session($0) == nil }) ?? true
     else { return }
     let lang: Lang = AppLang.lang
-    if let reason = await startLeader(card, agent: agent, model: model, store: store) {
+    if let reason = await startLeader(card, agent: agent, options: options, store: store) {
       noteEvents([TaskActivity.Event(at: now(), kind: .notDispatched, seq: card.seq, title: card.title, reason: reason)]
       )
       await update(card.id, TaskPatch(note: .set(reason.note(lang))))
@@ -204,7 +206,7 @@ extension TaskBoardModel {
   }
 
   /// nil when the leader started.
-  private func startLeader(_ card: TaskCard, agent: CliAgent, model: String?, store: WorkspaceStore) async
+  private func startLeader(_ card: TaskCard, agent: CliAgent, options: LeaderOptions, store: WorkspaceStore) async
     -> LeaderFailure?
   {
     guard Dispatch.canLeadCard(.agent(agent)) else { return .failed }
@@ -223,8 +225,9 @@ extension TaskBoardModel {
       path: "\(git.worktreesDir)/\(folder)", branch: branch, base: base, folder: folder,
       prepare: git.includeCount > 0 || git.hasSetup)
     var launch = AgentLaunchOptions()
-    // The model picked in the box's model column (PRD F9 v1.275); nil passes none (默认).
-    launch.model = model
+    // The model and effort picked in the box (PRD F9 v1.275, Figma 146F); nil passes none (默认).
+    launch.model = options.model
+    launch.effort = options.effort
     launch.initialPrompt = TaskCardText.leaderMessage(
       seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
     // Claude asks before it reads outside its worktree unless the card's attachment folder is named.

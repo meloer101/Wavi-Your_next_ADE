@@ -8,7 +8,8 @@
 // while the board stays, bound to the card before its worktree is made; a leader whose bind fails is not started and
 // leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the leader message on its
 // command line, and Esc closes it; a card in a folder that is not a git repository is not dispatched and says why on
-// the card and in 动态; ⇥ adds a sub-card; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
+// the card and in 动态; the box's remembered effort reaches the leader's argv; ⇥ adds a sub-card; a drag's place is
+// saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -108,7 +109,9 @@
         tasks.loaded && tasks.tasks.isEmpty && tasks.projects.map(\.id) == ["p1", "p2"],
         "loaded \(tasks.loaded), cards \(tasks.tasks.count), projects \(tasks.projects.map(\.id))")
 
-      // (2) N: the box, with the keyboard in its field.
+      // (2) N: the box, with the keyboard in its field. 高 is the effort remembered for Claude (Figma 146F).
+      UserDefaults.standard.set(["claude": "high"], forKey: LeaderModels.effortsKey)
+      defer { UserDefaults.standard.removeObject(forKey: LeaderModels.effortsKey) }
       await key(45, "n")
       let boxed = await wait(seconds: 3) { tasks.compose != nil && window.firstResponder is ComposerTextView }
       let focused = window.firstResponder is ComposerTextView
@@ -168,6 +171,10 @@
         "⏎ on the card opens its session over the board, and the leader gets the card on its command line",
         overlaid && started && message.map { argv.contains($0) } == true,
         "overlay \(overview.overlay ?? "none"), started \(started), argv \(argv)")
+      let effortAt = argv.firstIndex(of: "--effort")
+      check(
+        "the effort remembered in the box (高) reaches the leader's command line",
+        effortAt.map { $0 + 1 < argv.count && argv[$0 + 1] == "high" } == true, "argv \(argv)")
       await key(53, "\u{1b}")
       check(
         "Esc closes the session over the board and keeps the board",

@@ -438,7 +438,10 @@ final class DispatchHub {
     let what = "\(agent.rawValue)\(modelText), \(Self.where(plan))"
     if late(request) { return Self.tooLate }
     if autoStart {
-      guard launch(caller, plan, childId: childId, base: branchBase ?? "HEAD", depth: depth + 1, card: card) != nil
+      guard
+        launch(
+          caller, plan, childId: childId, callId: request.callId, base: branchBase ?? "HEAD", depth: depth + 1,
+          card: card) != nil
       else {
         return .fail(.failed, Self.notAdded)
       }
@@ -466,6 +469,10 @@ final class DispatchHub {
   }
 
   private static let notAdded = "Wavi could not add the session."
+  /// To the caller when its child's card could not go under its own (handler.ts `addSubCard`).
+  static func noSubCard(_ child: String) -> String {
+    "[Wavi] Wavi could not add a card for session \(child) under yours; tell the user."
+  }
 
   private static func `where`(_ plan: PendingStart.Plan) -> String {
     (plan.branch.isEmpty ? "a read-only snapshot of your working tree" : "branch \(plan.branch)")
@@ -544,7 +551,9 @@ final class DispatchHub {
           case .failure(let missed): notAdopted.append(missed.value)
           }
         case .start(let ids, let base, _, let plan):
-          if let child = launch(parent, plan, childId: ids.childId, base: base, depth: depth(of: parentId) + 1) {
+          if let child = launch(
+            parent, plan, childId: ids.childId, callId: ids.callId, base: base, depth: depth(of: parentId) + 1)
+          {
             started.append(child)
           } else {
             notStarted.append(NotAdopted(id: ids.childId, title: plan.item.title, reason: Self.notAdded))
@@ -560,7 +569,8 @@ final class DispatchHub {
   /// Adds the child to the workspace at once (sidebar, under its dispatcher), makes its worktree in the background
   /// and starts it there with the brief as its first message, at the dispatcher's 权限 (PRD F21 v1.209).
   private func launch(
-    _ caller: Place, _ plan: PendingStart.Plan, childId: String, base: String, depth: Int, card: TaskCard? = nil
+    _ caller: Place, _ plan: PendingStart.Plan, childId: String, callId: String, base: String, depth: Int,
+    card: TaskCard? = nil
   ) -> StartedChild? {
     let snapshot = plan.item.base == WaviBase.snapshot.rawValue
     let ui: SessionUi = plan.item.gui ? .gui : .cli
@@ -598,8 +608,16 @@ final class DispatchHub {
       return nil
     }
     if card == nil {
+      let callerId = caller.session.id
       SessionCardsWatch.addSubCard(
-        caller: caller.session.id, child: childId, title: plan.item.title, task: plan.item.task)
+        caller: callerId, child: childId, title: plan.item.title, task: plan.item.task
+      ) { [weak self] in
+        // Not awaited: a held delivery must not stall the card queue (handler.ts `addSubCard`).
+        Task {
+          await self?.deliverMessage(
+            callerId, Self.noSubCard(childId), key: "card:\(callId)", title: String(ui: "派活结果"))
+        }
+      }
     }
     Task { [driver] in await driver.startEagerly(childId, gui: ui == .gui) }
     return StartedChild(id: childId, agent: plan.item.agent, title: plan.item.title, branch: plan.branch)

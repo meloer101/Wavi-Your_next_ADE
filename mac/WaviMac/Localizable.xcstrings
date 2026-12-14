@@ -4204,6 +4204,23 @@
         }
       }
     },
+    "关" : {
+      "comment" : "Reasoning effort off (Pi's thinking off).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关"
+          }
+        }
+      }
+    },
     "关掉这一格" : {
       "comment" : "View menu and pane header",
       "extractionState" : "manual",
@@ -18129,6 +18146,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认"
+          }
+        }
+      }
+    },
+    "默认推理强度" : {
+      "comment" : "The task board's new-card box: the effort button while no level is picked.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default effort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认推理强度"
           }
         }
       }

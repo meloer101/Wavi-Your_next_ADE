@@ -305,6 +305,21 @@
       check(
         "wavi run's child gets its card under the caller's", under && cardOf(child)?.title == "补 refresh 的测试",
         "child \(String(describing: cardOf(child).map { "\($0.title) under \($0.parentId ?? "-")" }))")
+      // A card the board refuses (an empty title): the caller is told (handler.ts `addSubCard`).
+      var told = false
+      let refusedChild = store.create(
+        NewSessionRequest(project: project, plan: .current, agent: .agent(.codex), ui: nil, task: nil))
+      if let leader, let refusedChild {
+        SessionCardsWatch.expectOwnCard(refusedChild)
+        SessionCardsWatch.addSubCard(caller: leader, child: refusedChild, title: "  ", task: "x") { told = true }
+      }
+      let heard = await GitPanelCheck.wait(seconds: 6) { told }
+      check(
+        "a child card the board refuses is told to the caller, with no card made",
+        heard && cardOf(refusedChild) == nil
+          && DispatchHub.noSubCard("s-1").hasPrefix("[Wavi] Wavi could not add a card"),
+        "told \(told), card \(cardOf(refusedChild)?.title ?? "none")")
+      if let refusedChild { store.remove([refusedChild]) }
       if let leader { store.remove([leader]) }
       let gone = await GitPanelCheck.wait(seconds: 6) { cardOf(leader) == nil }
       check("closing a session takes its card off the board", gone && leader != nil, "\(board.tasks.map(\.title))")
