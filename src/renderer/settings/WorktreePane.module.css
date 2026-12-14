@@ -1,43 +1,24 @@
-.page {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  /* The column sits in the middle of the area right of the nav, 40 clear on both sides (Figma 36E). */
-  justify-content: center;
-  padding: var(--titlebar-height) 40px 40px;
-}
-
-.form {
-  display: flex;
-  flex-direction: column;
-  flex: 0 1 460px;
-  min-width: 360px;
-}
-
-.title {
-  margin: 0;
-  font: var(--text-title-l);
-  letter-spacing: var(--tracking-title-l);
-  color: var(--text-primary);
-}
-
+/* Under the 端口 box, in from its edge like the row's label. */
 .hint {
-  margin: var(--space-8) 0 0;
+  margin: 0;
+  padding: 0 calc(var(--space-12) + var(--space-2));
   font: var(--text-caption);
   color: var(--text-tertiary);
 }
 
+/* Figma 139C: the short pop-up button's box, the number typed into it. */
 .port {
-  width: 88px;
-  height: 28px;
-  padding: 0 var(--space-8);
+  box-sizing: border-box;
+  width: 80px;
+  height: 24px;
+  padding: 0 var(--space-12);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-selected);
+  background: var(--bg-hover);
   box-shadow: var(--field-finish);
   color: var(--text-primary);
-  font: var(--text-mono-s);
-  text-align: right;
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
 }
 
 .port:focus-visible {

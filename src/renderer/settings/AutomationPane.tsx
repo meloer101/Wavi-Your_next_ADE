@@ -1,5 +1,6 @@
 // 设置 · 自动化 · PR (PRD F16 v1.63; AI 写 v1.68) and 派活 (PRD F21); 额度提醒 moved to 设置 · 额度.
-// Copy and layout follow Figma 16C (457:21367): section titles, then label · control rows, no explanatory lines.
+// Copy and layout follow Figma 16C (457:21367), drawn as 139D: 派活, 定时任务, 提交和 PR, 电源; label · control rows,
+// no explanatory lines.
 import { useState } from 'react'
 import type { DispatchSettings, PowerSettings, PrSettings, ScheduleSettings } from '@shared/settings'
 import { SHORTCUTS } from '@shared/shortcuts'
@@ -9,12 +10,13 @@ import { formatAccelerator } from '../ui/menu-model'
 import { openSchedules } from '../schedules/store'
 import { IssueSettings } from '../issue-watch/IssueSettings'
 import { Segmented } from '../ui/Segmented'
-import { Button, Row, Section, Toggle } from './controls'
+import { Button, Page, Row, Section, Toggle } from './controls'
 import styles from './AutomationPane.module.css'
 
 const M = defineMessages({
   zh: {
     title: '自动化',
+    commitsAndPr: '提交和 PR',
     openSchedules: '打开定时任务…',
     evidence: 'PR 正文附上检查结果',
     writer: '写提交和 PR 的工具',
@@ -38,6 +40,7 @@ const M = defineMessages({
   },
   en: {
     title: 'Automation',
+    commitsAndPr: 'Commits and PRs',
     openSchedules: 'Open scheduled tasks…',
     evidence: 'Add check results to the PR body',
     writer: 'Writes commits and PRs',
@@ -84,81 +87,78 @@ export function AutomationPane({
 }) {
   const m = useMessages(M)
   return (
-    <div className={styles.page}>
-      <div className={styles.form}>
-        <h1 className={styles.title}>{m.title}</h1>
-        <Section title="PR">
-          <Row label={m.evidence}>
-            <Toggle label={m.evidence} checked={pr.evidence} onChange={(evidence) => updatePr({ evidence })} />
-          </Row>
-          <Row label={m.writer}>
-            <Segmented
-              label={m.writer}
-              value={pr.writer}
-              options={[
-                { value: 'auto', label: m.autoWriter },
-                { value: 'claude', label: 'Claude' },
-                { value: 'codex', label: 'Codex' }
-              ]}
-              onChange={(writer) => updatePr({ writer })}
-            />
-          </Row>
-          <Row label={m.claudeWriterModel}>
-            <ModelField label={m.claudeWriterModel} value={pr.writerClaudeModel} onCommit={(writerClaudeModel) => updatePr({ writerClaudeModel })} />
-          </Row>
-          <Row label={m.codexWriterModel}>
-            <ModelField label={m.codexWriterModel} value={pr.writerCodexModel} onCommit={(writerCodexModel) => updatePr({ writerCodexModel })} />
-          </Row>
-          <Row label={m.writeOnOpen}>
-            <Toggle label={m.writeOnOpen} checked={pr.writeOnOpen} onChange={(writeOnOpen) => updatePr({ writeOnOpen })} />
-          </Row>
-        </Section>
-        <Section title={m.dispatch}>
-          <Row label={m.dispatchTools}>
-            <Toggle label={m.dispatchTools} checked={dispatch.tools} onChange={(tools) => updateDispatch({ tools })} />
-          </Row>
-          <Row label={m.autoApprove}>
-            <Toggle
-              label={m.autoApprove}
-              checked={dispatch.autoApprove}
-              disabled={!dispatch.tools}
-              onChange={(autoApprove) => updateDispatch({ autoApprove })}
-            />
-          </Row>
-          {/* PRD F21 v1.198, Figma 81D: offers 作为 leader in 新建会话 and 新建 leader… in a project's ⋯ menu. */}
-          <Row label={m.leader}>
-            <Toggle label={m.leader} checked={dispatch.leader} onChange={(leader) => updateDispatch({ leader })} />
-          </Row>
-        </Section>
-        <Section title={m.schedules}>
-          <Row label={m.pauseAll}>
-            <Toggle label={m.pauseAll} checked={schedules.paused} onChange={(paused) => updateSchedules({ paused })} />
-          </Row>
-          <Row label={m.whileClosed}>
-            <Toggle label={m.whileClosed} checked={schedules.whileClosed} onChange={(whileClosed) => updateSchedules({ whileClosed })} />
-          </Row>
-          <Row label={m.openAtLogin}>
-            <Toggle label={m.openAtLogin} checked={schedules.openAtLogin} onChange={(openAtLogin) => updateSchedules({ openAtLogin })} />
-          </Row>
-          <Row label={m.agentSchedules}>
-            <Toggle label={m.agentSchedules} checked={schedules.agents} onChange={(agents) => updateSchedules({ agents })} />
-          </Row>
-          <Row label={m.allSchedules}>
-            {/* Over the settings: closing it comes back here. */}
-            <Button onClick={() => openSchedules()}>
-              {m.openSchedules} <span data-shortcut-hint className={styles.shortcut}>{formatAccelerator(SHORTCUTS['open-schedules'])}</span>
-            </Button>
-          </Row>
-        </Section>
-        {/* 自动领取 GitHub issue (PRD F26): its own section after 定时任务. */}
-        <IssueSettings />
-        <Section title={m.power}>
-          <Row label={m.keepAwake}>
-            <Toggle label={m.keepAwake} checked={power.keepAwake} onChange={(keepAwake) => updatePower({ keepAwake })} />
-          </Row>
-        </Section>
-      </div>
-    </div>
+    <Page title={m.title}>
+      <Section title={m.dispatch}>
+        <Row label={m.dispatchTools}>
+          <Toggle label={m.dispatchTools} checked={dispatch.tools} onChange={(tools) => updateDispatch({ tools })} />
+        </Row>
+        <Row label={m.autoApprove}>
+          <Toggle
+            label={m.autoApprove}
+            checked={dispatch.autoApprove}
+            disabled={!dispatch.tools}
+            onChange={(autoApprove) => updateDispatch({ autoApprove })}
+          />
+        </Row>
+        {/* PRD F21 v1.198, Figma 81D: offers 作为 leader in 新建会话 and 新建 leader… in a project's ⋯ menu. */}
+        <Row label={m.leader}>
+          <Toggle label={m.leader} checked={dispatch.leader} onChange={(leader) => updateDispatch({ leader })} />
+        </Row>
+      </Section>
+      <Section title={m.schedules}>
+        <Row label={m.pauseAll}>
+          <Toggle label={m.pauseAll} checked={schedules.paused} onChange={(paused) => updateSchedules({ paused })} />
+        </Row>
+        <Row label={m.whileClosed}>
+          <Toggle label={m.whileClosed} checked={schedules.whileClosed} onChange={(whileClosed) => updateSchedules({ whileClosed })} />
+        </Row>
+        <Row label={m.openAtLogin}>
+          <Toggle label={m.openAtLogin} checked={schedules.openAtLogin} onChange={(openAtLogin) => updateSchedules({ openAtLogin })} />
+        </Row>
+        <Row label={m.agentSchedules}>
+          <Toggle label={m.agentSchedules} checked={schedules.agents} onChange={(agents) => updateSchedules({ agents })} />
+        </Row>
+        <Row label={m.allSchedules}>
+          {/* Over the settings: closing it comes back here. */}
+          <Button onClick={() => openSchedules()}>
+            {m.openSchedules} <span data-shortcut-hint className={styles.shortcut}>{formatAccelerator(SHORTCUTS['open-schedules'])}</span>
+          </Button>
+        </Row>
+      </Section>
+      <Section title={m.commitsAndPr}>
+        <Row label={m.writer}>
+          <Segmented
+            label={m.writer}
+            value={pr.writer}
+            options={[
+              { value: 'auto', label: m.autoWriter },
+              { value: 'claude', label: 'Claude' },
+              { value: 'codex', label: 'Codex' }
+            ]}
+            onChange={(writer) => updatePr({ writer })}
+          />
+        </Row>
+        <Row label={m.claudeWriterModel}>
+          <ModelField label={m.claudeWriterModel} value={pr.writerClaudeModel} onCommit={(writerClaudeModel) => updatePr({ writerClaudeModel })} />
+        </Row>
+        <Row label={m.codexWriterModel}>
+          <ModelField label={m.codexWriterModel} value={pr.writerCodexModel} onCommit={(writerCodexModel) => updatePr({ writerCodexModel })} />
+        </Row>
+        <Row label={m.evidence}>
+          <Toggle label={m.evidence} checked={pr.evidence} onChange={(evidence) => updatePr({ evidence })} />
+        </Row>
+        <Row label={m.writeOnOpen}>
+          <Toggle label={m.writeOnOpen} checked={pr.writeOnOpen} onChange={(writeOnOpen) => updatePr({ writeOnOpen })} />
+        </Row>
+      </Section>
+      {/* 自动领取 GitHub issue (PRD F26): its own section after 提交和 PR. */}
+      <IssueSettings />
+      <Section title={m.power}>
+        <Row label={m.keepAwake}>
+          <Toggle label={m.keepAwake} checked={power.keepAwake} onChange={(keepAwake) => updatePower({ keepAwake })} />
+        </Row>
+      </Section>
+    </Page>
   )
 }
 

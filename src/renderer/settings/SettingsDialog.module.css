@@ -11,12 +11,12 @@
 }
 
 .sheet {
-  /* Figma 07: 1200×800; shrinks with the window (the preview then wraps under the form). */
-  width: min(1200px, calc(100vw - 96px));
+  /* Figma 139: 900 wide (the nav, then a 616 column 28 in from both sides) and up to 800 high; shrinks with the window. */
+  width: min(900px, calc(100vw - 96px));
   height: min(800px, calc(100vh - 96px));
   overflow: hidden;
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-panel);
   background: var(--bg-app);
   box-shadow: var(--shadow-overlay);
   outline: none;

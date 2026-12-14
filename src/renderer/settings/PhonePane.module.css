@@ -1,69 +1,59 @@
-.page {
-  composes: page from './WorktreePane.module.css';
-}
-
-.form {
-  composes: form from './WorktreePane.module.css';
-}
-
-.title {
-  composes: title from './WorktreePane.module.css';
-}
-
-.first {
-  margin-top: var(--space-24);
-}
+/* 设置 · 手机 (Figma 139F): the groups of controls.module.css; the pairing box holds the QR tile and the code. */
 
 .grow {
   flex: 1;
 }
 
+/* Under the first box: why the phone cannot connect, in from the box's edge like a row's label. */
 .problem {
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 40px;
+  min-height: 36px;
+  padding: 0 calc(var(--space-12) + var(--space-2));
   font: var(--text-body);
   color: var(--text-primary);
 }
 
-/* Figma 45K: the code beside the QR tile, its top on the tile's top. */
 .pairing {
   display: flex;
-  align-items: flex-start;
-  gap: var(--space-24);
-  margin-top: var(--space-24);
+  align-items: center;
+  gap: var(--space-20);
+  padding: var(--space-16) calc(var(--space-12) + var(--space-2));
 }
 
 /* A QR code is read by a camera: dark modules on white in both themes, with its quiet zone. */
 .qrTile {
   flex-shrink: 0;
-  padding: var(--space-12);
-  border-radius: var(--radius-window);
+  padding: var(--space-8);
+  border-radius: var(--radius-block);
   background: #ffffff;
 }
 
 .qr {
   display: block;
-  width: 152px;
-  height: 152px;
+  width: 116px;
+  height: 116px;
   fill: #000000;
 }
 
-.code {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-6);
+/* Label · value lines, the labels in a 56 column (Figma 139F Info). */
+.fields {
+  display: grid;
+  grid-template-columns: 56px auto;
+  align-items: center;
+  justify-content: start;
+  gap: var(--space-8) var(--space-12);
+  font: var(--text-body);
+  color: var(--text-primary);
 }
 
-.caption {
-  font: var(--text-caption);
-  color: var(--text-tertiary);
+.fieldLabel {
+  color: var(--text-secondary);
 }
 
 .codeText {
-  font: 500 22px/28px var(--font-mono);
+  font: var(--text-mono-terminal);
   color: var(--text-primary);
 }
 
@@ -73,23 +63,15 @@
   font-variant-numeric: tabular-nums;
 }
 
-.secondary {
-  margin-top: var(--space-8);
-  height: 28px;
-  padding: 0 var(--space-12);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--bg-selected);
-  font: var(--text-body);
-  color: var(--text-primary);
-  cursor: default;
-}
-
+/* A row of the box: 36 high, 14 in. */
 .line {
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  min-height: 40px;
+  min-height: 36px;
+  padding: 0 calc(var(--space-12) + var(--space-2));
+  font: var(--text-body);
+  color: var(--text-primary);
 }
 
 .lead {
@@ -98,8 +80,6 @@
   align-items: center;
   gap: var(--space-8);
   min-width: 0;
-  font: var(--text-body);
-  color: var(--text-primary);
 }
 
 .name {
@@ -110,7 +90,7 @@
 
 .icon {
   flex-shrink: 0;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
 
 .mono {
@@ -119,7 +99,7 @@
 }
 
 .meta {
-  font: var(--text-caption);
+  font: var(--text-body);
   color: var(--text-tertiary);
 }
 
@@ -127,39 +107,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-6);
-  font: var(--text-caption);
-  color: var(--text-secondary);
-}
-
-.empty {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
   font: var(--text-body);
   color: var(--text-secondary);
-}
-
-/* Lines up by its text, like 设置 · 智能体's 复制安装命令. */
-.ghost {
-  flex-shrink: 0;
-  height: 28px;
-  margin-right: calc(-1 * var(--space-12));
-  padding: 0 var(--space-12);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  font: var(--text-body);
-  color: var(--text-primary);
-  cursor: default;
-}
-
-.ghost:hover,
-.secondary:hover {
-  background: var(--bg-hover);
-}
-
-.ghost:focus-visible,
-.secondary:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
 }
