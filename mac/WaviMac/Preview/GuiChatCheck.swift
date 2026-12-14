@@ -660,11 +660,8 @@
           VStack(spacing: 8) {
             if jump { JumpToLatest {} }
             if session.isEmpty, let project = session.project { WelcomeLine(project: project).padding(.bottom, 96) }
-            if let prompt {
-              PromptCard(sessionID: "shot", prompt: prompt, agent: .claude)
-            } else {
-              ComposerView(sessionID: "shot", agent: .claude)
-            }
+            if let prompt { PromptCard(sessionID: "shot", prompt: prompt, agent: .claude) }
+            ComposerView(sessionID: "shot", agent: .claude)
           }
           .frame(width: 680)
           .padding(.bottom, 16)

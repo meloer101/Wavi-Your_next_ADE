@@ -273,7 +273,7 @@ final class WorkspaceStore {
   func newSessionSource(worktree path: String? = nil) -> NewSessionSource {
     var source = NewSessionSource(
       projects: file.projects.map { NewSessionSource.Project(id: $0.id, name: $0.name, git: nil) }, agents: agents,
-      guiSessions: false, firstMessage: false)
+      guiSessions: false)
     if let path, let worktree = file.worktrees.first(where: { $0.path == path && $0.archived == nil }) {
       source.worktree = PresetWorktree(
         projectID: worktree.projectId, path: worktree.path, branch: worktree.branch, isMain: worktree.isMain)
@@ -1009,6 +1009,8 @@ extension BoardTileState {
   /// The card with the session's live status and line.
   @MainActor
   func live(_ live: SessionLive) -> BoardTileState {
-    BoardTileState(id: id, title: title, agent: agent, status: live.glyph, action: live.action, meta: meta)
+    BoardTileState(
+      id: id, title: title, agent: agent, status: live.glyph, action: live.action, meta: meta, since: live.since,
+      stat: stat)
   }
 }

@@ -3512,6 +3512,23 @@
         }
       }
     },
+    "任务太长：最多 %lld 个字符" : {
+      "comment" : "New-session sheet (PRD v1.327): the notice under 任务 when it is past the limit",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The task is too long: %lld characters at most"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务太长：最多 %lld 个字符"
+          }
+        }
+      }
+    },
     "任务标题" : {
       "comment" : "task board new-card box placeholder",
       "extractionState" : "manual",

@@ -18,24 +18,14 @@ extension DispatchHub {
     return LeaderOffer(leaderless: leaderless, on: on, check: service?.leaderCheck())
   }
 
-  /// The sheet's 创建 leader (NewSessionSheet.tsx `addLeaderSession`): the session in the main checkout, its task as
-  /// the first message, then the project's leader before its terminal launches (so it launches with a leader's flags).
-  static func createLeader(
-    _ request: NewSessionRequest, store: WorkspaceStore, terminals: Terminals, guis: GuiSessions
-  ) -> String? {
+  /// The sheet's 创建 leader (NewSessionSheet.tsx `addLeaderSession`): the session in the main checkout, then the
+  /// project's leader before its terminal launches (so it launches with a leader's flags). A leader has no 任务 (PRD
+  /// v1.327 ①).
+  static func createLeader(_ request: NewSessionRequest, store: WorkspaceStore) -> String? {
     guard Self.leaderOn, store.leader(of: request.project) == nil, Dispatch.canLead(request.agent),
-      let agent = request.agent.agent
+      let id = store.create(request)
     else { return nil }
-    let text = request.task?.trimmingCharacters(in: .whitespacesAndNewlines)
-    var launch = AgentLaunchOptions()
-    let onCommandLine = text.map { !$0.isEmpty && AgentLaunch.promptOnCommandLine(agent) } ?? false
-    if onCommandLine { launch.initialPrompt = text }
-    guard let id = store.create(request, launch: launch) else { return nil }
-    guard store.setLeader(project: request.project, session: id) else { return id }
-    if !onCommandLine, let text, !text.isEmpty {
-      let driver = SessionDriver(store: store, terminals: terminals, guis: guis)
-      Task { _ = await driver.send(id, text) }
-    }
+    store.setLeader(project: request.project, session: id)
     return id
   }
 

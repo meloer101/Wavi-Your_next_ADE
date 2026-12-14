@@ -4,7 +4,11 @@
 // Cards.tsx: on a permission ⏎ allows (总是允许 when that is all the agent offers) and Esc denies, numbers and arrows do
 // nothing; on a question ↑↓ move the highlight round, a number picks, ⏎ answers with the highlighted row and goes to the
 // next question, ⏎ submits; in 其他… keys are text, ⏎ submits, ⏎ while an input method composes does not, Esc clears
-// it and a second Esc skips; ⌘ / ⌥ with a key do nothing; a card does not take the keyboard from the sidebar.
+// it and a second Esc skips; ⌘ / ⌥ with a key do nothing; a card does not take the keyboard from the sidebar. PRD
+// v1.326 / v1.327 ③: the card sits above the composer; ⇧⏎ and a held ⏎ or Esc answer nothing; ↑↓ after a pick make
+// ⏎ answer the highlighted option; ⏎ in 其他… sends what is written there even after an option was picked; the empty
+// composer hands ⏎ to the card, digits only to a question; a card answered by a click gives the composer the
+// keyboard back, one answered by ⏎ does not.
 #if DEBUG
   import AppKit
 
@@ -61,11 +65,13 @@
         ]
       }
       func settle() async { try? await Task.sleep(for: .milliseconds(300)) }
-      func press(_ code: UInt16, _ characters: String, _ modifiers: NSEvent.ModifierFlags = []) async {
+      func press(_ code: UInt16, _ characters: String, _ modifiers: NSEvent.ModifierFlags = [], held: Bool = false)
+        async
+      {
         for type in [NSEvent.EventType.keyDown, .keyUp] {
           if let event = NSEvent.keyEvent(
             with: type, location: .zero, modifierFlags: modifiers, timestamp: 0, windowNumber: window.windowNumber,
-            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: held,
             keyCode: code)
           {
             window.sendEvent(event)
@@ -96,9 +102,14 @@
       window.makeFirstResponder(nil)
       prompts.ask(id, .permission(id: "check-p", tool: "Bash", detail: "pnpm vitest run server/auth", options: options))
       await settle()
+      let above: Bool = {
+        guard let card = card(), let field = composer()?.enclosingScrollView else { return false }
+        return card.convert(card.bounds, to: nil).minY >= field.convert(field.bounds, to: nil).maxY
+      }()
       check(
-        "a permission takes the composer's place", card() != nil && composer() == nil,
-        "card \(card() != nil), composer \(composer() != nil)")
+        "a permission sits above the composer, which stays (138C2)", above && composer()?.string == draft,
+        "card \(card() != nil), composer \(composer() != nil), card above \(above), "
+          + "field \(composer().map { "\"\($0.string)\"" } ?? "nil")")
       let items = chats.session(id).items
       let running = PromptStore.lastRunningCall(items)
       check(
@@ -114,6 +125,10 @@
       await enter([.command])
       await enter([.option])
       check("⌘⏎ and ⌥⏎ do not answer", waiting() == "check-p", "waiting \(waiting())")
+      await enter([.shift])
+      await press(36, "\r", held: true)
+      await press(53, "\u{1b}", held: true)
+      check("⇧⏎ and a held ⏎ or Esc do not answer", waiting() == "check-p", "waiting \(waiting())")
       await enter()
       check(
         "⏎ allows", last() == .permission(id: "check-p", optionID: "allow") && waiting() == "nothing",
@@ -123,9 +138,81 @@
         "waiting call \(prompts.waitingToolID(id, chats.session(id).items) ?? "none")")
       let back = composer()
       check(
-        "the composer comes back with its draft", back?.string == draft,
-        "composer \(back != nil), field \(back.map { "\"\($0.string)\"" } ?? "nil")")
+        "the composer keeps its draft, and ⏎ on the card does not give it the keyboard",
+        back?.string == draft && window.firstResponder !== back,
+        "composer \(back != nil), field \(back.map { "\"\($0.string)\"" } ?? "nil"), "
+          + "first responder \(String(describing: window.firstResponder.map { type(of: $0) }))")
       chats.session(id).draft.text = ""
+      await settle()
+
+      // The empty composer hands the card ⏎, but a digit only to a question (it is text here).
+      if let field = composer() {
+        prompts.ask(id, .permission(id: "check-c", tool: "Bash", detail: "ls", options: options))
+        await settle()
+        window.makeFirstResponder(field)
+        await digit(1)
+        let typedDigit = field.string == "1" && waiting() == "check-c"
+        field.selectAll(nil)
+        field.deleteBackward(nil)
+        await settle()
+        await enter([.shift])
+        let shiftKept = waiting() == "check-c"
+        field.selectAll(nil)
+        field.deleteBackward(nil)
+        await settle()
+        await enter()
+        check(
+          "from the empty composer a digit is text on a permission, ⇧⏎ a new line, ⏎ the card's",
+          typedDigit && shiftKept && last() == .permission(id: "check-c", optionID: "allow")
+            && window.firstResponder === field,
+          "digit typed \(typedDigit), ⇧⏎ kept the card \(shiftKept), answer \(String(describing: last())), "
+            + "composer kept the keyboard \(window.firstResponder === field)")
+        let asked = await ask { .question(id: $0, questions: [refresh]) }
+        window.makeFirstResponder(field)
+        await digit(2)
+        await enter()
+        check(
+          "from the empty composer a digit picks on a question and ⏎ answers",
+          last() == .question(id: asked, answers: ["refresh 失败时怎么处理？": "静默重试一次"]) && field.string.isEmpty,
+          "answer \(String(describing: last())), field \"\(field.string)\"")
+
+        // A click answers and gives the composer the keyboard back.
+        let clickedID = await ask { .permission(id: $0, tool: "Bash", detail: "ls", options: options) }
+        let cardHeld = window.firstResponder === card()
+        prompts.answer(id, .permission(id: clickedID, optionID: "allow"), clicked: true)
+        await settle()
+        check(
+          "a card answered by a click gives the composer the keyboard back",
+          cardHeld && window.firstResponder === composer(),
+          "card held it \(cardHeld), first responder \(String(describing: window.firstResponder.map { type(of: $0) }))")
+
+        // A card the agent drops (or the phone answers) while it holds the keyboard gives it to the composer; one
+        // dropped while the keyboard is elsewhere leaves it there.
+        let droppedID = await ask { .permission(id: $0, tool: "Bash", detail: "ls", options: options) }
+        let held = window.firstResponder === card()
+        prompts.set(id, [])
+        await settle()
+        let back = window.firstResponder === composer()
+        let keptID = await ask { .permission(id: $0, tool: "Bash", detail: "ls", options: options) }
+        let list = find(NSTableView.self, in: window.contentView)
+        if let list { window.makeFirstResponder(list) }
+        prompts.set(id, [])
+        await settle()
+        let stayed = list != nil && window.firstResponder === list
+        check(
+          "a card dropped without an answer here gives the composer the keyboard it held, and only then",
+          held && back && stayed && waiting() == "nothing",
+          "\(droppedID) held \(held), composer then \(back); \(keptID) dropped with the sidebar focused, kept \(stayed)"
+        )
+        let other = PromptKeyView()
+        other.session = "another"
+        check(
+          "only this session's card counts as holding the keyboard (a split's other card does not)",
+          !PromptKeyView.holds(other, session: id) && PromptKeyView.holds(other, session: "another"),
+          "other card for \(id) \(PromptKeyView.holds(other, session: id))")
+      } else {
+        check("the empty composer hands keys to the card", false, "no composer")
+      }
 
       var promptID = await ask { .permission(id: $0, tool: "Bash", detail: "pnpm lint", options: options) }
       await escape()
@@ -229,6 +316,35 @@
           "a second Esc skips", last() == .question(id: promptID, answers: [:]), "answer \(String(describing: last()))")
       } else {
         check("Esc in 其他… clears it", false, "其他… did not take the keyboard")
+      }
+
+      // One answer: ↑↓ after a pick make ⏎ take the highlighted option (PRD v1.326).
+      promptID = await ask { .question(id: $0, questions: [refresh]) }
+      await digit(1)
+      await press(125, down, [.numericPad, .function])
+      await enter()
+      check(
+        "after a pick, ↓ then ⏎ answers with the highlighted option",
+        last() == .question(id: promptID, answers: ["refresh 失败时怎么处理？": "静默重试一次"]),
+        "answer \(String(describing: last()))")
+
+      // ⏎ in 其他… sends what is written there, even after an option was picked since (PRD v1.326).
+      promptID = await ask { .question(id: $0, questions: [refresh]) }
+      await digit(4)
+      if let editor = window.firstResponder as? NSTextView {
+        editor.insertText("顶部提示", replacementRange: NSRange(location: NSNotFound, length: 0))
+        await settle()
+        let flow = prompts.flow(promptID, [refresh])
+        flow.choose(0)
+        await settle()
+        let kept = editor.string == "顶部提示" && flow.choice == .options([0])
+        await enter()
+        check(
+          "⏎ in 其他… sends what is written there after an option was picked",
+          kept && last() == .question(id: promptID, answers: ["refresh 失败时怎么处理？": "顶部提示"]),
+          "text kept \(kept), answer \(String(describing: last()))")
+      } else {
+        check("⏎ in 其他… sends what is written there after an option was picked", false, "其他… did not take the keyboard")
       }
 
       // Several answers.

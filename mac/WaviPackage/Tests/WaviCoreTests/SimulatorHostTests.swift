@@ -71,8 +71,7 @@ func eventually(
 func settle() async { try? await Task.sleep(for: .milliseconds(30)) }
 
 final class FakeHelper: SimHelperHandle, @unchecked Sendable {
-  let endpoints = HelperEndpoints(streamUrl: "http://127.0.0.1:1/stream", wsUrl: "ws://127.0.0.1:1/ws", port: 1)
-  let owned: Bool
+  private unowned let fakes: Fakes
   private let lock = NSLock()
   private var exited = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
@@ -80,10 +79,14 @@ final class FakeHelper: SimHelperHandle, @unchecked Sendable {
   /// Set: `stop` waits for `release()` (a helper that takes its time to die).
   private var held: [CheckedContinuation<Void, Never>]? = nil
 
-  init(owned: Bool = true, holdStop: Bool = false) {
-    self.owned = owned
+  init(fakes: Fakes, holdStop: Bool = false) {
+    self.fakes = fakes
     if holdStop { held = [] }
   }
+
+  func openStream() -> any SimFrameSource { fakes.makeStream() }
+
+  func openSocket() -> any SimInputChannel { fakes.makeSocket() }
 
   /// Lets every waiting `stop` finish, and later ones at once.
   func release() {
@@ -196,6 +199,18 @@ final class Fakes: @unchecked Sendable {
   var logs: [String] { lock.withLock { logged } }
   var boots: [String] { lock.withLock { booted } }
 
+  func makeStream() -> FakeStream {
+    let stream = FakeStream()
+    lock.withLock { madeStreams.append(stream) }
+    return stream
+  }
+
+  func makeSocket() -> FakeSocket {
+    let socket = FakeSocket()
+    lock.withLock { madeSockets.append(socket) }
+    return socket
+  }
+
   func deps(
     listDevices: (@Sendable () async throws -> [SimRuntimeGroup]?)? = nil
   ) -> SimulatorHostDeps {
@@ -204,21 +219,11 @@ final class Fakes: @unchecked Sendable {
       boot: { [self] udid in lock.withLock { booted.append(udid) } },
       deviceHubHoldsInput: { _ in false },
       startHelper: { [self] _, _ in
-        let helper = lock.withLock { FakeHelper(holdStop: holdStops) }
+        let helper = lock.withLock { FakeHelper(fakes: self, holdStop: holdStops) }
         lock.withLock { madeHelpers.append(helper) }
         return helper
       },
       repairInput: { [self] _ in repairOk },
-      openStream: { [self] _ in
-        let stream = FakeStream()
-        lock.withLock { madeStreams.append(stream) }
-        return stream
-      },
-      openSocket: { [self] _ in
-        let socket = FakeSocket()
-        lock.withLock { madeSockets.append(socket) }
-        return socket
-      },
       idleStopMs: idleMs, reconnectMs: 500, sleep: { [clock] in try await clock.sleep($0) }, lang: { .zh },
       log: { [self] line in lock.withLock { logged.append(line) } })
   }

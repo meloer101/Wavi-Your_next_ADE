@@ -26,8 +26,8 @@ enum GraphMenu {
     {
       items.append(GraphMenuItem(action: .session(id), title: String(ui: "切换到会话 · \(pill.name)")))
     }
-    items.append(GraphMenuItem(action: .copySha, title: String(ui: "复制 SHA")))
-    items.append(GraphMenuItem(action: .copySubject, title: String(ui: "复制提交说明")))
+    items.append(GraphMenuItem(action: .copySha, title: GraphText.cached("copySha") { String(ui: "复制 SHA") }))
+    items.append(GraphMenuItem(action: .copySubject, title: GraphText.cached("copySubject") { String(ui: "复制提交说明") }))
     return items
   }
 

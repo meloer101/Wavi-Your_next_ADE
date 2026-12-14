@@ -13,6 +13,8 @@
 // - output: 10 MB of mixed output: time to the end, no line lost at the end, longest main-thread stall.
 // - latency: typing in a 2×2 split, idle, with three panes streaming and with four (SplitCheck's measurement, the
 //   fake agent e2e/cjk-agent.mjs): key-down to the display update that shows the answer.
+// - typing: 20 keys/s for 5 s into a pane that streams (the fake agent at 40 lines/s, then a flood): screen updates,
+//   draws and daemon messages per second against the same 5 s without keys, and the longest main-thread stall.
 // - git: a 5001-commit repository (the git-panel-perf.spec.ts fixture, built with git fast-import): the Git 图谱's first
 //   screen, then three reloads of the graph.
 // - footprint: twenty sessions open (topped up with shells): `scripts/footprint.sh` over the app and its daemon,
@@ -34,7 +36,7 @@
       let detail: String
     }
 
-    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "git", "footprint"]
+    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "git", "footprint"]
 
     static func scheduleIfRequested(
       _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ defaults: UserDefaults = .standard
@@ -175,6 +177,7 @@
       case "tui": await tuis()
       case "output": await bigOutput()
       case "latency": await splitLatency()
+      case "typing": await typingWhileStreaming()
       case "git": await gitGraph()
       case "footprint": await footprint()
       default: break
@@ -262,13 +265,18 @@
       }
       await Self.settle(1000)
       let before = graphs.state(root).loads
+      // When the store applied the page, from the store itself: a poll on the main actor waits behind every frame's
+      // layout while the panel opens and saw the page up to 450 ms after it was there (2026-12-14).
+      var applied: CFTimeInterval?
+      graphs.loaded = { if $0 == root && applied == nil { applied = CACurrentMediaTime() } }
       let opened = CACurrentMediaTime()
       InspectorPanels.shared.show(.git, session: id)
       let loaded = await Self.wait(20) {
         self.graphs.state(root).loads > before && self.graphs.state(root).graph.data != nil
       }
-      await frames.next()
-      let first = Self.ms(CACurrentMediaTime() - opened)
+      graphs.loaded = nil
+      let drawn = await frames.frame(after: applied ?? CACurrentMediaTime())
+      let first = Self.ms(drawn - opened)
       let rows = graphs.state(root).graph.data?.commits.count ?? 0
       var reloads: [Int] = []
       for _ in 0..<3 {
@@ -281,7 +289,7 @@
       check(
         "git: a \(commits)-commit repository's 图谱 shows its first screen in < \(Self.gitBudgetMs) ms",
         loaded && rows > 0 && first < Self.gitBudgetMs && best < Self.gitBudgetMs && commits == 5001,
-        "open → first page loaded + next frame \(first) ms (\(rows) rows); reloads \(reloads.map(String.init).joined(separator: " / ")) "
+        "open → first page applied + the display frame after it \(first) ms (\(rows) rows); reloads \(reloads.map(String.init).joined(separator: " / ")) "
           + "ms; budget \(Self.gitBudgetMs) ms (PRD F6); fixture built in \(buildMs) ms, no commit-graph file")
     }
 
@@ -533,6 +541,8 @@
 
     @objc private func frame(_ link: CADisplayLink) {
       ticks += 1
+      times.append(CACurrentMediaTime())
+      if times.count > 600 { times.removeFirst(times.count - 600) }
       let now = waiting
       waiting = []
       for wait in now { wait.continuation.resume() }
@@ -551,6 +561,18 @@
     /// Waits for the next frame.
     func next() async {
       await withCheckedContinuation { waiting.append(($0, CACurrentMediaTime())) }
+    }
+
+    /// When the last display frames came (the link's callback), oldest first.
+    private var times: [CFTimeInterval] = []
+
+    /// When the first display frame at or after `time` came: one already delivered, else the next (now, when the
+    /// fallback ended the wait). A task waiting for the frame resumes later than the frame while the main thread lays
+    /// out every frame (a panel opening); the link's callback does not wait behind it.
+    func frame(after time: CFTimeInterval) async -> CFTimeInterval {
+      if let seen = times.first(where: { $0 >= time }) { return seen }
+      await next()
+      return times.first { $0 >= time } ?? CACurrentMediaTime()
     }
 
     func stop() {

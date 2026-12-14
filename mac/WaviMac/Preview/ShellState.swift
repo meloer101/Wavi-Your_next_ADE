@@ -14,8 +14,12 @@ enum SessionStatus {
   /// The session's process ended.
   case exited
 
-  /// The overview's columns, the Electron board's GROUP_ORDER (model.ts): 已退出 is drawn only while it has sessions.
+  /// Most urgent first (session-status.ts STATUS_ORDER): the sidebar's 按状态 groups and the most urgent of several
+  /// sessions.
   static let boardOrder: [SessionStatus] = [.waiting, .error, .done, .running, .idle, .exited]
+  /// The overview's columns, the Electron board's GROUP_ORDER (overview/model.ts, PRD v1.325 ②): 运行中 before
+  /// 已完成; 已退出 is drawn only while it has sessions.
+  static let overviewOrder: [SessionStatus] = [.waiting, .error, .running, .done, .idle, .exited]
 
   var symbol: String {
     switch self {
@@ -150,11 +154,23 @@ struct BoardTileState: Identifiable {
   let agent: AgentMarkKind
   let status: SessionStatus
   let action: String
-  /// Project · branch · time.
+  /// Project · branch; the card adds the time.
   let meta: String
+  /// Since when the card's time counts (epoch ms, StatusRules.since); nil shows none.
+  var since: Double?
+  /// The lines the worktree changed, `+N −M` (overview/model.ts `stat`); the card shows it only while 已完成.
+  var stat = ""
 
   /// The project, the first part of `meta`: what the overview filter's `p:` matches.
   var project: String { meta.components(separatedBy: " · ").first ?? "" }
+
+  /// What the card writes after its action (PRD v1.327 ②): the change count on a 已完成 card, nothing on the others.
+  var shownStat: String { status == .done ? stat : "" }
+
+  /// `+N −M` for a worktree's changed lines, empty when it changed none.
+  static func stat(added: Int, removed: Int) -> String {
+    added + removed > 0 ? "+\(added) −\(removed)" : ""
+  }
 }
 
 /// What the detail column shows.

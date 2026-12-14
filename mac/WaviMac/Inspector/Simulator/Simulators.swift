@@ -1,7 +1,7 @@
 // The app's one SimulatorService (PRD F17 · iOS 模拟器; src/main/simulator/index.ts): made on SimulatorActor the first
-// time a window's view asks for it, with serve-sim from the bundle (`Contents/Resources/serve-sim`, copied by
-// project.yml's "Bundle serve-sim" phase) run by the user's Node.js. Every helper stops at quit; a simulator itself is
-// never shut down. In the preview the listing is fixed and no helper starts.
+// time a window's view asks for it, streaming with serve-sim's capture and HID compiled into the app (ServeSimHelper).
+// Every helper stops at quit; a simulator itself is never shut down. In the preview the listing is fixed and no helper
+// starts.
 import AppKit
 import SwiftUI
 import WaviCore
@@ -27,24 +27,20 @@ final class Simulators: Sendable {
   /// Stops every helper of the service, if one was made.
   @SimulatorActor func stopAll() async { await made?.stopAll() }
 
-  /// The bundled serve-sim CLI.
-  static var serveSimPath: String {
-    let resources = Bundle.main.resourcePath ?? ""
-    return NodePath.join(resources, "serve-sim", "dist", "serve-sim.js")
-  }
-
   /// SimulatorService.idleStopMs (isolated to SimulatorActor there): a helper stops a minute after its last view.
   static let idleStopMs = 60_000
 
   static var lang: Lang { AppLang.lang }
 
-  /// The real thing: simctl, the bundled serve-sim on the login shell's `node`, `<profile>/simulator.json`.
+  /// The real thing: simctl, serve-sim in this process, `<profile>/simulator.json`.
   static func live(userData: String) -> Simulators {
-    Simulators(
-      userData: userData,
-      deps: .live(
-        serveSimPath: serveSimPath, idleStopMs: Simulators.idleStopMs, lang: { Simulators.lang },
-        log: { print($0) }))
+    Simulators(userData: userData, deps: liveDeps)
+  }
+
+  static var liveDeps: SimulatorHostDeps {
+    .live(
+      startHelper: { try await ServeSimHelper.start(udid: $0, log: $1) }, idleStopMs: Simulators.idleStopMs,
+      lang: { Simulators.lang }, log: { print($0) })
   }
 
   /// `-WaviPreview`: a fixed listing with nothing booted (选择设备, Figma 76D); a device chosen fails to connect.
@@ -72,7 +68,7 @@ final class Simulators: Sendable {
       userData: userData,
       deps: SimulatorHostDeps(
         listDevices: { groups }, boot: { _ in }, deviceHubHoldsInput: { _ in false },
-        startHelper: { _, _ in throw SimulatorStartFailure(.helper) }, repairInput: { _ in false },
+        startHelper: { _, _ in throw SimulatorError("no helper in the preview") }, repairInput: { _ in false },
         idleStopMs: Simulators.idleStopMs, lang: { Simulators.lang }, log: { print($0) }))
   }
 

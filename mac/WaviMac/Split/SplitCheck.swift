@@ -469,7 +469,7 @@
       )
     }
 
-    private static func press(_ window: NSWindow, code: UInt16, _ characters: String) {
+    static func press(_ window: NSWindow, code: UInt16, _ characters: String) {
       for type in [NSEvent.EventType.keyDown, .keyUp] {
         if let event = event(window, code: code, characters, [], type: type) { window.sendEvent(event) }
       }

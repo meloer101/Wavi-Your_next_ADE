@@ -1,5 +1,6 @@
 // Xcode's simulators through `xcrun simctl` (PRD F17 · iOS 模拟器), the port of src/main/simulator/devices.ts: list,
-// boot, and the Device Hub input check. The program paths are injectable (tests use fakes); the defaults are the TS's.
+// boot, and the Device Hub input check; and serve-sim's repair of that input. The program paths are injectable (tests
+// use fakes); the defaults are the TS's.
 import Foundation
 import WaviKit
 
@@ -76,5 +77,23 @@ public struct SimulatorDevices: Sendable {
         xcrun, ["simctl", "spawn", udid, "notifyutil", "-g", Self.deviceHubKey], timeoutMs: 5_000)
     else { return false }
     return out.jsTrimmed == "\(Self.deviceHubKey) 1"
+  }
+
+  /// 修复输入, serve-sim 0.1.49's `repair-input` (src/device-hub-input.ts `repairDeviceHubInput`, Apache-2.0): when
+  /// Device Hub holds the input, clears the guest's flag, then restarts backboardd (which closes running apps), in that
+  /// order so the new backboardd starts with the flag clear. True when it ran (also when there was nothing to repair, as
+  /// the CLI exits 0 then); false when a command failed.
+  public func repairInput(_ udid: String) async -> Bool {
+    let spawn = ["simctl", "spawn", udid]
+    do {
+      let out = try await run(xcrun, spawn + ["notifyutil", "-g", Self.deviceHubKey], timeoutMs: 5_000)
+      guard out.jsTrimmed == "\(Self.deviceHubKey) 1" else { return true }
+      _ = try await run(xcrun, spawn + ["notifyutil", "-s", Self.deviceHubKey, "0"], timeoutMs: 5_000)
+      _ = try await run(
+        xcrun, spawn + ["launchctl", "kickstart", "-k", "system/com.apple.backboardd"], timeoutMs: 5_000)
+      return true
+    } catch {
+      return false
+    }
   }
 }

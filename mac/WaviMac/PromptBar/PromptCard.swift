@@ -1,9 +1,11 @@
-// The prompt bar (Figma 138C permission, 138D question; src/renderer/gui/Cards.tsx): while the agent waits on you, a
-// glass card in the composer's place, the status glyph its only colour. Permission: the command (or the change to the
+// The prompt bar (Figma 138C2 permission, 138D2 question; src/renderer/gui/Cards.tsx): while the agent waits on you, a
+// glass card above the composer, which stays usable (PRD v1.324 ① / v1.327 ③), the status glyph its only colour. Permission: the command (or the change to the
 // files, 147G), 拒绝 · 总是允许 · 允许.
 // Question: numbered options, 其他…, 跳过 · 下一题 / 提交. Keys as model.ts `cardKey`: ⏎ the primary button, Esc 拒绝 /
-// 跳过, 1–9 pick and ↑↓ move on a question; in 其他… keys are text, ⏎ submits, Esc clears it, then skips; a key an
-// input method composes with is the input method's.
+// 跳过, 1–9 pick and ↑↓ move on a question; in 其他… keys are text, ⏎ submits what is written, Esc clears it, then
+// skips; a key an input method composes with is the input method's. The empty composer hands the card ⏎ and Esc (and
+// on a question 1–9 and ↑↓); ⇧⏎ and a held ⏎ or Esc answer nothing. A card answered by a mouse click gives the
+// keyboard back to the composer, one answered by ⏎ does not (PRD v1.326).
 import AppKit
 import SwiftUI
 import WaviKit
@@ -16,8 +18,13 @@ struct PromptCard: View {
   @Environment(ChatStore.self) private var chats
 
   var body: some View {
-    card.background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+    card
+      .background(SessionMarker(id: "\(Self.markerPrefix)\(sessionID)"))
+      .environment(\.promptSession, sessionID)
   }
+
+  /// The answer came from a mouse click on one of the card's buttons (a SwiftUI button acts on the mouse-up).
+  private static var clicked: Bool { NSApp.currentEvent?.type == .leftMouseUp }
 
   /// The identifier prefix of the view that names the card's session (for the checks: which session's card shows).
   static let markerPrefix = "prompt-card "
@@ -29,15 +36,15 @@ struct PromptCard: View {
         title: Self.title(agent: agent, tool: tool), detail: detail,
         files: chats.session(sessionID).permissionFiles[id] ?? [], buttons: PermissionButtons(options)
       ) { option in
-        prompts.answer(sessionID, .permission(id: id, optionID: option.id))
+        prompts.answer(sessionID, .permission(id: id, optionID: option.id), clicked: Self.clicked)
       }
     case .question(let id, let questions):
       QuestionCard(flow: prompts.flow(id, questions)) { answers in
-        prompts.answer(sessionID, .question(id: id, answers: answers))
+        prompts.answer(sessionID, .question(id: id, answers: answers), clicked: Self.clicked)
       }
     case .plan(let id, let plan):
       PlanCard(plan: plan) { decision in
-        prompts.answer(sessionID, .plan(id: id, decision: decision))
+        prompts.answer(sessionID, .plan(id: id, decision: decision), clicked: Self.clicked)
       }
     }
   }
@@ -201,9 +208,17 @@ private struct QuestionCard: View {
           }
         }
         OtherField(
-          text: flow.otherText, focusRequest: flow.otherFocus, typed: flow.type, submit: { finish(flow.submit()) },
+          text: flow.otherText, focusRequest: flow.otherFocus, typed: flow.type,
+          submit: { finish(flow.submitOther()) },
           escape: { if !flow.clearOther() { answer([:]) } }
         )
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background {
+          let box = RoundedRectangle(cornerRadius: 6)
+          box.fill(Color(nsColor: .promptField))
+            .overlay(box.strokeBorder(Color(nsColor: .promptFieldEdge), lineWidth: 1))
+        }
         .background {
           if flow.focused == question.options.count {
             RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .promptHighlight)).padding(-4)
@@ -295,13 +310,12 @@ private struct PromptFrame<Content: View>: View {
       content
     }
     .padding(.horizontal, 14)
-    .padding(.top, 14)
+    // 16 above the title, 12 under the buttons (138C2: the title's middle 23.5 under the card's top edge).
+    .padding(.top, 16)
     .padding(.bottom, 12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    // The composer's glass (Composer.swift): the system glass, with black at 50 % under it in dark for Figma's darker
-    // kit glass.
-    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 20))
-    .glassEffect(.regular, in: .rect(cornerRadius: 20))
+    // The composer's glass (Composer.swift).
+    .composerGlass(colorScheme)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(label))
   }
@@ -316,13 +330,18 @@ private struct OtherField: NSViewRepresentable {
   let typed: (String) -> Void
   let submit: () -> Void
   let escape: () -> Void
+  @Environment(\.promptSession) private var session
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
   func makeNSView(context: Context) -> OtherTextField {
     let field = OtherTextField()
+    field.session = session
     field.placeholderString = String(ui: "其他…")
-    field.bezelStyle = .roundedBezel
+    // The field's look is drawn around it (138D2: a filled box, a hairline in light), not the bezel's grey on glass.
+    field.isBezeled = false
+    field.drawsBackground = false
+    field.focusRingType = .none
     field.font = .systemFont(ofSize: 13)
     field.lineBreakMode = .byTruncatingTail
     field.cell?.isScrollable = true
@@ -335,6 +354,7 @@ private struct OtherField: NSViewRepresentable {
 
   func updateNSView(_ field: OtherTextField, context: Context) {
     context.coordinator.parent = self
+    field.session = session
     let editor = field.currentEditor() as? NSTextView
     if field.stringValue != text, editor?.hasMarkedText() != true { field.stringValue = text }
     if context.coordinator.focusRequest != focusRequest {
@@ -376,7 +396,10 @@ private struct OtherField: NSViewRepresentable {
   }
 }
 
-final class OtherTextField: NSTextField {}
+final class OtherTextField: NSTextField {
+  /// The session whose card this is (PromptKeyView.holds).
+  var session = ""
+}
 
 /// Takes the card's keys: a view behind the card that holds the keyboard while the card is shown, unless something
 /// else (the sidebar, a field) has it. A key it does not use goes on up the responder chain.
@@ -395,18 +418,41 @@ private struct SessionMarker: NSViewRepresentable {
 
 private struct PromptKeys: NSViewRepresentable {
   let handle: (PromptKey) -> Bool
+  @Environment(\.promptSession) private var session
+  @Environment(PromptStore.self) private var prompts
 
   func makeNSView(context: Context) -> PromptKeyView {
     let view = PromptKeyView()
-    view.handle = handle
+    updateNSView(view, context: context)
     return view
   }
 
-  func updateNSView(_ view: PromptKeyView, context: Context) { view.handle = handle }
+  /// The card's keys, also for the session's empty composer.
+  func updateNSView(_ view: PromptKeyView, context: Context) {
+    view.handle = handle
+    view.session = session
+    view.prompts = prompts
+    prompts.bindCardKeys(session, view: view) { [weak view] key in view?.handle(key) ?? false }
+  }
+
+  static func dismantleNSView(_ view: PromptKeyView, coordinator: ()) {
+    view.prompts?.unbindCardKeys(view.session, view: view)
+  }
 }
 
 final class PromptKeyView: NSView {
   var handle: (PromptKey) -> Bool = { _ in false }
+  var session = ""
+  weak var prompts: PromptStore?
+
+  /// Whether the keyboard is on `session`'s card: its key view, or the field editor of its 其他….
+  static func holds(_ responder: NSResponder?, session: String) -> Bool {
+    if let view = responder as? PromptKeyView { return view.session == session }
+    if let editor = responder as? NSTextView, let field = (editor.delegate as AnyObject?) as? OtherTextField {
+      return field.session == session
+    }
+    return false
+  }
 
   override var acceptsFirstResponder: Bool { true }
 
@@ -430,10 +476,20 @@ final class PromptKeyView: NSView {
 }
 
 extension NSColor {
-  /// The highlighted row of a question (Figma 138D 「Option 1」: vibrant secondary fill, #e6e6e6 on the light card,
-  /// #141414 on the dark one).
-  static let promptHighlight = NSColor(name: "promptHighlight") { appearance in
-    appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      ? NSColor(white: 1, alpha: 0.05) : NSColor(white: 0, alpha: 0.06)
-  }
+  /// The highlighted row of a question (Figma 138D2 「Option 1」): #E6E6E6 on the light card, #141414 on the dark one
+  /// (sampled: #141414 on the card's #131313). Fixed values: a white fill over the dark glass came out lighter (#1A on
+  /// #0E), the wrong way round.
+  static let promptHighlight = NSColor.dynamic(
+    light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
+    dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1))
+  /// 其他…'s field (138D2): white with a #E5E5E5 hairline on the light card, #2B2B2B on the dark one.
+  static let promptField = NSColor.dynamic(
+    light: .white, dark: NSColor(srgbRed: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1))
+  static let promptFieldEdge = NSColor.dynamic(
+    light: NSColor(srgbRed: 0xE5 / 255, green: 0xE5 / 255, blue: 0xE5 / 255, alpha: 1), dark: .clear)
+}
+
+extension EnvironmentValues {
+  /// The session whose card this is (PromptCard), for the card's keys.
+  @Entry var promptSession = ""
 }

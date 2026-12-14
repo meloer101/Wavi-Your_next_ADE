@@ -4,19 +4,33 @@ import Foundation
 
 let flushIntervalMs = 8
 let flushMaxChars = 64 * 1024
+/// How long after input reaches the PTY its first output skips the interval: the echo of a key, or a TUI's redraw for it.
+let echoWindowMs = 50
 
 /// Coalesces PTY output so the socket carries few, large messages under floods, without adding latency to interactive
-/// output: the first chunk after a quiet spell goes out on the next turn of the main queue; only sustained output waits
-/// for the interval.
+/// output: the first chunk after a quiet spell, and the first chunk within `echoWindowMs` of input (once per input, so
+/// typing into a flood adds at most one message per write), goes out on the next turn of the main queue; only
+/// sustained output waits for the interval. (The TS batcher has no echo window: a session that streams held a key's
+/// echo for up to 8 ms, ROADMAP P14.)
 @MainActor
 final class OutputBatcher {
   private var buffer = ""
   private var count = 0
   private var timer: DispatchWorkItem?
+  /// The pending flush waits for the interval (not the next turn).
+  private(set) var timerDelayed = false
   private var lastFlushAt = DispatchTime(uptimeNanoseconds: 0)
+  private var echoUntil: UInt64 = 0
+  private var echoArmed = false
   private let emit: (String) -> Void
 
   init(emit: @escaping (String) -> Void) { self.emit = emit }
+
+  /// Input was written to the PTY: the first output in the next `echoWindowMs` is not held for the interval.
+  func inputWritten() {
+    echoUntil = DispatchTime.now().uptimeNanoseconds &+ UInt64(echoWindowMs) * 1_000_000
+    echoArmed = true
+  }
 
   func append(_ data: String, utf16Count: Int) {
     guard utf16Count > 0 else { return }
@@ -24,16 +38,21 @@ final class OutputBatcher {
     count += utf16Count
     if count >= flushMaxChars {
       flush()
-    } else if timer == nil {
-      let idle =
-        DispatchTime.now().uptimeNanoseconds &- lastFlushAt.uptimeNanoseconds >= UInt64(flushIntervalMs) * 1_000_000
-      let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.flush() } }
-      timer = item
-      if idle {
-        DispatchQueue.main.async(execute: item)
-      } else {
-        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(flushIntervalMs), execute: item)
-      }
+      return
+    }
+    let now = DispatchTime.now().uptimeNanoseconds
+    let echo = echoArmed && now < echoUntil
+    echoArmed = false
+    let soon = echo || now &- lastFlushAt.uptimeNanoseconds >= UInt64(flushIntervalMs) * 1_000_000
+    guard timer == nil || (soon && timerDelayed) else { return }
+    timer?.cancel()
+    let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.flush() } }
+    timer = item
+    timerDelayed = !soon
+    if soon {
+      DispatchQueue.main.async(execute: item)
+    } else {
+      DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(flushIntervalMs), execute: item)
     }
   }
 

@@ -93,6 +93,16 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     private var findBarOptions: SearchOptions = SearchOptions()
     var debug: TerminalDebugView?
     var pendingDisplay: Bool = false
+    // Wavi: for `queuePendingDisplay`'s throttle (`DispatchTime` uptime ns): when new data last asked for an update,
+    // when the screen was last updated, until when output answers input just sent and whether that input has had its
+    // unthrottled update yet, and whether one is queued.
+    var lastQueuedDisplay: UInt64 = 0
+    var lastDisplayUpdate: UInt64 = 0
+    var echoUntil: UInt64 = 0
+    var echoArmed = false
+    var pendingEchoDisplay = false
+    // Wavi: how many times the view drew itself (the app's checks count redraws).
+    public private(set) var drawCount = 0
     
     var cellDimension: CellDimension!
     var caretView: CaretView!
@@ -524,6 +534,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         guard let currentContext = getCurrentGraphicsContext() else {
             return
         }
+        drawCount += 1
         drawTerminalContents (dirtyRect: dirtyRect, context: currentContext, bufferOffset: terminal.displayBuffer.yDisp)
     }
     

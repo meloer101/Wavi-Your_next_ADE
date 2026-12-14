@@ -124,7 +124,8 @@ extension ShellState {
     state.board = board.map { tile in
       guard tile.id == id else { return tile }
       return BoardTileState(
-        id: tile.id, title: tile.title, agent: tile.agent, status: .waiting, action: shown.action, meta: tile.meta)
+        id: tile.id, title: tile.title, agent: tile.agent, status: .waiting, action: shown.action, meta: tile.meta,
+        since: tile.since)
     }
     return state
   }

@@ -8,3 +8,5 @@ Packages/SwiftTerm/.build/
 Packages/SwiftTerm/.swiftpm/
 # libghostty-vt, downloaded by fetch-vendor.sh
 Vendor/
+Packages/ServeSim/.build/
+Packages/ServeSim/.swiftpm/
