@@ -10,7 +10,7 @@
 // has no leader. On, the session opens in the main checkout (当前目录, 基于 dimmed), CLI only, with no 高级; the agent
 // menu lists the agents that can lead, one that cannot here dimmed with `<version> · <reason>` on its right.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
-import { Check, ChevronDown, ChevronRight, AlertCircle, GitBranch, GitFork, Globe } from '../ui/icons'
+import { Check, ChevronDown, ChevronRight, ChevronsUpDown, AlertCircle, GitBranch, GitFork, Globe } from '../ui/icons'
 import { AgentIcon } from '../ui/AgentIcon'
 import {
   defaultBase,
@@ -444,12 +444,14 @@ function Sheet() {
           )}
 
           <Field label={m.workdir} note={notRepo ? notRepoText(loaded) : null}>
-            <Segmented
-              label={m.workdir}
-              value={workdir}
-              options={workdirs(m).map((o) => ({ ...o, disabled: o.value === 'worktree' && (notRepo || leader) }))}
-              onChange={setWorkdirChoice}
-            />
+            <div className={styles.segments} data-wide="true">
+              <Segmented
+                label={m.workdir}
+                value={workdir}
+                options={workdirs(m).map((o) => ({ ...o, disabled: o.value === 'worktree' && (notRepo || leader) }))}
+                onChange={setWorkdirChoice}
+              />
+            </div>
           </Field>
 
           {!notRepo && (
@@ -474,12 +476,14 @@ function Sheet() {
 
           {ui && (
             <Field label={m.ui}>
-              <Segmented
-                label={m.ui}
-                value={ui.value}
-                options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : { ...o, disabled: ui.cliDisabled === true, title: ui.tui ? m.tuiNeeded(ui.tui.binary) : undefined }))}
-                onChange={setUiChoice}
-              />
+              <div className={styles.segments}>
+                <Segmented
+                  label={m.ui}
+                  value={ui.value}
+                  options={UIS.map((o) => (o.value === 'gui' ? { ...o, disabled: ui.guiDisabled, title: ui.guiTitle } : { ...o, disabled: ui.cliDisabled === true, title: ui.tui ? m.tuiNeeded(ui.tui.binary) : undefined }))}
+                  onChange={setUiChoice}
+                />
+              </div>
             </Field>
           )}
 
@@ -524,10 +528,9 @@ function Sheet() {
               onClick={() => setAdvanced(!advancedOpen)}
               disabled={branchProblem !== null}
             >
-              <span className={styles.label}>{m.advanced}</span>
+              {advancedOpen ? <ChevronDown size={11} aria-hidden /> : <ChevronRight size={11} aria-hidden />}
+              <span>{m.advanced}</span>
               {!advancedOpen && <span className={styles.advancedBranch}>{branch}</span>}
-              <span className={styles.spacer} />
-              {advancedOpen ? <ChevronDown {...ICON} /> : <ChevronRight {...ICON} />}
             </button>
           )}
 
@@ -569,7 +572,6 @@ function Sheet() {
           </button>
           <button type="button" className={styles.primary} disabled={!canCreate} onClick={create}>
             {sends ? m.createAndSend : m.create}
-            <span data-shortcut-hint className={styles.shortcut}>⌘↵</span>
           </button>
         </footer>
       </div>
@@ -693,7 +695,7 @@ export function SelectButton({
       }}
     >
       <span className={styles.selectValue}>{value}</span>
-      <ChevronDown {...ICON} />
+      <ChevronsUpDown size={11} aria-hidden />
     </button>
   )
 }

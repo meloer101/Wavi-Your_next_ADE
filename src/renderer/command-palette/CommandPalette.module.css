@@ -19,7 +19,7 @@
   padding: var(--space-8);
   overflow: hidden;
   background: var(--composer-glass);
-  border-radius: var(--radius-palette);
+  border-radius: var(--radius-panel);
   box-shadow: var(--capsule-finish);
   color: var(--text-primary);
 }
