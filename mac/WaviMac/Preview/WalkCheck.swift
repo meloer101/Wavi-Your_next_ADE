@@ -476,7 +476,12 @@ extension View {
         let plan: CreatePlan =
           item.place == "main" ? .current : .existing(path: Self.worktree(item.place), branch: "walk/\(item.place)")
         let request = NewSessionRequest(project: project, plan: plan, agent: item.kind, ui: item.ui, task: nil)
-        guard let id = item.ui == .gui ? guis.create(request) : store.create(request) else {
+        // This Mac's Claude Code starts in its auto mode when Wavi passes no mode (询问 is no flag, PRD v1.205), and
+        // ⇧⇥ does not reach its default mode from there: the CLI session is launched in it, as a dispatched one would
+        // be with its leader's mode, so step 5 has a permission to ask.
+        let launch =
+          item.title == "walk-claude" ? AgentLaunchOptions(extraArgs: ["--permission-mode", "default"]) : nil
+        guard let id = item.ui == .gui ? guis.create(request) : store.create(request, launch: launch) else {
           failures.append(item.title)
           continue
         }
