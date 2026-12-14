@@ -53,7 +53,7 @@
 
 .tab[data-active='true'],
 .tab[data-active='true']:hover {
-  background: var(--capsule-selected);
+  background: var(--tab-selected);
 }
 
 /* Side by side, the pane the keyboard is in keeps the primary title; the others step back (Figma 21 PaneHeader). */
