@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { GuiAnswer, GuiPrompt } from '@shared/gui-chat'
 import { defineMessages } from '@shared/i18n'
 import type { SessionId } from '@shared/types'
-import { Check } from '../ui/icons'
+import { Check, Square } from '../ui/icons'
 import { StatusGlyph } from '../ui/StatusGlyph'
 import { ChatMarkdown } from './ChatMarkdown'
 import { DiffBlock } from './DiffBlock'
@@ -101,11 +101,12 @@ function Button({ label, primary = false, disabled, onClick, title }: { label: s
   )
 }
 
-/** 停止, apart from the answers. */
+/** 停止, apart from the answers. `data-card-stop`: ⏎ on it stops, it is not the card's primary (ChatPane). */
 function StopButton({ stop }: { stop(): void }) {
   const m = useMessages(M)
   return (
-    <button type="button" className={`${styles.button} ${styles.stopButton}`} onClick={stop}>
+    <button type="button" className={`${styles.button} ${styles.stopButton}`} data-card-stop="" onClick={stop}>
+      <Square size={11} aria-hidden />
       {m.stop}
     </button>
   )

@@ -442,14 +442,32 @@ test.describe('F23 GUI session (Claude)', () => {
     await settled()
   })
 
-  test('停止 on a waiting card ends the turn', async () => {
-    await send('please write a file')
+  test('停止 on a waiting card ends the turn, by click or by ⏎ on it, and never takes the focus', async () => {
+    const wrote = feed().getByText('Wrote it')
+    const before = await wrote.count()
     const card = page.getByTestId('gui-permission')
+    const stop = card.getByRole('button', { name: '停止' })
+    await send('please write a file')
     await expect(card).toBeVisible(WITHIN)
-    await card.getByRole('button', { name: '停止' }).click()
+    await expect(stop).not.toBeFocused()
+    await stop.click()
     await expect(card).toHaveCount(0, WITHIN)
     await settled()
     await expect(input()).toBeVisible()
+    // ⏎ on the focused button stops the turn: it is not the card's 允许.
+    await send('please write a file')
+    await expect(card).toBeVisible(WITHIN)
+    await stop.focus()
+    await page.keyboard.press('Enter')
+    await expect(card).toHaveCount(0, WITHIN)
+    await settled()
+    await expect(wrote).toHaveCount(before)
+    const question = page.getByTestId('gui-question')
+    await send('ask me')
+    await expect(question).toBeVisible(WITHIN)
+    await question.getByRole('button', { name: '停止' }).click()
+    await expect(question).toHaveCount(0, WITHIN)
+    await settled()
   })
 
   test('a permission to edit a file shows the change (Figma 59I)', async () => {

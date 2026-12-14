@@ -342,6 +342,8 @@ export const ChatPane = memo(function ChatPane({ sessionId, agent, cwd, active }
         // The image preview is a portal, so its keys bubble here through the React tree; and ⏎ on a focused
         // thumbnail opens it. Neither is the card's.
         if (target.closest('[data-image-preview]') || (event.key === 'Enter' && target.closest(`[${GALLERY_KEY_ATTRIBUTE}]`))) return
+        // ⏎ on the card's 停止 presses it: it must not answer the card.
+        if (event.key === 'Enter' && target.closest('[data-card-stop]')) return
         if (routeCardKey(event.nativeEvent)) {
           event.preventDefault()
           event.stopPropagation()
