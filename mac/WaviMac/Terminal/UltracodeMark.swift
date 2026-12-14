@@ -30,16 +30,17 @@ final class UltracodeMarks {
   }
 }
 
-/// Figma 147N: the umbrella and `Ultracode` in a faint capsule, without the glass of the toolbar's buttons.
+/// Figma 147N: the umbrella and `Ultracode` in a faint capsule, without the glass of the toolbar's buttons. Sampled
+/// against the frame's pixels: 12 pt regular, ink 85 % of the label colour (37 on the light fill, 224 on the dark).
 struct UltracodeBadge: View {
   var body: some View {
-    HStack(spacing: 5) {
+    HStack(spacing: 6) {
       Image(systemName: "umbrella.fill")
       Text(verbatim: "Ultracode")
     }
-    .font(.system(size: 13, weight: .medium))
-    .foregroundStyle(.primary)
-    .padding(.horizontal, 7)
+    .font(.system(size: 12))
+    .foregroundStyle(Color.primary.opacity(0.93))
+    .padding(.horizontal, 10)
     .frame(height: 36)
     .background(Color.primary.opacity(0.02), in: .capsule)
     .help(Text("Ultracode 开着：每个任务都编排多个 agent 并行做"))
