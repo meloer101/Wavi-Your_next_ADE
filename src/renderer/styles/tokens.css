@@ -210,14 +210,19 @@
   --lane-5: #6ccfd6;
   /* Overview board cards (Figma card/*): borderless status fills; -meta is secondary text on them. */
   --card-attention: #371a27;
+  --card-attention-hover: #401f2e;
   --card-attention-meta: #e9a8c3;
   --card-error: #3a1b19;
+  --card-error-hover: #431f1d;
   --card-error-meta: #f0a9a2;
   --card-review: #0e2c1a;
+  --card-review-hover: #11331f;
   --card-review-meta: #91cea6;
   --card-working: #14263d;
+  --card-working-hover: #172c46;
   --card-working-meta: #99c1f4;
   --card-idle: #252525;
+  --card-idle-hover: #2b2b2b;
   --card-idle-meta: #bebebe;
   /* Behind the overview's session overlay (Figma overlay/scrim); covers the whole window. */
   --overlay-scrim: #00000099;
@@ -318,14 +323,19 @@
   --lane-4: #b86e00;
   --lane-5: #1e8c93;
   --card-attention: #ffe9f3;
+  --card-attention-hover: #fde0ec;
   --card-attention-meta: #834160;
   --card-error: #ffeae7;
+  --card-error-hover: #ffe1de;
   --card-error-meta: #8a423d;
   --card-review: #e2f8e8;
+  --card-review-hover: #d8f1df;
   --card-review-meta: #1f6b41;
   --card-working: #e4f3ff;
+  --card-working-hover: #daebff;
   --card-working-meta: #315c92;
   --card-idle: #f1f1f1;
+  --card-idle-hover: #e9e9e9;
   --card-idle-meta: #5b5b5b;
   --overlay-scrim: #00000047;
   --bg-popover: #ffffff;
@@ -392,6 +402,7 @@
   --diff-del-fg: #ff4245;
   --diff-del-bg: #ff42451f;
   --card-idle: #262626;
+  --card-idle-hover: #2c2c2c;
   --card-edge: inset 0 1px 0 #ffffff12, inset 0 0 0 1px #ffffff12;
   --float-edge: inset 0 1px 0 #ffffff14, inset 0 0 0 1px #ffffff1c;
   --primary-finish: inset 0 -1px 0 #0000002e, 0 1px 3px #00000073;
@@ -448,6 +459,7 @@
   --diff-del-bg: #ff383c1f;
   --glass-primary-bg: #2e2e2ec7;
   --card-idle: #f2f2f2;
+  --card-idle-hover: #ebebeb;
   --glass-shell-color: #ffffff;
   --float-bg: #ffffff;
   --term-bg: #ffffff;
