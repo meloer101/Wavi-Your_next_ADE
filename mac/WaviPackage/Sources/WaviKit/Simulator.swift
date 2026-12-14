@@ -1,6 +1,6 @@
 // The right panel's iOS 模拟器 view (PRD F17 · Figma 76C / 76D), the port of src/shared/simulator.ts's pure parts and of
 // the value checks of src/main/simulator/validate.ts (PRD §6.21): simctl parsing, the shown screen's state, input
-// values and the orientation geometry. The MJPEG parser and serve-sim's wire format are in SimulatorWire.swift.
+// values and the orientation geometry. serve-sim's input format is in SimulatorWire.swift.
 // Tests/WaviKitTests/Vectors/simulator.json replays the TS (src/shared/simulator.vectors.test.ts).
 //
 // The orientation geometry below (displayGeometry, rawPoint, rawDelta, rawBottomEdge, rotateRight, homeIndicatorBand)
@@ -59,6 +59,12 @@ public enum Simulator {
       }
     }
     return true
+  }
+
+  /// `sanitizeLastUdid` (src/main/simulator/remembered.ts): `<userData>/simulator.json`'s `lastUdid` when it is a udid.
+  public static func sanitizeLastUdid(_ value: OrderedJSON?) -> String? {
+    guard let udid = value?.object?["lastUdid"]?.string, isUdid(udid) else { return nil }
+    return udid
   }
 
   static func isHex(_ unit: UInt16) -> Bool {
@@ -213,8 +219,6 @@ public struct SimulatorScreen: Sendable, Equatable {
 /// The failures the view shows.
 public enum SimulatorFailure: Sendable, Equatable {
   case missing, boot, helper, stopped
-  /// No `node` 20 or later on the login shell's PATH to run serve-sim with.
-  case node
 
   public func text(_ lang: Lang) -> String {
     switch self {
@@ -222,7 +226,6 @@ public enum SimulatorFailure: Sendable, Equatable {
     case .boot: localized("模拟器没能启动", lang)
     case .helper: localized("没能连接到模拟器", lang)
     case .stopped: localized("模拟器已关闭", lang)
-    case .node: localized("需要 Node.js 20 或更新版本才能运行 iOS 模拟器", lang)
     }
   }
 }
@@ -413,21 +416,5 @@ extension Simulator {
     case .portraitUpsideDown: SimEdge.top
     default: SimEdge.bottom
     }
-  }
-}
-
-// MARK: - Node for serve-sim
-
-/// serve-sim runs on the user's Node.js (the native app bundles none); its package.json asks for Node 20 or later.
-public enum SimNode {
-  public static let minimumMajor = 20
-
-  /// The major version in `node --version`'s output (`v20.11.1` → 20); nil for anything else.
-  public static func majorVersion(_ output: String) -> Int? {
-    let text = output.jsTrimmed
-    guard text.hasPrefix("v") else { return nil }
-    let digits = text.dropFirst().prefix { $0.isASCII && $0.isNumber }
-    guard !digits.isEmpty, digits.count <= 6, text.dropFirst(1 + digits.count).first == "." else { return nil }
-    return Int(digits)
   }
 }

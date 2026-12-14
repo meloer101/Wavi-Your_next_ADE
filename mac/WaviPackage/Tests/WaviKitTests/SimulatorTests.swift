@@ -1,7 +1,8 @@
-// Replays Vectors/simulator.json (src/shared/simulator.vectors.test.ts: simctl parsing, the MJPEG parser, the geometry)
-// and Vectors/simulator-main.json (src/main/simulator/simulator-main.vectors.test.ts: input value checks, the helper
-// line, [tag][JSON] frames, config messages, the remembered device), plus the HTTP body reader the Swift
-// stream adds.
+// Replays Vectors/simulator.json (src/shared/simulator.vectors.test.ts: simctl parsing, the geometry) and
+// Vectors/simulator-main.json (src/main/simulator/simulator-main.vectors.test.ts: input value checks, the remembered
+// device). Their other groups (the MJPEG parser, the helper line, [tag][JSON] frames, config messages) were the Node
+// helper's wire: the app streams in-process since serve-sim's Swift is compiled in (mac/Packages/ServeSim), so no
+// Swift code reads them; the TS (frozen) still writes them.
 import Foundation
 import Testing
 
@@ -22,19 +23,6 @@ private func number(_ value: JSONValue?) -> Double {
     return .nan
   }
 }
-
-private func bytes(hex: String) -> [UInt8] {
-  var out: [UInt8] = []
-  var index = hex.startIndex
-  while index < hex.endIndex {
-    let next = hex.index(index, offsetBy: 2)
-    out.append(UInt8(hex[index..<next], radix: 16)!)
-    index = next
-  }
-  return out
-}
-
-private func hex(_ bytes: [UInt8]) -> String { bytes.map { String(format: "%02x", $0) }.joined() }
 
 private func device(_ value: JSONValue) -> SimDevice? {
   guard let udid = value["udid"]?.string, let name = value["name"]?.string,
@@ -75,32 +63,6 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
     #expect(Simulator.initialDevice(runtimes, lastUdid: last)?.udid == item["out"]?.string, "\(name)")
     #expect(Simulator.findDevice(runtimes, last)?.name == item["found"]?.string, "\(name)")
   }
-}
-
-@Test func mjpegFramesMatchTheTS() {
-  for item in shared["mjpeg"]?.array ?? [] {
-    var parser = MjpegParser()
-    let chunks = (item["chunks"]?.array ?? []).map { bytes(hex: $0.string ?? "") }
-    let out = chunks.map { parser.push($0).map(hex) }
-    let expected = (item["frames"]?.array ?? []).map { ($0.array ?? []).compactMap(\.string) }
-    #expect(out == expected, "\(item["name"]?.string ?? "")")
-  }
-}
-
-/// simulator.test.ts's native-size frame: 360 000 bytes from 16 KiB chunks, byte for byte.
-@Test func mjpegAssemblesANativeSizeFrame() {
-  let big = (0..<360_000).map { UInt8(($0 * 31) & 0xFF) }
-  let small: [UInt8] = [0xFF, 0xD8, 1, 2, 3, 0xFF, 0xD9]
-  func part(_ body: [UInt8]) -> [UInt8] {
-    Array("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: \(body.count)\r\n\r\n".utf8) + body + [13, 10]
-  }
-  let stream = part(big) + part(small)
-  var parser = MjpegParser()
-  var frames: [[UInt8]] = []
-  for start in stride(from: 0, to: stream.count, by: 16_384) {
-    frames += parser.push(Array(stream[start..<min(start + 16_384, stream.count)]))
-  }
-  #expect(frames == [big, small])
 }
 
 @Test func geometryMatchesTheTS() {
@@ -168,36 +130,10 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
   }
 }
 
-@Test func helperLinesMatchTheTS() {
-  for item in main["helperLines"]?.array ?? [] {
-    let out = SimHelperLaunch.parseHelperLine(item["line"]?.string ?? "", udid: item["udid"]?.string ?? "")
-    let expected = item["out"]
-    if expected == .null {
-      #expect(out == nil, "\(item["name"]?.string ?? "")")
-    } else {
-      #expect(
-        out
-          == HelperEndpoints(
-            streamUrl: expected?["streamUrl"]?.string ?? "", wsUrl: expected?["wsUrl"]?.string ?? "",
-            port: Int(expected?["port"]?.number ?? 0)), "\(item["name"]?.string ?? "")")
-    }
-  }
+@Test func rememberedDeviceMatchesTheTS() {
   for item in main["remembered"]?.array ?? [] {
     let json = item["json"]?.string ?? ""
-    #expect(SimHelperLaunch.sanitizeLastUdid(OrderedJSON.parse(json)) == item["out"]?.string, "\(json)")
-  }
-}
-
-@Test func socketFramesMatchTheTS() {
-  for item in main["configs"]?.array ?? [] {
-    let data = (item["bytes"]?.array ?? []).map { UInt8($0.number ?? 0) }
-    let out = SimWire.parseConfigMessage(data)
-    #expect(out?.orientation.rawValue == item["out"]?["orientation"]?.string, "\(item["name"]?.string ?? "")")
-  }
-  for item in main["hid"]?.array ?? [] {
-    let payload = OrderedJSON.parse(item["payload"]?.string ?? "")!
-    let out = SimWire.encodeHid(UInt8(item["tag"]?.number ?? 0), payload)
-    #expect(out.map(Double.init) == (item["out"]?.array ?? []).compactMap(\.number), "\(item)")
+    #expect(Simulator.sanitizeLastUdid(OrderedJSON.parse(json)) == item["out"]?.string, "\(json)")
   }
 }
 
@@ -217,42 +153,6 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
   #expect(SimWire.orientationPayload(.landscapeRight).stringify() == #"{"orientation":"landscape_right"}"#)
 }
 
-/// helper.ts's launcher and arguments, copied (the TS keeps them private, so they are not in the vectors).
-@Test func helperArgumentsAreTheTSOnes() {
-  let launcher = """
-    const cli = process.argv[1];
-    process.execArgv = [];
-    process.defaultApp = true;
-    const end = () => { try { process.kill(-process.pid, 'SIGTERM') } catch { process.kill(process.pid, 'SIGTERM') } };
-    process.stdin.on('end', end);
-    process.stdin.on('error', end);
-    process.stdin.resume();
-    process.stdin.unref?.();
-    import(require('node:url').pathToFileURL(cli).href).catch((e) => { console.error(e); process.exit(1); });
-    """
-  let udid = "D08CB4F0-C5A9-47B3-B65E-B395108FF267"
-  #expect(
-    SimHelperLaunch.startArgs(cliPath: "/c/serve-sim.js", udid: udid, port: 3917) == [
-      "-e", launcher, "/c/serve-sim.js", "--no-preview", udid, "--port", "3917", "--host", "127.0.0.1", "--quiet",
-      "--exit-on-simulator-shutdown",
-    ])
-  let plain = launcher.components(separatedBy: "\n").filter { !$0.contains("stdin") && !$0.hasPrefix("const end") }
-  #expect(
-    SimHelperLaunch.repairArgs(cliPath: "/c/serve-sim.js", udid: udid) == [
-      "-e", plain.joined(separator: "\n"), "/c/serve-sim.js", "repair-input", "-d", udid,
-    ])
-}
-
-@Test func nodeMajorVersionReadsNodeVersionOutput() {
-  #expect(SimNode.majorVersion("v20.11.1\n") == 20)
-  #expect(SimNode.majorVersion("v18.19.0") == 18)
-  #expect(SimNode.majorVersion("  v24.14.0 \n") == 24)
-  #expect(SimNode.majorVersion("v100.0.0") == 100)
-  for bad in ["", "v", "20.11.1", "v20", "vx.1.0", "v２０.1.0", "node v20.1.0", "v-1.0.0", "v9999999.0.0"] {
-    #expect(SimNode.majorVersion(bad) == nil, "\(bad)")
-  }
-}
-
 /// session.ts's failure copy.
 @Test func failureTextsAreTheTSOnes() {
   #expect(SimulatorFailure.missing.text(.zh) == "找不到这台模拟器")
@@ -263,32 +163,4 @@ private func groups(_ value: JSONValue?) -> [SimRuntimeGroup] {
   #expect(SimulatorFailure.boot.text(.en) == "The simulator didn't start")
   #expect(SimulatorFailure.helper.text(.en) == "Couldn't connect to the simulator")
   #expect(SimulatorFailure.stopped.text(.en) == "The simulator was closed")
-  #expect(SimulatorFailure.node.text(.zh) == "需要 Node.js 20 或更新版本才能运行 iOS 模拟器")
-  #expect(SimulatorFailure.node.text(.en) == "The iOS simulator needs Node.js 20 or later")
-}
-
-@Test func httpBodyReaderDechunksAndChecksTheStatus() throws {
-  let head = Array(
-    "HTTP/1.1 200 OK\r\nContent-Type: multipart/x-mixed-replace; boundary=frame\r\nTransfer-Encoding: chunked\r\n\r\n"
-      .utf8)
-  let body = head + Array("5\r\nhello\r\na;ext=1\r\n world 123\r\n0\r\n\r\n".utf8)
-  for size in [1, 2, 3, 7, body.count] {
-    var reader = HttpBodyReader()
-    var out: [UInt8] = []
-    for start in stride(from: 0, to: body.count, by: size) {
-      out += try reader.push(Array(body[start..<min(start + size, body.count)]))
-    }
-    #expect(String(decoding: out, as: UTF8.self) == "hello world 123", "chunks of \(size)")
-  }
-  var plain = HttpBodyReader()
-  #expect(try plain.push(Array("HTTP/1.0 200 OK\r\n\r\nraw".utf8)) == Array("raw".utf8))
-  #expect(try plain.push([1, 2]) == [1, 2])
-  var missing = HttpBodyReader()
-  #expect(throws: HttpBodyReader.Failure.status(404)) { try missing.push(Array("HTTP/1.1 404 Not Found\r\n\r\n".utf8)) }
-  var junk = HttpBodyReader()
-  #expect(throws: HttpBodyReader.Failure.malformed) { try junk.push(Array("SSH-2.0\r\n\r\n".utf8)) }
-  var badChunk = HttpBodyReader()
-  #expect(throws: HttpBodyReader.Failure.malformed) {
-    try badChunk.push(Array("HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\nzz\r\n".utf8))
-  }
 }
