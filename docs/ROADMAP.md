@@ -229,7 +229,7 @@
 
 目标是 Figma 138 / 138′ 节的日用 14 屏，深浅两套，纯 CSS。每步做完：改到的每一屏深浅各截一张和 Figma 并排比对、typecheck / lint / 相关 vitest 和 e2e、用装好的 app 带真实会话走一遍改到的操作且没有新的崩溃报告，作者用过再做下一步。
 
-- [ ] 1 · tokens：系统字体 13（`-apple-system` + PingFang SC）、Apple 色板（文字四级、分隔线、状态色、强调色）、选中态改成灰底
+- [x] 1 · tokens（2026-12-13）：系统字体 13（`-apple-system` + PingFang SC，去掉 Google Sans）、Apple 色板（深色内容 #1e1e1e / 侧栏 #0e0e0e，浅色内容 #ffffff / 侧栏 #f8f8f8；文字四级、分隔线、状态色、强调色）、选中行和当前标签改成灰底；`tokens.css`、`shared/appearance.ts` 的窗口底色。已验证：typecheck、lint、knip、`src/renderer` + `src/shared` vitest 2853 条、e2e appearance / settings / smoke / command-palette / overview，深浅截图 9 屏。结构（侧栏浮起、红绿灯、会话头）留给第 2、3 步
 - [ ] 2 · 窗口外壳和侧栏（138A/B 框架、138′ 浮起侧栏），红绿灯在侧栏里
 - [ ] 3 · 会话头：标签胶囊、工具栏按钮组、git 分体按钮
 - [ ] 4 · GUI 对话、输入框、CLI 终端外框（138A/B）

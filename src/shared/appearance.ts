@@ -6,8 +6,8 @@ export type ResolvedTheme = 'dark' | 'light'
 
 /** Window background per theme: the shell colour (`--glass-shell-color` in tokens.css), so the first frame matches the sidebar. */
 export const WINDOW_BACKGROUND: Record<ResolvedTheme, string> = {
-  dark: '#070708',
-  light: '#f4f4f5'
+  dark: '#0e0e0e',
+  light: '#f8f8f8'
 }
 
 export function resolveTheme(preference: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
