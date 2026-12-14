@@ -30,6 +30,13 @@ final class GitHubBoardModel {
   private(set) var byRoot: [String: Load] = [:]
   var open: OpenItem?
   private(set) var detail: BoardDetailResult?
+  /// 交给 agent on a PR: its head is being fetched, or why that failed (GitHubDetail.tsx `handing`).
+  var handing = Handing()
+
+  struct Handing: Equatable {
+    var busy = false
+    var message: String?
+  }
   /// Folded or open by the user, per project root; nil follows the default (folded when not on GitHub).
   var folded: [String: Bool] = [:]
 
@@ -94,6 +101,7 @@ final class GitHubBoardModel {
   func openItem(_ item: OpenItem, gh: GhClient) async {
     open = item
     detail = nil
+    handing = Handing()
     if isPreview {
       detail = GitHubBoardPreview.detail(item)
       return
@@ -103,6 +111,32 @@ final class GitHubBoardModel {
     ])
     let result = await service(gh).boardDetail(request)
     if open == item { detail = result }
+  }
+
+  /// 交给 agent: the item's task, a PR's once its head is fetched (GitHubDetail.tsx `taskFor`); nil, with the reason in
+  /// `handing`, when that failed.
+  func handTask(_ detail: BoardDetail, item: OpenItem) async -> HandTask? {
+    if let task = HandTask.of(detail, lang: Self.lang) { return task }
+    guard !handing.busy else { return nil }
+    handing = Handing(busy: true)
+    let started: BoardPrStart
+    if isPreview {
+      started = .ok(startAt: "refs/remotes/origin/fix/safari-cookie", baseRef: "main", headRef: "fix/safari-cookie")
+    } else if let gh {
+      started = await service(gh).prStart(
+        .object(["root": .string(item.root), "kind": .string("pr"), "number": .number(Double(item.number))]))
+    } else {
+      started = .failed(message: String(ui: "gh 不可用"))
+    }
+    guard open == item else { return nil }
+    switch started {
+    case .ok(let startAt, let baseRef, let headRef):
+      handing = Handing()
+      return .pr(detail, startAt: startAt, baseRef: baseRef, headRef: headRef, lang: Self.lang)
+    case .failed(let message):
+      handing = Handing(message: message)
+      return nil
+    }
   }
 
   /// gh is not usable: the page says so instead of the projects (77G); nil while any project got through to GitHub.
@@ -515,10 +549,16 @@ struct GitHubDetailSheet: View {
         if case .ok(let detail)? = model.detail, let url = URL(string: detail.url), url.scheme == "https" {
           Button("在 GitHub 打开") { openURL(url) }
         }
-        if case .ok(let detail)? = model.detail, let task = HandTask.of(detail, lang: GitHubBoardModel.lang) {
-          Button("交给 agent") { handOff(task) }
-            .buttonStyle(.borderedProminent)
-            .keyboardShortcut(.defaultAction)
+        if let message = model.handing.message {
+          Text(verbatim: message).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail).help(message)
+        }
+        if case .ok(let detail)? = model.detail {
+          Button(model.handing.busy ? "正在拉取 PR…" : "交给 agent") {
+            Task { if let task = await model.handTask(detail, item: item) { handOff(task) } }
+          }
+          .buttonStyle(.borderedProminent)
+          .keyboardShortcut(.defaultAction)
+          .disabled(model.handing.busy)
         }
         Button("关闭") { dismiss() }.keyboardShortcut(.cancelAction)
       }

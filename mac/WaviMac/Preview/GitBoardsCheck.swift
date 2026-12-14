@@ -5,7 +5,7 @@
 //   an unreadable sha is not cached; which card a graph pill opens (a checked-out branch's or a worktree pill's is the
 //   worktree's) and the worktree row the graph reads for it; the worktree card's text for the preview's rows;
 // - 交给 agent: an issue's task (title, prompt, branch, link), the session HandOff makes records the issue, and the
-//   header's 自动领取 #N finds it; a PR has no task;
+//   header's 自动领取 #N finds it; a PR's goes through the sheet to a worktree at its fetched head that tracks it;
 // - 待审阅 / 排队 on the GitHub page's rows;
 // - 批准 #N: the git button's primary while the session's claimed issue waits; while another step runs on the
 //   worktree it says 正在合并或推送 and merges nothing; then its chain: the squash on main ends with `Closes #N`, main
@@ -190,7 +190,7 @@
       let branch = GitHubBoard.itemBranch(
         prefix: "jacoy", kind: .issue, number: 48, title: issue.title, taken: ["jacoy/issue-48"])
       check(
-        "an issue's task: title #N, its text and link in the prompt, a branch named after it; a PR has none",
+        "an issue's task: title #N, its text and link in the prompt, a branch named after it; a PR's needs its head",
         hand?.title == "#48 登录页在 Safari 下无法保持会话" && hand?.prompt.contains(issue.url) == true
           && hand?.prompt.contains("Safari 17") == true && hand?.link.repo == "github.com/acme/widget"
           && hand?.link.number == 48 && branch.hasPrefix("jacoy/issue-48") && branch != "jacoy/issue-48"
@@ -207,6 +207,52 @@
         session?.title == hand?.title && session?.titleSource == .prompt && session?.github == hand?.link
           && GitBoardsProbe.handed.last?.1 == handed && GitBoardsProbe.handed.last?.0.task == hand?.prompt,
         "title \(session?.title ?? "-"), github \(String(describing: session?.github))")
+      // A PR (GitHubDetail.tsx `taskFor`, NewSessionSheet.tsx): its head pushed to origin from another clone, so no
+      // local branch has its name; the board fetched it (`prStart`, which needs gh: its result is given here).
+      let clone = base + "/clone"
+      _ = await git(base, ["clone", "-q", origin, clone])
+      _ = await git(clone, ["checkout", "-q", "-b", "pr-head"])
+      try? "pr\n".write(toFile: clone + "/pr.txt", atomically: true, encoding: .utf8)
+      _ = await git(clone, ["add", "."])
+      _ = await git(clone, ["commit", "-q", "-m", "PR work"])
+      _ = await git(clone, ["push", "-q", "origin", "pr-head"])
+      _ = await git(repo, ["fetch", "-q", "origin"])
+      let prTip = await git(repo, ["rev-parse", "refs/remotes/origin/pr-head"])
+      let prHand = HandTask.pr(
+        pr, startAt: "refs/remotes/origin/pr-head", baseRef: "main", headRef: "pr-head", lang: .zh)
+      let forkHand = HandTask.pr(pr, startAt: "refs/wavi/pull/48", baseRef: "main", headRef: nil, lang: .zh)
+      var source = store.newSessionSource()
+      source.hand = prHand
+      let form = NewSessionForm(source: source, project: project)
+      form.agentChoice = .shell
+      await form.loadGit()
+      let prRequest = form.create()
+      var prPlanned = false
+      if case .worktree(_, "pr-head", "main", _, _)? = prRequest?.plan { prPlanned = true }
+      check(
+        "交给 agent on a PR: the sheet makes a worktree on the PR's own branch, based on what it merges into, starting at "
+          + "the fetched head",
+        prHand.link.kind == .pr && prHand.title == "#48 登录页在 Safari 下无法保持会话" && form.workdir == .worktree
+          && form.branch == "pr-head" && form.base == "main" && prPlanned
+          && prRequest?.startAt == "refs/remotes/origin/pr-head" && forkHand.prompt != prHand.prompt,
+        "workdir \(form.workdir), branch \(form.branch), base \(form.base ?? "nil"), "
+          + "plan \(String(describing: prRequest?.plan)), startAt \(prRequest?.startAt ?? "nil")")
+      let prSession = prRequest.flatMap {
+        HandOff.create($0, hand: prHand, store: store, terminals: terminals, guis: guis)
+      }
+      let prTree = prSession.flatMap { store.worktree(of: $0)?.path } ?? "/nonexistent"
+      let prMade = await GitPanelCheck.wait(seconds: 20) {
+        FileManager.default.fileExists(atPath: prTree + "/pr.txt") && !store.isMakingWorktree(prSession ?? "")
+      }
+      let prAt = await git(prTree, ["rev-parse", "HEAD"])
+      let upstream = await git(prTree, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"])
+      check(
+        "its worktree starts at the PR head, its branch tracks the PR's, and the session records the PR",
+        prMade && !prTip.isEmpty && prAt == prTip && upstream == "origin/pr-head"
+          && prSession.flatMap { store.session($0)?.github } == prHand.link,
+        "made \(prMade), HEAD \(prAt) vs \(prTip), upstream \(upstream), "
+          + "github \(String(describing: prSession.flatMap { store.session($0)?.github }))")
+      if let prSession { store.remove([prSession]) }
       let claimed = handed.flatMap { id in
         AutoClaimed.of(session: id, records: [record(48, .working, project: project, session: id)], store: store) {
           _, _ in

@@ -18956,6 +18956,40 @@
           }
         }
       }
+    },
+    "gh 不可用" : {
+      "comment" : "GitHub detail: 交给 agent on a PR with no gh client.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh is not available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh 不可用"
+          }
+        }
+      }
+    },
+    "正在拉取 PR…" : {
+      "comment" : "GitHub detail: 交给 agent while the PR's head is fetched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching PR…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拉取 PR…"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
