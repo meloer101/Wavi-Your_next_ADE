@@ -30,9 +30,9 @@ interface Props {
 }
 
 /**
- * Figma 34P (SessionRow, third round): status glyph · title · time / branch (+ PR) · agent mark.
- * The glyph hangs in a 16px column so every line starts on the nav labels' text line. A line with nothing to say is not
- * drawn; the branch line is always drawn, so a row is always two lines and the agent mark closes it. `attention` recolors the branch.
+ * Figma 138′ Session Row: status glyph · title · agent mark / branch (+ PR, model) · time.
+ * The glyph hangs in a 16px column so both lines start on the sidebar's text line. The second line is always drawn, so a
+ * row is always two lines. `attention` recolors the branch.
  */
 export const SessionRow = memo(function SessionRow({ row, selected, shown = false, picked = false, onPick, onPress, tabStop, onSelect, onContextMenu }: Props) {
   // Memo'd: the time label, glyph and todo line inside follow the interface language.
@@ -96,13 +96,13 @@ export const SessionRow = memo(function SessionRow({ row, selected, shown = fals
           <StatusGlyph status={status} />
         </span>
         <span className={styles.title}>{row.title}</span>
-        {showsTime(session, status) && <SessionTimeLabel session={session} status={status} className={styles.time} />}
+        {mark}
       </span>
       <span className={styles.line}>
         <span className={styles.branch}>{branch}</span>
         <SessionPrTag sessionId={session.id} />
         {row.model && <span className={styles.model}>{row.model}</span>}
-        {mark}
+        {showsTime(session, status) && <SessionTimeLabel session={session} status={status} className={styles.time} />}
       </span>
       <TodoLine sessionId={session.id} />
     </div>

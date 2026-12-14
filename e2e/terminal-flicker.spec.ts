@@ -101,8 +101,8 @@ const screen = (page: Page, id: string) =>
 
 /**
  * The terminal region starts at the window's top edge, but the cards start under the pane headers (PRD v1.297): the
- * header row (--pane-header-height) is the window's own colour, darker than the light terminal background, so a blank
- * terminal still measures several percent ink until that strip is left out.
+ * header row (--pane-header-height) holds the tabs and tools, so a blank terminal still measures several percent ink
+ * until that strip is left out.
  */
 function contentRect(
   box: { x: number; y: number; width: number; height: number },

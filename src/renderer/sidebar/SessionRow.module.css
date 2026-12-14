@@ -1,7 +1,7 @@
 /*
- * Figma 34P SessionRow — two lines of 20 (title) and 18 (the text tokens' line heights, PRD v1.236), --row-gap apart, padding 6/8. The status glyph hangs in a 16px column,
- * so every line's text starts on the sidebar's text line (--indent-tree: 8 + 16 + 8), where the nav labels and project
- * names start too. Selected is the block under the row (SelectionDrop); attention recolors the branch line only.
+ * Figma 138′ Session Row — 46 high: 7 padding, a title line of 16 and a second line of 14, 2 apart; radius 8. The status
+ * glyph hangs in a 16px column 6 left of the text line (--indent-tree), the agent mark closes the title line and the time
+ * the second one. Selected is the block under the row (SelectionDrop); attention recolors the second line only.
  */
 .row {
   position: relative;
@@ -11,10 +11,10 @@
   width: 100%;
   /* Where the text starts in this row; the todo line (SessionMeta.module.css) starts there too. */
   --row-text-inset: var(--indent-tree);
-  --row-gap: var(--space-4);
-  padding: var(--space-6) var(--space-8) var(--space-6) var(--row-text-inset);
+  --row-gap: var(--space-2);
+  padding: var(--sidebar-row-pad-block) var(--sidebar-row-pad) var(--sidebar-row-pad-block) var(--row-text-inset);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -74,26 +74,26 @@
   align-items: center;
   gap: var(--space-4);
   min-width: 0;
-  height: 18px;
+  height: 14px;
 }
 
 .line:first-child {
-  height: 20px;
+  height: 16px;
 }
 
 /* Hangs left of the text line, centred in the 16px column under the nav icons and project chevrons. */
 .glyph {
   position: absolute;
-  left: calc(-1 * (var(--space-8) + 16px));
+  left: calc(-1 * (var(--space-6) + 16px));
   top: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 16px;
-  height: 20px;
+  height: 16px;
 }
 
-/* Text takes what it needs; tags follow it, and the time or mark is pushed to the right edge. */
+/* Text takes what it needs; tags follow it, and the mark or time is pushed to the right edge. */
 .title,
 .branch {
   flex: 0 1 auto;
@@ -104,13 +104,13 @@
 }
 
 .title {
-  font: var(--text-body);
+  font: var(--text-body-strong);
   color: var(--text-primary);
 }
 
 .branch {
   font: var(--text-caption);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
 }
 
 .row[data-attention='true'] .branch {
@@ -144,7 +144,7 @@
   white-space: nowrap;
 }
 
-/* Which agent runs here (Figma 34K · K1): the CLI's mark in one colour, black or white, closing the last line. */
+/* Which agent runs here (Figma 34K · K1): the CLI's mark in one colour, black or white, closing the title line. */
 .mark {
   flex: none;
   display: flex;
@@ -156,9 +156,4 @@
 
 .agent {
   display: flex;
-}
-
-/* On a title line with nothing under it, the mark follows the time instead of sharing the free space with it. */
-.time + .mark {
-  margin-left: 0;
 }

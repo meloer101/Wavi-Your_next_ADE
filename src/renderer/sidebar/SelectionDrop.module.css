@@ -9,12 +9,12 @@
   pointer-events: none;
 }
 
-/* PRD v1.306: a raised glass chip (tokens.css --selected-raised-*), radius 5 (selection-drop.ts REST_RADIUS). */
+/* The selected row's block (tokens.css --selected-raised-*), radius --radius-row (selection-drop.ts REST_RADIUS). */
 .drop {
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: var(--selected-raised-bg);
   box-shadow: var(--selected-raised-finish);
   will-change: transform;

@@ -134,7 +134,7 @@ test.describe('first run and the session header', () => {
   })
 
   test('F18: a Claude session starts from the project in the sidebar', async () => {
-    await page.locator('[data-region="sidebar"]').getByRole('button', { name: '新建会话' }).click()
+    await page.locator('[data-region="sidebar"] section').getByRole('button', { name: '新建会话' }).click()
     // The new-session sheet (PRD F4): a plain folder can only start in itself; Claude Code is the default agent.
     const sheet = page.getByTestId('new-session-sheet')
     await expect(sheet.getByRole('radio', { name: '当前目录' })).toHaveAttribute('aria-checked', 'true')
@@ -252,7 +252,7 @@ test.describe('B13: right panel at the minimum window', () => {
       await expect.poll(() => page.evaluate(() => (globalThis as unknown as { innerWidth: number }).innerWidth)).toBeLessThanOrEqual(w)
       const width = await page.evaluate(() => (globalThis as unknown as { innerWidth: number }).innerWidth)
       // The panel narrows from 480 down to its 400 minimum before it floats (F17, B13); 6 is the glass gap, 6 more the glass at the window's right edge.
-      await expect(panel).toHaveAttribute('data-mode', width >= 264 + 400 + 6 + 6 + 560 ? 'docked' : 'overlay')
+      await expect(panel).toHaveAttribute('data-mode', width >= 8 + 264 + 400 + 6 * 3 + 560 ? 'docked' : 'overlay')
       expect(await mainWidth(page)).toBeGreaterThanOrEqual(560)
       await expect(panel.getByRole('button', { name: '关闭右侧栏' })).toBeInViewport()
     }

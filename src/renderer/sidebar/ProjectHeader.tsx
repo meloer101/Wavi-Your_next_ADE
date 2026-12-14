@@ -1,4 +1,4 @@
-import { Ellipsis, Folder, Plus } from '../ui/icons'
+import { ChevronDown, Ellipsis, Folder, Plus } from '../ui/icons'
 import { defineMessages } from '@shared/i18n'
 import type { SessionStatus } from '@shared/types'
 import { useMessages } from '../ui/i18n'
@@ -44,18 +44,15 @@ interface Props {
 }
 
 /**
- * Figma component `ProjectHeader` (50:1473; Figma 34P). The project is the parent of its sessions, so it carries the
- * strongest type in the list (Body/Heading, primary). Its chevron hangs in the same column as the rows' status glyphs
- * and the name starts on the sidebar's text line. Collapsed, it shows the most urgent status and the session count;
- * hover / keyboard focus swaps the count for ＋ and … (the status stays). A status group in the 按状态 view (Figma 53C)
- * draws the same header without ＋ and …, so its count stays.
+ * Figma 138′ Section Header: the project's folder colour, its name, and a disclosure chevron at the right. Collapsed, it
+ * shows the most urgent status and the session count; hover / keyboard focus swaps the count for ＋ and … (the status
+ * stays). A status group in the 按状态 view (Figma 53C) draws the same header without ＋ and …, so its count stays.
  */
 export function ProjectHeader({ name, color, count, collapsed, attention, onToggle, onNewSession, onMenu }: Props) {
   const m = useMessages(M)
   return (
     <div
       className={styles.header}
-      data-plain={onMenu ? undefined : ''}
       onContextMenu={(e) => {
         if (!onMenu) return
         e.preventDefault()
@@ -69,7 +66,9 @@ export function ProjectHeader({ name, color, count, collapsed, attention, onTogg
         title={collapsed ? m.expand : m.collapse}
         onClick={onToggle}
       >
-        <span className={styles.chevron} data-color={color}><Folder {...ICON} /></span>
+        <span className={styles.folder} data-color={color}>
+          <Folder size={14} />
+        </span>
         <h2 className={styles.name}>{name}</h2>
       </button>
       {collapsed && attention && (
@@ -88,6 +87,10 @@ export function ProjectHeader({ name, color, count, collapsed, attention, onTogg
           </button>
         </span>
       )}
+      {/* The name's button above does the same for the keyboard. */}
+      <button type="button" className={styles.disclosure} aria-hidden tabIndex={-1} aria-expanded={!collapsed} onClick={onToggle}>
+        <ChevronDown size={12} />
+      </button>
     </div>
   )
 }

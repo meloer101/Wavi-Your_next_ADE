@@ -5,9 +5,9 @@
   gap: var(--space-8);
   width: 100%;
   height: 32px;
-  padding: 0 var(--space-8);
+  padding: 0 var(--sidebar-row-pad);
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-row);
   background: transparent;
   color: var(--text-primary);
   text-align: left;
@@ -41,7 +41,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-body-strong);
+  font: var(--text-body);
 }
 
 .kbd {

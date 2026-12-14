@@ -17,8 +17,8 @@ export const LEAD = { k: 520, c: 34 } as const
 /** The edge behind it. */
 export const TRAIL = { k: 170, c: 20 } as const
 
-/** Figma 129B: --radius-md (SelectionDrop.module.css). */
-const REST_RADIUS = 5
+/** --radius-row (SelectionDrop.module.css). */
+const REST_RADIUS = 8
 
 export function spring(x: number): Spring {
   return { x, v: 0, target: x, k: LEAD.k, c: LEAD.c }

@@ -43,7 +43,8 @@ test('the sidebar resizes from its right edge (200–480) and main follows', asy
   await setWindowSize(app, page, 1440, 900)
   const sidebar = page.locator('[data-region="sidebar"]')
   const main = page.locator('[data-region="main"]')
-  const width = async () => Math.round((await sidebar.boundingBox())!.width)
+  // The column is the floating sidebar's panel plus its 8 inset from the window's edge (--sidebar-inset).
+  const width = async () => Math.round((await sidebar.boundingBox())!.width) - 8
   await expect.poll(width).toBe(264)
 
   const handle = page.getByRole('separator', { name: '调整侧栏宽度' })
@@ -57,14 +58,15 @@ test('the sidebar resizes from its right edge (200–480) and main follows', asy
   }
   await drag(100)
   await expect.poll(width).toBe(364)
-  expect(Math.round((await main.boundingBox())!.x)).toBe(364)
+  // Main starts the surface's 6 margin after the column.
+  expect(Math.round((await main.boundingBox())!.x)).toBe(364 + 8 + 6)
   await drag(-400)
   await expect.poll(width).toBe(200)
   await drag(600)
   await expect.poll(width).toBe(480)
   // A narrower window shows less of the saved width, so main keeps its minimum.
   await setWindowSize(app, page, 1000, 700)
-  await expect.poll(width).toBe(434)
+  await expect.poll(width).toBe(420)
   expect(Math.round((await main.boundingBox())!.width)).toBe(560)
   await setWindowSize(app, page, 1440, 900)
   await expect.poll(width).toBe(480)

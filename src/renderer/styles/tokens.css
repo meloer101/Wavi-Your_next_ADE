@@ -25,6 +25,16 @@
   --radius-note: 8px;
   --radius-sm: 3px;
   --radius-md: 6px;
+  /* The sidebar's rows (Figma 138′): how far a row's block sits in from the panel's edges, the padding inside it left
+     and right, and above and below a session row's two lines. */
+  --sidebar-gutter: 18px;
+  --sidebar-row-pad: 10px;
+  --sidebar-row-pad-block: 7px;
+  /* A selected or hovered row of the sidebar (Figma 138′ Session Row). */
+  --radius-row: 8px;
+  /* The floating sidebar (Figma 138′): its corner, and how far it sits in from the window's edges. */
+  --radius-sidebar: 18px;
+  --sidebar-inset: 8px;
   /* A card's corner: the window's own radius (main/appearance.ts GLASS_RADIUS, 16) less --card-gap (PRD §5 窗口留边, Figma 75). */
   --radius-window: 10px;
   /* Glass overlays (PRD §5, Figma 15): sheet 16 · its menus 12 · their primary button 8. */
@@ -40,23 +50,21 @@
   --glass-blur: 28px;
 
   /* Chrome dimensions (Screens 01–08) */
-  --sidebar-width: 264px;
   /* Keep split/pane-header.ts PANE_HEADER_HEIGHT in step. */
   --titlebar-height: 36px;
   /* A pane's session header row (PRD v1.297, Figma 131E): on the window, above the cards, from the window's top edge.
-     42 since PRD v1.308: its 28-high controls sit 2 below its top edge, centred at 22 (8 above them, 6 to the card). */
-  --pane-header-height: 42px;
-  /* Sidebar text line (Figma 34P): 8 row inset + a 16px column for icons, chevrons and status glyphs + 8 gap. Nav labels,
-     project names and every line of a session row start here. */
-  --indent-tree: 32px;
+     52 since PRD v1.321 (Figma 138′): its controls are centred 26 below the window's top, the toolbar's line. */
+  --pane-header-height: 52px;
+  /* What a header at the window's left edge leaves free for the traffic lights while the sidebar is hidden. */
+  --traffic-lights-inset: 92px;
+  /* Sidebar text line (Figma 138′ Session Row): 8 row inset + the 16px status column + 6 gap. Project names and every
+     line of a session row start here. */
+  --indent-tree: 30px;
   /* Main never gets narrower; the right panel floats over it instead (B13). */
   --main-min-width: 560px;
   /* Glass shell (PRD §5 玻璃外壳, Figma 28 / 75): cards (terminal panes, right panel, overview) sit this far in from the
-     window's top, right and bottom edges (the left one too while the sidebar is hidden) and from each other. The
-     traffic lights and the sidebar's top row (Sidebar.module.css) sit this much lower, on the cards' header row. */
+     window's right and bottom edges, from the sidebar or the window's left edge, and from each other. */
   --card-gap: 6px;
-  /* The sidebar footer's bottom padding (its last row, 设置). */
-  --card-gap-bottom: var(--space-12);
 
   /* Type */
   /* The system font (PRD v1.320, Figma 138): SF Pro with its own optical sizes and tracking; Chinese falls through to
@@ -74,6 +82,7 @@
   --text-composer: 400 13px/19px var(--font-ui);
   --text-caption: 400 11px/14px var(--font-ui);
   --text-caption-strong: 590 11px/14px var(--font-ui);
+  --text-section-header: 700 11px/14px var(--font-ui);
   --text-mono-terminal: 400 13px/20px var(--font-mono);
   --text-mono-s: 400 12px/16px var(--font-mono);
   --text-mono-s-medium: 500 12px/16px var(--font-mono);
@@ -132,6 +141,10 @@
   --composer-bg: #ffffff0f;
   --composer-border: var(--border-default);
   --bg-inset: #050505;
+  --sidebar-edge: inset 0 0 0 1px #ffffff1f;
+  --sidebar-shadow: 0 2px 16px #00000073;
+  --toolbar-button-bg: #ffffff0f;
+  --toolbar-button-finish: inset 0 0 0 1px #ffffff1f;
   --bg-hover: #ffffff0a;
   --bg-selected: #ffffff12;
   /* The selected sidebar session and the active header tab (PRD v1.306, Figma 135B): a raised glass chip, a step
@@ -259,6 +272,10 @@
   --bg-section: #f5f5f5;
   --composer-bg: #0000000a;
   --bg-inset: #fafafa;
+  --sidebar-edge: inset 0 0 0 1px #00000014;
+  --sidebar-shadow: 0 2px 12px #0000001a;
+  --toolbar-button-bg: #ffffff;
+  --toolbar-button-finish: 0 1px 4px #0000001a;
   --bg-hover: #0000000a;
   --bg-selected: #00000014;
   --selected-raised-bg: #ffffff;
@@ -354,14 +371,14 @@
 }
 
 /* The window (PRD v1.263): opaque, <html data-material='solid'> (public/boot.js, appearance/map.ts). Since PRD v1.320
-   both palettes are the macOS 26 palette of Figma 138′: the content #1e1e1e (dark) / #ffffff (light), the floating
-   sidebar #0e0e0e / #f8f8f8, text in the label levels (85 / 55 % as Apple's, the third raised to 40–45 % so 11 px
+   both palettes are the macOS 26 palette of Figma 138′: the window and its content #1e1e1e (dark) / #ffffff (light),
+   the floating sidebar #0e0e0e / #f8f8f8, text in the label levels (85 / 55 % as Apple's, the third raised to 40–45 % so 11 px
    second lines stay readable), the system separators and accent, a flat grey for the selected row and tab. Status colours
    are Apple's; in light, green and red take Apple's high-contrast variants because they are also drawn as text (diffs,
    counts) on white. */
 :root[data-theme='dark'][data-material='solid'] {
   --bg-sidebar: #0e0e0e;
-  --glass-shell-color: #0e0e0e;
+  --glass-shell-color: #1e1e1e;
   --bg-inset: #0e0e0e;
   --bg-app: #1e1e1e;
   --term-bg: #1e1e1e;
@@ -440,7 +457,7 @@
   --glass-primary-bg: #2e2e2ec7;
   --card-idle: #f2f2f2;
   --card-idle-hover: #ebebeb;
-  --glass-shell-color: #f8f8f8;
+  --glass-shell-color: #ffffff;
   --float-bg: #ffffff;
   --term-bg: #ffffff;
   --term-fg: #262626;

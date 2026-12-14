@@ -568,7 +568,7 @@ test.describe('session metrics: todo · context · usage', () => {
     await fromMain('agent:usage-account', { vendor: 'codex', state: 'ok', plan: 'plus', at: Date.now() })
     await fromMain('agent:usage-account', { vendor: 'claude', state: 'ok', plan: 'max', at: Date.now() })
     // 定时任务 sits under 看板 at the top; 额度 is at the foot with 更新 · 设置 (PRD v1.194).
-    await expect(page.locator('[data-region="sidebar"]').getByRole('navigation', { name: '导航' }).getByRole('button')).toHaveText([/^打开项目/, /^跳转到/, /^看板/, /^定时任务/])
+    await expect(page.locator('[data-region="sidebar"]').getByRole('navigation', { name: '导航' }).getByRole('button')).toHaveText([/^看板/, /^打开项目/, /^跳转到/, /^定时任务/])
     await page.locator('[data-region="sidebar"]').getByRole('button', { name: /^额度/ }).click()
     const dialog = page.getByRole('dialog', { name: '设置' })
     await expect(dialog.getByRole('tab', { name: '额度' })).toHaveAttribute('aria-selected', 'true')

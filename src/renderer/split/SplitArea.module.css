@@ -151,7 +151,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  padding: var(--space-2) var(--space-8) 0 var(--space-16);
+  padding: 0 var(--space-8) 0 var(--space-16);
   -webkit-app-region: no-drag;
 }
 
@@ -160,7 +160,7 @@
 }
 
 .pickerBar[data-sidebar-collapsed='true'] {
-  padding-left: 80px;
+  padding-left: var(--traffic-lights-inset);
 }
 
 .pickerBar {

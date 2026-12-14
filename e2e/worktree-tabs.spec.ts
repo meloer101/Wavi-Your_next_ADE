@@ -75,21 +75,22 @@ test('a worktree with one session still draws its tab, and the + after it', asyn
   await expect(rows()).toHaveCount(6)
 })
 
-test('the header row sits on the window at y 0, 42 high (PRD v1.308); the card starts under it and ends 6 from the right and bottom edges; no branch chip (PRD v1.297, Figma 131E)', async () => {
+test('the header row sits on the window at y 0, 52 high (PRD v1.321); the card starts under it and ends 6 from the right and bottom edges; no branch chip (PRD v1.297, Figma 131E)', async () => {
   const header = page.locator('[data-region="split"] [data-pane-id]').first()
   const h = (await header.boundingBox())!
   const card = (await terminal().boundingBox())!
   const firstTab = (await tabs().first().boundingBox())!
   expect(h.y).toBe(0)
-  expect(h.height).toBe(42)
-  expect(Math.abs(card.y - 42)).toBeLessThanOrEqual(1)
+  expect(h.height).toBe(52)
+  expect(Math.abs(card.y - 52)).toBeLessThanOrEqual(1)
   expect(Math.abs(card.x + card.width - 1434)).toBeLessThanOrEqual(1)
   expect(Math.abs(card.y + card.height - 894)).toBeLessThanOrEqual(1)
   expect(Math.abs(firstTab.x - card.x)).toBeLessThanOrEqual(1)
   await expect(page.locator('[data-region="session-header"]').first().getByText('session-cookie')).toHaveCount(0)
-  // One centre line for the row (y = 22): the sidebar's top buttons sit on the tabs' centre.
+  // Figma 138′: the header's controls are centred on y = 26, the floating sidebar's top buttons on the traffic lights' 28.
   const toggle = (await page.getByRole('button', { name: '隐藏侧栏' }).boundingBox())!
-  expect(Math.abs(toggle.y + toggle.height / 2 - (firstTab.y + firstTab.height / 2))).toBeLessThanOrEqual(1)
+  expect(Math.abs(firstTab.y + firstTab.height / 2 - 26)).toBeLessThanOrEqual(1)
+  expect(Math.abs(toggle.y + toggle.height / 2 - 28)).toBeLessThanOrEqual(1)
   await shoot('single', HEADER_OUT)
 })
 
@@ -285,7 +286,7 @@ test('a split pane draws the tabs of its own worktree; a tab another pane shows 
   await expect(page.getByTestId('right-panel')).toBeVisible()
   await page.waitForTimeout(500)
   const panel = (await page.getByTestId('right-panel').boundingBox())!
-  expect(Math.abs(panel.y - 42)).toBeLessThanOrEqual(1)
+  expect(Math.abs(panel.y - 52)).toBeLessThanOrEqual(1)
   await shoot('right-panel', HEADER_OUT)
   await filesButton.first().click()
   await expect(page.getByTestId('right-panel')).toHaveCount(0)
@@ -343,7 +344,7 @@ test('a tab dragged along the strip only reorders; just under the strip it only 
   expect(await tabsOf(wt)).toEqual(mine)
 })
 
-test('a window too narrow to dock the right panel floats it over main: its card top is 42 and its tools are in the 42 row', async () => {
+test('a window too narrow to dock the right panel floats it over main: its card top is 52 and its tools are in the 52 row', async () => {
   await setWindowSize(app, page, 960, 700)
   const live = (await state()).sessions[0]!.id
   await page.evaluate((id) => (globalThis as unknown as { __trWorkspace: Hook }).__trWorkspace.getState().setActiveSession(id), live)
@@ -359,10 +360,10 @@ test('a window too narrow to dock the right panel floats it over main: its card 
   await expect(page.locator('[data-region="panel"][data-mode="overlay"]')).toBeVisible()
   await page.waitForTimeout(600)
   const card = (await page.getByTestId('right-panel').boundingBox())!
-  expect(Math.abs(card.y - 42)).toBeLessThanOrEqual(1)
+  expect(Math.abs(card.y - 52)).toBeLessThanOrEqual(1)
   const tools = (await page.locator('[data-region="panel"] [data-region="session-header"]').boundingBox())!
   expect(tools.y).toBe(0)
-  expect(tools.height).toBe(42)
+  expect(tools.height).toBe(52)
   // The row is opaque: a tab of the main header under it is hidden, none is drawn on top of it.
   const last = (await tabs().last().boundingBox())!
   expect(last.x + last.width).toBeGreaterThan(tools.x + 10)

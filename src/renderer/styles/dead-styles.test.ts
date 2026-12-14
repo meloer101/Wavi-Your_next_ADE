@@ -107,6 +107,9 @@ const DYNAMIC_TOKENS: { prefix: string; reason: string }[] = [
   { prefix: '--lane-', reason: 'src/renderer/panels/git/graph-model.ts builds `--lane-${n}` for the graph lanes' }
 ]
 
+/** Tokens only the iPhone app reads: it takes them from Shared.json (src/main/remote/phone-assets.test.ts). */
+const PHONE_TOKENS = ['--status-attention-bg']
+
 describe('every token in tokens.css is read (b)', () => {
   it('has no custom property that nothing reads', () => {
     const defined = new Set([...stripCss(read(TOKENS)).matchAll(/(--[A-Za-z][\w-]*)\s*:/g)].map((match) => match[1]!))
@@ -118,7 +121,7 @@ describe('every token in tokens.css is read (b)', () => {
     const own = [...stripCss(read(TOKENS)).matchAll(/var\(\s*(--[\w-]+)/g)].map((match) => match[1]!)
     const dead = [...defined].filter((name) => {
       if (DYNAMIC_TOKENS.some((dynamic) => name.startsWith(dynamic.prefix))) return false
-      if (own.includes(name)) return false
+      if (own.includes(name) || PHONE_TOKENS.includes(name)) return false
       return !new RegExp(`var\\(\\s*${name}(?![\\w-])|['"\`]${name}(?![\\w-])`).test(readers)
     })
     expect(dead.map((name) => `src/renderer/styles/tokens.css: ${name}`), 'tokens nothing reads through var(--name) or by name from TS: delete them').toEqual([])

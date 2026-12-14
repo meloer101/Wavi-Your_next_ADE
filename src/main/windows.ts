@@ -22,9 +22,9 @@ function baseOptions(): BrowserWindowConstructorOptions {
   return {
     show: false,
     titleBarStyle: 'hiddenInset',
-    // Centred on the session header row's centre line (y = 22: 2 top inset + 40 / 2 of its 42, --pane-header-height): the 14px button cluster
-    // starts at 22 - 14 / 2 = 15. The sidebar's top buttons and the tabs share the same line.
-    trafficLightPosition: { x: 16, y: 15 },
+    // Inside the floating sidebar, on the line of its top buttons (Figma 138′): the first button's centre at (32, 28), so
+    // the 14px cluster starts 7 before it each way.
+    trafficLightPosition: { x: 25, y: 21 },
     backgroundColor: windowBackground(),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),

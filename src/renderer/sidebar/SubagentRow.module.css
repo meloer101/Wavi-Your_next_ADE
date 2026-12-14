@@ -1,6 +1,6 @@
 /*
  * Figma 44B SubagentRow — one line of 18, padding 6/8: 30 high. Its text starts where the sessions of the same level
- * start their titles (depth 1: --indent-tree + 16 = 48, depth 2: + 32 = 64), the status glyph hangs in the 16px column
+ * start their titles (depth 1: --indent-tree + 16 = 46, depth 2: + 32 = 62), the status glyph hangs in the 16px column
  * left of it.
  */
 .row {
@@ -10,8 +10,8 @@
   flex-direction: column;
   width: 100%;
   --row-text-inset: calc(var(--indent-tree) + var(--space-16));
-  padding: var(--space-6) var(--space-8) var(--space-6) var(--row-text-inset);
-  border-radius: var(--radius-md);
+  padding: var(--space-6) var(--sidebar-row-pad) var(--space-6) var(--row-text-inset);
+  border-radius: var(--radius-row);
   cursor: default;
 }
 
@@ -34,7 +34,7 @@
 
 .glyph {
   position: absolute;
-  left: calc(-1 * (var(--space-8) + 16px));
+  left: calc(-1 * (var(--space-6) + 16px));
   top: 0;
   display: flex;
   align-items: center;
@@ -85,7 +85,7 @@
  * teammate has a second line (what it is doing, or what it waits on you for).
  */
 .row[data-kind='team'] {
-  padding-left: calc(var(--row-text-inset) - var(--space-16) - var(--space-8));
+  padding-left: calc(var(--row-text-inset) - var(--space-16) - var(--space-6));
 }
 
 .row[data-kind='team'] .title {

@@ -5,9 +5,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-12);
-  /* The first tab's left edge is the card's (Figma 131A). 2 on top: the row's centre stays at 22, on the traffic lights'
-     (PRD v1.308). */
-  padding: var(--space-2) var(--space-8) 0 0;
+  /* The first tab's left edge is the card's (Figma 131A). */
+  padding: 0 var(--space-8) 0 0;
   -webkit-app-region: drag;
 }
 
@@ -18,7 +17,7 @@
 
 /* Leave room for the traffic lights when the sidebar is hidden; the title glides with the sidebar's drawer. */
 .header[data-sidebar-collapsed='true'] {
-  padding-left: 80px;
+  padding-left: var(--traffic-lights-inset);
 }
 
 /* Full screen (AppShell's `data-fullscreen` on the main window's shell) has no traffic lights: the button's glyph (16 in the 28 box) starts where the terminal text does

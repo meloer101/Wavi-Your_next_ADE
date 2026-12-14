@@ -25,7 +25,7 @@ export function SidebarDrawer({ collapsed, width, resizable = false }: { collaps
       data-region="sidebar"
       data-phase={drawer.phase}
       inert={drawer.phase === 'closing'}
-      style={{ width: drawerIsWide(drawer.phase) ? `${width}px` : 0 }}
+      style={{ width: drawerIsWide(drawer.phase) ? `calc(${width}px + var(--sidebar-inset))` : 0 }}
     >
       <div className={styles.sidebarInner} style={{ width: `${width}px` }}>
         <Sidebar />

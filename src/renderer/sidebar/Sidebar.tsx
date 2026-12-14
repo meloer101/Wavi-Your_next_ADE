@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { Clock, Folder, Gauge, LayoutList, ListTree, PanelLeft, Plus, Search, SlidersHorizontal } from '../ui/icons'
+import { Clock, Compose, Folder, Gauge, Gear, LayoutGrid, ListTree, PanelLeft, Plus, Search } from '../ui/icons'
 import { useShallow } from 'zustand/react/shallow'
 import { MAIN_WINDOW, shownIn } from '@shared/window-layout'
 import { shownEverywhere, useWorkspace, windowEffects } from '../state/workspace'
@@ -11,9 +11,9 @@ import {
   openPickedSessionsMenu,
   openProjectInteractive,
   openProjectMenu,
-  openSessionContextMenu
+  openSessionContextMenu,
+  quickNewSession
 } from '../state/session-actions'
-import { IconButton } from '../ui/IconButton'
 import { plateSvg, WORD } from '../ui/wavi-logo'
 import { popupMenu, type MenuAnchor } from '../ui/menu'
 import { NavItem } from './NavItem'
@@ -300,7 +300,7 @@ export function Sidebar() {
   return (
     <>
       <div className={styles.titlebar}>
-        {/* Native traffic lights (hiddenInset, x=16 y=17) sit over this gap; full screen has none, so the wordmark shows. */}
+        {/* Native traffic lights (main/windows.ts trafficLightPosition) sit over this gap; full screen has none, so the wordmark shows. */}
         <div className={styles.trafficLights} aria-hidden>
           <svg
             className={styles.logo}
@@ -311,18 +311,19 @@ export function Sidebar() {
             <path d={PLATE_SVG.d} fill="currentColor" fillRule="evenodd" />
           </svg>
         </div>
-        <IconButton label={m.groupSessions} aria-haspopup="menu" onClick={(e) => void chooseGroupBy(e.currentTarget)}>
+        <button type="button" className={styles.topButton} aria-label={m.groupSessions} title={m.groupSessions} aria-haspopup="menu" onClick={(e) => void chooseGroupBy(e.currentTarget)}>
           <ListTree {...ICON} />
-        </IconButton>
-        <IconButton label={m.hideSidebar} title={`${m.hideSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
+        </button>
+        <button type="button" className={styles.topButton} aria-label={m.hideSidebar} title={`${m.hideSidebar} · ${formatAccelerator(SHORTCUTS['toggle-sidebar'])}`} onClick={toggleSidebar}>
           <PanelLeft {...ICON} />
-        </IconButton>
+        </button>
+        <button type="button" className={styles.topButton} aria-label={m.newSession} title={`${m.newSession} · ${formatAccelerator(SHORTCUTS['new-session'])}`} aria-haspopup="dialog" onClick={() => void quickNewSession()}>
+          <Compose {...ICON} />
+        </button>
       </div>
       <nav className={styles.nav} aria-label={m.nav}>
-        <NavItem icon={<Folder {...ICON} />} label={m.openProject} shortcut={formatAccelerator(SHORTCUTS['open-project'])} onClick={() => void openProjectInteractive()} />
-        <NavItem icon={<Search {...ICON} />} label={m.jumpTo} shortcut={formatAccelerator(SHORTCUTS['command-palette'])} onClick={openCommandPalette} />
         <NavItem
-          icon={<LayoutList {...ICON} />}
+          icon={<LayoutGrid {...ICON} />}
           label={m.board}
           shortcut={formatAccelerator(SHORTCUTS['toggle-overview'])}
           selected={overview}
@@ -337,6 +338,8 @@ export function Sidebar() {
           }
           onClick={onOverview}
         />
+        <NavItem icon={<Folder {...ICON} />} label={m.openProject} shortcut={formatAccelerator(SHORTCUTS['open-project'])} onClick={() => void openProjectInteractive()} />
+        <NavItem icon={<Search {...ICON} />} label={m.jumpTo} shortcut={formatAccelerator(SHORTCUTS['command-palette'])} onClick={openCommandPalette} />
         <NavItem icon={<Clock {...ICON} />} label={m.schedules} shortcut={formatAccelerator(SHORTCUTS['open-schedules'])} onClick={() => openSchedules()} />
       </nav>
       <div className={styles.sessions} ref={listRef} onKeyDown={onListKeyDown}>
@@ -417,7 +420,7 @@ export function Sidebar() {
       <div className={styles.footer}>
         <UpdateEntry />
         <NavItem icon={<Gauge {...ICON} />} label={m.usage} shortcut={formatAccelerator(SHORTCUTS['open-usage'])} onClick={() => openSettings('usage')} />
-        <NavItem icon={<SlidersHorizontal {...ICON} />} label={m.settings} shortcut={formatAccelerator(SHORTCUTS.settings)} onClick={() => openSettings()} />
+        <NavItem icon={<Gear {...ICON} />} label={m.settings} shortcut={formatAccelerator(SHORTCUTS.settings)} onClick={() => openSettings()} />
       </div>
     </>
   )

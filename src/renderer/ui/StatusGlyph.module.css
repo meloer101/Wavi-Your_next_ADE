@@ -5,7 +5,7 @@
 
 .spin {
   transform-origin: 7px 7px;
-  animation: spin var(--duration-spin) linear infinite;
+  animation: spin var(--duration-spin) steps(8) infinite;
 }
 
 @keyframes spin {

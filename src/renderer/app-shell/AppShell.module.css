@@ -1,14 +1,13 @@
-/* The window (PRD v1.263, Figma 123): opaque. The base layer — the sidebar, the gaps between the cards and the margins
-   round them — is the theme's shell colour, and each card sits on it in its own (ui/GlassBase cuts the layer out at the
-   cards, PRD v1.183). */
+/* The window (PRD v1.263, Figma 138′): opaque, in the content's colour. The sidebar floats on it as a panel of its own;
+   each card sits on the base layer in its own colour (ui/GlassBase cuts the layer out at the cards, PRD v1.183). */
 :global(html),
 :global(body) {
   background: transparent;
 }
 
 /* The headers start at the window's top edge, the cards below them (--pane-header-height) and --card-gap in from its
-   right and bottom edges (PRD §5 窗口留边, Figma 131E), the left one too once the sidebar is hidden, so a card's corner
-   never lands on the window's own. */
+   right and bottom edges (PRD §5 窗口留边, Figma 131E), and from the sidebar or, once it is hidden, the window's left one,
+   so a card's corner never lands on the window's own. */
 .shell {
   /* Read by ui/GlassBase (the base layer) and the cards beside the sidebar. */
   --tr-sidebar-bg: var(--glass-shell-color);
@@ -22,20 +21,36 @@
 
 .sidebar {
   position: relative;
+  /* The panel's shadow lies over the cards beside it. */
+  z-index: 1;
   flex: none;
-  /* The user's width is set inline (AppShell); this is the default. */
-  width: var(--sidebar-width);
+  /* The user's width plus --sidebar-inset is set inline (SidebarDrawer). */
   display: flex;
   /* While the drawer is narrower than its content, the content's right edge leads: it slides in from the left. */
   justify-content: flex-end;
 }
 
-/* Always the sidebar's full width; the aside's width reveals it. */
+/* The margin above the floating sidebar drags the window, as the top row below it does. */
+.sidebar::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sidebar-inset);
+  -webkit-app-region: drag;
+}
+
+/* The floating panel (Figma 138′): always its full width; the aside's width reveals it. */
 .sidebarInner {
   flex: none;
-  height: 100%;
+  margin: var(--sidebar-inset) 0 var(--sidebar-inset) var(--sidebar-inset);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--radius-sidebar);
+  background: var(--bg-sidebar);
+  box-shadow: var(--sidebar-edge), var(--sidebar-shadow);
 }
 
 /* Main and the right panel side by side on the glass. */
@@ -44,14 +59,8 @@
   flex: 1;
   min-width: 0;
   display: flex;
-  /* The glass between the cards and the window's edges; the left edge is the sidebar column's. */
-  padding: 0 var(--card-gap) var(--card-gap) 0;
-  /* Hiding the sidebar adds the left glass as the sidebar's width springs away (same curve and time). */
-  transition: padding-left var(--motion-duration-drawer) var(--motion-spring);
-}
-
-.shell[data-sidebar='closed'] .surface {
-  padding-left: var(--card-gap);
+  /* The margins between the cards and the window's edges, or the sidebar on the left. */
+  padding: 0 var(--card-gap) var(--card-gap);
 }
 
 .main {
@@ -182,7 +191,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .shell,
-  .surface,
   .sidebar,
   .panel,
   .sidebarInner,

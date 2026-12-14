@@ -1,15 +1,14 @@
 /*
- * Figma ProjectHeader 50:1473 / 34P — 28px: padding 6/8/6/8; chevron 16 · 8 · name (Body/Heading, primary), so the name
- * starts on the sidebar's text line (--indent-tree) like the nav labels and the session rows. Collapsed: status · count.
- * Hover: bg-hover, padding 4/4/4/8, actions replace the count.
+ * Figma 138′ Section Header — 34 high, its text low in it: the name in bold 11, secondary. The project's folder (its
+ * colour, Figma 126) hangs in the status glyphs' column and the name starts on the sidebar's text line; the disclosure
+ * chevron closes the row. Collapsed: status · count. Hover or focus: the actions replace the count.
  */
 .header {
   display: flex;
   align-items: center;
   gap: var(--space-4);
-  height: 28px;
-  padding: var(--space-6) var(--space-8);
-  border-radius: var(--radius-md);
+  height: 34px;
+  padding: var(--space-12) var(--sidebar-row-pad) var(--space-2) var(--space-8);
 }
 
 .toggle {
@@ -17,7 +16,7 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-6);
   padding: 0;
   border: 0;
   background: transparent;
@@ -32,42 +31,44 @@
   border-radius: var(--radius-sm);
 }
 
-.chevron {
+.folder {
   flex: none;
   display: flex;
+  justify-content: center;
+  width: 16px;
   color: var(--folder-color, var(--text-tertiary));
 }
 
 /* The project's colour (Figma 126), at rest and on hover; a status group has none. */
-.chevron[data-color='0'] {
+.folder[data-color='0'] {
   --folder-color: var(--project-1);
 }
 
-.chevron[data-color='1'] {
+.folder[data-color='1'] {
   --folder-color: var(--project-2);
 }
 
-.chevron[data-color='2'] {
+.folder[data-color='2'] {
   --folder-color: var(--project-3);
 }
 
-.chevron[data-color='3'] {
+.folder[data-color='3'] {
   --folder-color: var(--project-4);
 }
 
-.chevron[data-color='4'] {
+.folder[data-color='4'] {
   --folder-color: var(--project-5);
 }
 
-.chevron[data-color='5'] {
+.folder[data-color='5'] {
   --folder-color: var(--project-6);
 }
 
-.chevron[data-color='6'] {
+.folder[data-color='6'] {
   --folder-color: var(--project-7);
 }
 
-.chevron[data-color='7'] {
+.folder[data-color='7'] {
   --folder-color: var(--project-8);
 }
 
@@ -78,8 +79,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font: var(--text-body-heading);
-  color: var(--text-primary);
+  font: var(--text-section-header);
+  color: var(--text-secondary);
 }
 
 .hint {
@@ -100,25 +101,29 @@
   gap: var(--space-2);
 }
 
-.header:hover,
-.header:focus-within,
-.header[data-menu-open],
-.header:has([data-menu-open]) {
-  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
-  background: var(--bg-hover);
+.disclosure {
+  flex: none;
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: default;
 }
 
-.header:hover .chevron,
-.header:focus-within .chevron,
-.header[data-menu-open] .chevron,
-.header:has([data-menu-open]) .chevron {
-  color: var(--folder-color, var(--text-secondary));
+.disclosure svg {
+  transition: rotate var(--duration-fast) var(--ease-in-out);
 }
 
-.header:hover .count,
-.header:focus-within .count,
-.header[data-menu-open] .count,
-.header:has([data-menu-open]) .count {
+.disclosure[aria-expanded='false'] svg {
+  rotate: -90deg;
+}
+
+/* Only where there are actions to take its place: a status group keeps its count. */
+.header:hover .count:has(+ .actions),
+.header:focus-within .count:has(+ .actions),
+.header[data-menu-open] .count:has(+ .actions),
+.header:has([data-menu-open]) .count:has(+ .actions) {
   display: none;
 }
 
@@ -151,15 +156,4 @@
 .action:focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: -2px;
-}
-
-/* A status group (Figma 53C): no ＋ / …, so hover only tints the row and the count stays. */
-.header[data-plain]:hover,
-.header[data-plain]:focus-within {
-  padding: var(--space-6) var(--space-8);
-}
-
-.header[data-plain]:hover .count,
-.header[data-plain]:focus-within .count {
-  display: inline;
 }
