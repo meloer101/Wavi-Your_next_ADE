@@ -616,7 +616,8 @@ struct MainWindow: View {
             inPane: inPane
               ? (EdgeInsets(top: 12, leading: 18, bottom: 16, trailing: 18), id == selectedTab && !panes.picking) : nil
           )
-          .task(id: id) { await store.prepare(id) }
+          // Its preparation gave up: the attach that waited for it ends, and the launch issue shows as before.
+          .task(id: id) { if await store.prepare(id) { terminals.launchGaveUp(id) } }
         } else {
           Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
             .task(id: id) { await store.prepare(id) }

@@ -253,6 +253,18 @@ final class Terminals {
     dropTerminalView(id)
   }
 
+  /// A held session shown before its launch was prepared, whose preparation gave up (a missing folder, a launch issue):
+  /// if the daemon no longer has it, it stops counting as held, so its pane gives way to the launch issue as before.
+  func launchGaveUp(_ id: String) {
+    guard case .ready(let daemon) = phase else { return }
+    daemon.terminal(id).launchFailed { [weak self] in self?.forget(id) }
+  }
+
+  #if DEBUG
+    /// A session the app takes as held (LifecycleCheck: the daemon does not have it after all).
+    func markHeld(_ id: String) { held.insert(id) }
+  #endif
+
   /// Whether `id` comes back by attaching: the daemon held it when the app connected, or it was started with no pane
   /// and `releaseHeadless` let it go for one.
   func isHeld(_ id: String) -> Bool { held.contains(id) || released.contains(id) }

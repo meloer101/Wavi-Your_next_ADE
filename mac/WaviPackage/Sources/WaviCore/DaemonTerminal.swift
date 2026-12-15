@@ -137,6 +137,8 @@ public final class DaemonTerminal {
   /// for `launchPrepared`, since `spawnRequest` only names the session then.
   private var launchPending = false
   private var spawnOnLaunch = false
+  /// No launch is coming (its preparation gave up): an attach that misses ends here, with this run.
+  private var onNoLaunch: (() -> Void)?
   /// The stream position the attach screen was captured at; nil while the screen is still on its way.
   private var covered: Int? = 0
   private var held: [(data: String, seq: Int)] = []
@@ -164,6 +166,7 @@ public final class DaemonTerminal {
     spawnRequest = request
     launchPending = held && !prepared
     spawnOnLaunch = false
+    onNoLaunch = nil
     // The daemon starts counting afresh on every attach or spawn.
     ackPending = 0
     screenUnits = 0
@@ -190,6 +193,21 @@ public final class DaemonTerminal {
     if spawnOnLaunch {
       spawnOnLaunch = false
       spawn()
+    }
+  }
+
+  /// The launch of a session that attached before it was prepared will not come (its preparation gave up: a missing
+  /// folder, a launch issue). An attach that missed goes back to idle and `ended` runs, now or when the miss comes; an
+  /// attach that hits keeps its process and `ended` never runs.
+  public func launchFailed(_ ended: @escaping () -> Void) {
+    guard launchPending else { return }
+    launchPending = false
+    if spawnOnLaunch {
+      spawnOnLaunch = false
+      set(.idle)
+      ended()
+    } else if state == .attaching {
+      onNoLaunch = ended
     }
   }
 
@@ -282,7 +300,15 @@ public final class DaemonTerminal {
       // Gone from the daemon (it restarted, or the session ended and was shown once): start it again, once its launch
       // is there.
       held.removeAll()
-      if launchPending { spawnOnLaunch = true } else { spawn() }
+      if launchPending {
+        spawnOnLaunch = true
+      } else if let ended = onNoLaunch {
+        onNoLaunch = nil
+        set(.idle)
+        ended()
+      } else {
+        spawn()
+      }
     case .pipeSpawned, .pipeLine, .pipeExit, .pipeAttached, .sessions:
       break
     }

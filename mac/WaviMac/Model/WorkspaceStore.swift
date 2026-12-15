@@ -204,13 +204,16 @@ final class WorkspaceStore {
 
   /// Prepares the session's launch (its hooks included), once per run of the app; not while it has a launch issue
   /// (重新启动 clears it). An agent whose folder is gone is not started (src/main/pty/index.ts `assertCwdExists`).
-  func prepare(_ id: String) async {
-    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id),
-      launchIssues?.issues[id] == nil, let session = session(id), !session.gui, let worktree = worktree(of: id)
-    else { return }
+  /// True when it gave up with no launch made (a launch issue, the session or its folder gone, no run script); false
+  /// when it made one, or another preparation or the worktree's creation will.
+  @discardableResult
+  func prepare(_ id: String) async -> Bool {
+    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id) else { return false }
+    guard launchIssues?.issues[id] == nil, let session = session(id), !session.gui, let worktree = worktree(of: id)
+    else { return true }
     if session.kind != .shell, !FileManager.default.fileExists(atPath: worktree.path) {
       launchIssues?.report(id, .cwdMissing(worktree.path))
-      return
+      return true
     }
     preparing.insert(id)
     defer { preparing.remove(id) }
@@ -224,13 +227,15 @@ final class WorkspaceStore {
     }
     // The Run button's terminal runs the worktree's `run` script, only when started from it (ScriptRuns).
     if session.runScript {
-      guard let run = await ScriptRuns.shared.runLaunch(id, cwd: worktree.path), self.session(id) != nil else { return }
+      guard let run = await ScriptRuns.shared.runLaunch(id, cwd: worktree.path), self.session(id) != nil else {
+        return true
+      }
       requests[id] = HostSpawnRequest(
         id: id, cwd: worktree.path, agent: session.kind.rawValue, command: run.argv[0],
         args: Array(run.argv.dropFirst()),
         env: run.env.isEmpty ? nil : run.env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
       ScriptRuns.shared.runStarted(id)
-      return
+      return false
     }
     // A new worktree's first launch runs the repository's setup script first (PRD F4); it counts as started once the
     // request is made.
@@ -239,11 +244,12 @@ final class WorkspaceStore {
     let launch = await prepareLaunch(session.kind, id, worktree.path, options)
     let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
-    guard self.session(id) != nil, let program = launch.argv.first else { return }
+    guard self.session(id) != nil, let program = launch.argv.first else { return true }
     requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
       env: env.isEmpty ? nil : env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
     if setup != nil { ScriptRuns.shared.setupStarted(id) }
+    return false
   }
 
   /// What every terminal started in `cwd` gets on top of its launch (src/main/pty/index.ts `spawnSession`): TR_PORT,

@@ -285,6 +285,55 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   }
 }
 
+/// An attach that hits keeps its process: the launch prepared after it starts nothing.
+@MainActor
+@Test func anAttachThatHitsNeverSpawnsOnTheLaunch() async throws {
+  try await withDaemon { daemon in
+    let first = daemon.terminals.terminal("hit")
+    let firstScreen = Screen(first)
+    first.start(script("hit", "printf 'the first process\\n'; sleep 30"), held: false)
+    try await waitFor("first output") { firstScreen.text.contains("the first process") }
+    guard case .running(let pid) = first.state else {
+      Issue.record("not running: \(first.state)")
+      return
+    }
+    daemon.disconnect()
+    try await daemon.connect()
+    let hit = daemon.terminals.terminal("hit")
+    let screen = Screen(hit)
+    hit.start(HostSpawnRequest(id: "hit", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await waitFor("attached") { screen.text.contains("the first process") }
+    hit.launchPrepared(script("hit", "printf 'a second process\\n'; sleep 30"))
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(!screen.text.contains("a second process"))
+    #expect(hit.state == .running(pid: pid), "\(hit.state)")
+  }
+}
+
+/// No launch comes (its preparation gave up): a missed attach goes back to idle and says so, spawning nothing, whether
+/// the miss came before or after.
+@MainActor
+@Test func aMissWithNoLaunchComingEndsIdle() async throws {
+  try await withDaemon { daemon in
+    let early = daemon.terminals.terminal("early")
+    early.start(HostSpawnRequest(id: "early", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    var endedEarly = 0
+    early.launchFailed { endedEarly += 1 }
+    try await waitFor("the miss ends it") { endedEarly == 1 }
+    #expect(early.state == .idle)
+
+    let late = daemon.terminals.terminal("late")
+    late.start(HostSpawnRequest(id: "late", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(late.state == .attaching)
+    var endedLate = 0
+    late.launchFailed { endedLate += 1 }
+    #expect(endedLate == 1 && late.state == .idle, "\(late.state)")
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(endedEarly == 1 && endedLate == 1)
+  }
+}
+
 /// A reattaching view at another size hears the size the screen was captured at before the screen itself, so it can
 /// take the picture as it was drawn (xterm-surface.ts `reattach`), and the process then gets the view's size.
 @MainActor
