@@ -277,6 +277,8 @@
       defaults.set("zh", forKey: AppLang.key)
       let chinese = await wait(seconds: 3) { AppLang.lang == .zh }
       let back = await wait(seconds: 5) { menuTitles().contains("新建会话") }
+      // Read now: the steps below end on 跟随系统, which is English on an English Mac.
+      let wordBack = String(ui: "新建会话")
 
       // A language picked for the app in System Settings (its own AppleLanguages) comes back on 跟随系统.
       let domain = Bundle.main.bundleIdentifier ?? ""
@@ -301,8 +303,9 @@
         Result(
           check: "界面语言 English switches the app's text and its menus at once, 中文 switches them back",
           pass: english && word == "New Session" && menus && titles.contains("Sessions") && chinese && back
-            && String(ui: "新建会话") == "新建会话",
-          detail: "en \(english) \(word), menus \(menus) \(titles.prefix(12)), zh \(chinese), menus back \(back)"),
+            && wordBack == "新建会话",
+          detail: "en \(english) \(word), menus \(menus) \(titles.filter { !$0.isEmpty }), zh \(chinese), menus back \(back), "
+            + "zh text \(wordBack)"),
       ]
     }
 
