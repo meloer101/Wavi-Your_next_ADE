@@ -194,6 +194,14 @@ final class WorkspaceStore {
     return requests[id]
   }
 
+  /// What a held session (the daemon kept it across the relaunch) attaches with before its launch is prepared: only its
+  /// id and folder count for an attach, and preparing an agent's launch (its hooks probe) took a second.
+  func attachRequest(_ id: String) -> HostSpawnRequest? {
+    guard !isPreview, let session = session(id), !session.gui, let worktree = worktree(of: id) else { return nil }
+    return HostSpawnRequest(
+      id: id, cwd: worktree.path, agent: session.kind.rawValue, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
+  }
+
   /// Prepares the session's launch (its hooks included), once per run of the app; not while it has a launch issue
   /// (重新启动 clears it). An agent whose folder is gone is not started (src/main/pty/index.ts `assertCwdExists`).
   func prepare(_ id: String) async {

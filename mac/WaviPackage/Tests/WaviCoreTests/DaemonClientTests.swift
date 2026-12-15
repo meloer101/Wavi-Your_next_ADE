@@ -252,6 +252,39 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   }
 }
 
+/// A relaunch shows a held session before its launch is prepared: the attach needs only its id, and an attach that
+/// misses (the session is gone after all) waits for the prepared launch instead of spawning the bare request.
+@MainActor
+@Test func anUnpreparedAttachRunsAtOnceAndAMissWaitsForTheLaunch() async throws {
+  try await withDaemon { daemon in
+    let request = script("kept", "printf 'kept alive\\n'; sleep 30")
+    let first = daemon.terminals.terminal("kept")
+    let firstScreen = Screen(first)
+    first.start(request, held: false)
+    try await waitFor("first output") { firstScreen.text.contains("kept alive") }
+    daemon.disconnect()
+    try await daemon.connect()
+    let bare = HostSpawnRequest(id: "kept", cwd: "/tmp", cols: 40, rows: 8)
+    let kept = daemon.terminals.terminal("kept")
+    let keptScreen = Screen(kept)
+    kept.start(bare, held: true, prepared: false)
+    try await waitFor("attached without its launch") { keptScreen.text.contains("kept alive") }
+    guard case .running = kept.state else {
+      Issue.record("not running after an unprepared attach: \(kept.state)")
+      return
+    }
+
+    // Not held after all: the miss waits, then the prepared launch starts.
+    let gone = daemon.terminals.terminal("gone")
+    let goneScreen = Screen(gone)
+    gone.start(HostSpawnRequest(id: "gone", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(gone.state == .attaching, "an unprepared miss spawns nothing: \(gone.state)")
+    gone.launchPrepared(script("gone", "printf 'prepared launch\\n'; sleep 30"))
+    try await waitFor("the prepared launch after the miss") { goneScreen.text.contains("prepared launch") }
+  }
+}
+
 /// A reattaching view at another size hears the size the screen was captured at before the screen itself, so it can
 /// take the picture as it was drawn (xterm-surface.ts `reattach`), and the process then gets the view's size.
 @MainActor

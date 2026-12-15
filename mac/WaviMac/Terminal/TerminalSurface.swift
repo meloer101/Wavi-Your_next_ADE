@@ -26,9 +26,11 @@ struct TerminalSurface: NSViewRepresentable {
   let held: Bool
   /// Whether the terminal takes the keyboard when it comes on screen (the right panel's 终端 tab only when picked).
   var takesFocus = true
+  /// False while `request` only names a held session whose launch is still being prepared.
+  var prepared = true
 
   func makeNSView(context: Context) -> NSView {
-    let engine = EngineView.view(for: terminal, request: request, held: held)
+    let engine = EngineView.view(for: terminal, request: request, held: held, prepared: prepared)
     engine.takesFocus = takesFocus
     // SwiftUI sizes the container; the engine view moves between containers when sessions switch.
     let container = Container()
@@ -410,14 +412,16 @@ enum TerminalInput {
 private final class EngineView: TerminalView {
   private static var views: [String: EngineView] = [:]
 
-  static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) -> EngineView {
+  static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool, prepared: Bool = true)
+    -> EngineView
+  {
     followAppearance
     if let view = views[terminal.id] {
       // A view kept from a daemon that died: the new daemon's process starts in it (全部恢复).
       if view.session !== terminal { view.restart(terminal, request: request) }
       return view
     }
-    let view = EngineView(terminal: terminal, request: request, held: held)
+    let view = EngineView(terminal: terminal, request: request, held: held, prepared: prepared)
     views[terminal.id] = view
     return view
   }
@@ -469,6 +473,7 @@ private final class EngineView: TerminalView {
   private(set) var session: DaemonTerminal
   private var request: HostSpawnRequest
   private var held: Bool
+  private var prepared: Bool
   /// Whether it takes the keyboard when it comes on screen.
   var takesFocus = true
   /// A reattach screen is being fed at the size it was captured at (`onScreenSize`): once it lands, the view goes back
@@ -485,10 +490,11 @@ private final class EngineView: TerminalView {
     return label
   }()
 
-  private init(terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) {
+  private init(terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool, prepared: Bool) {
     session = terminal
     self.request = request
     self.held = held
+    self.prepared = prepared
     let appearance = TerminalAppearance.current
     super.init(
       frame: CGRect(x: 0, y: 0, width: 800, height: 600), font: appearance.font(size: TerminalZoom.size(terminal.id)))
@@ -541,6 +547,7 @@ private final class EngineView: TerminalView {
     session = terminal
     self.request = request
     held = false
+    prepared = true
     if getTerminal().isCurrentBufferAlternate { feed(text: "\u{1b}[?1049l") }
     feed(text: "\u{1b}[0m\u{1b}[?1000l\u{1b}[?1002l\u{1b}[?1003l\u{1b}[?1006l\u{1b}[?2004l\u{1b}[?25h")
     feed(text: "\r\n\u{1b}[2m\(String(ui: "[终端进程已重启]"))\u{1b}[0m\r\n")
@@ -600,7 +607,7 @@ private final class EngineView: TerminalView {
     let terminal = getTerminal()
     request.cols = terminal.cols
     request.rows = terminal.rows
-    session.start(request, held: held)
+    session.start(request, held: held, prepared: prepared)
   }
 
   override func viewDidChangeEffectiveAppearance() {

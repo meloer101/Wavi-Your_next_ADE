@@ -303,6 +303,9 @@ struct TerminalPane: View {
   let session: String
   /// What starts the session when the daemon does not hold it.
   let request: HostSpawnRequest
+  /// False while `request` only names a held session whose launch is still being prepared: it attaches at once, and
+  /// the launch is handed over once made (only a missed attach needs it).
+  var prepared = true
   /// Inside a split pane: the surface's text inset in the pane (Figma 139K), and whether it takes the keyboard.
   var inPane: (insets: EdgeInsets, takesFocus: Bool)?
   /// Whether the terminal takes the keyboard when it comes on screen (not over the overview, where the keys stay the
@@ -323,9 +326,12 @@ struct TerminalPane: View {
           terminal: daemon.terminal(session),
           request: request,
           held: terminals.isHeld(session),
-          takesFocus: takesFocus && (inPane?.takesFocus ?? true)
+          takesFocus: takesFocus && (inPane?.takesFocus ?? true),
+          prepared: prepared
         )
         .id(session)
+        .task(id: prepared) { if prepared { daemon.terminal(session).launchPrepared(request) } }
+
       case .connecting:
         Color.clear
       case .failed(let reason, let detail):
