@@ -281,7 +281,9 @@ final class GitButtons {
     if let running = loading[path] {
       await running.value
       guard force else { return }
-      if let again = loading[path] {
+      // Another read that started after this one waited covers it; the finished one may still be listed (its owner
+      // has not resumed yet), and then this forced read runs its own.
+      if let again = loading[path], again != running {
         await again.value
         return
       }
