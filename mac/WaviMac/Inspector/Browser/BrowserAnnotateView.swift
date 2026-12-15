@@ -215,7 +215,7 @@ struct AnnotateLayer: View {
   }
 }
 
-/// A frame: white outer line, black inner line (dashed for a region), a faint fill (Figma 145C).
+/// A frame: white outer line, black inner line (dashed for a region), nothing inside (Figma 145C).
 private struct AnnotateFrame: View {
   let box: BrowserAnnotate.Box
   let dashed: Bool
@@ -223,7 +223,6 @@ private struct AnnotateFrame: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 4)
     ZStack {
-      shape.fill(Color.black.opacity(0.06))
       shape.stroke(Color.white, lineWidth: 3)
       shape.stroke(Color.black, style: StrokeStyle(lineWidth: 1.5, dash: dashed ? [5, 3] : []))
     }
@@ -264,7 +263,7 @@ private struct NoteBox: View {
         .font(.callout)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
+        .background(Color.black.opacity(0.02), in: .rect(cornerRadius: 6))
         .focused($focused)
         .onSubmit { add(draft) }
       HStack {
@@ -286,6 +285,8 @@ private struct NoteBox: View {
     .background(.background, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator, lineWidth: 1))
     .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+    // It sits on the page, not on Wavi: light in both appearances (Figma 145C, the note #FA on white).
+    .environment(\.colorScheme, .light)
     .onAppear {
       draft = note
       focused = true
