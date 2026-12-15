@@ -49,11 +49,12 @@ struct AutomationPane: View {
       IssueWatchGroup()
       SettingsGroup(title: "提交和 PR") {
         SettingsRow(label: "写提交和 PR 的工具") {
-          Picker("写提交和 PR 的工具", selection: writer) {
-            Text("自动").tag(AppSettings.Writer.auto)
-            Text(verbatim: "Claude").tag(AppSettings.Writer.claude)
-            Text(verbatim: "Codex").tag(AppSettings.Writer.codex)
-          }
+          SettingsMenu(
+            id: "writer",
+            options: [
+              (AppSettings.Writer.auto, String(ui: "自动")), (AppSettings.Writer.claude, "Claude"),
+              (AppSettings.Writer.codex, "Codex"),
+            ], selection: writer)
         }
         SettingsRow(label: "Claude 写作模型") {
           ModelField(value: automation.settings.pr.writerClaudeModel) {
@@ -79,7 +80,6 @@ struct AutomationPane: View {
       }
     }
     .toggleStyle(.switch)
-    .controlSize(.small)
     .sheet(isPresented: $schedulesShown) { SchedulesSheet() }
     #if DEBUG
       .onChange(of: schedulesShown, initial: true) { _, shown in AutomationProbe.schedulesShown = shown }
@@ -166,19 +166,19 @@ private struct IssueWatchGroup: View {
         IssueProjectRows(project: project, settings: projectSettings(project.id))
       }
       SettingsRow(label: "检查间隔") {
-        Picker("检查间隔", selection: bound(\.intervalMinutes, settings?.intervalMinutes ?? 5)) {
-          ForEach(Self.intervals, id: \.self) { Text("每 \($0) 分钟").tag($0) }
-        }
+        SettingsMenu(
+          id: "issueInterval", options: Self.intervals.map { ($0, String(ui: "每 \($0) 分钟")) },
+          selection: bound(\.intervalMinutes, settings?.intervalMinutes ?? 5))
       }
       SettingsRow(label: "每个项目同时处理") {
-        Picker("每个项目同时处理", selection: bound(\.concurrent, settings?.concurrent ?? 2)) {
-          ForEach(Self.concurrents, id: \.self) { Text("\($0) 个").tag($0) }
-        }
+        SettingsMenu(
+          id: "issueConcurrent", options: Self.concurrents.map { ($0, String(ui: "\($0) 个")) },
+          selection: bound(\.concurrent, settings?.concurrent ?? 2))
       }
       SettingsRow(label: "每个项目每天最多领取") {
-        Picker("每个项目每天最多领取", selection: bound(\.daily, settings?.daily ?? 10)) {
-          ForEach(Self.dailies, id: \.self) { Text("\($0) 个").tag($0) }
-        }
+        SettingsMenu(
+          id: "issueDaily", options: Self.dailies.map { ($0, String(ui: "\($0) 个")) },
+          selection: bound(\.daily, settings?.daily ?? 10))
       }
     }
   }
@@ -249,10 +249,12 @@ private struct IssueProjectRows: View {
     if settings.enabled && !offGitHub {
       Group {
         SettingsRow(label: "领取范围") {
-          Picker("领取范围", selection: save(\.mode, settings.mode)) {
-            Text("自己人直接领，外人等 label").tag(IssueWatchMode.members)
-            Text("全部直接领").tag(IssueWatchMode.all)
-          }
+          SettingsMenu(
+            id: "issueMode",
+            options: [
+              (IssueWatchMode.members, String(ui: "自己人直接领，外人等 label")),
+              (IssueWatchMode.all, String(ui: "全部直接领")),
+            ], selection: save(\.mode, settings.mode))
         }
         SettingsRow(label: "label") {
           CommitField(value: settings.label, width: 140) { label in
@@ -278,17 +280,15 @@ private struct IssueProjectRows: View {
           .pickerStyle(.segmented)
         }
         SettingsRow(label: "模型") {
-          Picker("模型", selection: save(\.model, settings.model)) {
-            Text("默认").tag(String?.none)
-            ForEach(models, id: \.self) { Text(verbatim: $0).tag(Optional($0)) }
-          }
+          SettingsMenu(
+            id: "issueModel", options: [(String?.none, String(ui: "默认"))] + models.map { (Optional($0), $0) },
+            selection: save(\.model, settings.model))
         }
         SettingsRow(label: "权限") {
-          Picker("权限", selection: save(\.permission, settings.permission)) {
-            ForEach(permissions, id: \.self) { level in
-              Text(verbatim: level?.label(automation.lang) ?? String(ui: "默认")).tag(level)
-            }
-          }
+          SettingsMenu(
+            id: "issuePermission",
+            options: permissions.map { ($0, $0?.label(automation.lang) ?? String(ui: "默认")) },
+            selection: save(\.permission, settings.permission))
         }
         SettingsRow(label: "验收命令") {
           CommitField(value: settings.accept ?? "", placeholder: "没有", width: 200) { command in

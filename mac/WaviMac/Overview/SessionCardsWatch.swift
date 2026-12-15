@@ -41,8 +41,11 @@ final class SessionCardsWatch {
   static func forgetOwnCard(_ id: String) { ownCard.remove(id) }
 
   /// `wavi run` without `--task` started `child`: its card goes under the caller's, when the caller has one with room
-  /// below it (handler.ts `addSubCard`).
-  static func addSubCard(caller: String, child: String, title: String, task: String) {
+  /// below it (handler.ts `addSubCard`). `failed` runs when the board would not take that card, so the caller hears of
+  /// it.
+  static func addSubCard(
+    caller: String, child: String, title: String, task: String, failed: @escaping @MainActor () -> Void = {}
+  ) {
     guard let watch = shared else { return }
     watch.inTurn { [board = watch.board] in
       await board.open(userData: AppProfile.dir)
@@ -50,7 +53,10 @@ final class SessionCardsWatch {
         return
       }
       draft.sessionId = child
-      if await board.add(draft) == nil { print("[tasks] no card for session \(child) under \(caller)'s") }
+      if await board.add(draft) == nil {
+        print("[tasks] no card for session \(child) under \(caller)'s")
+        failed()
+      }
     }
   }
 

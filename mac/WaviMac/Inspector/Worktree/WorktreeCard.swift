@@ -149,9 +149,7 @@ struct WorktreeCard: View {
             Text(verbatim: uncommitted.title)
             Spacer(minLength: 8)
             if !uncommitted.unknown, !uncommitted.diff.isEmpty {
-              Text(verbatim: uncommitted.diff)
-                .font(.system(size: 11).monospacedDigit())
-                .foregroundStyle(.secondary)
+              DiffCounts(text: uncommitted.diff)
             }
           }
           if !uncommitted.unknown {
@@ -290,5 +288,23 @@ struct GraphWorktreeCard: View {
       listing, records: records.map { WorktreeRecord(id: $0.id, path: $0.path) },
       sessions: WorktreeRowInputs.sessions(store, status, records: records), root: root)
     return groups.all.first { $0.key == path || $0.info.path == path }
+  }
+}
+
+/// `+12 −3` as Figma 146B draws it: the added lines green, the removed red; `?` (unreadable) in secondary text.
+private struct DiffCounts: View {
+  let text: String
+
+  var body: some View {
+    let parts = text.split(separator: " ").map(String.init)
+    HStack(spacing: 4) {
+      if parts.count == 2 {
+        Text(verbatim: parts[0]).foregroundStyle(Color(nsColor: .systemGreen))
+        Text(verbatim: parts[1]).foregroundStyle(Color(nsColor: .systemRed))
+      } else {
+        Text(verbatim: text).foregroundStyle(.secondary)
+      }
+    }
+    .font(.system(size: 11).monospacedDigit())
   }
 }

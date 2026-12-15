@@ -35,6 +35,23 @@ public enum StartupScreen {
   /// A dialog with many options pushes its selected first one further up.
   static let dialogTailLines = 12
 
+  private static let borderRun = JSRegex("─{8,}")
+  private static let ultracodeInBorder = JSRegex(#"─\s*ultracode\s*─"#)
+  private static let ultracodeAtEnd = JSRegex(#"─ ?ultracode\s*$"#)
+
+  /// Whether ultracode is on, from a Claude TUI's screen (PRD F25, Figma 74D / 147N): its prompt box's top border
+  /// carries the tag `ultracode` at its right end while it is on (2.1.322). Nil when no prompt box is on screen (a
+  /// full-screen view, a dialog): nothing to say. (`ultracodeOnScreen`; the TS trims the line's end before the second
+  /// test, which `\s*$` already allows.)
+  public static func ultracodeOnScreen(_ screen: String) -> Bool? {
+    var border = false
+    for line in screen.jsSplit("\n") where borderRun.test(line) {
+      border = true
+      if ultracodeInBorder.test(line) || ultracodeAtEnd.test(line) { return true }
+    }
+    return border ? false : nil
+  }
+
   public static func detectBlockingDialog(_ screen: String) -> BlockingDialog? {
     if screen.jsIncludes("Yes, I trust this folder") { return .claudeTrust }
     if screen.jsIncludes("Do you trust the contents of this directory?") { return .codexTrust }

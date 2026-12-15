@@ -33,7 +33,7 @@ struct InstructionsPane: View {
         list
           .frame(width: 240)
           .frame(maxHeight: .infinity, alignment: .top)
-          .background(.fill.quinary, in: .rect(cornerRadius: 12))
+          .background(Color(nsColor: SettingsColors.group), in: .rect(cornerRadius: 12))
         Group {
           if let row, let agent = row.agents.first {
             // A new editor per file: its pending write and its undo history never reach another file.
@@ -44,7 +44,7 @@ struct InstructionsPane: View {
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(.fill.quinary, in: .rect(cornerRadius: 12))
+        .background(Color(nsColor: SettingsColors.group), in: .rect(cornerRadius: 12))
       }
       // The window's height less the title and the margins (139E: 628 in a 720 window).
       .containerRelativeFrame(.vertical) { height, _ in max(height - 92, 280) }

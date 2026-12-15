@@ -1,4 +1,5 @@
-// The cases of src/renderer/tasks/picks.test.ts for the leader menu (`leaderAgents`, `modelsFor`, `usedPick`).
+// The cases of src/renderer/tasks/picks.test.ts for the leader menu (`leaderAgents`, `modelsFor`, `effortsOf`,
+// `usedPick`).
 import Testing
 
 @testable import WaviKit
@@ -17,6 +18,13 @@ import Testing
       GuiConfigValue(value: "bad model!", label: "x"),
     ]
     #expect(LeaderPicks.models(.claude, probed: probed).map(\.value) == ["opus"])
+  }
+
+  @Test func effortsAsTheCliTakesThem() {
+    #expect(LeaderPicks.efforts(.claude) == ["low", "medium", "high", "xhigh", "max"])
+    #expect(LeaderPicks.efforts(.codex) == ["low", "medium", "high", "xhigh"])
+    #expect(CliAgent.allCases.contains { LeaderPicks.efforts($0).isEmpty })
+    #expect(LeaderPicks.usedPick("max", offered: LeaderPicks.efforts(.codex)) == nil)
   }
 
   @Test func aStalePickIsDefault() {

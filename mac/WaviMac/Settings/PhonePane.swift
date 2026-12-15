@@ -20,12 +20,11 @@ struct PhonePane: View {
           SettingsRow(label: "允许手机连接") {
             Toggle("允许手机连接", isOn: automation.toggle(\.remote.enabled, "remote", "enabled"))
               .toggleStyle(.switch)
-              .controlSize(.small)
               .accessibilityIdentifier("phone.allow")
           }
         }
         .padding(.vertical, 4)
-        .background(.fill.quinary, in: .rect(cornerRadius: 12))
+        .background(Color(nsColor: SettingsColors.group), in: .rect(cornerRadius: 12))
         if automation.settings.remote.enabled, let status, !status.listening, let error = status.error {
           problem(error.contains("EADDRINUSE") ? "端口 \(status.port) 已被占用" : "没能开始监听")
         }
@@ -182,7 +181,6 @@ private struct DeviceRow: View {
       ) {
         Task { await automation.revoke(device.id) }
       }
-      .controlSize(.small)
       .accessibilityIdentifier("phone.revoke.\(device.id)")
     }
     .font(.system(size: 13))

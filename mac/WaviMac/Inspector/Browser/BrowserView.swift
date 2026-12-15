@@ -70,7 +70,7 @@ struct BrowserWorktreeView: View {
   var body: some View {
     let state = pages.state(worktree)
     let ports = pages.ports(of: sessions)
-    let canAnnotate = !state.url.isEmpty && state.loadError == nil && !state.loading && pages.webView(worktree) != nil
+    let canAnnotate = pages.canAnnotate(worktree)
     VStack(alignment: .leading, spacing: 12) {
       BrowserBar(
         worktree: worktree, state: state, annotating: shot != nil, canAnnotate: canAnnotate, toggleAnnotate: toggle)
@@ -111,6 +111,9 @@ struct BrowserWorktreeView: View {
       #endif
       pages.shown(worktree)
     }
+    // The title row's 标注 shows whether it is on.
+    .onChange(of: shot != nil, initial: true) { _, on in pages.setAnnotating(worktree, on) }
+    .onDisappear { pages.setAnnotating(worktree, false) }
     // A page that loads or moves is not the one that was marked.
     .onChange(of: state.documents) { _, _ in shot = nil }
     .onChange(of: state.loading) { _, loading in if loading { shot = nil } }
@@ -248,21 +251,15 @@ private struct BrowserBar: View {
       BarButton(title: "刷新", symbol: "arrow.clockwise", disabled: state.url.isEmpty) { pages.reload(worktree) }
       address
         .padding(.leading, 6)
-        .padding(.trailing, 6)
-      BarButton(
-        title: annotating ? "退出标注 ⇧⌘E" : "标注 ⇧⌘E", symbol: "square.and.pencil",
-        disabled: !canAnnotate && !annotating, active: annotating, action: toggleAnnotate
-      )
-      .keyboardShortcut("e", modifiers: [.command, .shift])
-      BarButton(
-        title: state.mobile ? "退出手机视口" : "手机视口 375", symbol: "iphone", disabled: state.url.isEmpty,
-        active: state.mobile
-      ) { pages.setMobile(worktree, !state.mobile) }
-      BarButton(title: "用系统浏览器打开", symbol: "link", disabled: state.url.isEmpty) {
-        pages.openExternal(worktree)
-      }
     }
     .frame(height: 24)
+    // ⇧⌘E while the panel has the keyboard; its button is in the panel's title row (BrowserPaneActions).
+    .background {
+      Button("") { toggleAnnotate() }
+        .keyboardShortcut("e", modifiers: [.command, .shift])
+        .disabled(!canAnnotate && !annotating)
+        .hidden()
+    }
   }
 
   private var address: some View {
@@ -270,8 +267,16 @@ private struct BrowserBar: View {
     return TextField(text: $draft, prompt: Text("输入地址或端口号，如 5173")) {
       Text("地址")
     }
-    .textFieldStyle(.roundedBorder)
+    // A white box with a hairline (PRD v1.325 ⑥, 138J: 24 high), not the bezel's grey.
+    .textFieldStyle(.plain)
     .labelsHidden()
+    .padding(.horizontal, 6)
+    .frame(height: 24)
+    .background {
+      let box = RoundedRectangle(cornerRadius: 6)
+      box.fill(Color(nsColor: .textBoxFill))
+        .overlay(box.strokeBorder(Color(nsColor: .textBoxEdge), lineWidth: 1))
+    }
     .focused($editing)
     .foregroundStyle(editing || state.url.isEmpty ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
     .overlay(alignment: .leading) {
@@ -284,7 +289,7 @@ private struct BrowserBar: View {
         }
         .lineLimit(1)
         .truncationMode(.tail)
-        .padding(.horizontal, 5)
+        .padding(.horizontal, 6)
         .allowsHitTesting(false)
       }
     }
@@ -315,6 +320,33 @@ private struct BrowserBar: View {
       editing = false
     case .error(let reason):
       pages.setNotice(worktree, reason)
+    }
+  }
+}
+
+/// 标注 · 手机视口 · 用系统浏览器打开 in the panel's title row (PRD v1.325 ⑥: 标注 · 手机视口 · 系统浏览器 · ×) for the
+/// worktree the browser shows; 标注 goes to that worktree's view as ⇧⌘E does.
+struct BrowserPaneActions: View {
+  let worktree: String?
+  @Environment(BrowserPages.self) private var pages
+
+  var body: some View {
+    if let worktree {
+      let state = pages.state(worktree)
+      let annotating = pages.annotating.contains(worktree)
+      HStack(spacing: 10) {
+        BarButton(
+          title: annotating ? "退出标注 ⇧⌘E" : "标注 ⇧⌘E", symbol: "square.and.pencil",
+          disabled: !pages.canAnnotate(worktree) && !annotating, active: annotating
+        ) { pages.pageAction(worktree, .annotate) }
+        BarButton(
+          title: state.mobile ? "退出手机视口" : "手机视口 375", symbol: "iphone", disabled: state.url.isEmpty,
+          active: state.mobile
+        ) { pages.setMobile(worktree, !state.mobile) }
+        BarButton(title: "用系统浏览器打开", symbol: "link", disabled: state.url.isEmpty) {
+          pages.openExternal(worktree)
+        }
+      }
     }
   }
 }

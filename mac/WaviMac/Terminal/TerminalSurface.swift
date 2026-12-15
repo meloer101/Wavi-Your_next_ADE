@@ -1370,12 +1370,16 @@ final class TerminalPreviewHost: NSView {
   init() {
     super.init(frame: .zero)
     clipsToBounds = true
+    engine.inert = true
     addSubview(engine)
   }
 
   required init?(coder: NSCoder) { fatalError("not used") }
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  /// The font the preview draws with (the appearance check).
+  var font: NSFont { engine.font }
 
   func show(_ appearance: TerminalAppearance) {
     guard appearance != shown else { return }
@@ -1409,6 +1413,12 @@ final class TerminalPreviewHost: NSView {
 }
 
 private final class PreviewEngine: TerminalView {
+  /// The settings preview: Tab passes it by (PreviewTerminal.tsx is `inert`); its host already takes no clicks.
+  /// SwiftTerm's `acceptsFirstResponder` cannot be overridden here.
+  var inert = false
+
+  override var canBecomeKeyView: Bool { inert ? false : super.canBecomeKeyView }
+
   override init(frame: CGRect) {
     super.init(frame: frame)
     paintSystemColors()

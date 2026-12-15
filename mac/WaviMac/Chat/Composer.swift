@@ -79,7 +79,7 @@ struct ComposerView: View {
         }
         .buttonStyle(.plain)
         .help(Text("添加附件"))
-        if session.models.isEmpty {
+        if session.models.isEmpty && !session.switchesAgent {
           // Before the agent lists its models (or one that lists none): its mark alone.
           AgentMark(agent: agent).padding(.horizontal, 8)
         } else {
@@ -301,7 +301,13 @@ struct ModelMenu: View {
     } label: {
       PickerLabel {
         AgentMark(agent: agent)
-        Text(verbatim: session.models.first { $0.value == session.picks.model }?.label ?? session.picks.model)
+        if let label = session.models.first(where: { $0.value == session.picks.model })?.label
+          ?? (session.picks.model.isEmpty ? nil : session.picks.model)
+        {
+          Text(verbatim: label)
+        } else {
+          Text("默认")
+        }
       }
     }
     .buttonStyle(.plain)
@@ -315,8 +321,10 @@ struct ModelMenu: View {
     menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
   }
 
-  /// The menu for the session's models now (the check reads it too).
+  /// The menu for the session's models now (the check reads it too); before anything is said, the agents first, each
+  /// with its models (Figma 147K).
   static func menu(_ session: ChatSession) -> NSMenu {
+    if session.switchesAgent { return agentMenu(session) }
     let menu = ClosureMenu()
     let current = session.picks.model
     for family in GuiFeed.modelFamilies(session.models.map { ($0.value, $0.label) }) {
@@ -340,6 +348,85 @@ struct ModelMenu: View {
       if !number.isEmpty { item.badge = NSMenuItemBadge(string: number) }
     }
     return menu
+  }
+
+  /// Figma 147K: each agent with › to「<agent> 的模型」: its models, ✓ on the one it runs with (默认 alone while none
+  /// are known: the agent with its last picks). The session's own agent picks a model as the plain menu does; another agent switches the session.
+  /// Agents that cannot run as GUI here come greyed after them (model.ts `guiAgentMenu`): one whose adapter is missing
+  /// says which, the ones not installed under 没装.
+  static func agentMenu(_ session: ChatSession) -> NSMenu {
+    let menu = NSMenu()
+    menu.autoenablesItems = false
+    var notInstalled = false
+    for choice in session.agentChoices {
+      if choice.use == .notInstalled && !notInstalled {
+        notInstalled = true
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: String(ui: "没装")))
+      }
+      let item = NSMenuItem(title: choice.agent.spec.label, action: nil, keyEquivalent: "")
+      item.image = PopUpImage.agent(choice.agent).image
+      switch choice.use {
+      case .ready: item.submenu = AgentModelsMenu(session: session, choice: choice)
+      case .needsAdapter(let binary):
+        item.isEnabled = false
+        item.toolTip = String(ui: "装 \(binary) 后可用")
+      case .notInstalled: item.isEnabled = false
+      }
+      menu.addItem(item)
+    }
+    return menu
+  }
+}
+
+/// Figma 147K: one agent's models under the model menu of an empty session. An agent no session has listed yet is
+/// asked when the submenu opens, and its models fill in while it is open.
+@MainActor
+final class AgentModelsMenu: ClosureMenu, NSMenuDelegate {
+  private let session: ChatSession
+  private var choice: AgentChoice
+  private var asked = false
+
+  init(session: ChatSession, choice: AgentChoice) {
+    self.session = session
+    self.choice = choice
+    super.init(title: choice.agent.spec.label)
+    delegate = self
+    fill()
+  }
+
+  required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  private var models: [PickOption] { choice.current ? session.models : choice.models }
+  private var picked: String? { choice.current ? session.picks.model : choice.picked }
+
+  private func fill() {
+    removeAllItems()
+    let agent = choice.agent
+    let session = session
+    addItem(.sectionHeader(title: String(ui: "\(agent.spec.label) 的模型")))
+    // No models known (yet): 默认, the agent with what it last ran with (Composer.tsx's single row).
+    guard !models.isEmpty else {
+      if !choice.current { add(String(ui: "默认")) { session.switchAgent(agent, model: nil) } }
+      return
+    }
+    let current = choice.current
+    for model in models {
+      add(model.label) {
+        if current { session.choose(model: model.value) } else { session.switchAgent(agent, model: model.value) }
+      }.state = model.value == picked ? .on : .off
+    }
+  }
+
+  func menuWillOpen(_ menu: NSMenu) {
+    guard !choice.current, choice.models.isEmpty, !asked else { return }
+    asked = true
+    Task { @MainActor in
+      let found = await session.models(of: choice.agent)
+      guard !found.isEmpty else { return }
+      choice.models = found
+      fill()
+    }
   }
 }
 
@@ -402,24 +489,63 @@ private struct SlashMenu: View {
   }
 }
 
-/// Figma 147K: 「让我们在 <project> 中开工吧」 over the composer of a session with nothing said yet.
+/// Figma 147K: 「让我们在 <project> 中开工吧」 over the composer of a session with nothing said yet. With other projects
+/// in the workspace the project is a pop-up (⌃⌄): picking one moves the session to its main worktree.
 struct WelcomeLine: View {
-  let project: String
+  let session: ChatSession
 
   var body: some View {
     // The sentence in the language's own order, the project set apart where it falls.
     let parts = String(ui: "让我们在 \("\u{1}") 中开工吧").components(separatedBy: "\u{1}")
-    HStack(spacing: 6) {
+    HStack(spacing: 8) {
       Text(verbatim: parts.first ?? "")
-      Text(verbatim: project)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 2)
-        .background(.fill.quinary, in: .rect(cornerRadius: 8))
+      if switchable {
+        Button {
+          popUp(NSApp.currentEvent)
+        } label: {
+          chip
+        }
+        .buttonStyle(.plain)
+        .help(Text("切换项目"))
+      } else {
+        chip
+      }
       if parts.count > 1 { Text(verbatim: parts[1]) }
     }
     .font(.system(size: 20, weight: .semibold))
     .lineLimit(1)
     .frame(maxWidth: .infinity)
+  }
+
+  private var switchable: Bool { session.projectChoices.count > 1 && session.backend != nil }
+
+  private var chip: some View {
+    HStack(spacing: 6) {
+      Text(verbatim: session.project ?? "")
+      if switchable {
+        Image(systemName: "chevron.up.chevron.down")
+          .font(.system(size: 12, weight: .semibold))
+          .foregroundStyle(.secondary)
+      }
+    }
+    .padding(.horizontal, 10)
+    .padding(.vertical, 2)
+    .background(.fill.quinary, in: .rect(cornerRadius: 8))
+    .contentShape(.rect(cornerRadius: 8))
+  }
+
+  private func popUp(_ event: NSEvent?) {
+    guard let event, let view = event.window?.contentView else { return }
+    Self.menu(session).popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
+  }
+
+  /// The workspace's projects in the sidebar's order, ✓ on the session's (the check reads it too).
+  static func menu(_ session: ChatSession) -> NSMenu {
+    let menu = ClosureMenu()
+    for choice in session.projectChoices {
+      menu.add(choice.name) { session.switchProject(choice) }.state = choice.projectId == session.projectId ? .on : .off
+    }
+    return menu
   }
 }
 

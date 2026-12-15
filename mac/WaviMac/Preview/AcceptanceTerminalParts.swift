@@ -2,6 +2,7 @@
 #if DEBUG
   import AppKit
   import QuartzCore
+  import SwiftUI
   import WaviCore
   import WaviKit
 
@@ -76,10 +77,57 @@
         "cjk: the font's Chinese, kana, hangul and fullwidth punctuation glyphs fit the 2 cells they are drawn in",
         letters.over.isEmpty && cell.width > 0,
         "\(size); advances \(letters.advances); wider than 2 cells: \(letters.over)")
+      // Emoji are wider than 2 cells in the font (Apple Color Emoji), so what is drawn is measured: each wide glyph is
+      // followed by a space, the view draws itself off screen, and the space's cell must have no ink.
       let emoji = fits(["😀", "✅", "🚀"])
+      let glyphs = ["😀", "✅", "🚀", "中", "，", "한"]
+      await run(id, "clear; printf '@@I''NK@@\\n%s\\n' '\(glyphs.map { $0 + " " }.joined())'")
+      let inkRow = (screenLines(id).firstIndex { $0 == "@@INK@@" } ?? -2) + 1
+      let spill = Self.spill(id, row: inkRow, cell: cell)
       check(
-        "cjk: emoji glyphs fit the 2 cells they are drawn in", emoji.over.isEmpty && cell.width > 0,
-        "\(size); advances \(emoji.advances); wider than 2 cells: \(emoji.over)")
+        "cjk: emoji and CJK glyphs as drawn stay inside their 2 cells (the cell after each has no ink)",
+        cell.width > 0 && spill.map(\.glyph) == glyphs && spill.allSatisfy { $0.own > 0.02 && $0.next < 0.002 },
+        "\(size); font advances \(emoji.advances); ink in the glyph's cells / the next cell: "
+          + spill.map { "\($0.glyph) \(String(format: "%.3f / %.4f", $0.own, $0.next))" }.joined(separator: ", "))
+    }
+
+    /// Draws the terminal `id` off screen (its own drawing, no screen capture) and gives, for each wide character on
+    /// screen row `row`, the share of inked pixels in its 2 cells and in the cell after it.
+    static func spill(_ id: String, row: Int, cell: CGSize) -> [(glyph: String, own: Double, next: Double)] {
+      guard let view = terminalView(id), let cells = terminalCells(id, row: row)?.cells, row >= 0,
+        let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+      else { return [] }
+      view.cacheDisplay(in: view.bounds, to: rep)
+      let scale = CGFloat(rep.pixelsWide) / view.bounds.width
+      let top = Int((CGFloat(row) * cell.height * scale).rounded())
+      let bottom = min(rep.pixelsHigh, Int((CGFloat(row + 1) * cell.height * scale).rounded()))
+      // The background: the row's last cell, which the text does not reach.
+      let background = rep.colorAt(x: Int((CGFloat(cells.count - 1) + 0.5) * cell.width * scale), y: top + 1)
+      func ink(_ from: Int, _ count: Int) -> Double {
+        let left = Int((CGFloat(from) * cell.width * scale).rounded())
+        let right = min(rep.pixelsWide, Int((CGFloat(from + count) * cell.width * scale).rounded()))
+        guard right > left, bottom > top, let background else { return 0 }
+        var inked = 0
+        for y in top..<bottom {
+          for x in left..<right {
+            guard let color = rep.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB),
+              let base = background.usingColorSpace(.deviceRGB)
+            else { continue }
+            let difference = max(
+              abs(color.redComponent - base.redComponent), abs(color.greenComponent - base.greenComponent),
+              abs(color.blueComponent - base.blueComponent))
+            if difference > 0.15 { inked += 1 }
+          }
+        }
+        return Double(inked) / Double((right - left) * (bottom - top))
+      }
+      var result: [(String, Double, Double)] = []
+      var column = 0
+      for (character, width) in cells {
+        if width == 2 { result.append((String(character), ink(column, 2), ink(column + 2, 1))) }
+        column += width
+      }
+      return result
     }
 
     /// The advance the font (its cascade for characters it lacks) gives `text`'s glyphs, in points.
@@ -463,6 +511,50 @@
         }.joined(separator: "; ")
           + "; key-down → display update; budget p50 < \(Self.latencyBudgetMs) ms (PRD §1.3, F20)")
       layout.load(PaneView(split: nil, activeSessionId: focused))
+    }
+
+    // MARK: ultracode — the terminal header's mark (Figma 147N)
+
+    func ultracodeMark() async {
+      guard let id = await shell() else { return }
+      let marks = UltracodeMarks.shared
+      /// Prints a Claude-like screen (a reply, the prompt box, the mode footer) whose top border is `top`.
+      func box(_ top: String) async -> Bool {
+        let rule = String(repeating: "─", count: 60)
+        return await run(id, "clear; printf '%s\\n' '● done' '' '\(top)' '› ' '\(rule)' '  ⏵⏵ auto mode on'")
+      }
+      var seen: [String] = []
+      _ = await box(String(repeating: "─", count: 48) + " ultracode ──")
+      marks.read(id)
+      seen.append("tag \(marks.on.contains(id))")
+      _ = await run(id, "clear; printf 'Select model\\n❯ 1. Opus\\n'")
+      marks.read(id)
+      seen.append("no box \(marks.on.contains(id))")
+      _ = await box(String(repeating: "─", count: 60))
+      marks.read(id)
+      seen.append("plain border \(marks.on.contains(id))")
+      check(
+        "ultracode: the mark follows the tag on a Claude prompt box border; a screen with no box keeps the last answer",
+        seen == ["tag true", "no box true", "plain border false"], seen.joined(separator: ", "))
+      // The mark as 147N draws it (97 × 36 pt, a faint capsule), in both appearances.
+      var sizes: [String] = []
+      var fits = true
+      for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        let host = NSHostingView(rootView: UltracodeBadge())
+        host.appearance = NSAppearance(named: appearance)
+        host.frame.size = host.fittingSize
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let file = (scratch as NSString).appendingPathComponent("ultracode-\(name).png")
+        try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: file))
+        sizes.append(String(format: "%@ %.1f × %.1f pt", name, host.bounds.width, host.bounds.height))
+        fits = fits && abs(host.bounds.width - 97) <= 4 && host.bounds.height == 36
+      }
+      check(
+        "ultracode: the mark is 147N's size (97 × 36 pt, width within 4 pt) in both appearances",
+        sizes.count == 2 && fits,
+        sizes.joined(separator: ", ") + "; drawn to \(scratch)/ultracode-{light,dark}.png")
     }
 
     // MARK: typing — keys into a pane that streams

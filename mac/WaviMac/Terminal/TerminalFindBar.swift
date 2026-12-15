@@ -73,10 +73,11 @@ struct TerminalFindBar: View {
       }
       .controlSize(.regular)
       .padding(.horizontal, 20)
-      .frame(height: 36)
+      // 140G: the field 12 under the bar's top and 11 over its hairline.
+      .frame(height: 47)
       Divider()
     }
-    .padding(.top, 2)
+    .padding(.top, 5)
     // A short pause after typing: counting reads the whole scrollback.
     .task(id: find.query) {
       let text = find.query

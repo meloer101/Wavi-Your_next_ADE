@@ -213,6 +213,8 @@ struct NewSessionRequest: Equatable {
   let task: String?
   /// 作为 leader (PRD F21 v1.198): the session becomes its project's leader once added.
   var leader = false
+  /// 交给 agent on a PR: the fetched head its new worktree starts at (WorktreeCreateRequest.startAt).
+  var startAt: String?
 }
 
 /// The requests 创建 made in this run of the app (what NewSessionCheck reads).
@@ -374,6 +376,8 @@ final class NewSessionForm {
   var workdir: Workdir {
     if notRepo || leader { return .current }
     if let workdirChoice { return workdirChoice }
+    // 交给 agent makes a worktree session (NewSessionSheet.tsx: `task ? 'worktree' : …`).
+    if source.hand != nil { return .worktree }
     if presetWorktree != nil { return .current }
     return NewSession.initialWorkdir(NewSessionMemory.workdir, projectId: projectID ?? "", repo: true)
   }
@@ -414,16 +418,27 @@ final class NewSessionForm {
     return row
   }
 
-  var base: String? { baseChoice ?? git?.defaultBase }
+  var base: String? {
+    baseChoice ?? (localPrBranch?.elsewhere == true ? localPrBranch?.name : nil) ?? source.hand?.baseRef
+      ?? git?.defaultBase
+  }
+
+  /// 交给 agent on a PR whose branch is already here: checked out in a worktree, the session opens there (it becomes 基于);
+  /// otherwise the new branch takes the item's name and still starts at the PR head (NewSessionSheet.tsx).
+  private var localPrBranch: BranchState? {
+    guard let head = source.hand?.headRef else { return nil }
+    return git?.branches.first { !$0.remote && $0.name == head }
+  }
   var baseBranch: BranchState? { git?.branches.first { $0.name == base } }
   var branch: String { branchInput ?? handBranch ?? git?.suggestedBranch ?? "" }
 
-  /// 交给 agent: the branch named after the item (`itemBranch`), numbered past the project's local branches.
+  /// 交给 agent: a same-repository PR's own branch while no local branch has it, else the branch named after the item
+  /// (`startBranch`), numbered past the project's local branches.
   private var handBranch: String? {
     guard let hand = source.hand, let git, git.repo else { return nil }
-    return GitHubBoard.itemBranch(
-      prefix: git.prefix, kind: .issue, number: hand.link.number, title: hand.itemTitle,
-      taken: Set(git.branches.filter { !$0.remote }.map(\.name)))
+    return GitHubBoard.startBranch(
+      prefix: git.prefix, kind: hand.link.kind == .pr ? .pr : .issue, number: hand.link.number, title: hand.itemTitle,
+      headRef: hand.headRef, taken: Set(git.branches.filter { !$0.remote }.map(\.name)))
   }
 
   /// The branch another worktree has out, when 基于 points at one.
@@ -481,9 +496,10 @@ final class NewSessionForm {
     }
     NewSessionMemory.agent[project.id] = agent
     if source.guiSessions, let ui, !ui.forced { NewSessionMemory.ui[project.id] = ui.value }
-    let request = NewSessionRequest(
+    var request = NewSessionRequest(
       project: project.id, plan: plan, agent: agent, ui: ui.map { source.guiSessions ? $0.value : .cli },
       task: sends ? task : nil, leader: leader)
+    if case .worktree = plan { request.startAt = source.hand?.startAt }
     NewSessionRequests.record(request)
     return request
   }
