@@ -1350,6 +1350,15 @@ F16 合入链路 v2 用。下面是代码按什么判断；测试的输入是写
 - **Electron 版**：2026-12-09 起冻结，2026-12-13（v1.320）解冻，2026-12-14（v1.334）再次冻结，只修 bug。
 - **恢复（v1.334，2026-12-14）**：原生重写继续，先修崩溃（ROADMAP R0），安装版在测试版 3 天无崩溃后换回原生。
 
+### 6.22 实测结论 · 系统授权框和 agent 的凭据（2026-12-15；Claude Code 2.1.347、Codex 0.167.0、Pi 1.8.0、Grok / Cursor Agent `agent-host` 2.0.21）
+
+- **起因**：12-15 的 `-WaviWalkCheck` 在第一次切到 Grok CLI 会话后（第 76 s）记到 SecurityAgent 抢走前台，怀疑是 Wavi 启动的 agent 读了一个 ACL 里没有它的 keychain item（登录 shell 解析出另一个 `node`）。
+- **那次不是 agent**：`/usr/bin/log show --predicate 'process == "authd"'` 里，那个 SecurityAgent（walk 记的 pid 60485）要的是 `system.privilege.taskport.debug`（「开发者工具访问」）：同一秒另一个检查在用 lldb 启动一个探针程序，`debugserver` 对它调 `task_for_pid`，由 `taskgated` 请求授权。这条规则是 `authenticate-user`、`shared`、`timeout 36000`（要输登录密码，输过的授权 10 小时内可复用，`security authorizationdb read system.privilege.taskport.debug`）；本机开发者模式关着（`DevToolsSecurity -status`）。2026-12-13 开机到 12-15，除了锁屏解锁（每次带 SecurityAgentHelper），SecurityAgent 只启动过 3 次：开机登录、12-14 06:22（那段 authd 日志已过期，只剩启动顺序：`com.apple.installer` 先起、8 s 后 SecurityAgent、随后 SF Symbols 打开，按顺序推断是装 SF Symbols 的 pkg 要管理员密码）、这一次；没有一次是 Wavi 启动的进程要的。
+- **各 agent 的凭据**：Claude Code 的 `Claude Code-credentials`（另设 `CLAUDE_CONFIG_DIR` 的再各有一条 `Claude Code-credentials-<hash>`）和旧版 Cursor Agent 写的 `cursor-access-token` / `cursor-refresh-token` 是 login keychain 的通用密码，ACL 只信任 `/usr/bin/security`，CLI 经 `security` 命令读，所以 PATH 里是哪个 `node`、从哪个 app 启动都不会弹 keychain 框。Codex（`~/.codex/auth.json`）、Pi、Grok / Cursor Agent 没有 CLI 自己的 keychain item；`agent-host` 只为 TLS 证书校验链接 Security.framework。`Codex Safe Storage`、`Grok Bot Safe Storage` 是桌面 App 的，ACL 只信任 Codex.app / Grok.app，CLI 不读。本机 `cursor-agent` 链到 `~/.grok/bin/agent-host`（Grok 安装器 12-14 改的），和 `grok` 是同一个程序。
+- **启动和终端一样**：Electron（`src/shared/agent-launch.ts` `shellArgs`）和原生（`AgentLaunch.shellArgs`）都用 `$SHELL -l -i -c '<agent 命令>; exec $SHELL -l'`，PATH 由用户的登录 shell 给出，只在前面加派活的 bin 目录，和终端里解析到的是同一个二进制（`codex` → Homebrew 的 `codex-darwin-arm64`，`pi` → `/opt/homebrew/bin/node`）。
+- **验证**：像终端那样（launchd 的环境、登录交互 zsh、pty）逐个启动 grok、cursor-agent、pi、codex、claude 各 15 s；原生 Debug 版 `-WaviWalkCheck`（新 profile，34 项通过、0 项失败，44 次切换里没有别的 app 到前面）启动并显示这 5 个和 Claude / Codex GUI，进程用的二进制和终端里一样；两边的整段时间里 `log stream` / `log show`（authd 授权、SecurityAgent、前台切换）没有一条 SecurityAgent 或授权请求。Grok Build 2.0.21 没登录时，终端和 Wavi 里第一屏一样是登录方式选择（「Sign in with Cursor / Sign in with Grok / Use a Cursor or xAI API key」），Wavi 显示「等你处理 · Sign in to Grok」，不是系统弹框。
+- **检查时**：跑 `-Wavi…Check` 时本机不要用 lldb 附加或启动进程（开发者工具访问框会抢前台、等人输密码）；walk 记到 SecurityAgent 时先用上面的 `log show` 看 authd 要的是哪条规则、谁要的，再判断是不是 Wavi。
+
 ## 7. 开源与工程规范
 
 - 许可证：**MIT**（与主要借鉴来源兼容）。仓库公开，包含 README（中英文）、CONTRIBUTING，以及第三方许可证清单 `THIRD_PARTY_NOTICES.md`。
