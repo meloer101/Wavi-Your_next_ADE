@@ -125,7 +125,8 @@ public final class SendQueue {
 
   public init() {}
 
-  /// Runs `task` after every earlier task for `key` settled; a failing task does not block the next one.
+  /// Runs `task` after every earlier task for `key` settled; a failing task does not block the next one. Cancelling
+  /// the caller cancels its task, queued or running (a send then stops before its next step, `SendError.aborted`).
   public func enqueue<T: Sendable>(_ key: String, _ task: @escaping @MainActor () async throws -> T) async throws -> T {
     let previous = tails[key]
     counts[key, default: 0] += 1
@@ -135,7 +136,11 @@ public final class SendQueue {
       return try await task()
     }
     tails[key] = Task { _ = await run.result }
-    return try await run.value
+    return try await withTaskCancellationHandler {
+      try await run.value
+    } onCancel: {
+      run.cancel()
+    }
   }
 
   /// Tasks queued or running for `key`.

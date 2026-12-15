@@ -305,8 +305,12 @@ final class RemoteWindowSide {
     if let reason = terminals.sendRefusal(id, session.kind) { return .failed(reason) }
     guard terminals.sendIO(id) != nil else { return fail(.notReady) }
     let input = input
-    if !paths.isEmpty { await input.insertPaths(id, paths) }
+    #if DEBUG
+      let paths = RemoteWindowsCheck.photoPaths?(paths) ?? paths
+    #endif
     do {
+      // Photos that did not go in stop the send: the text alone would go out and the photo be lost.
+      if !paths.isEmpty { try await input.insertPaths(id, paths) }
       if text.jsTrimmed.isEmpty {
         try await input.submitInputLine(id, needle: "[Image #")
       } else {
@@ -431,7 +435,11 @@ final class RemoteWindowSide {
     }
     if typed, let text {
       Task { [weak self] in
-        guard let self, await self.whenReady(id) else { return }
+        guard let self else { return }
+        guard await self.whenReady(id) else {
+          print("[remote] the task did not reach the agent: the agent didn't start within a minute")
+          return
+        }
         do {
           try await self.input.submit(id, text)
         } catch {

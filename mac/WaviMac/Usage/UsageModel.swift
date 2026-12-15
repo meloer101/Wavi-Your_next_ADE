@@ -41,8 +41,12 @@ final class UsageModel {
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
   /// The window's live status: whether a session is stopped, and its notification title.
   @ObservationIgnored weak var status: StatusStore?
-  /// Types into a session's terminal; nil until the daemon is connected.
-  @ObservationIgnored var write: ((_ session: String, _ data: String) -> Void)?
+  /// A session's terminal as a send sees it (`Terminals.sendIO`: its screen with 200 lines of scrollback); nil until
+  /// the daemon is connected.
+  @ObservationIgnored var io: ((_ session: String) -> SendIO?)?
+  /// The agent each session's hooks report (session-meta `agent`): for a plain terminal, the one started in it by hand,
+  /// until it exits (`agentIn`).
+  @ObservationIgnored private var reporting: [String: CliAgent] = [:]
   /// The text on a session's terminal screen (its live rows, not the scrollback): what the resume decision, the
   /// refusal over a menu and the echo of 继续 read.
   @ObservationIgnored var screen: (String) -> String? = { terminalLiveText($0, scrollback: 0) }
@@ -135,6 +139,11 @@ final class UsageModel {
   }
 
   func receive(_ id: String, agent: HookAgent, _ event: AgentEvent) {
+    if case .agentExit = event {
+      reporting[id] = nil
+    } else if let vendor = Self.vendor(agent) {
+      reporting[id] = vendor
+    }
     switch event {
     case .billing(let plan):
       if plan { offPlan.remove(id) } else { offPlan.insert(id) }
@@ -159,6 +168,9 @@ final class UsageModel {
     default: nil
     }
   }
+
+  /// The agent the session's hooks report (Claude Code or Codex), until it exits.
+  func reportingAgent(_ id: String) -> CliAgent? { reporting[id] }
 
   /// The windows the meter speaks for: the session's vendor while it is on the plan.
   func sessionUsage(_ id: String, kind: AgentKind?) -> VendorUsage? {
@@ -271,7 +283,7 @@ final class UsageModel {
   /// go in is told in a notification, with why.
   private func send(_ id: String, kind: AgentKind) async {
     let prompt = LimitResume.prompt(lang)
-    guard let write else {
+    guard let io = io?(id) else {
       notify(id, Self.sendFailed(prompt, String(ui: "终端没有在运行")))
       return
     }
@@ -281,7 +293,6 @@ final class UsageModel {
       notify(id, Self.sendFailed(prompt, refusal.text(lang)))
       return
     }
-    let io = SendIO(write: { write(id, $0) }, readScreen: { [weak self] in self?.screen(id) ?? "" })
     do {
       try await SessionInput.type(id, prompt, kind: kind, io: io)
     } catch {

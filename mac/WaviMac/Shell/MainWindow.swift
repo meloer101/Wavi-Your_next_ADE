@@ -245,7 +245,7 @@ struct MainWindow: View {
           terminals.signals.isGui = { [guis] in guis.isGui($0) }
           terminals.signals.schedule()
           UsageModel.shared.status = status
-          UsageModel.shared.write = { [terminals] id, data in terminals.sendIO(id)?.write(data) }
+          UsageModel.shared.io = { [terminals] id in terminals.sendIO(id) }
           UsageModel.shared.screen = { [terminals] id in terminals.sendScreen(id, scrollback: 0) }
           UsageModel.shared.start()
         } else {

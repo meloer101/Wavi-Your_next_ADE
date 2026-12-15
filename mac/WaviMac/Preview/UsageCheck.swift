@@ -193,7 +193,7 @@
       var writes: [String] = []
       model.status = status
       model.timing = ResumeTiming(marginMs: 300, freshWaitMs: 3000, pollMs: 200)
-      model.write = { _, data in writes.append(data) }
+      model.io = { id in SendIO(write: { writes.append($0) }, readScreen: { model.screen(id) ?? "" }) }
       // A 继续 typed before is still on screen: it is not the paste's echo, which shows only once `echo` is set.
       var echo = false
       let prompt = LimitResume.prompt(lang)
@@ -241,7 +241,7 @@
       )
       if model.armed["limit"] != nil { model.toggle("limit") }
       model.status = nil
-      model.write = nil
+      model.io = nil
       model.screen = savedScreen
       model.timing = savedTiming
 
