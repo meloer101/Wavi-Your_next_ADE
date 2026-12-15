@@ -482,6 +482,9 @@ final class ChatSession {
   var agentChoices: [AgentChoice] = []
   var projectChoices: [GuiRetarget.ProjectChoice] = []
   var projectId: String?
+  /// Figma 147K: the session is moving to another agent or project; until the new agent is attached nothing is sent
+  /// (the draft stays in the composer).
+  var switching = false
   /// The session's folder: a relative Markdown picture is read against it (ChatMarkdown.tsx `worktreeOf`).
   var cwd: String?
   /// Figma 98: the message just sent, for its bubble to fly in from the composer.
@@ -523,7 +526,7 @@ final class ChatSession {
   /// (its echo puts the message in the transcript; while a turn runs it waits in the queue, ChatPane `willQueue`);
   /// the preview appends it at once.
   func send(from: CGPoint? = nil) {
-    guard !draft.isEmpty else { return }
+    guard !draft.isEmpty, !switching else { return }
     let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
     let files = draft.attachments.map(\.path)
     if let from { launch = SendLaunch(text: text, from: from, at: Date()) }

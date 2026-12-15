@@ -105,6 +105,7 @@ final class GuiSessions {
     let session = GuiSession(launch: launch(saved, agent: agent, cwd: worktree.path), deps: deps(entry))
     entry.session = session
     entry.chat = chats.attach(id, backend: entry)
+    entry.chat?.switching = false
     entry.chat?.project = store.project(of: id)?.name
     entry.chat?.projectId = worktree.projectId
     entry.chat?.projectChoices = store.projectChoices
@@ -134,6 +135,7 @@ final class GuiSessions {
       status?.signal(id, .launchFailed)
     }
     firstMessages[id] = nil
+    entry.opened = true
   }
 
   /// The launch for a session (launch.ts `guiLaunch`): its conversation, 权限 and 计划 once it has run; a new one the
@@ -337,11 +339,13 @@ final class GuiSessions {
   /// in another project's main worktree. It changes at once (its id and tab stay); its agent is ended, then the new
   /// one starts there with that agent's last picks — `model` among them when one was chosen. Nothing once the chat has
   /// anything in it, or for a change the workspace refuses.
-  fileprivate func retarget(_ entry: GuiEntry, agent: CliAgent?, model: String?, worktreeId: String?) {
-    let id = entry.id
-    guard entries[id] === entry, let session = entry.session, GuiRetarget.isEmpty(session.state),
-      store.retargetGui(id, agent: agent, worktreeId: worktreeId)
-    else { return }
+  /// Not while the agent is still opening (its open would report against the new one) or a first message waits to go
+  /// (the chat is not empty, just not yet); true when the switch started.
+  @discardableResult
+  func retarget(_ id: String, agent: CliAgent?, model: String?, worktreeId: String?) -> Bool {
+    guard let entry = entries[id], entry.opened, firstMessages[id] == nil, let session = entry.session,
+      GuiRetarget.isEmpty(session.state), store.retargetGui(id, agent: agent, worktreeId: worktreeId)
+    else { return false }
     if let agent, let model {
       var picks = store.file.guiPicks[agent.rawValue] ?? GuiPicks()
       picks.model = model
@@ -351,15 +355,18 @@ final class GuiSessions {
     retargeting.insert(id)
     prompts.set(id, [])
     entry.chat?.backend = nil
+    entry.chat?.switching = true
     // The welcome line names where the session is now while the old agent ends.
     entry.chat?.project = store.project(of: id)?.name
     entry.chat?.projectId = store.worktree(of: id)?.projectId
     Task {
       await session.end()
-      retargeting.remove(id)
+      // Closed meanwhile (`close` took it out of `retargeting`): nothing opens again.
+      guard retargeting.remove(id) != nil, store.session(id) != nil else { return }
       created.insert(id)
       await open(id)
     }
+    return true
   }
 
   /// A picker: the agent's option for it set to `value`.
@@ -424,6 +431,7 @@ final class GuiSessions {
   /// The session was closed: its agent is ended (in the daemon too), its chat and prompts go.
   func close(_ id: String) {
     created.remove(id)
+    retargeting.remove(id)
     firstMessages[id] = nil
     prompts.set(id, [])
     chats.forget(id)
@@ -509,6 +517,8 @@ final class GuiEntry: ChatBackend {
   var pickedAt: Date?
   /// The agent's options last saved on the session; nil until it has opened.
   var config: [GuiConfigOption]?
+  /// Its open has finished (started or failed): from then on it may switch agent or project (Figma 147K).
+  var opened = false
   private weak var owner: GuiSessions?
 
   init(id: String, agent: CliAgent, owner: GuiSessions) {
@@ -527,9 +537,9 @@ final class GuiEntry: ChatBackend {
   func choose(fast: Bool) { owner?.set(self, .fast, fast ? "on" : "off") }
   func choose(ultracode: Bool) { owner?.set(self, .ultracode, ultracode ? "on" : "off") }
   func switchAgent(_ agent: CliAgent, model: String?) {
-    owner?.retarget(self, agent: agent, model: model, worktreeId: nil)
+    owner?.retarget(id, agent: agent, model: model, worktreeId: nil)
   }
-  func switchProject(worktreeId: String) { owner?.retarget(self, agent: nil, model: nil, worktreeId: worktreeId) }
+  func switchProject(worktreeId: String) { owner?.retarget(id, agent: nil, model: nil, worktreeId: worktreeId) }
   func models(of agent: CliAgent) async -> [PickOption] { await owner?.models(of: agent) ?? [] }
 
   func edit(_ id: String, text: String) async -> String? {

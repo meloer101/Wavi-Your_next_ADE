@@ -123,6 +123,7 @@
       guard started else { return }
       let chat = c.chats.session(id)
       let second = await switchBeforeFirstMessage(c, chat)
+      await switchRaces(c)
 
       chat.draft.text = "hello there"
       chat.send()
@@ -236,7 +237,17 @@
       let codexModels = await chat.models(of: .codex)
       let codexModel = codexModels.last?.value ?? ""
       chat.switchAgent(.codex, model: codexModel)
+      // Sent while the old agent ends: nothing goes, the draft stays for the new agent.
+      chat.draft.text = "too early"
+      chat.send()
+      let keptDraft = chat.switching && chat.draft.text == "too early" && chat.items.isEmpty
       let codex = await ready(.codex)
+      let draftAfter = chat.draft.text
+      chat.draft = DraftState()
+      c.check(
+        "a message sent while the session switches is not sent: the draft stays in the composer",
+        keptDraft && draftAfter == "too early" && !chat.switching && chat.items.isEmpty,
+        "kept \(keptDraft), after \(draftAfter), switching \(chat.switching), items \(chat.items.count)")
       let codexRuns = await wait(seconds: 10) { current(c.guis.session(id), .model) == codexModel }
       let codexSession = c.store.session(id)
       c.check(
@@ -277,6 +288,50 @@
         target != nil && moved && tab && returned && c.store.session(id)?.kind == .agent(.claude),
         "menu \(menu), moved \(moved) (cwd \(chat.cwd ?? "none")), tab \(tab), back \(returned)")
       return target
+    }
+
+    /// Figma 147K's switch against what else happens to the session: refused while its first message waits to go (its
+    /// open would report against the new agent); a session closed while it switches is not opened again.
+    private static func switchRaces(_ c: Context) async {
+      guard let project = c.store.project(of: session)?.id else { return c.check("switch races", false, "no project") }
+      func make(_ task: String?) -> String? {
+        c.guis.create(NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .gui, task: task))
+      }
+      // A first message waiting: the switch is refused, the session stays Claude Code and its message goes.
+      let busy = make("hello there")
+      if let busy { Task { await c.guis.open(busy) } }
+      // Asked the moment its agent is attached, before its open has finished.
+      var attached = false
+      for _ in 0..<4000 where !attached {
+        attached = busy.map { c.guis.session($0) != nil } ?? false
+        if !attached { try? await Task.sleep(for: .milliseconds(5)) }
+      }
+      let refused = busy.map { !c.guis.retarget($0, agent: .codex, model: nil, worktreeId: nil) } ?? false
+      let sent = await wait(seconds: 20) { busy.map { hasUser(c.chats.session($0), "hello there") } ?? false }
+      c.check(
+        "a switch is refused while the session's first message waits to go; it stays Claude Code and the message goes",
+        attached && refused && sent && busy.flatMap { c.store.session($0)?.kind } == .agent(.claude),
+        "attached \(attached), refused \(refused), sent \(sent)")
+      // Closed while it switches: not opened again, its agent gone.
+      let closing = make(nil)
+      if let closing { Task { await c.guis.open(closing) } }
+      let up = await wait(seconds: 30) { closing.map { c.guis.session($0)?.phase == .ready } ?? false }
+      let switched = closing.map { c.guis.retarget($0, agent: .codex, model: nil, worktreeId: nil) } ?? false
+      if let closing {
+        c.guis.close(closing)
+        c.store.remove([closing])
+      }
+      try? await Task.sleep(for: .seconds(4))
+      let reopened = closing.map { c.guis.session($0) != nil } ?? true
+      var held = true
+      if let closing { held = await c.daemon.pipes.list().contains { $0.id == closing } }
+      c.check(
+        "a session closed while it switches is not opened again and leaves no agent",
+        up && switched && !reopened && !held, "up \(up), switched \(switched), reopened \(reopened), held \(held)")
+      if let busy {
+        c.guis.close(busy)
+        c.store.remove([busy])
+      }
     }
 
     /// Every GUI agent but Claude through 创建: saved as a GUI session, started with its first message, asks, is
