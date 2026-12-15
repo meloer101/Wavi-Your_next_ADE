@@ -363,7 +363,7 @@ struct ImageRow: View {
         Button {
           showImage?(path)
         } label: {
-          Thumbnail(path: path, size: square ? 64 : Thumbnail.chatHeight, natural: !square)
+          Thumbnail(path: path, size: square ? 64 : Thumbnail.chatHeight, natural: !square, edge: ChatCard.edge)
         }
         .buttonStyle(.plain)
         .help(Text(verbatim: (path as NSString).lastPathComponent))
@@ -415,10 +415,19 @@ struct FlowRow: Layout {
 
 /// A picture's thumbnail; a file that is gone shows its name. Square and cropped, or `natural`: `size` high and as
 /// wide as the picture's shape, at most `maxNaturalWidth` (a wider one is fitted inside, Chat.module.css `chatImage`).
+/// A card in the transcript (Figma 148F–I, 151): a faint lift and a hairline, #222222 / #404042 on #1E1E1E in dark,
+/// #FAFAFA / #C2C2C4 on white in light.
+enum ChatCard {
+  static let fill = NSColor.dynamic(light: .black.withAlphaComponent(0.02), dark: .white.withAlphaComponent(0.018))
+  static let edge = NSColor.dynamic(light: .black.withAlphaComponent(0.24), dark: .white.withAlphaComponent(0.15))
+}
+
 struct Thumbnail: View {
   let path: String
   let size: CGFloat
   var natural = false
+  /// The hairline around it; the transcript's pictures use `ChatCard.edge`.
+  var edge = NSColor.separatorColor
   /// Decoded off the main thread (`ChatImages`): the picture, or nothing once it turned out not to be one.
   @State private var loaded: (path: String, image: NSImage?)?
 
@@ -446,14 +455,14 @@ struct Thumbnail: View {
             .frame(height: box.height)
             .background(.fill.quinary)
             .clipShape(.rect(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: edge)))
         } else {
           Image(nsImage: image)
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
             .clipShape(.rect(cornerRadius: 8))
-            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: edge)))
         }
       } else if loaded?.path == path {
         FileChip(path: path)
