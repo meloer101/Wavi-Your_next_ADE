@@ -4204,6 +4204,23 @@
         }
       }
     },
+    "关" : {
+      "comment" : "Reasoning effort off (Pi's thinking off).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关"
+          }
+        }
+      }
+    },
     "关掉这一格" : {
       "comment" : "View menu and pane header",
       "extractionState" : "manual",
@@ -18133,6 +18150,23 @@
         }
       }
     },
+    "默认推理强度" : {
+      "comment" : "The task board's new-card box: the effort button while no level is picked.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default effort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认推理强度"
+          }
+        }
+      }
+    },
     "（%@）" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -18919,6 +18953,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 条派活消息还没送进去"
+          }
+        }
+      }
+    },
+    "gh 不可用" : {
+      "comment" : "GitHub detail: 交给 agent on a PR with no gh client.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh is not available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh 不可用"
+          }
+        }
+      }
+    },
+    "正在拉取 PR…" : {
+      "comment" : "GitHub detail: 交给 agent while the PR's head is fetched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching PR…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拉取 PR…"
           }
         }
       }

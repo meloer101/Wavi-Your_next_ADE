@@ -148,13 +148,13 @@
       let composer = ComposerTextView()
       composer.apply(weight: 400, size: 16)
       check(
-        "对话字号 14 draws 138A's 13 pt, 16 draws 15 pt in the composer too; 对话宽度 窄 680 (600 with the panel), 中 960, 宽 1280, 铺满 all",
-        ChatSize.points(14) == 13 && composer.font?.pointSize == 15
+        "对话字号 13 draws 138A2's 13 pt on 19 pt lines, 16 draws 16 pt in the composer too; 对话宽度 窄 680 (600 with the panel), 中 960, 宽 1280, 铺满 all",
+        ChatSize.points(13) == 13 && ChatSize.lineHeight(13) == 19 && composer.font?.pointSize == 16
           && [
             ChatColumn.width(.narrow, inspectorOpen: false), ChatColumn.width(.narrow, inspectorOpen: true),
             ChatColumn.width(.medium, inspectorOpen: false), ChatColumn.width(.wide, inspectorOpen: true),
           ] == [680, 600, 960, 1280] && ChatColumn.width(.full, inspectorOpen: false) == .infinity,
-        "13 at 14: \(ChatSize.points(14)), composer \(composer.font?.pointSize ?? 0)")
+        "13: \(ChatSize.points(13)) on \(ChatSize.lineHeight(13)), composer at 16: \(composer.font?.pointSize ?? 0)")
       return results
     }
 

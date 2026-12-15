@@ -18,8 +18,8 @@ struct TaskCanvas: View {
   let open: (String) -> Void
   let enterSession: (String) -> Void
   let stopSession: (String) -> Void
-  /// Starts a card's leader with the model picked (nil: 默认).
-  let dispatch: (TaskCard, CliAgent, String?) -> Void
+  /// Starts a card's leader with the model and effort picked (nil: 默认).
+  let dispatch: (TaskCard, CliAgent, LeaderOptions) -> Void
   let focusBoard: () -> Void
   /// The agents that could lead a card but are not installed (the box's 没装).
   var missing: [CliAgent] = []
@@ -248,7 +248,7 @@ struct TaskCanvas: View {
     ) {
       TaskRedispatch(card: card.task, leaders: leaders) { agent in
         model.redispatch = nil
-        dispatch(card.task, agent, nil)
+        dispatch(card.task, agent, LeaderOptions())
       }
     }
     .frame(width: rect.width, height: rect.height)

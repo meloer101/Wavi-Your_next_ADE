@@ -116,6 +116,12 @@ struct SettingsWindow: View {
         .keyboardShortcut(.cancelAction)
         .opacity(0)
         .accessibilityHidden(true)
+      // ⌘W too: the File menu's ⌘W is 关闭会话 (WindowCommands), which has nothing to close here, and the key window
+      // gets a key equivalent before the menus do.
+      Button("关闭设置") { dismissWindow(id: SettingsScene.id) }
+        .keyboardShortcut("w")
+        .opacity(0)
+        .accessibilityHidden(true)
     }
     #if DEBUG
       .onChange(of: section, initial: true) { _, shown in SettingsProbe.section = shown }
@@ -276,6 +282,8 @@ struct SettingsRow<Control: View>: View {
     static var firstItem: CGRect?
     static var list: CGRect?
     static var listFocused = false
+    /// Sessions the menu's 关闭会话 closed (SettingsCheck: ⌘W in settings closes none).
+    static var closedSessions = 0
   }
 #endif
 

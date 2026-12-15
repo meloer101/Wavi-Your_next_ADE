@@ -351,10 +351,13 @@ final class WorkspaceStore {
             ("path", .string(path)), ("isMain", .bool(false)), ("baseBranch", .string(base)),
           ]))
       }
-      make = .object([
+      var fields: [String: JSONValue] = [
         "root": .string(project.rootPath), "branch": .string(branch), "base": .string(base),
         "folder": .string(folder), "prepare": .bool(prepare),
-      ])
+      ]
+      // 交给 agent on a PR: the branch starts at the fetched head; `base` stays what it merges into.
+      if let startAt = request.startAt { fields["startAt"] = .string(startAt) }
+      make = .object(fields)
     }
     let id = Self.makeId("s")
     let now = now()
