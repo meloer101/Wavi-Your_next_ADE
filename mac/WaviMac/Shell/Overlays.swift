@@ -130,6 +130,7 @@ struct CentredSheets: NSViewRepresentable {
   }
 }
 
+/// Workaround for a macOS 26.3 crash, agreed by the author 2026-12-15: drop it once macOS stops crashing without it.
 /// R0 (2026-12-15): no popover in the app animates. SwiftUI's `.popover` keeps its NSPopover the size of its content:
 /// when the content grows or shrinks while the popover is on screen (the usage popover when fresh figures come in, the
 /// todo list while the agent works), `NSHostingView.windowDidLayout` sets the popover's content size from inside the
