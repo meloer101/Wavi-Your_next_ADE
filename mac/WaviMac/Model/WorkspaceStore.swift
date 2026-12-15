@@ -62,14 +62,17 @@ final class WorkspaceStore {
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
   /// The workspace as saved. Reading it observes `revision`, so a view or watcher that reads any of it runs again when
-  /// it changes, except for which session each window and worktree shows (`shownOnly`): a session switch writes that,
-  /// and what depends on it reads the window's PaneLayout or `shell` instead (ROADMAP P14).
+  /// it changes, except for the saved copy of the window state a session switch writes (`WorkspaceFile.sameExceptShown`):
+  /// the main window's session and panes (`activeSessionId`, `split`: tree and sizes), each worktree's tab
+  /// (`worktreeTabs`) and every secondary window (`windows`: which there are, their sessions, panes, projects, frames,
+  /// full screen, sidebar folds). What depends on those reads the live state instead: the windows' PaneLayout and
+  /// AppWindows, and `shell`, which draws the worktrees' tabs (ROADMAP P14).
   var file: WorkspaceFile {
     _ = revision
     return stored
   }
   @ObservationIgnored private var stored: WorkspaceFile
-  /// Bumped when the workspace changes in more than which session is shown.
+  /// Bumped when the workspace changes in more than its saved window state (`file`).
   private(set) var revision = 0
   @ObservationIgnored private let disk: WorkspaceFileStore?
   @ObservationIgnored private let profile: String?
@@ -171,13 +174,15 @@ final class WorkspaceStore {
   }
 
   /// A project's worktrees with sessions, main checkout first, archived ones left out (as the sidebar lists them):
-  /// each one's sessions, the tab shown last first.
+  /// each one's sessions, the tab shown last first. That tab is the worktree's sidebar row (`shell`, observed), not
+  /// `file.worktreeTabs`, which a switch in another window changes without a change of `file` (`revision`).
   func worktreeSessions(_ projectId: String) -> [WorktreeSessions] {
     let worktrees = file.worktrees.filter { $0.projectId == projectId && $0.archived == nil }
+    let rows = Set(shell.groups.flatMap { $0.rows.map(\.id) })
     return (worktrees.filter(\.isMain) + worktrees.filter { !$0.isMain }).compactMap { worktree in
       var ids = file.sessions.filter { $0.worktreeId == worktree.id }.map(\.id)
       guard !ids.isEmpty else { return nil }
-      if let shown = file.worktreeTabs[worktree.id], let at = ids.firstIndex(of: shown) {
+      if let at = ids.firstIndex(where: rows.contains) {
         ids.insert(ids.remove(at: at), at: 0)
       }
       return WorktreeSessions(path: worktree.path, branch: worktree.branch, isMain: worktree.isMain, sessions: ids)
@@ -953,7 +958,7 @@ final class WorkspaceStore {
   private func set(_ next: WorkspaceFile, save: Bool = true) {
     let before = stored
     stored = next
-    if !Self.shownOnly(before, next) { revision &+= 1 }
+    if !before.sameExceptShown(next) { revision &+= 1 }
     // Published only when it changed: every view that draws the sidebar, tabs or board runs again when it is set.
     let built = Self.shell(from: next)
     if built != shell { shell = built }
@@ -964,17 +969,6 @@ final class WorkspaceStore {
       await previous?.value
       await disk.save(next)
     }
-  }
-
-  /// Whether `next` differs from `previous` only in which session is shown: the main window's (`activeSessionId`, with
-  /// its `split`), each worktree's tab (`worktreeTabs`, which `shell` draws) and the secondary windows' (`windows`).
-  static func shownOnly(_ previous: WorkspaceFile, _ next: WorkspaceFile) -> Bool {
-    var same = previous
-    same.activeSessionId = next.activeSessionId
-    same.worktreeTabs = next.worktreeTabs
-    same.split = next.split
-    same.windows = next.windows
-    return same == next
   }
 
   /// Starts tracking a session's live status the way it was saved: idle, its last reply as its line; an agent is not

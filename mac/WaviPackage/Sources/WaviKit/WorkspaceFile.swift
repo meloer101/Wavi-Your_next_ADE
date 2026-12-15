@@ -620,3 +620,19 @@ public struct WorkspaceFile: Hashable, Sendable {
   /// The bytes the TS main process writes to workspace.json.
   public var fileText: String { json.stringify() }
 }
+
+extension WorkspaceFile {
+  /// Whether `other` is this file apart from which session is shown, the saved copy of the live window state (the
+  /// app's panes and windows hold the live one): the main window's session with the keyboard (`activeSessionId`) and
+  /// its panes (`split`: their tree and sizes), each worktree's tab (`worktreeTabs`), and the secondary windows
+  /// (`windows`: which there are, and each one's session, panes, project, frame, full screen and sidebar fold). A
+  /// session switch changes only these; the app does not count them as a change of the workspace.
+  public func sameExceptShown(_ other: WorkspaceFile) -> Bool {
+    var same = self
+    same.activeSessionId = other.activeSessionId
+    same.split = other.split
+    same.worktreeTabs = other.worktreeTabs
+    same.windows = other.windows
+    return same == other
+  }
+}

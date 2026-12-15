@@ -15,9 +15,18 @@
       case window, windowInit
       /// The detail column (the session screen) and the sidebar's list.
       case detail, sidebar
+      /// MainWindow's ShownFollowers, which publish the menus' commands.
+      case followers
     }
 
     private(set) static var counts: [Part: Int] = [:]
+    /// What each window's ShownFollowers last published as the menus' commands (nil inside: none, the menus greyed), by
+    /// its panes: no focused value reaches the menu bar in a launch from `open`, so the checks read it here.
+    private(set) static var published: [ObjectIdentifier: WindowCommands?] = [:]
+
+    static func publish(_ commands: WindowCommands?, for panes: PaneLayout) {
+      published[ObjectIdentifier(panes)] = .some(commands)
+    }
 
     static func note(_ part: Part) { counts[part, default: 0] += 1 }
 

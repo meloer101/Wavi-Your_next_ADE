@@ -78,6 +78,7 @@ struct TerminalFindBar: View {
       Divider()
     }
     .padding(.top, 5)
+    .walkFrame("find-bar:\(session)")
     // A short pause after typing: counting reads the whole scrollback.
     .task(id: find.query) {
       let text = find.query
