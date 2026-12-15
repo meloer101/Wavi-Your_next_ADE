@@ -96,6 +96,8 @@ final class SessionSignals {
       // After the view has parsed the chunk that carried the marker.
       Task { @MainActor [printLine] in printLine(id, "\r\n\u{1B}[2m\(hint)\u{1B}[0m\r\n") }
     }
+    // Claude went back to the shell: its Ultracode mark goes with it.
+    if case .exit = marker { UltracodeMarks.shared.agentEnded(id) }
     status?.signal(id, .agentMarker(marker))
   }
 

@@ -80,7 +80,7 @@
       // Emoji are wider than 2 cells in the font (Apple Color Emoji), so what is drawn is measured: each wide glyph is
       // followed by a space, the view draws itself off screen, and the space's cell must have no ink.
       let emoji = fits(["😀", "✅", "🚀"])
-      let glyphs = ["😀", "✅", "🚀", "中", "，", "한"]
+      let glyphs = ["😀", "✅", "🚀", "中", "文", "，", "한"]
       await run(id, "clear; printf '@@I''NK@@\\n%s\\n' '\(glyphs.map { $0 + " " }.joined())'")
       let inkRow = (screenLines(id).firstIndex { $0 == "@@INK@@" } ?? -2) + 1
       let spill = Self.spill(id, row: inkRow, cell: cell)
@@ -89,6 +89,28 @@
         cell.width > 0 && spill.map(\.glyph) == glyphs && spill.allSatisfy { $0.own > 0.02 && $0.next < 0.002 },
         "\(size); font advances \(emoji.advances); ink in the glyph's cells / the next cell: "
           + spill.map { "\($0.glyph) \(String(format: "%.3f / %.4f", $0.own, $0.next))" }.joined(separator: ", "))
+      // Wide glyphs side by side in one run (one CTLine segment): every one is fitted, not only the first. Each one's ink
+      // in its own 2 cells is what it is alone (above, within 15 %: one drawn larger, or spilling into its neighbour,
+      // changes it), and the cell after the run is blank.
+      let runs = ["😀✅🚀", "😀中🚀文"]
+      await run(id, "clear; printf '@@R''UNS@@\\n%s\\n%s\\n' '\(runs[0]) ' '\(runs[1]) '")
+      let runRow = (screenLines(id).firstIndex { $0 == "@@RUNS@@" } ?? -2) + 1
+      let alone = Dictionary(spill.map { ($0.glyph, $0.own) }, uniquingKeysWith: { a, _ in a })
+      var runDetail: [String] = []
+      var runsFit = true
+      for (offset, text) in runs.enumerated() {
+        let drawn = Self.spill(id, row: runRow + offset, cell: cell)
+        runsFit = runsFit && drawn.map(\.glyph) == text.map(String.init) && (drawn.last?.next ?? 1) < 0.002
+        for glyph in drawn {
+          let reference = alone[glyph.glyph] ?? 0
+          runsFit = runsFit && reference > 0 && abs(glyph.own - reference) <= 0.15 * reference
+          runDetail.append("\(glyph.glyph) \(String(format: "%.3f (alone %.3f)", glyph.own, reference))")
+        }
+        runDetail.append("after \(text) \(String(format: "%.4f", drawn.last?.next ?? -1))")
+      }
+      check(
+        "cjk: emoji side by side and mixed with Chinese in one line are each fitted to their 2 cells", runsFit,
+        runDetail.joined(separator: ", "))
     }
 
     /// Draws the terminal `id` off screen (its own drawing, no screen capture) and gives, for each wide character on
@@ -616,6 +638,34 @@
       check(
         "ultracode: the mark follows the tag on a Claude prompt box border; a screen with no box keeps the last answer",
         seen == ["tag true", "no box true", "plain border false"], seen.joined(separator: ", "))
+      // The mark goes with the process (Claude's `/exit`, or its process ending), and the tagged box still on screen
+      // does not bring it back; it goes when the session closes.
+      var gone: [String] = []
+      _ = await box(String(repeating: "─", count: 48) + " ultracode ──")
+      marks.read(id)
+      gone.append("tag \(marks.on.contains(id))")
+      daemon.terminal(id).write("exit\r")
+      let exited = await Self.wait(10) {
+        if case .running = self.daemon.terminal(id).state { return false }
+        return true
+      }
+      gone.append("process exited \(exited), mark \(marks.on.contains(id))")
+      marks.read(id)
+      gone.append("box still on screen, read again \(marks.on.contains(id))")
+      if let other = await shell() {
+        _ = await run(other, "clear; printf '%s\\n' '\(String(repeating: "─", count: 48)) ultracode ──' '› '")
+        marks.read(other)
+        gone.append("other tag \(marks.on.contains(other))")
+        terminals.close(other)
+        gone.append("closed \(marks.on.contains(other))")
+      }
+      check(
+        "ultracode: the mark goes when the process exits (and stays off over the box left on screen) and when the "
+          + "session closes",
+        gone == [
+          "tag true", "process exited true, mark false", "box still on screen, read again false", "other tag true",
+          "closed false",
+        ], gone.joined(separator: ", "))
       // The mark as 147N draws it (97 × 36 pt, a faint capsule), in both appearances.
       var sizes: [String] = []
       var fits = true
