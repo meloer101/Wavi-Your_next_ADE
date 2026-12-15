@@ -226,10 +226,15 @@ func terminalBracketedPaste(_ id: String) -> Bool {
   return EngineView.existing(id)?.getTerminal().bracketedPasteMode ?? false
 }
 
-/// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types.
+/// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types,
+/// and `typing` keeps when they last typed and whether a draft may be in the input line (typing.ts), which Wavi's own
+/// typing into a terminal waits for.
 @MainActor
 enum TerminalInput {
   static var typed: ((_ id: String, _ text: String) -> Void)?
+  static var typing = TerminalTyping()
+
+  static var nowMs: Double { Date().timeIntervalSince1970 * 1000 }
 }
 
 #if DEBUG
@@ -1309,6 +1314,7 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
   }
 
   private func write(_ text: String) {
+    TerminalInput.typing.noteInput(session.id, text, now: TerminalInput.nowMs)
     TerminalInput.typed?(session.id, text)
     session.write(text)
   }

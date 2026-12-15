@@ -536,6 +536,13 @@ final class RemoteWindowSide {
     guard let state = status?.state(id) else { return RemoteWindowText.notReady.text(lang) }
     if state.status == .running || state.status == .needsYou { return RemoteWindowText.afterTurn.text(lang) }
     if state.phase != .ready { return RemoteWindowText.notReady.text(lang) }
+    let typing = TerminalInput.typing.typingIn(id)
+    if typing.draft { return RemoteWindowText.unsentText.text(lang) }
+    // Someone is typing at the Mac: a key of theirs inside a picker could save a default.
+    let now = Date().timeIntervalSince1970 * 1000
+    if !Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now) {
+      return RemoteWindowText.typingOnMac.text(lang)
+    }
     return AgentErrorSteps.refusal(state.kind, screen: terminalScreen(id) ?? "")
   }
 }

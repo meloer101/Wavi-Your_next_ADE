@@ -212,6 +212,7 @@ final class Terminals {
     if case .ready(let daemon) = phase { daemon.terminal(id).kill() }
     settleLost(id)
     TerminalSnapshots.remove(id)
+    TerminalInput.typing.forget(id)
     hooks.closed(id)
     signals.forget(id)
     issues.clear(id)

@@ -199,6 +199,12 @@ private func reportList(_ raw: OrderedJSON?) -> [ChildReport] { raw?.array?.map 
     for c in cases("confirmHead") {
       both(c) { Dispatch.confirmHead(starts: int(c["starts"]), adopts: int(c["adopts"]), lang: $0) }
     }
+    // The GUI graph's own header (gui/Dispatch.tsx `wants`; not in the vectors: the TS builds it in the component).
+    #expect(Dispatch.graphHead(starts: 2, adopts: 1, lang: .zh) == "想开 2 个会话 · 想接管 1 个会话")
+    #expect(Dispatch.graphHead(starts: 2, adopts: 0, lang: .zh) == "想开 2 个会话")
+    #expect(Dispatch.graphHead(starts: 0, adopts: 1, lang: .zh) == "想接管 1 个会话")
+    #expect(
+      Dispatch.graphHead(starts: 1, adopts: 1, lang: .en) == "Wants to open 1 session · wants to take over 1 session")
     for c in cases("maySendNow") {
       let out = Dispatch.maySendNow(
         status: SessionStatus(rawValue: c["status"]!.string!)!, lastKeyAt: c["lastKeyAt"]?.number,

@@ -294,6 +294,24 @@
         "row \(cliRow.map { OrderedJSON.object($0).stringify().prefix(500) } ?? "none"), usage \(usage.map { OrderedJSON.object($0).stringify() } ?? "none")"
       )
 
+      // Someone at the Mac comes first (claude-terminal.ts `claudeBusy`): unsent text in the terminal, then a key just
+      // typed, refuse the change; a key five seconds old does not.
+      func tryPermission() async -> (ok: Bool, text: String) {
+        let answer = await phone.request(
+          "set-setting",
+          [("session", .string(cliId)), ("kind", .string("permission")), ("value", .string("acceptEdits"))])
+        return (answer.ok, answer.text)
+      }
+      TerminalInput.typing.noteInput(cliId, "half a line", now: TerminalInput.nowMs)
+      let drafted = await tryPermission()
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs)
+      let typing = await tryPermission()
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs - 5_000)
+      check(
+        "set-setting waits while the Mac's terminal has unsent text, or was typed in under 3 s ago",
+        !drafted.ok && drafted.text.contains("终端里有没发出的文字") && !typing.ok && typing.text.contains("Mac 上正在输入"),
+        "drafted \(drafted.text), typing \(typing.text)")
+
       // 会话设置 by Claude's TUI: permission (shift+tab), model and effort (`s`: this session only).
       let permission = await phone.request(
         "set-setting",

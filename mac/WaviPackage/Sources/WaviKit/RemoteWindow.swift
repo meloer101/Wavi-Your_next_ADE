@@ -204,7 +204,7 @@ public enum RemoteWindowText: Hashable, Sendable {
   case noSession, exited, noProject, notInstalled, noBase, createFailed
   case readingPr, approveScript, notGit, exitUnavailable, exitRunning, exitEnded, cantCancel
   case noOption, refused, notOnPhone
-  case afterTurn, notReady
+  case afterTurn, notReady, unsentText, typingOnMac
   case noModel, modelPickerClosed, modelNotListed, modelNotSelected, modelNotChanged
   case noEffort, effortPickerClosed, effortUnread, effortNotChanged
   case noPermission, permissionUnread, permissionMissing
@@ -229,6 +229,8 @@ public enum RemoteWindowText: Hashable, Sendable {
     case .notOnPhone: localized("这个会话不能在手机上改", lang)
     case .afterTurn: localized("这一轮结束后可以改", lang)
     case .notReady: localized("agent 还没准备好", lang)
+    case .unsentText: localized("终端里有没发出的文字", lang)
+    case .typingOnMac: localized("Mac 上正在输入", lang)
     case .noModel: localized("没有这个模型", lang)
     case .modelPickerClosed: localized("模型选择没有打开", lang)
     case .modelNotListed: localized("Claude 没有列出这个模型", lang)
