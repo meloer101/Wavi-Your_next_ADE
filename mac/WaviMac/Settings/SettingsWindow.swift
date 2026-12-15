@@ -83,6 +83,9 @@ struct SettingsWindow: View {
     NavigationSplitView(columnVisibility: .constant(.all)) {
       SettingsNav(section: $section)
         .toolbar(removing: .sidebarToggle)
+        // A toolbar, as the main window has one: with it the sidebar's panel runs to the window's top and holds the
+        // window controls (Figma 141A), not below a title bar strip.
+        .toolbar { ToolbarSpacer(.flexible) }
         .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 220)
     } detail: {
       ScrollView {
@@ -136,21 +139,25 @@ private struct SettingsNav: View {
   @FocusState private var focused: Bool
 
   var body: some View {
-    List {
-      ForEach(SettingsSection.allCases) { item in
-        NavItem(section: item, selected: item == section) {
-          section = item
-          focused = true
+    // A stack, not a sidebar List: the List spaced its rows 40 apart whatever the row height and insets said; 138N's
+    // Nav rows are 32 high, 2 between.
+    ScrollView {
+      VStack(alignment: .leading, spacing: 2) {
+        ForEach(SettingsSection.allCases) { item in
+          NavItem(section: item, selected: item == section) {
+            section = item
+            focused = true
+          }
         }
       }
+      // The pill 18 from the sidebar's sides; the first row 48 below the panel's top, under the window controls.
+      .padding(.horizontal, 16)
+      .padding(.top, 48)
     }
-    .listStyle(.sidebar)
+    .scrollBounceBehavior(.basedOnSize)
+    .ignoresSafeArea(.container, edges: .top)
     // The main window's panel over the glass (Figma 141A: #131313 in dark, darker than the content; #F8F8F8 in light).
     .background { SidebarPanel().ignoresSafeArea() }
-    // Rows 34 apart (138N Nav: 32 high, 2 between); the sidebar list's own minimum spaced them 40 apart.
-    .environment(\.defaultMinListRowHeight, 32)
-    // The first row 48 below the sidebar's top, under the window controls (138N Nav).
-    .safeAreaPadding(.top, 10)
     .focusable()
     // Arrow keys still move through the sections; System Settings draws no ring around its sidebar either.
     .focusEffectDisabled()
@@ -208,9 +215,7 @@ private struct NavItem: View {
       #endif
     }
     .buttonStyle(.plain)
-    // The pill 18 from the sidebar's sides: the sidebar list keeps 16 whatever the row insets say.
     .padding(.horizontal, 2)
-    .listRowInsets(EdgeInsets(top: 1, leading: 0, bottom: 1, trailing: 0))
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }
@@ -297,4 +302,25 @@ enum SettingsColors {
   static let group = NSColor.dynamic(
     light: NSColor(srgbRed: 0xFA / 255, green: 0xFA / 255, blue: 0xFA / 255, alpha: 1),
     dark: NSColor(srgbRed: 0x2F / 255, green: 0x2F / 255, blue: 0x2F / 255, alpha: 1))
+}
+
+/// A settings pop-up at the kit's fixed width (Figma 139D: 180 × 24, regular size): the system pop-up button, as a
+/// SwiftUI menu Picker sizes itself to its widest item whatever frame it is given.
+struct SettingsMenu<Value: Hashable>: View {
+  let id: String
+  let options: [(value: Value, title: String)]
+  @Binding var selection: Value
+  var width: CGFloat = 180
+
+  var body: some View {
+    let index = options.firstIndex { $0.value == selection }
+    PopUpChoice(
+      identifier: "settings.\(id)",
+      entries: options.indices.map { .item(id: String($0), title: options[$0].title) },
+      selection: index.map(String.init)
+    ) { picked in
+      if let at = Int(picked), options.indices.contains(at) { selection = options[at].value }
+    }
+    .frame(width: width)
+  }
 }

@@ -100,7 +100,8 @@ struct Sidebar: View {
           .font(.system(size: 13))
           .foregroundStyle(.tertiary)
           .padding(.vertical, 8)
-          .padding(.leading, 3)
+          // Lined up with the nav rows' symbols (139N: x 35, 8 in from where the list starts its rows).
+          .padding(.leading, 11)
       }
       ForEach(sections) { section in
         Section {

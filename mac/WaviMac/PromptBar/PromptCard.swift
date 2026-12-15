@@ -216,8 +216,8 @@ private struct QuestionCard: View {
         .padding(.vertical, 4)
         .background {
           let box = RoundedRectangle(cornerRadius: 6)
-          box.fill(Color(nsColor: .promptField))
-            .overlay(box.strokeBorder(Color(nsColor: .promptFieldEdge), lineWidth: 1))
+          box.fill(Color(nsColor: .textBoxFill))
+            .overlay(box.strokeBorder(Color(nsColor: .textBoxEdge), lineWidth: 1))
         }
         .background {
           if flow.focused == question.options.count {
@@ -482,11 +482,6 @@ extension NSColor {
   static let promptHighlight = NSColor.dynamic(
     light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
     dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1))
-  /// 其他…'s field (138D2): white with a #E5E5E5 hairline on the light card, #2B2B2B on the dark one.
-  static let promptField = NSColor.dynamic(
-    light: .white, dark: NSColor(srgbRed: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1))
-  static let promptFieldEdge = NSColor.dynamic(
-    light: NSColor(srgbRed: 0xE5 / 255, green: 0xE5 / 255, blue: 0xE5 / 255, alpha: 1), dark: .clear)
 }
 
 extension EnvironmentValues {

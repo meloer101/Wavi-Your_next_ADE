@@ -51,6 +51,7 @@ struct CommandPalette: View {
   @State private var model: PaletteModel
   @Environment(Overlays.self) private var overlays
   @Environment(GitButtons.self) private var gitButtons
+  @Environment(\.colorScheme) private var colorScheme
   private let state: ShellState
   private let closed: Set<String>
   /// The window's commands: the actions run what the menus run.
@@ -113,6 +114,8 @@ struct CommandPalette: View {
     .padding(8)
     .frame(width: 640)
     .contentShape(.rect(cornerRadius: 26))
+    // Figma 140H's dark glass is #0F0F0F, the system's #1C1C1C: black at 50 % under it, as the composer's.
+    .background(Color.black.opacity(colorScheme == .dark ? 0.5 : 0), in: .rect(cornerRadius: 26))
     .glassEffect(.regular, in: .rect(cornerRadius: 26))
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("命令面板"))
@@ -312,9 +315,11 @@ private struct PaletteRow: View {
 
 extension NSColor {
   /// The selected row (Figma fills vibrant / secondary): the label colour at 10 % in light, white at 8 % in dark.
+  /// The highlighted row (140H: #141414 on the dark panel's #0F0F0F, #E6E6E6 on the light one's #FBFBFB): a faint lift in
+  /// dark, not the white 8 % that came out #2F.
   static let paletteSelection = NSColor(name: "paletteSelection") { appearance in
     appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-      ? NSColor(white: 1, alpha: 0.08) : NSColor(white: 0, alpha: 0.1)
+      ? NSColor(white: 1, alpha: 0.03) : NSColor(white: 0, alpha: 0.085)
   }
 }
 
