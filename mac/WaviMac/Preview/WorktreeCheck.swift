@@ -457,6 +457,45 @@
           "observed \(started.on), \(was) → \(store.session(inMain)?.startedAt ?? 0)")
         if let record { store.forgetWorktrees([record]) }
         _ = git(repo.rootPath, ["worktree", "remove", "--force", spare])
+
+        // (9) The window's commands (MainWindow's ShownFollowers) follow what they read: ⌘K's palette and a sheet turn
+        // them off and back on. The right panel and the find bar they do not read: ⇧⌘B and ⌘F, taken from them, act on
+        // the panel and the bar as they are when pressed.
+        if let layout = SplitCheck.layout {
+          let panes = ObjectIdentifier(layout)
+          func published() -> WindowCommands?? { SwitchCounts.published[panes] }
+          StatusPreview.window?.selectedTab.wrappedValue = inMain
+          let on = await wait(seconds: 5) { published()??.closeSession != nil }
+          let runs = SwitchCounts.counts[.followers] ?? 0
+          overlays.palette = true
+          let paletteOff = await wait(seconds: 5) { published().map { $0 == nil } == true }
+          overlays.palette = false
+          let paletteOn = await wait(seconds: 5) { published()??.closeSession != nil }
+          overlays.schedules = true
+          let sheetOff = await wait(seconds: 5) { published().map { $0 == nil } == true }
+          overlays.schedules = false
+          _ = await wait(seconds: 5) { window.attachedSheet == nil }
+          let sheetOn = await wait(seconds: 5) { published()??.closeSession != nil }
+          let reran = (SwitchCounts.counts[.followers] ?? 0) - runs
+          check(
+            "the window's commands go off while ⌘K's palette or a sheet is open and come back after (they follow it)",
+            on && paletteOff && paletteOn && sheetOff && sheetOn && reran >= 4,
+            "on \(on), palette off \(paletteOff) on \(paletteOn), sheet off \(sheetOff) on \(sheetOn), followers ran "
+              + "\(reran) times")
+          InspectorPanels.shared.set(inMain, .files)
+          published()??.toggleInspector?()
+          let closed = InspectorPanels.shared.view(inMain) == nil
+          published()??.toggleInspector?()
+          let reopened = InspectorPanels.shared.view(inMain) == .files
+          published()??.find?()
+          let found = await wait(seconds: 5) { WalkFrames.frame("find-bar:\(inMain)", in: window) != nil }
+          check(
+            "⇧⌘B and ⌘F from the window's commands act on the right panel and the find bar as they are when pressed",
+            closed && reopened && found,
+            "panel closed \(closed), reopened on 文件 \(reopened), find bar \(found)")
+        } else {
+          check("the window's commands follow what they read", false, "no main window panes")
+        }
       }
 
       let ids = [id, inMain, inWorktree, failed, refused].compactMap { $0 }

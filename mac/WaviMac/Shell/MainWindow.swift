@@ -740,6 +740,10 @@ private struct ShownFollowers: View {
 
   var body: some View {
     let commands = commands()
+    #if DEBUG
+      let _ = SwitchCounts.note(.followers)
+      let _ = SwitchCounts.publish(commands, for: panes)
+    #endif
     ZStack {
       // ⌘= is the unshifted key under ⌘+: it does the same, without a second menu item (windows.ts).
       Button {
