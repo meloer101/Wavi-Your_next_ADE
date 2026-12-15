@@ -47,6 +47,8 @@ final class SessionLive {
   var action: String
   /// Since when the time column counts, epoch ms; nil hides it.
   var since: Double?
+  /// What it waits on is its leader's `wavi tell` (overview/model.ts `toldNow`): the overview reads 等你回答.
+  var told = false
 
   init(glyph: SessionStatus = .idle, action: String = "", since: Double? = nil) {
     self.glyph = glyph
@@ -65,7 +67,7 @@ final class StatusStore {
   @ObservationIgnored private var fallbacks: [String: String] = [:]
   /// Wavi's own question about a session (controller.ts `waviAsks`): a request to confirm, a 定时任务 to start, a
   /// leader's `wavi tell`. While one is open the session shows 等你处理 with its label, whatever its agent does.
-  @ObservationIgnored private var asks: [String: (label: String, since: Double)] = [:]
+  @ObservationIgnored private var asks: [String: (label: String, since: Double, tell: Bool)] = [:]
   @ObservationIgnored private var shown: Set<String> = []
   @ObservationIgnored private var focused = false
   /// Finished turns waiting to be announced together.
@@ -219,11 +221,12 @@ final class StatusStore {
   func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
 
   /// Opens (`label`) or closes (nil) Wavi's own question about a session (controller.ts `setWaviAsk`).
-  func setWaviAsk(_ id: String, _ label: String?) {
+  /// `tell`: the question is a leader's `wavi tell` (controller.ts `waviAsk: 'tell'`), not a request to confirm.
+  func setWaviAsk(_ id: String, _ label: String?, tell: Bool = false) {
     let open = asks[id]
     if let label {
-      guard open?.label != label else { return }
-      asks[id] = (label, open?.since ?? now())
+      guard open?.label != label || open?.tell != tell else { return }
+      asks[id] = (label, open?.since ?? now(), tell)
     } else {
       guard open != nil else { return }
       asks[id] = nil
@@ -247,6 +250,8 @@ final class StatusStore {
     if live.glyph != glyph { live.glyph = glyph }
     if live.action != action { live.action = action }
     if live.since != since { live.since = since }
+    let told = ask?.tell == true
+    if live.told != told { live.told = told }
   }
 
   private func notify(_ id: String) {

@@ -135,11 +135,17 @@ struct Sidebar: View {
               }
               ForEach(row.after, id: \.id) { line in
                 SidebarItem(selected: false, gapAbove: 2, gapBelow: line.id == row.after.last?.id ? gap : 0) {
-                  picked = []
-                  select(.session(line.sessionId))
+                  // Figma 74D: a workflow run's row folds its phases; any other line selects its session.
+                  if line.kind == .workflow {
+                    sessions.toggleRun(line.id)
+                  } else {
+                    picked = []
+                    select(.session(line.sessionId))
+                  }
                 } label: {
                   SideLineRow(line: line)
                 }
+                .walkFrame("line:\(line.id)")
               }
             }
           }
@@ -794,13 +800,15 @@ struct SideLineRow: View {
         glyph.frame(width: 16, height: 16)
         Text(verbatim: line.title)
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
-          .font(.system(size: 12))
+          // A run's name is its script's (SubagentRow.module.css `[data-kind='workflow'] .title`: tabular figures).
+          .font(line.kind == .workflow ? .system(size: 12).monospacedDigit() : .system(size: 12))
           .lineLimit(1)
           .frame(maxWidth: .infinity, alignment: .leading)
         if let right = line.right ?? (line.model.isEmpty ? nil : line.model) {
           Text(verbatim: right)
             .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
-            .font(.system(size: 11))
+            // Tabular figures, so a run's and its phases' done / all line up (SubagentRow.module.css `.model`).
+            .font(.system(size: 11).monospacedDigit())
             .lineLimit(1)
             .fixedSize()
         }
@@ -816,7 +824,8 @@ struct SideLineRow: View {
       }
     }
     .padding(.vertical, 6)
-    .padding(.leading, Self.inset(line.depth))
+    // Figma 74D: a run's phases sit one column in (SubagentRow.module.css `[data-kind='phase']`).
+    .padding(.leading, Self.inset(line.depth) + (line.kind == .phase ? Self.indent : 0))
     .accessibilityElement(children: .combine)
   }
 

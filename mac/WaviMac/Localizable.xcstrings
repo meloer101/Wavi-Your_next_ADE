@@ -19044,6 +19044,24 @@
           }
         }
       }
+    },
+    "overview.told" : {
+      "comment" : "Overview session overlay: the status of a session whose leader's `wavi tell` waits on the user (overview/model.ts `answer`)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs an answer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等你回答"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

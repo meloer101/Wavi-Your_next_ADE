@@ -44,9 +44,10 @@ final class RemoteWindowSide {
   #endif
   private var pending: Task<Void, Never>?
   private var following = false
-  /// Listening to the StatusStore's changes: its session states are not observable, so an agent's process going away
-  /// (with no SessionEnd hook: killed, crashed, a TUI that just exits) is seen through this.
-  private var listeningToStatus = false
+  /// The StatusStore listened to: its session states are not observable, so an agent's process going away (with no
+  /// SessionEnd hook: killed, crashed, a TUI that just exits) is seen through its changes. A main window opened again
+  /// brings a new store, which is listened to then (weak: a store that is gone is not mistaken for a new one).
+  private weak var listenedStatus: StatusStore?
   /// Each session's TUI changes, one after another (session-io.ts `exclusively`).
   private var settingQueues: [String: Task<RemoteResult, Never>] = [:]
 
@@ -113,8 +114,8 @@ final class RemoteWindowSide {
   /// A session's phase changed (its agent came up, or stopped being up): one more pass, which forgets what a process
   /// that is gone reported.
   private func listenToStatus() {
-    guard !listeningToStatus, let status else { return }
-    listeningToStatus = true
+    guard let status, status !== listenedStatus else { return }
+    listenedStatus = status
     status.listen { [weak self] _, previous, next in
       if previous.phase != next.phase { self?.again() }
     }
@@ -207,8 +208,10 @@ final class RemoteWindowSide {
       ships[path] = RemoteWindow.runningExit(
         step, prOpen: prOpen(path), agent: GitButtons.agentLabel(agent?.kind) ?? "", lang: lang)
     }
+    let runs = facts?.workflows ?? [:]
     let items = SessionGroups.sideItems(
-      subagents: facts?.subagents ?? [:], teams: facts?.teams ?? [:], lang: lang)
+      subagents: facts?.subagents ?? [:], runs: runs, teams: facts?.teams ?? [:],
+      unread: Set(runs.keys.filter { status?.live($0).glyph == .done }), lang: lang)
     let list = RemoteWindow.sessions(
       projects: projects, worktrees: worktrees, sessions: sessions, ships: ships, endings: endings, items: items,
       usage: RemoteWindow.usage(usage.usage, accounts: usage.accounts, now: Date().timeIntervalSince1970 * 1000))
@@ -536,6 +539,13 @@ final class RemoteWindowSide {
     guard let state = status?.state(id) else { return RemoteWindowText.notReady.text(lang) }
     if state.status == .running || state.status == .needsYou { return RemoteWindowText.afterTurn.text(lang) }
     if state.phase != .ready { return RemoteWindowText.notReady.text(lang) }
+    let typing = TerminalInput.typing.typingIn(id)
+    if typing.draft { return RemoteWindowText.unsentText.text(lang) }
+    // Someone is typing at the Mac: a key of theirs inside a picker could save a default.
+    let now = Date().timeIntervalSince1970 * 1000
+    if !Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now) {
+      return RemoteWindowText.typingOnMac.text(lang)
+    }
     return AgentErrorSteps.refusal(state.kind, screen: terminalScreen(id) ?? "")
   }
 }

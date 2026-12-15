@@ -9,6 +9,15 @@ import WaviKit
 @MainActor
 @Observable
 final class SessionTabs {
+  /// Figma 74D: workflow runs whose phases are folded in the sidebar (by run key); not saved.
+  var foldedRuns: Set<String> = []
+
+  /// A workflow run's row folds or unfolds its phases.
+  func toggleRun(_ rowId: String) {
+    let key = String(rowId.dropFirst("workflow:".count))
+    if foldedRuns.remove(key) == nil { foldedRuns.insert(key) }
+  }
+
   /// Closed sessions: gone from the tabs, the sidebar and the badge.
   private(set) var closed: Set<String> = []
   /// Sidebar sections folded (a project's id, or a status group's `status:` id); their sessions are not counted by
@@ -92,8 +101,10 @@ final class SessionTabs {
   /// team and confirms fold under them.
   func sections(_ groups: [ProjectGroupState]) -> [SidebarSection] {
     let groups = open(groups)
+    let runs = status.facts.workflows
     let lines = SessionGroups.sideItems(
-      subagents: status.facts.subagents, teams: status.facts.teams, pending: pendingLines(), lang: status.lang)
+      subagents: status.facts.subagents, runs: runs, teams: status.facts.teams, pending: pendingLines(),
+      unread: Set(runs.keys.filter { status.live($0).glyph == .done }), folded: foldedRuns, lang: status.lang)
     let expanded = state.expandedGroups
     guard groupByStatus else {
       return groups.map {

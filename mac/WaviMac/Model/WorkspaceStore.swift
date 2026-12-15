@@ -62,6 +62,9 @@ final class WorkspaceStore {
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
   @ObservationIgnored private(set) var file: WorkspaceFile
+  /// Told the sessions that stopped being their project's leader (closed by any path, or replaced), so what Wavi
+  /// kept about them goes (dispatch/bridge.ts's `leaderSessions` subscription).
+  @ObservationIgnored var leadersGone: (Set<String>) -> Void = { _ in }
   @ObservationIgnored private let disk: WorkspaceFileStore?
   @ObservationIgnored private let profile: String?
   /// The last save handed on; off the main actor, so a quit that waits on it does not wait on itself.
@@ -956,7 +959,10 @@ final class WorkspaceStore {
   // MARK: - Internals
 
   private func set(_ next: WorkspaceFile, save: Bool = true) {
+    let leaders = Set(file.leaderSessions.entries.map(\.value))
     file = next
+    let gone = leaders.subtracting(next.leaderSessions.entries.map(\.value))
+    if !gone.isEmpty { leadersGone(gone) }
     shell = Self.shell(from: next)
     guard save, let disk else { return }
     // One save after another, in order.

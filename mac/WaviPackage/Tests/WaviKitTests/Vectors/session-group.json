@@ -349,6 +349,34 @@
     "items": {
       "a": [
         {
+          "id": "workflow:wf_a",
+          "title": "review-auth",
+          "kind": "workflow",
+          "glyph": "running",
+          "right": "0 / 2"
+        },
+        {
+          "id": "phase:wf_a:0",
+          "title": "审查",
+          "kind": "phase",
+          "glyph": "done_unread",
+          "right": "2 / 2"
+        },
+        {
+          "id": "phase:wf_a:1",
+          "title": "核实",
+          "kind": "phase",
+          "glyph": "running",
+          "right": "0 / 2"
+        },
+        {
+          "id": "phase:wf_a:2",
+          "title": "汇总",
+          "kind": "phase",
+          "glyph": "idle",
+          "right": "—"
+        },
+        {
           "id": "sub1",
           "title": "搜索 refresh 的调用点",
           "model": "Haiku 4.5"
@@ -382,6 +410,45 @@
         {
           "id": "sub4",
           "title": "孙辈的子 agent"
+        }
+      ],
+      "b": [
+        {
+          "id": "workflow:wf_b",
+          "title": "cleanup",
+          "kind": "workflow",
+          "glyph": "error",
+          "right": "1 / 2"
+        },
+        {
+          "id": "phase:wf_b:0",
+          "title": "清理",
+          "kind": "phase",
+          "glyph": "error",
+          "right": "1 / 2"
+        }
+      ],
+      "d": [
+        {
+          "id": "workflow:wf_d",
+          "title": "paused-run",
+          "kind": "workflow",
+          "glyph": "idle",
+          "right": "0 / 0"
+        },
+        {
+          "id": "phase:wf_d:0",
+          "title": "p1",
+          "kind": "phase",
+          "glyph": "idle",
+          "right": "—"
+        },
+        {
+          "id": "phase:wf_d:1",
+          "title": "p2",
+          "kind": "phase",
+          "glyph": "idle",
+          "right": "—"
         }
       ],
       "e": [
@@ -419,6 +486,25 @@
         }
       ]
     },
+    "folded": [
+      {
+        "id": "workflow:wf_a",
+        "title": "review-auth",
+        "kind": "workflow",
+        "glyph": "running",
+        "right": "0 / 2"
+      },
+      {
+        "id": "sub1",
+        "title": "搜索 refresh 的调用点",
+        "model": "Haiku 4.5"
+      },
+      {
+        "id": "sub2",
+        "title": "审查 cookie 选项",
+        "model": "Sonnet 5.5"
+      }
+    ],
     "nested": [
       {
         "expanded": "none",
@@ -430,7 +516,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": false,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -442,11 +528,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -478,7 +564,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -526,7 +623,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": true,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -538,11 +635,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -575,8 +672,63 @@
             "id": "d",
             "depth": 1,
             "title": "Gemini",
-            "fold": null,
+            "fold": {
+              "ownerId": "d",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
             "after": [
+              {
+                "sessionId": "a",
+                "id": "workflow:wf_a",
+                "title": "review-auth",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "workflow",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:0",
+                "title": "审查",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "done_unread",
+                "right": "2 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:1",
+                "title": "核实",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:2",
+                "title": "汇总",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
               {
                 "sessionId": "a",
                 "id": "sub1",
@@ -619,7 +771,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -667,7 +830,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": true,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -679,11 +842,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -732,8 +895,63 @@
             "id": "d",
             "depth": 1,
             "title": "Gemini",
-            "fold": null,
+            "fold": {
+              "ownerId": "d",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
             "after": [
+              {
+                "sessionId": "a",
+                "id": "workflow:wf_a",
+                "title": "review-auth",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "workflow",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:0",
+                "title": "审查",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "done_unread",
+                "right": "2 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:1",
+                "title": "核实",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:2",
+                "title": "汇总",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
               {
                 "sessionId": "a",
                 "id": "sub1",
@@ -776,7 +994,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -824,7 +1053,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": true,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -836,11 +1065,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -889,8 +1118,96 @@
             "id": "d",
             "depth": 1,
             "title": "Gemini",
-            "fold": null,
+            "fold": {
+              "ownerId": "d",
+              "expanded": true,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
             "after": [
+              {
+                "sessionId": "d",
+                "id": "workflow:wf_d",
+                "title": "paused-run",
+                "model": "",
+                "attention": false,
+                "depth": 2,
+                "kind": "workflow",
+                "glyph": "idle",
+                "right": "0 / 0"
+              },
+              {
+                "sessionId": "d",
+                "id": "phase:wf_d:0",
+                "title": "p1",
+                "model": "",
+                "attention": false,
+                "depth": 2,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
+              {
+                "sessionId": "d",
+                "id": "phase:wf_d:1",
+                "title": "p2",
+                "model": "",
+                "attention": false,
+                "depth": 2,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
+              {
+                "sessionId": "a",
+                "id": "workflow:wf_a",
+                "title": "review-auth",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "workflow",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:0",
+                "title": "审查",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "done_unread",
+                "right": "2 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:1",
+                "title": "核实",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:2",
+                "title": "汇总",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
               {
                 "sessionId": "a",
                 "id": "sub1",
@@ -933,7 +1250,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -1073,6 +1401,34 @@
     "items": {
       "a": [
         {
+          "id": "workflow:wf_a",
+          "title": "review-auth",
+          "kind": "workflow",
+          "glyph": "running",
+          "right": "0 / 2"
+        },
+        {
+          "id": "phase:wf_a:0",
+          "title": "审查",
+          "kind": "phase",
+          "glyph": "done_unread",
+          "right": "2 / 2"
+        },
+        {
+          "id": "phase:wf_a:1",
+          "title": "核实",
+          "kind": "phase",
+          "glyph": "running",
+          "right": "0 / 2"
+        },
+        {
+          "id": "phase:wf_a:2",
+          "title": "汇总",
+          "kind": "phase",
+          "glyph": "idle",
+          "right": "—"
+        },
+        {
           "id": "sub1",
           "title": "搜索 refresh 的调用点",
           "model": "Haiku 4.5"
@@ -1106,6 +1462,45 @@
         {
           "id": "sub4",
           "title": "孙辈的子 agent"
+        }
+      ],
+      "b": [
+        {
+          "id": "workflow:wf_b",
+          "title": "cleanup",
+          "kind": "workflow",
+          "glyph": "error",
+          "right": "1 / 2"
+        },
+        {
+          "id": "phase:wf_b:0",
+          "title": "清理",
+          "kind": "phase",
+          "glyph": "error",
+          "right": "1 / 2"
+        }
+      ],
+      "d": [
+        {
+          "id": "workflow:wf_d",
+          "title": "paused-run",
+          "kind": "workflow",
+          "glyph": "idle",
+          "right": "0 / 0"
+        },
+        {
+          "id": "phase:wf_d:0",
+          "title": "p1",
+          "kind": "phase",
+          "glyph": "idle",
+          "right": "—"
+        },
+        {
+          "id": "phase:wf_d:1",
+          "title": "p2",
+          "kind": "phase",
+          "glyph": "idle",
+          "right": "—"
         }
       ],
       "e": [
@@ -1143,6 +1538,25 @@
         }
       ]
     },
+    "folded": [
+      {
+        "id": "workflow:wf_a",
+        "title": "review-auth",
+        "kind": "workflow",
+        "glyph": "running",
+        "right": "0 / 2"
+      },
+      {
+        "id": "sub1",
+        "title": "搜索 refresh 的调用点",
+        "model": "Haiku 4.5"
+      },
+      {
+        "id": "sub2",
+        "title": "审查 cookie 选项",
+        "model": "Sonnet 5.5"
+      }
+    ],
     "nested": [
       {
         "expanded": "none",
@@ -1154,7 +1568,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": false,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -1166,11 +1580,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -1202,7 +1616,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -1250,7 +1675,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": true,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -1262,11 +1687,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -1299,8 +1724,63 @@
             "id": "d",
             "depth": 1,
             "title": "Gemini",
-            "fold": null,
+            "fold": {
+              "ownerId": "d",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
             "after": [
+              {
+                "sessionId": "a",
+                "id": "workflow:wf_a",
+                "title": "review-auth",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "workflow",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:0",
+                "title": "审查",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "done_unread",
+                "right": "2 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:1",
+                "title": "核实",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:2",
+                "title": "汇总",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
               {
                 "sessionId": "a",
                 "id": "sub1",
@@ -1343,7 +1823,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -1391,7 +1882,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": true,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -1403,11 +1894,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -1456,8 +1947,63 @@
             "id": "d",
             "depth": 1,
             "title": "Gemini",
-            "fold": null,
+            "fold": {
+              "ownerId": "d",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
             "after": [
+              {
+                "sessionId": "a",
+                "id": "workflow:wf_a",
+                "title": "review-auth",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "workflow",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:0",
+                "title": "审查",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "done_unread",
+                "right": "2 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:1",
+                "title": "核实",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:2",
+                "title": "汇总",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
               {
                 "sessionId": "a",
                 "id": "sub1",
@@ -1500,7 +2046,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {
@@ -1548,7 +2105,7 @@
             "fold": {
               "ownerId": "a",
               "expanded": true,
-              "total": 6,
+              "total": 8,
               "counts": [
                 {
                   "status": "needs_you",
@@ -1560,11 +2117,11 @@
                 },
                 {
                   "status": "running",
-                  "count": 2
+                  "count": 3
                 },
                 {
                   "status": "idle",
-                  "count": 1
+                  "count": 2
                 }
               ],
               "depth": 1
@@ -1613,8 +2170,96 @@
             "id": "d",
             "depth": 1,
             "title": "Gemini",
-            "fold": null,
+            "fold": {
+              "ownerId": "d",
+              "expanded": true,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "idle",
+                  "count": 1
+                }
+              ],
+              "depth": 2
+            },
             "after": [
+              {
+                "sessionId": "d",
+                "id": "workflow:wf_d",
+                "title": "paused-run",
+                "model": "",
+                "attention": false,
+                "depth": 2,
+                "kind": "workflow",
+                "glyph": "idle",
+                "right": "0 / 0"
+              },
+              {
+                "sessionId": "d",
+                "id": "phase:wf_d:0",
+                "title": "p1",
+                "model": "",
+                "attention": false,
+                "depth": 2,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
+              {
+                "sessionId": "d",
+                "id": "phase:wf_d:1",
+                "title": "p2",
+                "model": "",
+                "attention": false,
+                "depth": 2,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
+              {
+                "sessionId": "a",
+                "id": "workflow:wf_a",
+                "title": "review-auth",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "workflow",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:0",
+                "title": "审查",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "done_unread",
+                "right": "2 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:1",
+                "title": "核实",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "running",
+                "right": "0 / 2"
+              },
+              {
+                "sessionId": "a",
+                "id": "phase:wf_a:2",
+                "title": "汇总",
+                "model": "",
+                "attention": false,
+                "depth": 1,
+                "kind": "phase",
+                "glyph": "idle",
+                "right": "—"
+              },
               {
                 "sessionId": "a",
                 "id": "sub1",
@@ -1657,7 +2302,18 @@
             "id": "b",
             "depth": 0,
             "title": "登录接口测试",
-            "fold": null,
+            "fold": {
+              "ownerId": "b",
+              "expanded": false,
+              "total": 1,
+              "counts": [
+                {
+                  "status": "error",
+                  "count": 1
+                }
+              ],
+              "depth": 1
+            },
             "after": []
           },
           {

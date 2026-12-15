@@ -188,6 +188,7 @@ enum TerminalFileInput {
     guard case .running = terminal.state else { return false }
     terminal.write(data)
     // Something is in the input line now, as if typed (typing.ts `noteInserted`): Wavi's own sends hold off.
+    TerminalInput.typing.noteInserted(session, now: TerminalInput.nowMs)
     TerminalInput.typed?(session, data)
     return true
   }

@@ -1795,7 +1795,7 @@ extension View {
     }
   }
 
-  /// The markers drawn, by key (`row:<id>`, `tab:<id>`, `section:<project>`).
+  /// The markers drawn, by key (`row:<id>`, `tab:<id>`, `section:<project>`, `line:<line id>` for a line under a row).
   @MainActor
   enum WalkFrames {
     private final class Box {

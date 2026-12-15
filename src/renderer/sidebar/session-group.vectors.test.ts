@@ -1,7 +1,8 @@
 // Inputs and outputs of the collaboration groups (src/shared/session-group.ts) and the sidebar's lines under a session
 // (sidebar/model.ts teamItems, pendingItems, memberItems, withChildrenNested, nestedTitle) for the native app's Swift
-// port to replay (PRD §6.21: the TS implementation is the behaviour reference until N5). Workflow runs are left out:
-// the native sidebar does not draw them yet. `WAVI_WRITE_VECTORS=1 npx vitest run
+// port to replay (PRD §6.21: the TS implementation is the behaviour reference until N5), workflow runs included (Figma
+// 74D: a live run, an ended one under an unread session and under a read one, a paused one with no agents yet, and the
+// live one folded). `WAVI_WRITE_VECTORS=1 npx vitest run
 // src/renderer/sidebar/session-group.vectors.test.ts` writes the file after a deliberate change. Replayed by
 // mac/WaviPackage/Tests/WaviKitTests/SessionGroupsTests.swift.
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -12,6 +13,7 @@ import type { TeamState } from '@shared/agent-team'
 import { setLang, type Lang } from '@shared/i18n'
 import { buildGroups, dispatchAncestors, type GroupItem, type GroupSession } from '@shared/session-group'
 import type { Session, SessionStatus } from '@shared/types'
+import type { WorkflowRun } from '@shared/workflow-run'
 import { memberItems, nestedTitle, pendingItems, sideItemsOf, teamItems, withChildrenNested, type SideItem } from './model'
 
 const FILE = join(__dirname, '../../../mac/WaviPackage/Tests/WaviKitTests/Vectors/session-group.json')
@@ -46,6 +48,37 @@ const SUBAGENTS: Record<string, SubagentInfo[]> = {
   g: [{ id: 'sub4', title: '孙辈的子 agent' }]
 }
 
+const RUNS: Record<string, WorkflowRun[]> = {
+  a: [
+    {
+      key: 'wf_a',
+      name: 'review-auth',
+      status: 'running',
+      phases: [{ title: '审查' }, { title: '核实' }, { title: '汇总' }],
+      agents: [
+        { label: 's1', phase: 0, state: 'done' },
+        { label: 's2', phase: 0, state: 'done' },
+        { label: 'v1', phase: 1, state: 'running' },
+        { label: 'v2', phase: 1, state: 'queued' }
+      ]
+    }
+  ],
+  b: [
+    {
+      key: 'wf_b',
+      name: 'cleanup',
+      status: 'completed',
+      phases: [{ title: '清理' }],
+      agents: [
+        { label: 'c1', phase: 0, state: 'done' },
+        { label: 'c2', phase: 0, state: 'error' }
+      ]
+    }
+  ],
+  e: [{ key: 'wf_e', name: 'old', status: 'completed', phases: [{ title: 'x' }], agents: [{ label: 'x1', phase: 0, state: 'done' }] }],
+  d: [{ key: 'wf_d', name: 'paused-run', status: 'paused', phases: [{ title: 'p1' }, { title: 'p2' }], agents: [] }]
+}
+
 const ROWS: Row[] = [
   { id: 'a', title: 'Cookie 会话迁移', status: 'running', askingAgents: ['sub2'] },
   { id: 'b', title: '登录接口测试', status: 'done_unread' },
@@ -70,7 +103,8 @@ function compute(lang: Lang) {
   const team = teamItems(TEAM)
   const pending = pendingItems(PENDING)
   const sessions = ROWS.map(session)
-  const items: Record<string, SideItem[]> = sideItemsOf({ sessions, subagents: SUBAGENTS, runs: {}, teams: { e: TEAM } })
+  const items: Record<string, SideItem[]> = sideItemsOf({ sessions, subagents: SUBAGENTS, runs: RUNS, teams: { e: TEAM } })
+  const folded = sideItemsOf({ sessions, subagents: SUBAGENTS, runs: RUNS, teams: { e: TEAM }, folded: new Set(['wf_a']) })['a']
   for (const [id, list] of Object.entries(pending)) items[id] = [...(items[id] ?? []), ...list]
   const nested = Object.entries(EXPANDED).map(([name, open]) => ({
     expanded: name,
@@ -82,7 +116,7 @@ function compute(lang: Lang) {
       after: row.after ?? []
     }))
   }))
-  return { team, pending, items, nested }
+  return { team, pending, items, folded, nested }
 }
 
 function groupsOnly() {

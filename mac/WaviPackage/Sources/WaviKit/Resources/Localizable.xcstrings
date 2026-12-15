@@ -8025,6 +8025,28 @@
           }
         }
       }
+    },
+    "终端里有没发出的文字" : {
+      "comment" : "phone: why a Claude terminal's settings cannot change now (claude-terminal.ts claudeBusy)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s unsent text in the terminal"
+          }
+        }
+      }
+    },
+    "Mac 上正在输入" : {
+      "comment" : "phone: why a Claude terminal's settings cannot change now (claude-terminal.ts claudeBusy)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Someone is typing on the Mac"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

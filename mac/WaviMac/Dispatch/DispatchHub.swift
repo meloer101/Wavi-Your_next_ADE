@@ -117,6 +117,12 @@ final class DispatchHub {
       reply(200, service.hookEvent(hook.event, agent: hook.agent, sessionId: hook.sessionId, payload: payload))
     }
     terminals.hooks.dispatchStarted()
+    // A leader closed (its tab, its worktree, its project) or no longer the leader leaves no `wavi tell` behind
+    // (dispatch/store.ts `forgetLeader`).
+    store.leadersGone = { [weak self] gone in
+      guard let self, tells.keys.contains(where: gone.contains) else { return }
+      tells = tells.filter { !gone.contains($0.key) }
+    }
     restore()
     for _ in 0..<100 where terminals.hooks.status == nil { try? await Task.sleep(for: .milliseconds(100)) }
     terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
@@ -178,11 +184,15 @@ final class DispatchHub {
     var counts: [String: Int] = [:]
     for r in scheduleRequests { counts[r.sessionId, default: 0] += 1 }
     for (id, n) in counts where asks[id] == nil { asks[id] = String(ui: "想建 \(n) 个定时任务") }
-    for (id, text) in tells where asks[id] == nil && !text.isEmpty { asks[id] = Dispatch.tellLabel(text) }
+    var told: Set<String> = []
+    for (id, text) in tells where asks[id] == nil && !text.isEmpty {
+      asks[id] = Dispatch.tellLabel(text)
+      told.insert(id)
+    }
     // A session that is gone asks nothing (its status was forgotten with it).
     for id in asks.keys where store.session(id) == nil { asks[id] = nil }
     guard let status = terminals.hooks.status else { return }
-    for id in asked.union(asks.keys) { status.setWaviAsk(id, asks[id]) }
+    for id in asked.union(asks.keys) { status.setWaviAsk(id, asks[id], tell: told.contains(id)) }
     asked = Set(asks.keys)
   }
 
@@ -1078,8 +1088,9 @@ final class DispatchHub {
     switch Dispatch.reportChannel(of: agent) {
     case .manual: return .noChannel
     case .send:
+      let typing = TerminalInput.typing.typingIn(id)
       guard let state = state(id), state.phase == .ready,
-        Dispatch.maySendNow(status: state.status, lastKeyAt: nil, draft: false, now: now())
+        Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now())
       else { return .noChannel }
       return await driver.typeIn(id, text) ? .delivered : .failed
     case .claudeInbox, .codexQueue, .piExtension:
