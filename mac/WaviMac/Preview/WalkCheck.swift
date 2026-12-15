@@ -1114,7 +1114,8 @@ extension View {
           await frames.next()
           meter.pause()
           if let image = WindowSnapshot.image(of: window), let rect = sessionRect(expected) {
-            inks.append(AcceptanceRun.ink(image, rect, in: window))
+            let area = AcceptanceRun.pixels(rect, in: window)
+            inks.append(AcceptanceRun.inkShare(image, area.rect, window: area.window))
           } else {
             unmeasured += 1
           }
@@ -1577,7 +1578,8 @@ extension View {
       else {
         return
       }
-      settledInk[id] = AcceptanceRun.ink(image, rect, in: window)
+      let area = AcceptanceRun.pixels(rect, in: window)
+      settledInk[id] = AcceptanceRun.inkShare(image, area.rect, window: area.window)
     }
 
     private func screen(_ id: String) -> String { terminalScreen(id) ?? "" }

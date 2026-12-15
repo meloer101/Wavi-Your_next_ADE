@@ -122,9 +122,12 @@ struct BrowserWorktreeView: View {
     }
     .background {
       if shot != nil {
+        // Drawn but not seen: a `.hidden()` button's shortcut is not promised to fire (the settings window's pattern).
         Button("") { shot = nil }
           .keyboardShortcut(.cancelAction)
-          .hidden()
+          .opacity(0)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       }
     }
     #if DEBUG
@@ -258,7 +261,9 @@ private struct BrowserBar: View {
       Button("") { toggleAnnotate() }
         .keyboardShortcut("e", modifiers: [.command, .shift])
         .disabled(!canAnnotate && !annotating)
-        .hidden()
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
   }
 
@@ -476,6 +481,8 @@ private struct ConsoleRow: View {
   @Environment(GitButtons.self) private var gitButtons
   @State private var sent = false
 
+  static let sendFill = NSColor.dynamic(light: .black.withAlphaComponent(0.02), dark: .white.withAlphaComponent(0.02))
+
   var body: some View {
     let line = BrowserAgent.consoleLine(state.console, loading: state.loading, lang: AppLang.lang)
     HStack(spacing: 4) {
@@ -493,7 +500,8 @@ private struct ConsoleRow: View {
           Text(verbatim: sent ? String(ui: "已放进输入行") : sendLabel)
             .padding(.horizontal, 8)
             .frame(height: 22)
-            .background(.quaternary.opacity(0.6), in: .rect(cornerRadius: 6))
+            // A faint lift off the panel (Figma 145A: #18 on #131313, #F3 on #F8F8F8).
+            .background(Color(nsColor: Self.sendFill), in: .rect(cornerRadius: 6))
         }
         .buttonStyle(.plain)
         .disabled(sent)

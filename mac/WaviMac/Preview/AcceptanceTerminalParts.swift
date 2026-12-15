@@ -80,7 +80,7 @@
       // Emoji are wider than 2 cells in the font (Apple Color Emoji), so what is drawn is measured: each wide glyph is
       // followed by a space, the view draws itself off screen, and the space's cell must have no ink.
       let emoji = fits(["😀", "✅", "🚀"])
-      let glyphs = ["😀", "✅", "🚀", "中", "，", "한"]
+      let glyphs = ["😀", "✅", "🚀", "中", "文", "，", "한"]
       await run(id, "clear; printf '@@I''NK@@\\n%s\\n' '\(glyphs.map { $0 + " " }.joined())'")
       let inkRow = (screenLines(id).firstIndex { $0 == "@@INK@@" } ?? -2) + 1
       let spill = Self.spill(id, row: inkRow, cell: cell)
@@ -89,6 +89,28 @@
         cell.width > 0 && spill.map(\.glyph) == glyphs && spill.allSatisfy { $0.own > 0.02 && $0.next < 0.002 },
         "\(size); font advances \(emoji.advances); ink in the glyph's cells / the next cell: "
           + spill.map { "\($0.glyph) \(String(format: "%.3f / %.4f", $0.own, $0.next))" }.joined(separator: ", "))
+      // Wide glyphs side by side in one run (one CTLine segment): every one is fitted, not only the first. Each one's ink
+      // in its own 2 cells is what it is alone (above, within 15 %: one drawn larger, or spilling into its neighbour,
+      // changes it), and the cell after the run is blank.
+      let runs = ["😀✅🚀", "😀中🚀文"]
+      await run(id, "clear; printf '@@R''UNS@@\\n%s\\n%s\\n' '\(runs[0]) ' '\(runs[1]) '")
+      let runRow = (screenLines(id).firstIndex { $0 == "@@RUNS@@" } ?? -2) + 1
+      let alone = Dictionary(spill.map { ($0.glyph, $0.own) }, uniquingKeysWith: { a, _ in a })
+      var runDetail: [String] = []
+      var runsFit = true
+      for (offset, text) in runs.enumerated() {
+        let drawn = Self.spill(id, row: runRow + offset, cell: cell)
+        runsFit = runsFit && drawn.map(\.glyph) == text.map(String.init) && (drawn.last?.next ?? 1) < 0.002
+        for glyph in drawn {
+          let reference = alone[glyph.glyph] ?? 0
+          runsFit = runsFit && reference > 0 && abs(glyph.own - reference) <= 0.15 * reference
+          runDetail.append("\(glyph.glyph) \(String(format: "%.3f (alone %.3f)", glyph.own, reference))")
+        }
+        runDetail.append("after \(text) \(String(format: "%.4f", drawn.last?.next ?? -1))")
+      }
+      check(
+        "cjk: emoji side by side and mixed with Chinese in one line are each fitted to their 2 cells", runsFit,
+        runDetail.joined(separator: ", "))
     }
 
     /// Draws the terminal `id` off screen (its own drawing, no screen capture) and gives, for each wide character on
@@ -167,6 +189,9 @@
       var latest = 0
       var sampled = 0
       var captured = 0
+      var missedAt: [Int: Int] = [:]
+      var captureMs: [Double] = []
+      var switchMs: [Double] = []
       for step in 0..<20 {
         let from = ids[step % 4]
         let to = ids[(step + 1) % 4]
@@ -174,19 +199,32 @@
           check("switch", false, "session \(from) is not on screen before the switch")
           return
         }
-        let rect = area.convert(area.bounds, to: nil)
+        let pixels = Self.pixels(area.convert(area.bounds, to: nil), in: window)
         if let image = WindowSnapshot.image(of: window) {
-          minimumBefore = min(minimumBefore, Self.ink(image, rect, in: window))
+          minimumBefore = min(minimumBefore, await Self.ink(image, pixels))
         }
+        let switched = CACurrentMediaTime()
         layout.setActive(to)
         var arrived = 0
+        // Read back at each of the 8 frames; the ink is counted after them, off the main thread (counting it here, in
+        // a Debug build, held the main thread so long that the display link missed frames: the check measured itself).
+        var images: [(frame: Int, image: CGImage)] = []
         for frame in 1...8 {
+          let missedNow = frames.missed
           await frames.next()
+          if frame == 1 { switchMs.append((CACurrentMediaTime() - switched) * 1000) }
+          if frames.missed > missedNow { missedAt[frame, default: 0] += 1 }
           sampled += 1
           if arrived == 0, terminalView(to)?.window === window { arrived = frame }
-          guard let image = WindowSnapshot.image(of: window) else { continue }
+          let capture = CACurrentMediaTime()
+          let snapshot = WindowSnapshot.image(of: window)
+          captureMs.append((CACurrentMediaTime() - capture) * 1000)
+          guard let image = snapshot else { continue }
           captured += 1
-          let ink = Self.ink(image, rect, in: window)
+          images.append((frame, image))
+        }
+        for (frame, image) in images {
+          let ink = await Self.ink(image, pixels)
           minimumAfter = min(minimumAfter, ink)
           if ink < Self.blankInk {
             blank.append("switch \(step + 1) frame \(frame): \(String(format: "%.2f", ink * 100)) %")
@@ -194,6 +232,27 @@
         }
         latest = max(latest, arrived == 0 ? 99 : arrived)
         await Self.settle(150)
+      }
+      // What the user sees: after each of 10 more switches, the window is read back every 8 ms until the terminal area
+      // differs from before the switch.
+      var shownMs: [Double] = []
+      for step in 0..<10 {
+        let to = ids[(step + 1) % 4]
+        guard let area = terminalView(ids[step % 4])?.superview else { break }
+        let pixels = Self.pixels(area.convert(area.bounds, to: nil), in: window)
+        guard let before = WindowSnapshot.image(of: window) else { break }
+        let reference = await Self.fingerprint(before, pixels)
+        let switched = CACurrentMediaTime()
+        layout.setActive(to)
+        while CACurrentMediaTime() - switched < 1 {
+          try? await Task.sleep(for: .milliseconds(8))
+          guard let image = WindowSnapshot.image(of: window) else { continue }
+          if await Self.fingerprint(image, pixels) != reference {
+            shownMs.append((CACurrentMediaTime() - switched) * 1000)
+            break
+          }
+        }
+        await Self.settle(200)
       }
       let ticks = frames.ticks - ticksBefore
       // Without the display link the samples are 100 ms apart and a one-frame blank goes unseen: not measured.
@@ -208,15 +267,58 @@
             + "without a display frame, which fail as not measured); ink "
             + "before ≥ %.1f %%, after ≥ %.1f %% (blank < 1 %%); the new terminal in the window by frame %d; blank: %@",
           sampled, captured, ticks, missed, minimumBefore * 100, minimumAfter * 100, latest,
-          (blank.isEmpty ? "none" : blank.joined(separator: ", ")) as NSString))
+          (blank.isEmpty ? "none" : blank.joined(separator: ", ")) as NSString)
+          + "; misses by frame after the switch \(missedAt.sorted { $0.key < $1.key }.map { "\($0.key): \($0.value)" }); "
+          + "switch to the first frame p50 / max \(Self.median(switchMs)) / \(Int(switchMs.max() ?? 0)) ms; "
+          + "window read-back p50 / max \(Self.median(captureMs)) / \(Int(captureMs.max() ?? 0)) ms; "
+          + "switch to the new terminal in the read-back p50 / max \(Self.median(shownMs)) / "
+          + "\(Int(shownMs.max() ?? 0)) ms (\(shownMs.count) of 10)")
     }
 
-    /// The share of pixels in `rect` (window points, origin bottom-left) that differ from its most common colour.
-    static func ink(_ image: CGImage, _ rect: CGRect, in window: NSWindow) -> Double {
-      let scale = CGFloat(image.width) / window.frame.width
+    /// A digest of the area's pixels, counted on a background thread.
+    static func fingerprint(_ image: CGImage, _ area: (rect: CGRect, window: CGSize)) async -> Int {
+      await Task.detached(priority: .userInitiated) {
+        let scale = CGFloat(image.width) / area.window.width
+        let rect = CGRect(
+          x: area.rect.minX * scale, y: area.rect.minY * scale, width: area.rect.width * scale,
+          height: area.rect.height * scale
+        ).integral
+        // The crop drawn small (its provider would be the whole window's bytes).
+        let side = 128
+        var data = [UInt8](repeating: 0, count: side * side * 4)
+        guard let crop = image.cropping(to: rect),
+          let context = CGContext(
+            data: &data, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return 0 }
+        context.interpolationQuality = .low
+        context.draw(crop, in: CGRect(x: 0, y: 0, width: side, height: side))
+        var hasher = Hasher()
+        hasher.combine(data)
+        return hasher.finalize()
+      }.value
+    }
+
+    static func median(_ values: [Double]) -> Int {
+      values.isEmpty ? 0 : Int(values.sorted()[values.count / 2].rounded())
+    }
+
+    /// `rect` (window points, origin bottom-left) as a rect from the window's top-left, with the window's size: what
+    /// `ink` scales to a read-back's pixels.
+    static func pixels(_ rect: CGRect, in window: NSWindow) -> (rect: CGRect, window: CGSize) {
+      let top = window.frame.height - rect.maxY
+      return (CGRect(x: rect.minX, y: top, width: rect.width, height: rect.height), window.frame.size)
+    }
+
+    /// The share of pixels in the area that differ from its most common colour, counted on a background thread.
+    static func ink(_ image: CGImage, _ area: (rect: CGRect, window: CGSize)) async -> Double {
+      await Task.detached(priority: .userInitiated) { inkShare(image, area.rect, window: area.window) }.value
+    }
+
+    nonisolated static func inkShare(_ image: CGImage, _ rect: CGRect, window: CGSize) -> Double {
+      let scale = CGFloat(image.width) / window.width
       let pixels = CGRect(
-        x: rect.minX * scale, y: (window.frame.height - rect.maxY) * scale, width: rect.width * scale,
-        height: rect.height * scale
+        x: rect.minX * scale, y: rect.minY * scale, width: rect.width * scale, height: rect.height * scale
       ).integral
       guard let crop = image.cropping(to: pixels) else { return 0 }
       // Every second pixel each way is enough for a share.
@@ -536,6 +638,34 @@
       check(
         "ultracode: the mark follows the tag on a Claude prompt box border; a screen with no box keeps the last answer",
         seen == ["tag true", "no box true", "plain border false"], seen.joined(separator: ", "))
+      // The mark goes with the process (Claude's `/exit`, or its process ending), and the tagged box still on screen
+      // does not bring it back; it goes when the session closes.
+      var gone: [String] = []
+      _ = await box(String(repeating: "─", count: 48) + " ultracode ──")
+      marks.read(id)
+      gone.append("tag \(marks.on.contains(id))")
+      daemon.terminal(id).write("exit\r")
+      let exited = await Self.wait(10) {
+        if case .running = self.daemon.terminal(id).state { return false }
+        return true
+      }
+      gone.append("process exited \(exited), mark \(marks.on.contains(id))")
+      marks.read(id)
+      gone.append("box still on screen, read again \(marks.on.contains(id))")
+      if let other = await shell() {
+        _ = await run(other, "clear; printf '%s\\n' '\(String(repeating: "─", count: 48)) ultracode ──' '› '")
+        marks.read(other)
+        gone.append("other tag \(marks.on.contains(other))")
+        terminals.close(other)
+        gone.append("closed \(marks.on.contains(other))")
+      }
+      check(
+        "ultracode: the mark goes when the process exits (and stays off over the box left on screen) and when the "
+          + "session closes",
+        gone == [
+          "tag true", "process exited true, mark false", "box still on screen, read again false", "other tag true",
+          "closed false",
+        ], gone.joined(separator: ", "))
       // The mark as 147N draws it (97 × 36 pt, a faint capsule), in both appearances.
       var sizes: [String] = []
       var fits = true

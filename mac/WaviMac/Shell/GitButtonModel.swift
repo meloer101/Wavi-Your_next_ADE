@@ -90,7 +90,8 @@ final class GitButtons {
   @ObservationIgnored var undoable: [String: () -> Void] = [:]
   @ObservationIgnored private var serial = 0
   @ObservationIgnored private var clocks: [String: Task<Void, Never>] = [:]
-  @ObservationIgnored private var loading: Set<String> = []
+  /// The read under way per worktree: a caller that needs the state waits for it instead of reading nothing.
+  @ObservationIgnored private var loading: [String: Task<Void, Never>] = [:]
   /// The split button's and the right panel's AppKit views, to place the result line from (GitResultPlacement).
   @ObservationIgnored weak var buttonView: NSView?
   @ObservationIgnored weak var panelView: NSView?
@@ -273,9 +274,28 @@ final class GitButtons {
   /// git worktree) leave the button unread.
   func reload(_ place: GitPlace, force: Bool = false) async {
     let path = place.path
-    guard preview == nil, !loading.contains(path) else { return }
-    loading.insert(path)
-    defer { loading.remove(path) }
+    guard preview == nil else { return }
+    // One read per worktree at a time. A caller arriving during one waits for it (a step run right after launch or a
+    // file change read nothing and said 不是 git 仓库); a forced one then reads again, since that read may predate
+    // what it needs.
+    if let running = loading[path] {
+      await running.value
+      guard force else { return }
+      // Another read that started after this one waited covers it; the finished one may still be listed (its owner
+      // has not resumed yet), and then this forced read runs its own.
+      if let again = loading[path], again != running {
+        await again.value
+        return
+      }
+    }
+    let job = Task { await read(place, force: force) }
+    loading[path] = job
+    await job.value
+    if loading[path] == job { loading[path] = nil }
+  }
+
+  private func read(_ place: GitPlace, force: Bool) async {
+    let path = place.path
     let base = place.baseBranch
     let read = await Task.detached { () -> GitChanges?? in
       try? await GitGraphService(runner: WorktreeGit.runner).changes(path, base: base)

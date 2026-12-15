@@ -34,7 +34,7 @@ struct NewSessionSheet: View {
         row("项目") {
           PopUpChoice(
             identifier: "newSession.project", entries: form.source.projects.map { .item(id: $0.id, title: $0.name) },
-            selection: form.projectID
+            selection: form.projectID, label: String(ui: "项目")
           ) { form.chooseProject($0) }
           .frame(width: 300)
         }
@@ -54,13 +54,17 @@ struct NewSessionSheet: View {
           row("基于", note: elsewhereNote) {
             PopUpChoice(
               identifier: "newSession.base", entries: baseEntries, selection: form.base,
-              placeholder: basePlaceholder, enabled: form.workdir == .worktree && form.git != nil
+              placeholder: basePlaceholder, enabled: form.workdir == .worktree && form.git != nil,
+              label: String(ui: "基于")
             ) { form.baseChoice = $0 }
             .frame(width: 300)
           }
         }
         row("智能体") {
-          PopUpChoice(identifier: "newSession.agent", entries: agentEntries, selection: form.agent.rawValue) {
+          PopUpChoice(
+            identifier: "newSession.agent", entries: agentEntries, selection: form.agent.rawValue,
+            label: String(ui: "智能体")
+          ) {
             if let kind = AgentKind(rawValue: $0) {
               form.agentChoice = kind
               copied = false

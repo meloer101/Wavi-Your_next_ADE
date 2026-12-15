@@ -61,12 +61,26 @@ struct TerminalAppearance: Equatable {
   /// JetBrains Mono as the Electron app ships it (`@fontsource-variable/jetbrains-mono`'s latin files, every weight and
   /// italics; `Fonts/`, OFL): registered for this process at launch, so the default English font is the same whether or
   /// not the user installed it. Characters outside the latin set fall back as they do in the Electron app.
-  /// Synchronous, before the first window draws; an installed JetBrains Mono of the same name stays the one used.
-  static func registerBundledFonts(_ bundle: Bundle = .main) {
-    for url in bundle.urls(forResourcesWithExtension: "woff2", subdirectory: nil) ?? [] {
-      CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+  /// Synchronous, before the first window draws; an installed JetBrains Mono of the same name stays the one used. A
+  /// file that cannot be registered is logged, and then the family is not offered as bundled (`bundledRegistered`).
+  @MainActor static func registerBundledFonts(_ bundle: Bundle = .main) {
+    let urls = bundle.urls(forResourcesWithExtension: "woff2", subdirectory: nil) ?? []
+    var registered = !urls.isEmpty
+    if urls.isEmpty { print("[fonts] no bundled JetBrains Mono in", bundle.bundlePath) }
+    for url in urls {
+      var error: Unmanaged<CFError>?
+      guard !CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) else { continue }
+      let failure = error?.takeRetainedValue()
+      // Registered already (an earlier call): the font is there.
+      if let failure, CFErrorGetCode(failure) == CTFontManagerError.alreadyRegistered.rawValue { continue }
+      registered = false
+      print("[fonts] could not register \(url.lastPathComponent):", failure.map { "\($0)" } ?? "unknown error")
     }
+    bundledRegistered = registered
   }
+
+  /// Whether the bundled JetBrains Mono was registered (the English font menu lists it first only then).
+  @MainActor private(set) static var bundledRegistered = false
 
   /// The bundled family as the settings store it (Electron's `BUNDLED_LATIN_FONT`), and as CoreText names it.
   static let bundledLatin = (stored: "JetBrains Mono Variable", family: "JetBrains Mono")

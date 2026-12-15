@@ -30,6 +30,8 @@ final class InspectorPanels {
   }
   /// `-WaviInspector`'s view and session, kept over the saved choices read after it.
   @ObservationIgnored private var launched: (view: InspectorView, session: String?)?
+  /// A view was opened or closed since launch (`set`): `-WaviInspector` no longer applies.
+  @ObservationIgnored private var chosen = false
 
   /// Reads the saved choices once the workspace is read.
   private func follow() {
@@ -50,7 +52,7 @@ final class InspectorPanels {
     }
     bySession = next
     last = file.lastRightPanel.flatMap { InspectorView(rawValue: $0.rawValue) } ?? .files
-    if let launched { launch(launched.view, on: launched.session) }
+    applyLaunch()
   }
 
   func view(_ session: String) -> InspectorView? { session.isEmpty ? nil : bySession[session] }
@@ -59,15 +61,25 @@ final class InspectorPanels {
   func set(_ session: String, _ view: InspectorView?) {
     guard !session.isEmpty, bySession[session] != view else { return }
     bySession[session] = view
+    chosen = true
     if let view { last = view }
     save()
   }
 
-  /// `-WaviInspector <view>`: the launch's view on the session shown first.
+  /// `-WaviInspector <view>`: the launch's view on the session shown first. MainWindow's init calls it, and SwiftUI
+  /// runs that init on every redraw of the window's parent: until a view is chosen (`set`), a call follows the shown
+  /// session as the window reads its panes; after that it changes nothing, or a redraw would put the launch's view
+  /// back over the one opened since (a PR page's 浏览器 view went back to 文件).
   func launch(_ view: InspectorView, on session: String?) {
+    guard !chosen else { return }
     launched = (view, session)
-    last = view
-    if let session, !session.isEmpty { bySession[session] = view }
+    applyLaunch()
+  }
+
+  private func applyLaunch() {
+    guard let launched else { return }
+    last = launched.view
+    if let session = launched.session, !session.isEmpty { bySession[session] = launched.view }
   }
 
   /// Asks the main window for `view`, `session` shown first (nil: the session on screen).

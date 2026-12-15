@@ -269,8 +269,10 @@ private func hookHead(_ hooks: HookEndpointInfo, session: String = "nobody", _ h
 @MainActor @Test func stalledHookConnectionsTimeOutAndAreCapped() async throws {
   let dir = FileManager.default.temporaryDirectory.appending(path: "wh-\(UUID().uuidString.prefix(8))").path
   defer { try? FileManager.default.removeItem(atPath: dir) }
+  // Timers far longer than a busy main thread's delays: with 300 / 600 ms, the full test run (every @MainActor test on
+  // the one main thread) sometimes resumed this test after both had fired, so the third client found free slots.
   let server = try HookServer(
-    socketDir: dir, token: "t", headersTimeoutMs: 300, requestTimeoutMs: 600, maxConnections: 2
+    socketDir: dir, token: "t", headersTimeoutMs: 2000, requestTimeoutMs: 3000, maxConnections: 2
   ) { _, respond in respond(.unknownSession) }
   defer { server.close() }
   let path = server.socketPath
@@ -284,16 +286,18 @@ private func hookHead(_ hooks: HookEndpointInfo, session: String = "nobody", _ h
   let short = try sendHook(
     path, "POST /hook/Stop?session=s&agent=claude HTTP/1.1\r\nX-TR-Token: t\r\nContent-Length: 10\r\n\r\n{}")
   defer { close(short) }
-  try await Task.sleep(for: .milliseconds(100))
+  // Both accepted (not a fixed sleep: the main thread may be late).
+  for _ in 0..<400 where server.openConnections < 2 { try await Task.sleep(for: .milliseconds(5)) }
+  #expect(server.openConnections == 2)
   // Over the cap: closed at once, with no answer.
   let third = try connectUnix(path)
   defer { close(third) }
   let refused = await reply(third, 2)
   #expect(refused.reply == nil && refused.closed)
 
-  let first = await reply(silent, 3)
+  let first = await reply(silent, 5)
   #expect(first.reply?.status == 408 && first.closed)
-  let second = await reply(short, 3)
+  let second = await reply(short, 5)
   #expect(second.reply?.status == 408 && second.closed)
 
   // The slots are free again.

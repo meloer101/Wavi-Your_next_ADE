@@ -92,11 +92,13 @@
       let ids = [shell, claude].compactMap { $0 }
       let worktree = file?.worktrees.first { $0.projectId == project.id && $0.isMain }
       let savedSessions = file?.sessions.filter { ids.contains($0.id) } ?? []
+      // Which one is active is the main window's (its panes are saved as `activeSessionId`, P6): `create` alone does not
+      // show a session, its callers do (⌘N below checks the shown one).
       check(
         "new sessions are saved in the project's main checkout",
         ids.count == 2 && savedSessions.map(\.id) == ids && savedSessions.allSatisfy { $0.worktreeId == worktree?.id }
           && worktree?.path == project.rootPath && (main == nil || worktree?.id == main?.id)
-          && savedSessions.map(\.kind) == [.shell, .agent(.claude)] && file?.activeSessionId == claude,
+          && savedSessions.map(\.kind) == [.shell, .agent(.claude)],
         "ids \(ids), saved \(savedSessions.map { "\($0.id) \($0.kind.rawValue) in \($0.worktreeId)" }), "
           + "worktree \(worktree?.path ?? "none"), active \(file?.activeSessionId ?? "none")")
       let row = sidebar.first { $0.name == project.name }?.rows ?? []

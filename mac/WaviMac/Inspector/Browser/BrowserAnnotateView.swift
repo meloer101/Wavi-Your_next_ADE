@@ -215,7 +215,7 @@ struct AnnotateLayer: View {
   }
 }
 
-/// A frame: white outer line, black inner line (dashed for a region), a faint fill (Figma 145C).
+/// A frame: white outer line, black inner line (dashed for a region), nothing inside (Figma 145C).
 private struct AnnotateFrame: View {
   let box: BrowserAnnotate.Box
   let dashed: Bool
@@ -223,7 +223,6 @@ private struct AnnotateFrame: View {
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: 4)
     ZStack {
-      shape.fill(Color.black.opacity(0.06))
       shape.stroke(Color.white, lineWidth: 3)
       shape.stroke(Color.black, style: StrokeStyle(lineWidth: 1.5, dash: dashed ? [5, 3] : []))
     }

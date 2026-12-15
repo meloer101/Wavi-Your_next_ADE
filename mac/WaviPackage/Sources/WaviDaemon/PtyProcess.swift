@@ -57,7 +57,8 @@ final class PtyProcess {
     var master: Int32 = -1
     let pid = forkpty(&master, nil, &term, &size)
     if pid == 0 {
-      // The child: default dispositions (the daemon ignores SIGPIPE and SIGHUP, which exec would keep) and no mask.
+      // The child: default dispositions (the daemon ignores SIGPIPE, which exec would keep, and catches SIGHUP and
+      // SIGTERM) and no mask; a signal sent before this point is pending, not lost.
       for sig in 1..<NSIG { signal(sig, SIG_DFL) }
       var none = sigset_t()
       sigemptyset(&none)

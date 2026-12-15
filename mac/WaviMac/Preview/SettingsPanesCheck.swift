@@ -316,18 +316,35 @@
         return "the field's binding and submit (window not key)"
       }
       await type(window, into: field, text)
-      (field.currentEditor() as? NSTextView)?.insertNewline(nil)
-      return "typing and Return"
+      let before = "field \(field.stringValue)"
+      key(window, code: 36, "\r")
+      await settle(200)
+      return "typing and Return (field \(before), after Return \(field.stringValue))"
     }
 
-    /// Replaces the field's text as typing would: focus (and let the focus change settle), select all, insert.
+    /// Replaces the field's text as typing does: focus (and let the focus change settle), ⌘A, then a key per character.
     private static func type(_ window: NSWindow, into field: NSTextField, _ text: String) async {
       window.makeFirstResponder(field)
       await settle(300)
-      guard let editor = field.currentEditor() as? NSTextView else { return }
-      editor.selectAll(nil)
-      editor.insertText(text, replacementRange: editor.selectedRange())
+      (field.currentEditor() as? NSTextView)?.selectAll(nil)
+      for character in text {
+        key(window, code: 0, String(character))
+        await settle(30)
+      }
       await settle(200)
+    }
+
+    /// One key, down and up, as the window routes it to the focused view.
+    private static func key(_ window: NSWindow, code: UInt16, _ characters: String) {
+      for type in [NSEvent.EventType.keyDown, .keyUp] {
+        guard
+          let event = NSEvent.keyEvent(
+            with: type, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: window.windowNumber,
+            context: nil, characters: characters, charactersIgnoringModifiers: characters, isARepeat: false,
+            keyCode: code)
+        else { continue }
+        window.sendEvent(event)
+      }
     }
 
   }

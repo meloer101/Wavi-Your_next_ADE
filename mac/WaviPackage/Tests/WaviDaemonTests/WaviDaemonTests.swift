@@ -253,6 +253,25 @@ func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   #expect(!FileManager.default.fileExists(atPath: daemon.socketPath))
 }
 
+/// A kill sent right behind the spawn reaches the process: SIGHUP generated while the forked child still had the
+/// daemon's dispositions (SIGHUP ignored) used to be discarded, and `exec sleep 30` lived on (killAndExit under load).
+@Test func aKillRightAfterTheSpawnIsNotLost() throws {
+  let daemon = try RunningDaemon()
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  var late: [String] = []
+  for n in 0..<20 {
+    let id = "r\(n)"
+    try client.request(spawn(id, "exec sleep 30"))
+    try client.request(.kill(id: id))
+    let exit = try client.event(timeout: 5) { if case .exit(id, _) = $0 { true } else { false } }
+    if exit == nil { late.append(id) }
+  }
+  #expect(late.isEmpty, "no exit within 5 s: \(late)")
+  try client.send(.shutdown(killSessions: true))
+  daemon.process.waitUntilExit()
+}
+
 @Test func refusesATerminalSizeItCannotMake() throws {
   let daemon = try RunningDaemon()
   let client = try daemon.connect()

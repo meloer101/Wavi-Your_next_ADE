@@ -5,7 +5,8 @@
 //   the agent and put the message back in the composer;
 // - folding thresholds at the transcript's line height; Markdown blocks and the highlighter's code colours;
 // - a subagent's items under its call; the run row (the running call, or 思考中) and its clock.
-// `-WaviGuiChatShots <dir>`: the Figma 147 frames this unit draws, off screen, light and dark.
+// `-WaviGuiChatShots <dir>`: the Figma 147 frames this unit draws, off screen, light and dark. The run sets 界面语言 to
+// 中文 (Figma 147's text) and puts the setting back before it quits.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -25,8 +26,12 @@
       let shots = defaults.string(forKey: "WaviGuiChatShots")
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
         Task { @MainActor in
-          var results = await run()
-          if let shots { await shoot(shots) }
+          // Figma 147's text is Chinese: the menu rows, run rows and clocks are checked as the 中文 UI draws them.
+          var results = await CheckExit.inChinese {
+            let results = await run()
+            if let shots { await shoot(shots) }
+            return results
+          }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
@@ -797,6 +802,23 @@
       _ = await ChatImages.load(picture)
       let e = ChatSession.preview()["cookie"]!
       draw(dir, "147E", Frame(session: e, image: ImagePreviewState(paths: [picture, picture], index: 0)), e)
+      // 151A: pictures in the transcript: yours (a 64 square), a screenshot tool's and the words' own (120 high).
+      // Decoded at the sizes the thumbnails ask for (yours 64, the natural ones up to 560) before the frame is drawn.
+      _ = await ChatImages.load(picture, points: 64)
+      _ = await ChatImages.load(picture, points: Thumbnail.maxNaturalWidth)
+      let pics = ChatSession.preview()["cookie"]!
+      var screenshot = ToolItemState(id: "sc", name: "Screenshot", arg: "localhost:3000/login")
+      screenshot.images = [picture]
+      pics.items =
+        Array(pics.items.prefix(2)) + [
+          .user(UserItemState(id: "u1", text: "Safari 里登录按钮被挤到下面了", files: [picture], at: ChatSession.clock(14, 20))),
+          .text(id: "p1", text: AgentText("改好了，现在的登录页：")),
+          .tool(screenshot),
+          .text(id: "p2", text: AgentText("改之前是这样：", images: [picture, picture])),
+        ]
+      pics.versions = ["u1": BranchSwitch(messageId: "u1", index: 1, count: 2)]
+      pics.canEdit = true
+      draw(dir, "151A", Frame(session: pics), pics)
       // 147F: a long message folded, the run row, 回到最新.
       let f = ChatSession.preview()["cookie"]!
       let long = (["把登录改成 cookie 会话，要求："] + (1...12).map { "\($0). 第 \($0) 条要求" }).joined(separator: "\n")

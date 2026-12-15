@@ -522,7 +522,9 @@
         (
           "142J-usage-stats", CGSize(width: 640, height: 640),
           AnyView(
-            UsageStatsSection(view: month, heat: UsageStats.heatmap(data, now: at), lang: .zh).padding(20))
+            UsageStatsSection(view: month, heat: UsageStats.heatmap(data, now: at), lang: .zh).padding(20)
+              // On the settings pane's own fill, as 设置 · 额度 draws it.
+              .background(Color(nsColor: SettingsColors.content)))
         ),
         (
           "142K-schedule", CGSize(width: 640, height: 420),
