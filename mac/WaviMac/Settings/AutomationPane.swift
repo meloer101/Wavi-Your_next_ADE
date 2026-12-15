@@ -50,7 +50,7 @@ struct AutomationPane: View {
       SettingsGroup(title: "提交和 PR") {
         SettingsRow(label: "写提交和 PR 的工具") {
           SettingsMenu(
-            id: "writer",
+            id: "writer", label: "写提交和 PR 的工具",
             options: [
               (AppSettings.Writer.auto, String(ui: "自动")), (AppSettings.Writer.claude, "Claude"),
               (AppSettings.Writer.codex, "Codex"),
@@ -167,18 +167,18 @@ private struct IssueWatchGroup: View {
       }
       SettingsRow(label: "检查间隔") {
         SettingsMenu(
-          id: "issueInterval", options: Self.intervals.map { ($0, String(ui: "每 \($0) 分钟")) },
-          selection: bound(\.intervalMinutes, settings?.intervalMinutes ?? 5))
+          id: "issueInterval", label: "检查间隔", options: Self.intervals.map { ($0, String(ui: "每 \($0) 分钟")) },
+          selection: bound(\.intervalMinutes, settings?.intervalMinutes ?? 5), title: { String(ui: "每 \($0) 分钟") })
       }
       SettingsRow(label: "每个项目同时处理") {
         SettingsMenu(
-          id: "issueConcurrent", options: Self.concurrents.map { ($0, String(ui: "\($0) 个")) },
-          selection: bound(\.concurrent, settings?.concurrent ?? 2))
+          id: "issueConcurrent", label: "每个项目同时处理", options: Self.concurrents.map { ($0, String(ui: "\($0) 个")) },
+          selection: bound(\.concurrent, settings?.concurrent ?? 2), title: { String(ui: "\($0) 个") })
       }
       SettingsRow(label: "每个项目每天最多领取") {
         SettingsMenu(
-          id: "issueDaily", options: Self.dailies.map { ($0, String(ui: "\($0) 个")) },
-          selection: bound(\.daily, settings?.daily ?? 10))
+          id: "issueDaily", label: "每个项目每天最多领取", options: Self.dailies.map { ($0, String(ui: "\($0) 个")) },
+          selection: bound(\.daily, settings?.daily ?? 10), title: { String(ui: "\($0) 个") })
       }
     }
   }
@@ -250,11 +250,14 @@ private struct IssueProjectRows: View {
       Group {
         SettingsRow(label: "领取范围") {
           SettingsMenu(
-            id: "issueMode",
+            id: "issueMode", label: "领取范围",
             options: [
               (IssueWatchMode.members, String(ui: "自己人直接领，外人等 label")),
               (IssueWatchMode.all, String(ui: "全部直接领")),
-            ], selection: save(\.mode, settings.mode))
+            ],
+            // 「自己人直接领，外人等 label」 / "Team members’ issues; others wait for the label" do not fit 180: the
+            // button is as wide as its longest option.
+            selection: save(\.mode, settings.mode), width: nil)
         }
         SettingsRow(label: "label") {
           CommitField(value: settings.label, width: 140) { label in
@@ -263,7 +266,8 @@ private struct IssueProjectRows: View {
         }
         SettingsRow(label: "智能体") {
           PopUpChoice(
-            identifier: "issueWatch.agent", entries: agentEntries, selection: settings.agent.rawValue
+            identifier: "issueWatch.agent", entries: agentEntries, selection: settings.agent.rawValue,
+            label: String(ui: "智能体")
           ) { id in
             guard let agent = CliAgent(rawValue: id) else { return }
             saveDraft {
@@ -281,14 +285,16 @@ private struct IssueProjectRows: View {
         }
         SettingsRow(label: "模型") {
           SettingsMenu(
-            id: "issueModel", options: [(String?.none, String(ui: "默认"))] + models.map { (Optional($0), $0) },
-            selection: save(\.model, settings.model))
+            id: "issueModel", label: "模型",
+            options: [(String?.none, String(ui: "默认"))] + models.map { (Optional($0), $0) },
+            selection: save(\.model, settings.model), title: { $0 ?? String(ui: "默认") })
         }
         SettingsRow(label: "权限") {
           SettingsMenu(
-            id: "issuePermission",
+            id: "issuePermission", label: "权限",
             options: permissions.map { ($0, $0?.label(automation.lang) ?? String(ui: "默认")) },
-            selection: save(\.permission, settings.permission))
+            selection: save(\.permission, settings.permission),
+            title: { $0?.label(automation.lang) ?? String(ui: "默认") })
         }
         SettingsRow(label: "验收命令") {
           CommitField(value: settings.accept ?? "", placeholder: "没有", width: 200) { command in

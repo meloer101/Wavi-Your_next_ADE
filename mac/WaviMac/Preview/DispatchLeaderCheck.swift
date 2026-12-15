@@ -1,5 +1,5 @@
 // Debug builds only: the P13 half of `-WaviDispatchCheck` (PRD F21 / F24, Figma 148), run after DispatchCheck's own
-// steps on the same profile (which turns 设置 · 自动化 · leader 会话 on in its settings.json): a leader made through the
+// steps on the same profile (whose settings.json has 设置 · 自动化 · leader 会话 on): a leader made through the
 // new-session sheet's form (作为 leader: main checkout, CLI only, its flags on the launch), its row and header, `wavi
 // tell` on its row until the user answers, `wavi adopt` of the user's session through the confirm bar and the adopted
 // child's header, a snapshot child whose worktree goes when it is closed, a GUI leader's dispatch drawn in its chat

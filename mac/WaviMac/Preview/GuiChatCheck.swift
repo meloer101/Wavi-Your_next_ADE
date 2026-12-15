@@ -802,6 +802,23 @@
       _ = await ChatImages.load(picture)
       let e = ChatSession.preview()["cookie"]!
       draw(dir, "147E", Frame(session: e, image: ImagePreviewState(paths: [picture, picture], index: 0)), e)
+      // 151A: pictures in the transcript: yours (a 64 square), a screenshot tool's and the words' own (120 high).
+      // Decoded at the sizes the thumbnails ask for (yours 64, the natural ones up to 560) before the frame is drawn.
+      _ = await ChatImages.load(picture, points: 64)
+      _ = await ChatImages.load(picture, points: Thumbnail.maxNaturalWidth)
+      let pics = ChatSession.preview()["cookie"]!
+      var screenshot = ToolItemState(id: "sc", name: "Screenshot", arg: "localhost:3000/login")
+      screenshot.images = [picture]
+      pics.items =
+        Array(pics.items.prefix(2)) + [
+          .user(UserItemState(id: "u1", text: "Safari 里登录按钮被挤到下面了", files: [picture], at: ChatSession.clock(14, 20))),
+          .text(id: "p1", text: AgentText("改好了，现在的登录页：")),
+          .tool(screenshot),
+          .text(id: "p2", text: AgentText("改之前是这样：", images: [picture, picture])),
+        ]
+      pics.versions = ["u1": BranchSwitch(messageId: "u1", index: 1, count: 2)]
+      pics.canEdit = true
+      draw(dir, "151A", Frame(session: pics), pics)
       // 147F: a long message folded, the run row, 回到最新.
       let f = ChatSession.preview()["cookie"]!
       let long = (["把登录改成 cookie 会话，要求："] + (1...12).map { "\($0). 第 \($0) 条要求" }).joined(separator: "\n")

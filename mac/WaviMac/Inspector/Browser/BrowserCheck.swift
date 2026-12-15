@@ -163,6 +163,27 @@
       let mark = await js(main, "return window.mark ?? 'gone'")
       check("reload loads the page again", reloaded && mark == "\"gone\"", "mark \(mark)")
 
+      // ⇧⌘E and Esc while the keyboard is outside the page: the panel's own (invisible) buttons take them, as AppKit
+      // routes a key equivalent through the window.
+      if let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
+        window.makeFirstResponder(nil)
+        func key(_ code: UInt16, _ chars: String, _ flags: NSEvent.ModifierFlags) {
+          guard
+            let down = NSEvent.keyEvent(
+              with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: window.windowNumber,
+              context: nil, characters: chars, charactersIgnoringModifiers: chars, isARepeat: false, keyCode: code)
+          else { return }
+          if !window.performKeyEquivalent(with: down) { window.sendEvent(down) }
+        }
+        key(14, "e", [.command, .shift])
+        let on = await wait(ms: 3000) { pages.annotating.contains(main) }
+        key(53, "\u{1b}", [])
+        let off = await wait(ms: 3000) { !pages.annotating.contains(main) }
+        check(
+          "⇧⌘E starts 标注 with the keyboard outside the page, Esc ends it", on && off,
+          "on \(on), off \(off), first responder \(String(describing: window.firstResponder))")
+      }
+
       // 4. Each worktree keeps its page: switching sessions shows the other worktree's, and back finds the first as it
       // was (not reloaded).
       _ = await js(main, "window.kept = 'yes'; document.cookie = 'jar=main'; return 1")

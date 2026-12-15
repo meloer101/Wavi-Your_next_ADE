@@ -305,22 +305,28 @@ enum SettingsColors {
 }
 
 /// A settings pop-up at the kit's fixed width (Figma 139D: 180 × 24, regular size): the system pop-up button, as a
-/// SwiftUI menu Picker sizes itself to its widest item whatever frame it is given.
+/// SwiftUI menu Picker sizes itself to its widest item whatever frame it is given. `label` is its row's, for VoiceOver;
+/// a stored value no option has (an older setting, a model the agent no longer lists) shows as `title(value)`.
 struct SettingsMenu<Value: Hashable>: View {
   let id: String
+  let label: LocalizedStringResource
   let options: [(value: Value, title: String)]
   @Binding var selection: Value
-  var width: CGFloat = 180
+  /// nil: as wide as the longest option.
+  var width: CGFloat? = 180
+  var title: (Value) -> String = { String(describing: $0) }
 
   var body: some View {
     let index = options.firstIndex { $0.value == selection }
     PopUpChoice(
       identifier: "settings.\(id)",
       entries: options.indices.map { .item(id: String($0), title: options[$0].title) },
-      selection: index.map(String.init)
+      selection: index.map(String.init), placeholder: index == nil ? title(selection) : nil,
+      label: String(ui: label)
     ) { picked in
       if let at = Int(picked), options.indices.contains(at) { selection = options[at].value }
     }
     .frame(width: width)
+    .fixedSize(horizontal: width == nil, vertical: false)
   }
 }

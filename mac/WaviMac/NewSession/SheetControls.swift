@@ -58,6 +58,8 @@ struct PopUpChoice: NSViewRepresentable {
   /// The button's title when no item is chosen, or when the button is off (基于 under 当前目录).
   var placeholder: String?
   var enabled = true
+  /// What VoiceOver names the button (its row's label); without one it reads only the chosen title.
+  var label: String?
   let choose: (String) -> Void
 
   func makeCoordinator() -> Coordinator { Coordinator() }
@@ -110,6 +112,7 @@ struct PopUpChoice: NSViewRepresentable {
     let index = button.indexOfItem(withRepresentedObject: chosen ?? Coordinator.placeholderID)
     if index >= 0, button.indexOfSelectedItem != index { button.selectItem(at: index) }
     button.isEnabled = enabled
+    if button.accessibilityLabel() != label { button.setAccessibilityLabel(label) }
   }
 
   @MainActor

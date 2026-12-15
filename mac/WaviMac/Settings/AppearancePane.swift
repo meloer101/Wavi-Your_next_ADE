@@ -290,7 +290,9 @@ struct AppearancePane: View {
       entries.append(.header(group.title))
       entries += members.map { .item(id: $0, title: FontLists.display($0)) }
     }
-    return PopUpChoice(identifier: "appearance.\(id)", entries: entries, selection: current) {
+    return PopUpChoice(
+      identifier: "appearance.\(id)", entries: entries, selection: current, label: Self.label(id)
+    ) {
       selection.wrappedValue = $0
     }
     .frame(width: Self.menuWidth)
@@ -304,7 +306,10 @@ struct AppearancePane: View {
     let entries: [PopUpEntry] =
       [.item(id: ChatTypeface.defaultLatin, title: String(ui: "系统字体")), .separator]
       + families.map { .item(id: $0, title: FontLists.display($0)) }
-    return PopUpChoice(identifier: "appearance.chatLatinFont", entries: entries, selection: chatLatinFont) {
+    return PopUpChoice(
+      identifier: "appearance.chatLatinFont", entries: entries, selection: chatLatinFont,
+      label: Self.label("chatLatinFont")
+    ) {
       chatLatinFont = $0
     }
     .frame(width: Self.menuWidth)
@@ -329,9 +334,23 @@ struct AppearancePane: View {
   ) -> some View {
     PopUpChoice(
       identifier: "appearance.\(id)", entries: items.map { .item(id: $0.id, title: $0.title) }, selection: selection,
-      choose: choose
+      label: Self.label(id), choose: choose
     )
     .frame(width: width)
+  }
+
+  /// What VoiceOver names a menu: its row's label (the button alone reads only its value).
+  static func label(_ id: String) -> String {
+    switch id {
+    case "language": String(ui: "界面语言")
+    case "latinFont", "chatLatinFont": String(ui: "英文字体")
+    case "cjkFont", "chatCJKFont": String(ui: "中文字体")
+    case "fontSize": String(ui: "字号")
+    case "lineHeight": String(ui: "行高")
+    case "chatSize": String(ui: "对话字号")
+    case "chatWidth": String(ui: "对话宽度")
+    default: id
+    }
   }
 
   /// One width for the name menus and one for the number menus (138N / 149A: 180 and 80, measured), so a long font name

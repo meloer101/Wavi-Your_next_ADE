@@ -142,8 +142,8 @@ struct DispatchGraphCard: View {
     }
     .font(.system(size: 13))
     .padding(14)
-    .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+    .background(Color(nsColor: ChatCard.fill), in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(nsColor: ChatCard.edge), lineWidth: 1))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("dispatch-graph")
   }
@@ -191,7 +191,7 @@ struct DispatchGraphCard: View {
     .padding(.horizontal, 10)
     .frame(height: 32)
     .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
-    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.14), lineWidth: 1))
+    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: ChatCard.edge), lineWidth: 1))
     .overlay(alignment: .topTrailing) {
       if view.reports > 0 {
         Text(verbatim: "\(view.reports)")
@@ -227,7 +227,7 @@ struct DispatchGraphCard: View {
         }
       }
       .stroke(
-        Color.primary.opacity(0.25),
+        Color(nsColor: ChatCard.edge),
         style: StrokeStyle(lineWidth: 1, dash: waiting ? [3, 3] : []))
     }
   }
@@ -287,7 +287,7 @@ private struct NodeCard: View {
     .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
     .overlay(
       RoundedRectangle(cornerRadius: 8).strokeBorder(
-        Color.primary.opacity(node.state == .pending ? 0.3 : 0.14),
+        node.state == .pending ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color(nsColor: ChatCard.edge)),
         style: StrokeStyle(lineWidth: 1, dash: node.state == .pending ? [3, 3] : []))
     )
     .accessibilityElement(children: .contain)
@@ -466,8 +466,8 @@ private struct ReportCard: View {
     .font(.system(size: 13))
     .padding(12)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+    .background(Color(nsColor: ChatCard.fill), in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(nsColor: ChatCard.edge), lineWidth: 1))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("dispatch-report")
   }
@@ -514,7 +514,7 @@ struct DispatchCrewStrip: View {
     .padding(.horizontal, 12)
     .padding(.vertical, open ? 6 : 0)
     .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(nsColor: ChatCard.edge), lineWidth: 1))
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("dispatch-crew")
   }
