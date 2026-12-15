@@ -127,7 +127,8 @@ final class TurningSymbolView: NSView {
   }
 }
 
-/// The agent's monochrome logo, coloured like the text; the shell uses an SF Symbol.
+/// The agent's logo, in its brand colours where the icon pack has them (PRD v1.336), else in one colour like the text;
+/// the shell uses an SF Symbol.
 struct AgentMark: View {
   let agent: AgentMarkKind
   var size: CGFloat = 16
@@ -138,9 +139,14 @@ struct AgentMark: View {
       case .claude: Image("Agents/claude").resizable()
       case .codex: Image("Agents/codex").resizable()
       case .gemini: Image("Agents/gemini").resizable()
-      // The menus' mark: the logo, or the initial of an agent without one.
+      // The logo from the catalog, which picks Kimi's dark variant by the view's colour scheme; the menus' initial for
+      // an agent without one.
       case .other(let agent):
-        Image(nsImage: PopUpImage.agent(agent).image ?? NSImage()).renderingMode(.template).resizable()
+        if NSImage(named: "Agents/\(agent.rawValue)") != nil {
+          Image("Agents/\(agent.rawValue)").resizable()
+        } else {
+          Image(nsImage: PopUpImage.agent(agent).image ?? NSImage()).renderingMode(.template).resizable()
+        }
       case .shell: Image(systemName: "apple.terminal").font(.system(size: size * 0.8125)).imageScale(.small)
       }
     }

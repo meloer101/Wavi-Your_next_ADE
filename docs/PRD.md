@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.334 · 2026-12-14 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.336 · 2026-12-15 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.336 | 2026-12-15 | **原生版的智能体标志恢复各自的品牌色**（F2 / F4 / F23 / §6.21；原生版撤回 v1.292 的「标志用文字色」，回到 v1.70 的规则，Figma 27D `447:20820`；作者 2026-12-15：「我希望Agent的icon恢复它们原来各自的色彩，而不是都是灰色的」）：图标包（`@lobehub/icons-static-svg` 1.99.0）有彩色版（`-color`）的标志原样画彩色版：Claude、Codex、Gemini、Qwen、Copilot、Kimi、Amp、Kiro、Antigravity、CodeBuddy、DeepSeek Harness；其中 Kimi 的 K 在包里就是文字色（浅色黑、深色白），Codex 的彩色版自带白色圆角底（深色下也是白底，同 27D）。包里只有单色版的仍用文字色（浅色黑、深色白）：OpenCode、Pi、Cursor、Grok、Goose、Cline；Crush、Droid、Auggie 仍是首字母，终端仍是 SF Symbol。所有画标志的地方一起变：侧栏、会话头标签、输入框和它的 agent 菜单、新建会话的 agent 菜单、设置 · 智能体 / 指令 / 自动化、总览和任务看板、派活条和派活树、分屏、Worktree 视图、Git 提交卡、会话头额度 chip；菜单的高亮行里彩色标志仍是彩色。Antigravity 在 v1.70 画的是单色版，这次也换成彩色版。手机（`ios/`，含 Live Activity）、Electron 版（冻结）和官网不变。 |
 | v1.335 | 2026-12-14 | **原生版 iOS 模拟器不再需要 Node.js**（F17、§6.21，ROADMAP N4「iOS 模拟器去掉对 Node 的依赖」）：serve-sim 的 Swift 抓帧和输入编进 app、在进程内跑，去掉 app 自带的 serve-sim JS（−5.4 MB）、node 查找和「需要 Node.js 20」的提示；HID 客户端建不起来时显示「没能连接到模拟器 · 重新连接」。Electron 版不变（仍用 serve-sim 的 CLI）。 |
 | v1.334 | 2026-12-14 | **恢复原生重写，Electron 版再次冻结**（§6.21；作者 2026-12-14「恢复推进Swift吧」，两个问题都选推荐）：新功能只做在 Swift 版，Electron 版只修 bug；/Applications/Wavi.app 先保持 Electron 版，Swift 版修好 12-13 的崩溃（SwiftUI `HVStack.updateCache` 里的内存错误 7 次、`NSView setFrameTransform` 中止 2 次、约束更新异常 1 次，崩溃报告在 `~/Library/Logs/DiagnosticReports/Retired/WaviMac-2026-12-13-*.ips`）、测试版连续 3 天没有崩溃报告后再换。Electron 的 CSS 玻璃方案（v1.332 后的选型）不再做，Swift 版用系统的 Liquid Glass。12-13 之后只在 Electron 里做的决定（v1.321–v1.333）在 Swift 版里逐条对照补上。 |
 | v1.333 | 2026-12-14 | **深色下会话头胶囊是灰的、选中的标签是黑的**（Figma 138′；作者 2026-12-14「选中和没选中，哪个是灰色？哪个是黑色」）：深色胶囊底 #1E1E1E、选中标签 #141414（原来胶囊 #161616、选中 #2A2A2A，明暗反了）；浅色不变（胶囊 #F7F7F7、选中 #E6E6E6）。菜单、总览分段控件等其他用胶囊色的地方不变。 |
@@ -485,7 +486,7 @@ Project（git 仓库根目录）
 | 项目（ProjectHeader） | 13px / 600 / `text-primary`（token `--text-body-heading`），左侧折叠箭头使用 `text-tertiary` | 箭头在左边 16 宽的图形列里，名字从文字线起（`--indent-tree` 32） |
 | 会话标题（SessionRow 第一行，行高 18） | 13px / 400 / `text-primary` | 从文字线起；状态图形在图形列里，和导航图标、项目箭头中心对齐（Figma 34P） |
 | 会话第二行（分支，行高 18） | 12px / 400 / `text-tertiary`，PR 跟在后面 | 从文字线起 |
-| 时长（第一行末）、agent 标志（最后一行末） | 时长等宽 12px / `text-tertiary`；标志 14px（v1.296），文字色单色（v1.292） | 右对齐，各属于自己那一行 |
+| 时长（第一行末）、agent 标志（最后一行末） | 时长等宽 12px / `text-tertiary`；标志 14px（v1.296）；原生版用品牌色，包里只有单色版的跟文字色（v1.336），Electron 版和手机是文字色单色（v1.292） | 右对齐，各属于自己那一行 |
 
 - **一行一个 worktree**（v1.296，Figma 131A；取代 v1.70「Worktree 不单独占一层」）：行的标题末尾每个会话（标签）一个 agent 标志（v1.322，Figma 141）；这一行显示它代表的会话（有标签在等你，即等你处理、出错、已完成 · 未读时是其中最急的，否则是当前标签；运行中的标签不顶掉当前标签），worktree 里的会话在主区顶上切换（F2）。不另加 worktree 小标题（131C 未选）。行间距 2、每行行高固定。项目头只在折叠时写会话数。
 - **折叠**：项目可以折叠（点项目名或箭头），折叠状态会持久保存。折叠后，项目标题行显示其下最紧急的状态图形，所以折叠项目里有“等你处理”的会话也不会被漏掉。⌘1–9 跳过折叠项目中的会话；⌘J 不受折叠影响。
