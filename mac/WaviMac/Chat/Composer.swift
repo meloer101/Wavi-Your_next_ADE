@@ -500,9 +500,13 @@ struct WelcomeLine: View {
     HStack(spacing: 8) {
       Text(verbatim: parts.first ?? "")
       if switchable {
-        Button { popUp(NSApp.currentEvent) } label: { chip }
-          .buttonStyle(.plain)
-          .help(Text("切换项目"))
+        Button {
+          popUp(NSApp.currentEvent)
+        } label: {
+          chip
+        }
+        .buttonStyle(.plain)
+        .help(Text("切换项目"))
       } else {
         chip
       }
