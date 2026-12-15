@@ -31,6 +31,9 @@ struct ComposerView: View {
   }
 
   var body: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.composer)
+    #endif
     let groups = groups
     VStack(spacing: 8) {
       if !groups.isEmpty {

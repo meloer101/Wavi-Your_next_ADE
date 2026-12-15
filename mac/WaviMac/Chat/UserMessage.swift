@@ -9,6 +9,8 @@ import WaviKit
 struct UserMessageView: View {
   let user: UserItemState
   let session: ChatSession
+  /// A turn runs (the transcript's, held with it while the chat is off screen).
+  let busy: Bool
   @State private var hovering = false
   @State private var flight: CGSize?
   @State private var faded = false
@@ -18,9 +20,12 @@ struct UserMessageView: View {
   private var pictures: [String] { user.files.filter(GuiAttachments.isImagePath) }
   private var others: [String] { user.files.filter { !GuiAttachments.isImagePath($0) } }
   private var readOnly: Bool { session.readOnly.contains(user.id) }
-  private var editable: Bool { session.canEdit && !session.busy && !readOnly }
+  private var editable: Bool { session.canEdit && !busy && !readOnly }
 
   var body: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.userMessage)
+    #endif
     HStack(spacing: 0) {
       // The bubble keeps at most 83 % of the 680 pt column (Figma 138A); the rest stays empty on its leading side.
       Spacer(minLength: 116)
@@ -302,6 +307,8 @@ private struct InlineEdit: View {
   @State private var text: String
   @State private var sending = false
   @FocusState private var focused: Bool
+  /// Off screen (a chat the session screen keeps) the field is no Tab stop.
+  @Environment(ChatScreen.self) private var screen: ChatScreen?
 
   init(user: UserItemState, session: ChatSession) {
     self.user = user
@@ -337,6 +344,7 @@ private struct InlineEdit: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(.background, in: .rect(cornerRadius: 12))
     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color.accentColor, lineWidth: 1.5))
+    .disabled(screen?.shown == false)
     .onAppear { focused = true }
   }
 
