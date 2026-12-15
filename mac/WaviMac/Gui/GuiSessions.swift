@@ -90,7 +90,9 @@ final class GuiSessions {
   /// Opens the session's agent once: started, or reattached to the process the daemon kept. A session whose worktree
   /// is still being made waits for it.
   func open(_ id: String) async {
-    guard !store.isPreview, entries[id] == nil, !retargeting.contains(id), store.session(id)?.gui == true else { return }
+    guard !store.isPreview, entries[id] == nil, !retargeting.contains(id), store.session(id)?.gui == true else {
+      return
+    }
     if !settled { await withCheckedContinuation { waiting.append($0) } }
     while store.isMakingWorktree(id) {
       try? await Task.sleep(for: .milliseconds(300))
