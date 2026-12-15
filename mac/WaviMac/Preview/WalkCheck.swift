@@ -1169,15 +1169,19 @@ extension View {
             "ink at frames 2–4 \(inks.map { String(format: "%.2f%%", $0 * 100) }), settled \(String(format: "%.2f%%", baseline * 100))"
         }
         if let problem = keyboardProblem(expected, action: action) { record.failures["keyboard"] = problem }
-        // A Debug build's main thread on a Mac saturated by other work (parallel builds and checks): reported, not
-        // judged, above one runnable process per core.
+        // A Debug build's main thread on a Mac busy with other work (parallel builds and checks) waits for a core:
+        // a gap is Wavi's when its main thread ran for most of it, or the Mac had cores to spare.
         var load = [0.0, 0.0, 0.0]
-        let loaded = getloadavg(&load, 3) == 3 && load[0] > Double(ProcessInfo.processInfo.activeProcessorCount)
+        _ = getloadavg(&load, 3)
+        let cores = Double(ProcessInfo.processInfo.activeProcessorCount)
+        let ran = Int((meter.longestCPU * 1000).rounded())
         if stall > 250 {
-          if loaded {
-            record.failures["stall under load"] = "\(stall) ms at load \(String(format: "%.1f", load[0]))"
+          if Double(ran) >= Double(stall) / 2 || load[0] <= cores / 2 {
+            record.failures["stall"] =
+              "\(stall) ms (main thread ran \(ran) ms of it, load \(String(format: "%.1f", load[0])))"
           } else {
-            record.failures["stall"] = "\(stall) ms"
+            record.failures["stall under load"] =
+              "\(stall) ms, main thread ran \(ran) ms of it, load \(String(format: "%.1f", load[0]))"
           }
         }
       }
@@ -1275,7 +1279,10 @@ extension View {
         }
         if kind.key == "stall" {
           let loaded = all.compactMap { one in one.failures["stall under load"].map { "#\(one.n) \($0)" } }
-          if !loaded.isEmpty { detail += "; not judged, the Mac above one runnable process per core: \(loaded)" }
+          if !loaded.isEmpty {
+            detail +=
+              "; not judged, the main thread waiting for a core on a busy Mac (it ran under half the gap): \(loaded)"
+          }
         }
         if kind.key == "typing" { detail += "; typed after \(all.filter { $0.typed != nil }.count) switches" }
         if kind.key == "key", inactive {
@@ -1693,9 +1700,28 @@ extension View {
     private var last = CACurrentMediaTime()
     private var longest = 0.0
     private var paused = false
+    /// The main thread's CPU time at the last tick, and how much of the longest gap it ran.
+    private var lastCPU = WalkStallMeter.cpu()
+    private(set) var longestCPU = 0.0
+
+    /// The calling thread's user + system time in seconds (the timer runs on the main thread).
+    static func cpu() -> Double {
+      var info = thread_basic_info()
+      var count = mach_msg_type_number_t(MemoryLayout<thread_basic_info>.size / MemoryLayout<integer_t>.size)
+      let thread = pthread_mach_thread_np(pthread_self())
+      let result = withUnsafeMutablePointer(to: &info) {
+        $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+          thread_info(thread, thread_flavor_t(THREAD_BASIC_INFO), $0, &count)
+        }
+      }
+      guard result == KERN_SUCCESS else { return 0 }
+      return Double(info.user_time.seconds) + Double(info.user_time.microseconds) / 1e6
+        + Double(info.system_time.seconds) + Double(info.system_time.microseconds) / 1e6
+    }
 
     func start() {
       last = CACurrentMediaTime()
+      lastCPU = Self.cpu()
       let timer = Timer(timeInterval: 0.005, repeats: true) { _ in
         MainActor.assumeIsolated { self.tick() }
       }
@@ -1705,8 +1731,13 @@ extension View {
 
     private func tick() {
       let now = CACurrentMediaTime()
-      if !paused { longest = max(longest, now - last) }
+      let cpu = Self.cpu()
+      if !paused, now - last > longest {
+        longest = now - last
+        longestCPU = cpu - lastCPU
+      }
       last = now
+      lastCPU = cpu
     }
 
     func pause() {
@@ -1717,6 +1748,7 @@ extension View {
     func resume() {
       paused = false
       last = CACurrentMediaTime()
+      lastCPU = Self.cpu()
     }
 
     /// Stops and gives the longest stall in ms.
