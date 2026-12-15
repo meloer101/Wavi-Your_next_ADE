@@ -75,7 +75,7 @@ struct WindowMenus: Commands {
     // ⌘W closes the shown session, not the window (the Electron app's File menu has no window Close either).
     CommandGroup(replacing: .saveItem) {
       Divider()
-      item(String(ui: "关闭会话"), commands?.closeSession).keyboardShortcut("w")
+      item(String(ui: "关闭会话"), closeSession).keyboardShortcut("w")
     }
     CommandGroup(after: .pasteboard) {
       Divider()
@@ -102,6 +102,19 @@ struct WindowMenus: Commands {
       item(String(ui: "实际大小"), commands?.zoom.map { zoom in { zoom(.reset) } }).keyboardShortcut("0")
       Divider()
     }
+  }
+
+  private var closeSession: (() -> Void)? {
+    #if DEBUG
+      commands?.closeSession.map { close in
+        {
+          SettingsProbe.closedSessions += 1
+          close()
+        }
+      }
+    #else
+      commands?.closeSession
+    #endif
   }
 
   /// The palette or a sheet over the main window: what would open behind it stays off.

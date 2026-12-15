@@ -56,8 +56,8 @@ struct SessionDetail: View {
           }
         }
         // Figma 147K: nothing said yet — where the work happens, over the composer.
-        if session.isEmpty, let project = session.project, prompts.prompt(sessionID) == nil {
-          WelcomeLine(project: project).padding(.bottom, 96)
+        if session.isEmpty, session.project != nil, prompts.prompt(sessionID) == nil {
+          WelcomeLine(session: session).padding(.bottom, 104)
         }
         // Dispatch over the composer (PRD F21, Figma 148H / 148I): the members strip, requests no graph draws, an
         // agent's 定时任务 to start, the reports that wait for 送进去.

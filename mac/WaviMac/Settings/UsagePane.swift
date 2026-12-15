@@ -48,7 +48,7 @@ struct UsagePane: View {
           }
         }
         .padding(.vertical, 4)
-        .background(.fill.quinary, in: .rect(cornerRadius: 12))
+        .background(Color(nsColor: SettingsColors.group), in: .rect(cornerRadius: 12))
         let view: UsageView? =
           if case .ok(let data) = stats { UsageStats.usageView(data, period: period, now: now) } else { nil }
         ForEach(vendors(now), id: \.self) { vendor in

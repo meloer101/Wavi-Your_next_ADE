@@ -1,11 +1,13 @@
 // 看板 · GitHub's 交给 agent (PRD F9 v1.184, Figma 146D; Electron reference src/renderer/overview/GitHubDetail.tsx
-// `taskFor` and new-session/hand-task.ts): the issue's detail becomes the 新建会话 sheet's task — the first message
-// (`GitHubBoard.taskPrompt`), the branch named after the issue and the session's title `#N 标题` — and the session the
-// sheet makes records the issue (`github`), which the board's row, the header's chip and 批准 #N read.
+// `taskFor` and new-session/hand-task.ts): the item's detail becomes the 新建会话 sheet's task — the first message
+// (`GitHubBoard.taskPrompt`), the branch named after the item and the session's title `#N 标题` — and the session the
+// sheet makes records the item (`github`), which the board's row, the header's chip and 批准 #N read. A PR's head is
+// fetched first (`prStart`): its worktree starts there, on the PR's own branch when no local branch has that name,
+// based on the branch it merges into.
 import Foundation
 import WaviKit
 
-/// What 新建会话 is opened with from an item (sheet-store.ts `SheetTask`, issues only).
+/// What 新建会话 is opened with from an item (sheet-store.ts `SheetTask`).
 struct HandTask: Equatable {
   /// `#139 结算页在 Safari 17 上白屏`: the session's title.
   let title: String
@@ -13,8 +15,14 @@ struct HandTask: Equatable {
   let link: GitHubLink
   /// What the branch is named after.
   let itemTitle: String
+  /// A PR's head as fetched (`refs/remotes/<remote>/<head>` or `refs/wavi/pull/<n>`): where its worktree starts.
+  var startAt: String?
+  /// A same-repository PR's head branch, the new branch's name while no local branch has it (nil for a fork's PR).
+  var headRef: String?
+  /// The branch a PR merges into: the sheet's 基于.
+  var baseRef: String?
 
-  /// An issue's task; nil for a PR (its worktree would start from the PR's head, which 新建会话 cannot do yet).
+  /// An issue's task; a PR's needs its head fetched first (`pr`).
   static func of(_ detail: BoardDetail, lang: Lang) -> HandTask? {
     guard detail.kind == .issue else { return nil }
     return HandTask(
@@ -22,6 +30,15 @@ struct HandTask: Equatable {
       prompt: GitHubBoard.taskPrompt(detail, lang: lang),
       link: GitHubLink(repo: PullRequests.repoArg(detail.repo), kind: .issue, number: detail.number),
       itemTitle: detail.title)
+  }
+
+  /// A PR's task once its head is fetched (`taskFor`): a fork's PR says so in the first message.
+  static func pr(_ detail: BoardDetail, startAt: String, baseRef: String, headRef: String?, lang: Lang) -> HandTask {
+    HandTask(
+      title: GitHubBoard.itemTitle(number: detail.number, title: detail.title),
+      prompt: GitHubBoard.taskPrompt(detail, forkPr: headRef == nil, lang: lang),
+      link: GitHubLink(repo: PullRequests.repoArg(detail.repo), kind: .pr, number: detail.number),
+      itemTitle: detail.title, startAt: startAt, headRef: headRef, baseRef: baseRef)
   }
 }
 

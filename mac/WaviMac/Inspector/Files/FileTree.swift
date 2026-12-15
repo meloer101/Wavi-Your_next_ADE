@@ -207,6 +207,9 @@ struct FileTreeView: View {
 
 /// One FileTreeRow (Figma 138I): 8 + 16 per level in, 6 between the parts, 4 above and below, radius 8 when selected.
 private struct FileTreeRowView: View {
+  static let fill = NSColor.dynamic(light: .black.withAlphaComponent(0.03), dark: .white.withAlphaComponent(0.03))
+  static let focusedFill = NSColor.dynamic(
+    light: .black.withAlphaComponent(0.05), dark: .white.withAlphaComponent(0.05))
   let row: FileTreeRow
   let selected: Bool
   let focused: Bool
@@ -239,8 +242,11 @@ private struct FileTreeRowView: View {
     .padding(.trailing, 8)
     .frame(height: 24)
     .background {
+      // A faint fill (138I: #181818 on the panel's #131313, #F3F3F3 on #F8F8F8); the system fills came out at
+      // #2D / #F0, louder than the frame, and `.primary` is re-mapped by the glass to almost nothing. Fixed
+      // components, a shade more while the tree has the keyboard.
       if selected {
-        RoundedRectangle(cornerRadius: 8).fill(focused ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.quinary))
+        RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: focused ? Self.focusedFill : Self.fill))
       }
     }
     .accessibilityElement(children: .combine)

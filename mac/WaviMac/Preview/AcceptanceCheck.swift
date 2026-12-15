@@ -13,6 +13,9 @@
 // - output: 10 MB of mixed output: time to the end, no line lost at the end, longest main-thread stall.
 // - latency: typing in a 2×2 split, idle, with three panes streaming and with four (SplitCheck's measurement, the
 //   fake agent e2e/cjk-agent.mjs): key-down to the display update that shows the answer.
+// - ultracode: a terminal printing a Claude prompt box with and without `ultracode` on its border: the toolbar's mark
+//   (Figma 147N) follows it, a screen with no box keeps it; the mark drawn off screen in both appearances
+//   (`ultracode-light.png`, `ultracode-dark.png` in `<profile>/acceptance`).
 // - typing: 20 keys/s for 5 s into a pane that streams (the fake agent at 40 lines/s, then a flood): screen updates,
 //   draws and daemon messages per second against the same 5 s without keys, and the longest main-thread stall.
 // - git: a 5001-commit repository (the git-panel-perf.spec.ts fixture, built with git fast-import): the Git 图谱's first
@@ -36,7 +39,7 @@
       let detail: String
     }
 
-    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "git", "footprint"]
+    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "ultracode", "git", "footprint"]
 
     static func scheduleIfRequested(
       _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ defaults: UserDefaults = .standard
@@ -178,6 +181,7 @@
       case "output": await bigOutput()
       case "latency": await splitLatency()
       case "typing": await typingWhileStreaming()
+      case "ultracode": await ultracodeMark()
       case "git": await gitGraph()
       case "footprint": await footprint()
       default: break

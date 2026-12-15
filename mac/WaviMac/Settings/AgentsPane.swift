@@ -145,7 +145,6 @@ struct AgentsPane: View {
       AgentName(agent: agent)
         .frame(maxWidth: .infinity, alignment: .leading)
       Button(String(ui: Self.copyText(copied == agent))) { copy(agent) }
-        .controlSize(.small)
         .help(Text(verbatim: agent.spec.install))
     }
     .padding(.horizontal, 14)

@@ -5,7 +5,9 @@
 // fake agents (src/main/gui/fixtures: fake-claude for `claude`, fake-codex for `codex`, fake-pi for `pi`, fake-acp for
 // every ACP agent's binary), and CLAUDE_CONFIG_DIR is a folder of the run's, where the fake writes its transcript. Run
 // it three times on one profile (`<profile>/guicheck-stage` says which run is next):
-// - First run: the agent starts and one turn shows in the transcript; a permission shows in the prompt bar and its
+// - First run: the agent starts; before anything is said the session switches to Codex (a model picked in its submenu),
+//   back to Claude Code (its own last model remembered), to a second project of the run's and back, keeping its id
+//   (Figma 147K); then one turn shows in the transcript, after which neither can change; a permission shows in the prompt bar and its
 //   answer lets the turn go on; stop interrupts a running turn; the model and 模式 pickers come from the agent and set
 //   it; every other GUI agent starts from 创建 with a first message, asks, is answered and is closed; a Codex turn
 //   moves the status (等你处理, then done). Then a permission is left open and the app quits.
@@ -120,6 +122,7 @@
         "entrypoint \(args.contains("CLAUDE_CODE_ENTRYPOINT=") ? "other" : "unset")")
       guard started else { return }
       let chat = c.chats.session(id)
+      let second = await switchBeforeFirstMessage(c, chat)
 
       chat.draft.text = "hello there"
       chat.send()
@@ -128,6 +131,19 @@
       }
       c.check(
         "a message sent from the composer and the agent's reply show in the transcript", turn, describe(chat))
+
+      // Once something is said the session keeps its agent and project (launch.ts `retargetGuiSession`).
+      let home = c.store.worktree(of: id)?.id
+      if let second { chat.switchProject(second) }
+      chat.switchAgent(.codex, model: nil)
+      await settle()
+      let menu = ModelMenu.menu(chat).items
+      c.check(
+        "after the first message the model menu lists only the agent's models, and switching does nothing",
+        !chat.switchesAgent && !menu.contains { $0.title == "Codex" } && c.store.worktree(of: id)?.id == home
+          && c.store.session(id)?.kind == .agent(.claude) && c.guis.session(id)?.phase == .ready,
+        "menu \(menu.map(\.title)), worktree \(c.store.worktree(of: id)?.id ?? "none"), kind "
+          + "\(c.store.session(id).map { "\($0.kind)" } ?? "none")")
 
       // An Edit: fake-claude gives every Write one request id, so the Write left open below is this process's first.
       chat.draft.text = "patch file"
@@ -187,6 +203,80 @@
       try? pids.map(String.init).joined(separator: ",").write(
         toFile: c.promptFile + ".pid", atomically: true, encoding: .utf8)
       c.check("a permission is left open for the next run", open && !promptId.isEmpty, "prompt \(promptId)")
+    }
+
+    /// Figma 147K before the first message: the model menu lists the agents; Codex with a model picked in its submenu
+    /// starts in the session (same id, its title and the pick remembered); back to Claude Code with 默认, which starts
+    /// with the model it last ran with; to a second project (its main worktree, the tab with it) and back. Returns the
+    /// second project, for the check that nothing switches once something is said.
+    private static func switchBeforeFirstMessage(
+      _ c: Context, _ chat: ChatSession
+    ) async -> GuiRetarget.ProjectChoice? {
+      let id = session
+      let home = c.store.worktree(of: id)
+      let folder = (c.profile as NSString).appendingPathComponent("second-project")
+      try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+      let added = c.store.projectChoices.first { $0.name == "second-project" }?.projectId ?? c.store.addProject(folder)
+      func ready(_ agent: CliAgent) async -> Bool {
+        await wait(seconds: 30) {
+          c.store.session(id)?.kind == .agent(agent) && c.guis.session(id)?.phase == .ready
+            && chat.switchesAgent
+        }
+      }
+
+      // Claude Code's own pick, remembered for its next start.
+      _ = await wait(seconds: 10) { chat.models.count > 1 }
+      let claudeModel = chat.models.first { $0.value != chat.picks.model }?.value ?? ""
+      chat.choose(model: claudeModel)
+      let claudePicked = await wait(seconds: 10) {
+        current(c.guis.session(id), .model) == claudeModel
+          && c.store.file.guiPicks[CliAgent.claude.rawValue]?.model == claudeModel
+      }
+      let agentsMenu = ModelMenu.menu(chat).items.map(\.title)
+      let codexModels = await chat.models(of: .codex)
+      let codexModel = codexModels.last?.value ?? ""
+      chat.switchAgent(.codex, model: codexModel)
+      let codex = await ready(.codex)
+      let codexRuns = await wait(seconds: 10) { current(c.guis.session(id), .model) == codexModel }
+      let codexSession = c.store.session(id)
+      c.check(
+        "before the first message the model menu lists the agents; Codex with a model from its submenu starts in the "
+          + "same session, its title Codex, the pick remembered",
+        claudePicked && agentsMenu.contains("Claude Code") && agentsMenu.contains("Codex") && codex && codexRuns
+          && codexSession?.title == "Codex" && c.store.file.activeSessionId == id
+          && c.store.file.guiPicks[CliAgent.codex.rawValue]?.model == codexModel,
+        "claude pick \(claudePicked), menu \(agentsMenu), codex models \(codexModels.map(\.value)), ready \(codex), "
+          + "model \(current(c.guis.session(id), .model) ?? "none"), title \(codexSession?.title ?? "none")")
+
+      // Back with 默认: Claude Code starts with the model it last ran with.
+      let remembered = chat.agentChoices.first { $0.agent == .claude }?.picked
+      chat.switchAgent(.claude, model: nil)
+      let claude = await ready(.claude)
+      let claudeRuns = await wait(seconds: 10) { current(c.guis.session(id), .model) == claudeModel }
+      c.check(
+        "back to Claude Code with 默认, it starts with the model it last ran with",
+        claude && claudeRuns && remembered == claudeModel && c.store.session(id)?.title == "Claude Code",
+        "ready \(claude), model \(current(c.guis.session(id), .model) ?? "none") (remembered \(remembered ?? "none"))")
+
+      // The project: to the second one's main worktree, the agent started there, and back.
+      let target = chat.projectChoices.first { $0.projectId == added }
+      let menu = WelcomeLine.menu(chat).items.map { "\($0.title)\($0.state == .on ? " ✓" : "")" }
+      if let target { chat.switchProject(target) }
+      let moved = await wait(seconds: 30) {
+        c.store.worktree(of: id)?.id == target?.worktreeId && c.guis.session(id)?.phase == .ready
+          && chat.cwd == folder && chat.project == "second-project"
+      }
+      let tab = target.map { c.store.file.worktreeTabs[$0.worktreeId] == id } ?? false
+      if let back = chat.projectChoices.first(where: { $0.worktreeId == home?.id }) { chat.switchProject(back) }
+      let returned = await wait(seconds: 30) {
+        c.store.worktree(of: id)?.id == home?.id && c.guis.session(id)?.phase == .ready && chat.cwd == home?.path
+      }
+      c.check(
+        "the project pop-up moves the session to another project's main worktree (its tab there) and back, the agent "
+          + "started in each",
+        target != nil && moved && tab && returned && c.store.session(id)?.kind == .agent(.claude),
+        "menu \(menu), moved \(moved) (cwd \(chat.cwd ?? "none")), tab \(tab), back \(returned)")
+      return target
     }
 
     /// Every GUI agent but Claude through 创建: saved as a GUI session, started with its first message, asks, is

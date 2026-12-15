@@ -77,6 +77,10 @@
         stoppedTasks.append(taskId)
         return taskId != "stuck"
       }
+      var switches: [String] = []
+      func switchAgent(_ agent: CliAgent, model: String?) { switches.append("agent \(agent.rawValue) \(model ?? "-")") }
+      func switchProject(worktreeId: String) { switches.append("project \(worktreeId)") }
+      func models(of agent: CliAgent) async -> [PickOption] { [PickOption(value: "g-pro", label: "Gemini Pro")] }
     }
 
     static func user(_ id: String, _ text: String, at: Double = 1) -> ChatItem {
@@ -109,6 +113,7 @@
       await workflow(check)
       await fixes(check)
       pictures(check)
+      await welcome(check)
       return results
     }
 
@@ -638,6 +643,105 @@
           ])
       ], added: 3, removed: 1, truncated: false)
 
+    // MARK: - Welcome (Figma 147K)
+
+    /// A new session's chat with agents and projects to switch to (and a fake backend that records the switches).
+    static func switchable(_ backend: FakeBackend) -> ChatSession {
+      let chat = blankChat()
+      chat.backend = backend
+      chat.project = "acme-web"
+      chat.projectId = "p1"
+      chat.projectChoices = [
+        GuiRetarget.ProjectChoice(projectId: "p1", name: "acme-web", worktreeId: "w1"),
+        GuiRetarget.ProjectChoice(projectId: "p2", name: "terminal-reborn", worktreeId: "w2"),
+      ]
+      chat.models = models
+      chat.picks = PicksState(model: "claude-opus-5-5", effort: "high", mode: .auto)
+      chat.efforts = ["low", "medium", "high"]
+      chat.modes = [.ask, .acceptEdits, .auto, .fullAccess, .plan]
+      chat.agentChoices = [
+        AgentChoice(agent: .claude, models: [], picked: nil, current: true),
+        AgentChoice(
+          agent: .codex,
+          models: [PickOption(value: "gpt-a", label: "GPT A"), PickOption(value: "gpt-b", label: "GPT B")],
+          picked: "gpt-b", current: false),
+        AgentChoice(agent: .gemini, models: [], picked: nil, current: false),
+        AgentChoice(agent: .amp, models: [], picked: nil, current: false, use: .needsAdapter("amp-acp")),
+        AgentChoice(agent: .cursor, models: [], picked: nil, current: false, use: .notInstalled),
+      ]
+      return chat
+    }
+
+    /// Figma 147K before the first message: the model menu lists the agents (greyed the ones that cannot run as GUI
+    /// here), each › to its models; a model of another agent, or 默认 for one with none known, switches the session; the
+    /// welcome line's project pop-up moves it. Once something is said neither switches.
+    private static func welcome(_ check: (String, Bool, String) -> Void) async {
+      let backend = FakeBackend()
+      let chat = switchable(backend)
+      let menu = ModelMenu.menu(chat)
+      let rows = menu.items.map { item -> String in
+        if item.isSeparatorItem { return "—" }
+        if item.isSectionHeader { return "[\(item.title)]" }
+        return item.title + (item.isEnabled ? "" : " (off)") + (item.submenu != nil ? " ›" : "")
+      }
+      let amp = menu.items.first { $0.title == "Amp" }?.toolTip ?? ""
+      check(
+        "before the first message the model menu lists the agents, then greyed the one waiting for its adapter and "
+          + "under 没装 the one not installed",
+        rows == [
+          "Claude Code ›", "Codex ›", "Gemini CLI ›", "Amp (off)", "—", "[没装]", "Cursor Agent (off)",
+        ] && amp.contains("amp-acp"),
+        "\(rows), amp \(amp)")
+
+      func items(_ title: String) -> (NSMenu?, [String]) {
+        let sub = menu.items.first { $0.title == title }?.submenu
+        return (sub, (sub?.items ?? []).map { "\($0.title)\($0.state == .on ? " ✓" : "")" })
+      }
+      let (codexMenu, codex) = items("Codex")
+      let (claudeMenu, claude) = items("Claude Code")
+      codexMenu?.performActionForItem(at: 1)
+      claudeMenu?.performActionForItem(at: (claudeMenu?.items.firstIndex { $0.title == "Haiku 5.5" }) ?? 0)
+      let (geminiMenu, geminiBefore) = items("Gemini CLI")
+      geminiMenu?.performActionForItem(at: 1)
+      if let geminiMenu = geminiMenu as? AgentModelsMenu { geminiMenu.menuWillOpen(geminiMenu) }
+      for _ in 0..<20 where (geminiMenu?.items.count ?? 0) < 2 || geminiMenu?.items.last?.title != "Gemini Pro" {
+        try? await Task.sleep(for: .milliseconds(50))
+      }
+      let geminiAfter = (geminiMenu?.items ?? []).map(\.title)
+      check(
+        "each agent's submenu lists its models with ✓ on its pick; another agent's model switches the session, the "
+          + "session's own model is picked as before, 默认 stands in until an agent's models are asked",
+        codex == ["Codex 的模型", "GPT A", "GPT B ✓"] && claude.first == "Claude Code 的模型"
+          && claude.contains("Opus 5.5 ✓") && geminiBefore == ["Gemini CLI 的模型", "默认"]
+          && geminiAfter == ["Gemini CLI 的模型", "Gemini Pro"]
+          && backend.switches == ["agent codex gpt-a", "agent gemini -"]
+          && backend.picked.contains("model claude-haiku-5-5"),
+        "codex \(codex), claude \(claude), gemini \(geminiBefore) → \(geminiAfter), switches \(backend.switches), "
+          + "picked \(backend.picked)")
+
+      let projects = WelcomeLine.menu(chat)
+      let projectRows = projects.items.map { "\($0.title)\($0.state == .on ? " ✓" : "")" }
+      projects.performActionForItem(at: 0)
+      projects.performActionForItem(at: 1)
+      check(
+        "the welcome line's project pop-up lists the projects with ✓ on the session's; another one moves it",
+        projectRows == ["acme-web ✓", "terminal-reborn"] && backend.switches.last == "project w2"
+          && backend.switches.filter { $0.hasPrefix("project") }.count == 1,
+        "\(projectRows), switches \(backend.switches)")
+
+      chat.items = [.user(UserItemState(id: "u1", text: "开始", files: [], at: 1))]
+      let before = backend.switches.count
+      chat.switchAgent(.codex, model: nil)
+      chat.switchProject(chat.projectChoices[1])
+      let after = ModelMenu.menu(chat).items.map(\.title)
+      let lone = switchable(FakeBackend())
+      lone.agentChoices = [AgentChoice(agent: .claude, models: [], picked: nil, current: true)]
+      check(
+        "once something is said (or with no other agent to run) the menu lists the models only and nothing switches",
+        !chat.switchesAgent && !after.contains("Codex") && backend.switches.count == before && !lone.switchesAgent,
+        "menu \(after), switches \(backend.switches.count - before)")
+    }
+
     // MARK: - Pictures
 
     /// Figma 147's chat column, 1160 × 900 as the frames crop it (the window without its sidebar): the transcript from
@@ -659,7 +763,7 @@
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
           VStack(spacing: 8) {
             if jump { JumpToLatest {} }
-            if session.isEmpty, let project = session.project { WelcomeLine(project: project).padding(.bottom, 96) }
+            if session.isEmpty, session.project != nil { WelcomeLine(session: session).padding(.bottom, 104) }
             if let prompt { PromptCard(sessionID: "shot", prompt: prompt, agent: .claude) }
             ComposerView(sessionID: "shot", agent: .claude)
           }
@@ -742,14 +846,11 @@
         Frame(
           session: g, prompt: .permission(id: "p1", tool: "Edit", detail: "server/auth/refresh.ts", options: options)),
         g)
-      // 147K: a new session, the welcome line.
-      let k = blankChat()
-      k.project = "acme-web"
-      k.models = models
-      k.picks = PicksState(model: "claude-opus-5-5", effort: "high", mode: .auto)
-      k.efforts = ["low", "medium", "high"]
-      k.modes = [.ask, .acceptEdits, .auto, .fullAccess, .plan]
+      // 147K: a new session, the welcome line with its project pop-up.
+      let backend = FakeBackend()
+      let k = switchable(backend)
       draw(dir, "147K", Frame(session: k), k)
+      _ = backend
       // 147L: the workflow waiting for 运行; 147M: running.
       let l = ChatSession.preview()["cookie"]!
       l.items =

@@ -2004,6 +2004,24 @@
         }
       }
     },
+    "Ultracode 开着：每个任务都编排多个 agent 并行做" : {
+      "comment" : "Session toolbar: the terminal's Ultracode mark (Figma 147N, SessionHeader.tsx ultracode)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultracode is on: every task is split across several agents working in parallel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultracode 开着：每个任务都编排多个 agent 并行做"
+          }
+        }
+      }
+    },
     "Wavi 关着时也运行" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {
@@ -4200,6 +4218,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部直接领"
+          }
+        }
+      }
+    },
+    "关" : {
+      "comment" : "Reasoning effort off (Pi's thinking off).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关"
           }
         }
       }
@@ -18133,6 +18168,23 @@
         }
       }
     },
+    "默认推理强度" : {
+      "comment" : "The task board's new-card box: the effort button while no level is picked.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Default effort"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认推理强度"
+          }
+        }
+      }
+    },
     "（%@）" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -18919,6 +18971,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 条派活消息还没送进去"
+          }
+        }
+      }
+    },
+    "切换项目" : {
+      "comment" : "GUI welcome line: hover text of the project pop-up (Figma 147K)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch project"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换项目"
+          }
+        }
+      }
+    },
+    "装 %@ 后可用" : {
+      "comment" : "GUI model menu: a greyed agent whose GUI adapter is missing (Figma 147K)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Available after installing %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "装 %@ 后可用"
+          }
+        }
+      }
+    },
+    "gh 不可用" : {
+      "comment" : "GitHub detail: 交给 agent on a PR with no gh client.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh is not available"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gh 不可用"
+          }
+        }
+      }
+    },
+    "正在拉取 PR…" : {
+      "comment" : "GitHub detail: 交给 agent while the PR's head is fetched.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fetching PR…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在拉取 PR…"
           }
         }
       }

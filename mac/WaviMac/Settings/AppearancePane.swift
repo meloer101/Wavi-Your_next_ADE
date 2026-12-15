@@ -119,13 +119,13 @@ enum ChatTypeface {
   }
 }
 
-/// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, one under the setting, so the
-/// default 14 draws 138A's 13 pt (Electron draws its CSS 14 px); lines keep 138A's 19 / 13 leading.
+/// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, as Electron draws it in px; the
+/// default 13 is 138A2's 13 pt (PRD v1.323); lines keep 138A2's 19 / 13 leading.
 enum ChatSize {
   static let key = "appearance.chat.fontSize"
 
   static func points(_ size: Double) -> CGFloat {
-    CGFloat(min(max(size, AppSettings.chatFontSizeRange.lowerBound), AppSettings.chatFontSizeRange.upperBound) - 1)
+    CGFloat(min(max(size, AppSettings.chatFontSizeRange.lowerBound), AppSettings.chatFontSizeRange.upperBound))
   }
 
   static func lineHeight(_ size: Double) -> CGFloat { (points(size) * 19 / 13).rounded() }
@@ -334,9 +334,10 @@ struct AppearancePane: View {
     .frame(width: width)
   }
 
-  /// One width for the name menus and one for the number menus (138N), so a long font name does not widen its row.
-  private static let menuWidth: CGFloat = 168
-  private static let numberWidth: CGFloat = 76
+  /// One width for the name menus and one for the number menus (138N / 149A: 180 and 80, measured), so a long font name
+  /// does not widen its row.
+  private static let menuWidth: CGFloat = 180
+  private static let numberWidth: CGFloat = 80
 
   /// The Electron app's size presets within 9–28, with the current size when it is not one.
   private static func fontSizes(current: Double) -> [Double] {
@@ -389,8 +390,10 @@ struct FontLists: Sendable {
       // PingFang SC, the default, first (fonts.ts `pinFirst`).
       let byName = { (a: String, b: String) in a.localizedCaseInsensitiveCompare(b) == .orderedAscending }
       let sorted = cjk.sorted(by: byName)
+      // The bundled family under the name the settings store, pinned first (fonts.ts `classifyFonts`).
+      let bundled = TerminalAppearance.bundledLatin
       return FontLists(
-        latin: latin.sorted(),
+        latin: [bundled.stored] + latin.subtracting([bundled.family, bundled.stored]).sorted(),
         cjk: sorted.contains("PingFang SC") ? ["PingFang SC"] + sorted.filter { $0 != "PingFang SC" } : sorted,
         all: manager.availableFontFamilies.filter { !$0.hasPrefix(".") }.sorted(by: byName))
     }.value

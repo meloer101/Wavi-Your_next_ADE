@@ -57,6 +57,19 @@ struct TerminalAppearance: Equatable {
   }
 
   private static let defaultCjk = "PingFang SC"
+
+  /// JetBrains Mono as the Electron app ships it (`@fontsource-variable/jetbrains-mono`'s latin files, every weight and
+  /// italics; `Fonts/`, OFL): registered for this process at launch, so the default English font is the same whether or
+  /// not the user installed it. Characters outside the latin set fall back as they do in the Electron app.
+  /// Synchronous, before the first window draws; an installed JetBrains Mono of the same name stays the one used.
+  static func registerBundledFonts(_ bundle: Bundle = .main) {
+    for url in bundle.urls(forResourcesWithExtension: "woff2", subdirectory: nil) ?? [] {
+      CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
+  }
+
+  /// The bundled family as the settings store it (Electron's `BUNDLED_LATIN_FONT`), and as CoreText names it.
+  static let bundledLatin = (stored: "JetBrains Mono Variable", family: "JetBrains Mono")
   @MainActor private static var fonts: [String: NSFont] = [:]
 
   /// An installed family's regular face; the bundled-in-Electron "JetBrains Mono Variable" also as "JetBrains Mono".

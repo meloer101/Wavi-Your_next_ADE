@@ -75,6 +75,12 @@ struct SessionToolbar: ToolbarContent {
   /// The dispatch chips, the todo chip, the meter and /compact (Figma 148C, 142C, 142F): one builder item, as the body
   /// takes ten.
   @ToolbarContentBuilder private func meters(now: Double) -> some ToolbarContent {
+    // Figma 147N: Ultracode is on in the shown Claude terminal (read off its screen, UltracodeMarks).
+    if kind == .agent(.claude), UltracodeMarks.shared.on.contains(selectedTab) {
+      ToolbarItem(placement: .primaryAction) { UltracodeBadge() }
+        .sharedBackgroundVisibility(.hidden)
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
     dispatchChips
     if status.facts.todos[selectedTab]?.isEmpty == false {
       ToolbarItem(placement: .primaryAction) { TodoChip(session: selectedTab) }

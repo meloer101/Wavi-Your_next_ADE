@@ -302,6 +302,27 @@ struct PickOption: Identifiable, Hashable {
   var id: String { value }
 }
 
+/// Figma 147K: an agent the model menu of an empty GUI session offers, with the models known for it (none yet: asked
+/// when its submenu opens) and the one it last ran with. One that cannot run as GUI here is listed greyed
+/// (model.ts `guiAgentMenu`): its adapter is missing, or it is not installed.
+struct AgentChoice: Identifiable, Hashable {
+  enum Use: Hashable {
+    case ready
+    /// Installed, but its GUI needs this adapter first (Amp without amp-acp).
+    case needsAdapter(String)
+    case notInstalled
+  }
+
+  let agent: CliAgent
+  var models: [PickOption]
+  var picked: String?
+  /// The session's own agent: its models are the session's.
+  var current: Bool
+  var use: Use = .ready
+
+  var id: String { agent.rawValue }
+}
+
 /// Figma 91 / 147F: the row at the end of a running turn — the call running now (nil: 思考中) and since when.
 struct RunRowState: Equatable {
   var verb: String?
@@ -372,9 +393,17 @@ protocol ChatBackend: AnyObject {
   func answerWorkflow(_ id: String, allow: Bool) -> Bool
   /// Figma 147M: 停止 on a running workflow; false when it did not stop.
   func stopWorkflow(_ taskId: String) async -> Bool
+  /// Figma 147K: before anything is said, another agent (`model` among its picks when one was chosen) or the main
+  /// worktree of another project.
+  func switchAgent(_ agent: CliAgent, model: String?)
+  func switchProject(worktreeId: String)
+  func models(of agent: CliAgent) async -> [PickOption]
 }
 
 extension ChatBackend {
+  func switchAgent(_ agent: CliAgent, model: String?) {}
+  func switchProject(worktreeId: String) {}
+  func models(of agent: CliAgent) async -> [PickOption] { [] }
   func choose(fast: Bool) {}
   func choose(ultracode: Bool) {}
   func edit(_ id: String, text: String) async -> String? { nil }
@@ -448,6 +477,11 @@ final class ChatSession {
   var permissionFiles: [String: [FileDiffState]] = [:]
   /// Figma 147K: the project the session works in, named in the welcome line.
   var project: String?
+  /// Figma 147K: before anything is said, the agents the model menu lists first and the projects the welcome line
+  /// moves the session between, with the session's own (empty: no switching, as in the preview).
+  var agentChoices: [AgentChoice] = []
+  var projectChoices: [GuiRetarget.ProjectChoice] = []
+  var projectId: String?
   /// The session's folder: a relative Markdown picture is read against it (ChatMarkdown.tsx `worktreeOf`).
   var cwd: String?
   /// Figma 98: the message just sent, for its bubble to fly in from the composer.
@@ -482,6 +516,9 @@ final class ChatSession {
   /// Figma 147K: nothing said, running or waiting yet.
   var isEmpty: Bool { items.isEmpty && !busy }
 
+  /// Figma 147K: the model menu lists the agents first (nothing said yet, and an agent to switch to).
+  var switchesAgent: Bool { isEmpty && backend != nil && agentChoices.contains { !$0.current && $0.use == .ready } }
+
   /// Sends the draft and empties the composer; nothing when there is nothing to send. To the agent when there is one
   /// (its echo puts the message in the transcript; while a turn runs it waits in the queue, ChatPane `willQueue`);
   /// the preview appends it at once.
@@ -510,6 +547,21 @@ final class ChatSession {
       return
     }
   }
+
+  /// Figma 147K: before anything is said, the session runs another agent (with `model` when one was picked) or moves to
+  /// another project's main worktree; its agent starts again there. Nothing once anything was said.
+  func switchAgent(_ agent: CliAgent, model: String?) {
+    guard isEmpty else { return }
+    backend?.switchAgent(agent, model: model)
+  }
+
+  func switchProject(_ choice: GuiRetarget.ProjectChoice) {
+    guard isEmpty, choice.projectId != projectId else { return }
+    backend?.switchProject(worktreeId: choice.worktreeId)
+  }
+
+  /// The models of an agent no session has listed yet, asked of the agent (empty when it lists none).
+  func models(of agent: CliAgent) async -> [PickOption] { await backend?.models(of: agent) ?? [] }
 
   /// Stops the running turn; nothing when none runs.
   func stop() {

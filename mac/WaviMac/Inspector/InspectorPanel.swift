@@ -1,4 +1,5 @@
-// The right panel (Figma 138H–M, frame and pane header): a floating Liquid Glass panel, 320 wide and resizable from its leading edge.
+// The right panel (Figma 138H–M, frame and pane header): a floating panel like the sidebar's (PRD v1.325 ④), 320 wide and
+// resizable from its leading edge.
 // Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
 // project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
 // The views work on the selected session's worktree (InspectorContext); the simulator is the window's one (SimulatorView);
@@ -36,7 +37,10 @@ struct InspectorPanel: View {
       .padding(12)
       .frame(width: width)
       .frame(maxHeight: .infinity)
-      .glassEffect(.regular, in: .rect(cornerRadius: 16))
+      // The sidebar's panel (PRD v1.325 ④, Figma 138H–M): its tint, rim and inner edge over the same glass, radius 18
+      // (dark #131313 as the sidebar; the bare glass came out #1B1B1B).
+      .background { SidebarPanel() }
+      .glassEffect(.regular, in: .rect(cornerRadius: SidebarPanelStyle.radius))
     }
     .overlay(alignment: .leading) { resizeHandle }
   }
@@ -100,6 +104,7 @@ private struct PaneHeader: View {
       if view == .terminal { PanelTerminalNew(context: context) }
       if view == .worktree && !context.preview { WorktreePaneActions(context: context) }
       if view == .simulator { SimulatorPaneActions(model: simulator) }
+      if view == .browser { BrowserPaneActions(worktree: context.worktreePath) }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
     }
     .frame(height: 24)
