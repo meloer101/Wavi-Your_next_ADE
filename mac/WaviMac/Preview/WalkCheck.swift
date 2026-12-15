@@ -296,7 +296,11 @@ extension View {
       NSApp.activate()
       window.makeKeyAndOrderFront(nil)
       inactive = !(await wait(8) { NSApp.isActive && window.isKeyWindow })
-      if inactive { note("the window could not become key: key and frontmost are reported, not judged") }
+      if inactive {
+        note(
+          "the window could not become key\(Self.screenLocked ? " (the screen is locked)" : ""): key and frontmost are "
+            + "reported, not judged")
+      }
       watch()
       frames = FrameClock(window.contentView ?? NSView())
       return true
@@ -331,6 +335,12 @@ extension View {
     private func regainFocus() async {
       func focused() -> Bool { NSApp.isActive && (window.isKeyWindow || window.attachedSheet?.isKeyWindow == true) }
       guard !focused(), !inactive else { return }
+      // A locked screen gives no app the front until someone unlocks it: from then on key and frontmost are reported.
+      if Self.screenLocked {
+        inactive = true
+        note("the screen is locked: key and frontmost are reported, not judged")
+        return
+      }
       // Activation is cooperative: while the other run keeps the front (a check of its own, up to a minute or so),
       // asking again every second until it is done.
       let since = CACurrentMediaTime()
@@ -343,6 +353,11 @@ extension View {
       note(
         focused()
           ? "took the focus back after \(waited)" : "could not take the focus back in \(waited) (\(frontmost()))")
+    }
+
+    /// The login window's lock is on (the session dictionary's `CGSSessionScreenIsLocked`).
+    static var screenLocked: Bool {
+      (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true
     }
 
     private func frontmost() -> String { NSWorkspace.shared.frontmostApplication?.localizedName ?? "?" }
@@ -1263,7 +1278,10 @@ extension View {
           if !loaded.isEmpty { detail += "; not judged, the Mac above one runnable process per core: \(loaded)" }
         }
         if kind.key == "typing" { detail += "; typed after \(all.filter { $0.typed != nil }.count) switches" }
-        if kind.key == "key", inactive { detail += "; the window could not become key: reported, not judged" }
+        if kind.key == "key", inactive {
+          detail +=
+            "; the window could not become key\(Self.screenLocked ? " (the screen is locked)" : ""): reported, not judged"
+        }
         check("\(label) · \(kind.name)", bad.isEmpty, detail)
       }
     }
