@@ -153,7 +153,10 @@ extension View {
     private var echoes = 0
     private var observers: [NSObjectProtocol] = []
     /// Other apps that came to the front, and Wavi resigning active, since launch (seconds since the walk began).
-    private var activations: [(at: Double, text: String)] = []
+    /// `fromWavi`: Wavi had the front until this app took it (it resigned in the second before, no other WaviMac run
+    /// came forward then): what the author saw pop up. Another app coming forward while Wavi was not in front (Finder
+    /// after another run quits, a notification alert of another app) is noted, not judged.
+    private var activations: [(at: Double, text: String, fromWavi: Bool)] = []
     /// Other WaviMac Debug runs (parallel checks of other units) that came to the front: noted, not judged.
     private var siblings: [(at: Double, text: String)] = []
     private var resigns: [Double] = []
@@ -346,7 +349,13 @@ extension View {
 
     private func noteActivation(_ text: String, sibling: Bool) {
       let at = CACurrentMediaTime() - started
-      if sibling { siblings.append((at, text)) } else { activations.append((at, text)) }
+      if sibling {
+        siblings.append((at, text))
+      } else {
+        let resigned = resigns.contains { at - $0 >= 0 && at - $0 < 1 }
+        let siblingNear = siblings.contains { at - $0.at >= 0 && at - $0.at < 1.5 }
+        activations.append((at, text, (resigned || NSApp.isActive) && !siblingNear))
+      }
       note("activated: \(text)\(sibling ? " (another WaviMac Debug run)" : "")")
     }
 
@@ -1125,9 +1134,9 @@ extension View {
         record.failures["windows"] =
           "new \(added.sorted()), gone \(removed.sorted()), sheet \(window.attachedSheet.map { $0.className } ?? "none")"
       }
-      let popped = activations.dropFirst(activationsBefore).map(\.text)
+      let popped = activations.dropFirst(activationsBefore).filter(\.fromWavi).map(\.text)
       let lostActive = resigns.count > resignsBefore
-      if !popped.isEmpty { record.failures["other app"] = "came to the front: \(popped)" }
+      if !popped.isEmpty { record.failures["other app"] = "took the front from Wavi: \(popped)" }
       let siblingTook = siblings.count > siblingsBefore
       if siblingTook { record.failures["frames not measured"] = "another WaviMac Debug run took the focus" }
       if !inactive && !siblingTook && (lostActive || !NSApp.isActive || !window.isKeyWindow) {
@@ -1145,7 +1154,17 @@ extension View {
             "ink at frames 2–4 \(inks.map { String(format: "%.2f%%", $0 * 100) }), settled \(String(format: "%.2f%%", baseline * 100))"
         }
         if let problem = keyboardProblem(expected, action: action) { record.failures["keyboard"] = problem }
-        if stall > 250 { record.failures["stall"] = "\(stall) ms" }
+        // A Debug build's main thread on a Mac saturated by other work (parallel builds and checks): reported, not
+        // judged, above one runnable process per core.
+        var load = [0.0, 0.0, 0.0]
+        let loaded = getloadavg(&load, 3) == 3 && load[0] > Double(ProcessInfo.processInfo.activeProcessorCount)
+        if stall > 250 {
+          if loaded {
+            record.failures["stall under load"] = "\(stall) ms at load \(String(format: "%.1f", load[0]))"
+          } else {
+            record.failures["stall"] = "\(stall) ms"
+          }
+        }
       }
       if unmeasured > 0 { record.failures["frames not measured"] = "\(unmeasured) of 3 frames not captured" }
       settle(expected)
@@ -1166,7 +1185,7 @@ extension View {
         }
         if printed, let at = specs.firstIndex(where: { $0.id == expected }) { specs[at].marker = word }
       }
-      let failed = record.failures.filter { $0.key != "frames not measured" }
+      let failed = record.failures.filter { !["frames not measured", "stall under load"].contains($0.key) }
       note(
         "switch \(record.n) \(action.name): \(record.from) → \(record.to): "
           + (failed.isEmpty ? "ok" : failed.map { "\($0.key): \($0.value)" }.joined(separator: "; "))
@@ -1220,7 +1239,7 @@ extension View {
         ),
         ("sidebar row", "the sidebar highlights the shown session's row"),
         ("windows", "no window, sheet or panel opens or closes"),
-        ("other app", "no other app comes to the front"),
+        ("other app", "no other app takes the front from Wavi (pops up)"),
         ("key", "the main window stays key and Wavi frontmost"),
         ("blank", "the session area is not blank 2–4 display frames after the switch"),
         ("keyboard", "the keyboard is in the shown session (terminal / composer); the sidebar keeps it after ↑/↓"),
@@ -1238,6 +1257,10 @@ extension View {
         if kind.key == "blank" {
           let unmeasured = all.filter { $0.failures["frames not measured"] != nil }.count
           if unmeasured > 0 { detail += "; \(unmeasured) switches had frames that could not be captured" }
+        }
+        if kind.key == "stall" {
+          let loaded = all.compactMap { one in one.failures["stall under load"].map { "#\(one.n) \($0)" } }
+          if !loaded.isEmpty { detail += "; not judged, the Mac above one runnable process per core: \(loaded)" }
         }
         if kind.key == "typing" { detail += "; typed after \(all.filter { $0.typed != nil }.count) switches" }
         if kind.key == "key", inactive { detail += "; the window could not become key: reported, not judged" }
@@ -1621,8 +1644,10 @@ extension View {
       let ownResigns = resigns.filter { at in !siblings.contains { abs($0.at - at) < 1.5 } }
       check(
         "\(phase == 1 ? "3" : "7") · during the whole walk no other app came to the front and Wavi never lost the focus",
-        activations.isEmpty && (inactive || ownResigns.isEmpty),
-        "other apps \(activations.map { String(format: "%.0f s %@", $0.at, $0.text) }), Wavi resigned at "
+        !activations.contains(where: \.fromWavi) && (inactive || ownResigns.isEmpty),
+        "other apps taking the front from Wavi \(activations.filter(\.fromWavi).map { String(format: "%.0f s %@", $0.at, $0.text) }), "
+          + "coming forward while Wavi was not in front (not judged) "
+          + "\(activations.filter { !$0.fromWavi }.map { String(format: "%.0f s %@", $0.at, $0.text) }), Wavi resigned at "
           + "\(ownResigns.map { String(format: "%.0f s", $0) }) (\(resigns.count - ownResigns.count) more right after "
           + "another WaviMac run came forward); other WaviMac Debug runs (parallel checks, not judged) "
           + "\(siblings.map { String(format: "%.0f s %@", $0.at, $0.text) }); notifications \(notices)")
