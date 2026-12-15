@@ -263,7 +263,7 @@ private struct NoteBox: View {
         .font(.callout)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(Color.black.opacity(0.02), in: .rect(cornerRadius: 6))
+        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 6))
         .focused($focused)
         .onSubmit { add(draft) }
       HStack {
@@ -285,8 +285,6 @@ private struct NoteBox: View {
     .background(.background, in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.separator, lineWidth: 1))
     .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
-    // It sits on the page, not on Wavi: light in both appearances (Figma 145C, the note #FA on white).
-    .environment(\.colorScheme, .light)
     .onAppear {
       draft = note
       focused = true
