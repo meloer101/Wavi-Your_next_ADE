@@ -122,9 +122,12 @@ struct BrowserWorktreeView: View {
     }
     .background {
       if shot != nil {
+        // Drawn but not seen: a `.hidden()` button's shortcut is not promised to fire (the settings window's pattern).
         Button("") { shot = nil }
           .keyboardShortcut(.cancelAction)
-          .hidden()
+          .opacity(0)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
       }
     }
     #if DEBUG
@@ -258,7 +261,9 @@ private struct BrowserBar: View {
       Button("") { toggleAnnotate() }
         .keyboardShortcut("e", modifiers: [.command, .shift])
         .disabled(!canAnnotate && !annotating)
-        .hidden()
+        .opacity(0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
   }
 
