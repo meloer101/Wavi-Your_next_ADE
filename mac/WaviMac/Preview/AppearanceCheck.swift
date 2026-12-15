@@ -304,8 +304,8 @@
           check: "界面语言 English switches the app's text and its menus at once, 中文 switches them back",
           pass: english && word == "New Session" && menus && titles.contains("Sessions") && chinese && back
             && wordBack == "新建会话",
-          detail: "en \(english) \(word), menus \(menus) \(titles.filter { !$0.isEmpty }), zh \(chinese), menus back \(back), "
-            + "zh text \(wordBack)"),
+          detail: "en \(english) \(word), menus \(menus) \(titles.filter { !$0.isEmpty }), zh \(chinese), "
+            + "menus back \(back), zh text \(wordBack)"),
       ]
     }
 
