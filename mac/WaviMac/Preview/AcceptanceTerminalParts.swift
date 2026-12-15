@@ -467,13 +467,6 @@
       return (CGRect(x: rect.minX, y: top, width: rect.width, height: rect.height), window.frame.size)
     }
 
-    /// The share of pixels in `rect` (window points, origin bottom-left) that differ from its most common colour, counted
-    /// here (the walk check's one-off samples).
-    static func ink(_ image: CGImage, _ rect: CGRect, in window: NSWindow) -> Double {
-      let area = pixels(rect, in: window)
-      return inkShare(image, area.rect, window: area.window)
-    }
-
     /// The share of pixels in the area that differ from its most common colour, counted on a background thread.
     static func ink(_ image: CGImage, _ area: (rect: CGRect, window: CGSize)) async -> Double {
       await Task.detached(priority: .userInitiated) { inkShare(image, area.rect, window: area.window) }.value
