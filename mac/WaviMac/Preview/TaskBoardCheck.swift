@@ -8,8 +8,8 @@
 // while the board stays, bound to the card before its worktree is made; a leader whose bind fails is not started and
 // leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the leader message on its
 // command line, and Esc closes it; a card in a folder that is not a git repository is not dispatched and says why on
-// the card and in 动态; the box's remembered effort reaches the leader's argv; ⇥ adds a sub-card; a drag's place is
-// saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
+// the card and in 动态; the box's remembered effort reaches the leader's argv, and 派给主理人… uses the same picks;
+// ⇥ adds a sub-card; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -175,6 +175,16 @@
       check(
         "the effort remembered in the box (高) reaches the leader's command line",
         effortAt.map { $0 + 1 < argv.count && argv[$0 + 1] == "high" } == true, "argv \(argv)")
+      // 派给主理人…: the same remembered model and effort (Redispatch.tsx through `optionsOf`).
+      let models = UserDefaults.standard.object(forKey: LeaderModels.key)
+      UserDefaults.standard.set(["claude": "opus"], forKey: LeaderModels.key)
+      let again = LeaderOptions.remembered(.claude, models: ["opus", "sonnet"])
+      let stale = LeaderOptions.remembered(.claude, models: ["sonnet"])
+      UserDefaults.standard.set(models, forKey: LeaderModels.key)
+      check(
+        "派给主理人… starts the agent with its remembered model and effort; a model its menu no longer lists is 默认",
+        again == LeaderOptions(model: "opus", effort: "high") && stale == LeaderOptions(model: nil, effort: "high"),
+        "listed \(String(describing: again)), not listed \(String(describing: stale))")
       await key(53, "\u{1b}")
       check(
         "Esc closes the session over the board and keeps the board",
