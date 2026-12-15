@@ -175,16 +175,29 @@ public final class TranscriptMeter {
       }
       if let cut = bytes.lastIndex(of: 0x0A) {
         tracked.carry = Array(bytes[(cut + 1)...])
-        let lines = bytes[..<cut].split(separator: 0x0A, omittingEmptySubsequences: false).map {
-          String(decoding: $0, as: UTF8.self)
-        }
-        TranscriptSpend.parseLines(tracked.vendor, &tracked.state, lines, now: now())
+        let parsed = await Self.parse(tracked.vendor, tracked.state, Array(bytes[..<cut]), now: now())
+        // Moved to another file meanwhile: its reading has started over.
+        guard tracked.path == path else { return }
+        tracked.state = parsed
       } else {
         tracked.carry = bytes
       }
       tracked.offset += chunk.bytes.count
       if tracked.offset >= chunk.size || chunk.bytes.isEmpty { return }
     }
+  }
+
+  /// The lines of a read, parsed into the session's state off the main actor: a long transcript's first read is up to
+  /// `TranscriptSpend.firstReadBytes` of JSON lines.
+  @concurrent static func parse(_ vendor: CliAgent, _ state: MeterState, _ bytes: [UInt8], now: Double) async
+    -> MeterState
+  {
+    var state = state
+    let lines = bytes.split(separator: 0x0A, omittingEmptySubsequences: false).map {
+      String(decoding: $0, as: UTF8.self)
+    }
+    TranscriptSpend.parseLines(vendor, &state, lines, now: now)
+    return state
   }
 
   /// Reads the file off the main actor.

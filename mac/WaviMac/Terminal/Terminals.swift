@@ -253,6 +253,18 @@ final class Terminals {
     dropTerminalView(id)
   }
 
+  /// A held session shown before its launch was prepared, whose preparation gave up (a missing folder, a launch issue):
+  /// if the daemon no longer has it, it stops counting as held, so its pane gives way to the launch issue as before.
+  func launchGaveUp(_ id: String) {
+    guard case .ready(let daemon) = phase else { return }
+    daemon.terminal(id).launchFailed { [weak self] in self?.forget(id) }
+  }
+
+  #if DEBUG
+    /// A session the app takes as held (LifecycleCheck: the daemon does not have it after all).
+    func markHeld(_ id: String) { held.insert(id) }
+  #endif
+
   /// Whether `id` comes back by attaching: the daemon held it when the app connected, or it was started with no pane
   /// and `releaseHeadless` let it go for one.
   func isHeld(_ id: String) -> Bool { held.contains(id) || released.contains(id) }
@@ -303,6 +315,9 @@ struct TerminalPane: View {
   let session: String
   /// What starts the session when the daemon does not hold it.
   let request: HostSpawnRequest
+  /// False while `request` only names a held session whose launch is still being prepared: it attaches at once, and
+  /// the launch is handed over once made (only a missed attach needs it).
+  var prepared = true
   /// Inside a split pane: the surface's text inset in the pane (Figma 139K), and whether it takes the keyboard.
   var inPane: (insets: EdgeInsets, takesFocus: Bool)?
   /// Whether the terminal takes the keyboard when it comes on screen (not over the overview, where the keys stay the
@@ -323,9 +338,12 @@ struct TerminalPane: View {
           terminal: daemon.terminal(session),
           request: request,
           held: terminals.isHeld(session),
-          takesFocus: takesFocus && (inPane?.takesFocus ?? true)
+          takesFocus: takesFocus && (inPane?.takesFocus ?? true),
+          prepared: prepared
         )
         .id(session)
+        .task(id: prepared) { if prepared { daemon.terminal(session).launchPrepared(request) } }
+
       case .connecting:
         Color.clear
       case .failed(let reason, let detail):

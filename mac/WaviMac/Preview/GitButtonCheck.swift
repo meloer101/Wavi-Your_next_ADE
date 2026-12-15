@@ -1,8 +1,9 @@
 // `-WaviGitButtonCheck <out.json>` (Debug builds only): the toolbar's git button (PRD F16, Figma 139H / 139I / 139O)
 // on a throwaway repository with a bare origin and a fake gh (`-WaviGhPath`). Worktree a (feat-a, two uncommitted
 // files, sessions s-a shell and s-ac claude) runs 提交 → 撤销 → 提交 → 审阅 → 推送 → 创建 PR → 合并 through
-// GitButtons, as a click does; worktree x (feat-x) is a rebase stopped on a conflict. Confirmations are answered yes
-// and 审阅's text is noted, not sent (no agent starts). Writes the results as JSON and quits.
+// GitButtons, as a click does (the first 提交 while a read of the worktree is under way); worktree x (feat-x) is a
+// rebase stopped on a conflict. Confirmations are answered yes and 审阅's text is noted, not sent (no agent starts).
+// Writes the results as JSON and quits.
 import Foundation
 import WaviKit
 
@@ -79,11 +80,23 @@ import WaviKit
           && rows.allSatisfy { $0.enabled || !($0.reason ?? "").isEmpty },
         rows.map { "\($0.label)\($0.enabled ? "" : " (\($0.reason ?? "-"))")" }.joined(separator: ", "))
 
-      // 提交: the result sentence (139O) with 撤销.
+      // 提交: the result sentence (139O) with 撤销. Run while a read of the worktree is under way (a file change's, the
+      // poll's): the step waits for it and reads again, so it says its own result, never 不是 git 仓库.
       let before = await git(a.path, ["rev-parse", "HEAD"])
+      // Nothing read of it yet, as right after launch: the step has only the read under way to go on.
+      buttons.forgetRead(a.path)
+      let reading = Task { await buttons.reload(a, force: true) }
+      // The read's task runs up to its first suspension before this one resumes (both on the main actor, in order).
+      await Task.yield()
+      let inFlight = buttons.isReading(a.path)
       await buttons.run(.commit, a)
+      await reading.value
       let committed = await git(a.path, ["rev-parse", "HEAD"])
       let line = buttons.result(a)
+      check(
+        "a git step run while a read is under way shows the step's result",
+        inFlight && line?.ok == true && line?.text == "已提交 2 个文件",
+        "read in flight \(inFlight), result \(String(describing: line?.text))")
       let clean = await git(a.path, ["status", "--porcelain"])
       check(
         "提交 commits both files", committed != before && clean.isEmpty,

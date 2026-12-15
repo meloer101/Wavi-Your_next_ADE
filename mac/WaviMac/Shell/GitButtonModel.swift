@@ -92,6 +92,12 @@ final class GitButtons {
   @ObservationIgnored private var clocks: [String: Task<Void, Never>] = [:]
   /// The read under way per worktree: a caller that needs the state waits for it instead of reading nothing.
   @ObservationIgnored private var loading: [String: Task<Void, Never>] = [:]
+  #if DEBUG
+    /// Whether a read of the worktree is under way (GitButtonCheck runs a step during one).
+    func isReading(_ path: String) -> Bool { loading[path] != nil }
+    /// Forgets what was read of the worktree, as before its first read after launch.
+    func forgetRead(_ path: String) { reads[path] = nil }
+  #endif
   /// The split button's and the right panel's AppKit views, to place the result line from (GitResultPlacement).
   @ObservationIgnored weak var buttonView: NSView?
   @ObservationIgnored weak var panelView: NSView?
