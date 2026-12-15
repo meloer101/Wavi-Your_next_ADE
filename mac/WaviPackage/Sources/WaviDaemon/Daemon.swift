@@ -158,9 +158,13 @@ final class Daemon {
 
   private func installSignals() {
     // Detached from the app's terminal session: a hang-up or the app's process group being signalled is not for us.
-    signal(SIGHUP, SIG_IGN)
+    // SIGHUP and SIGTERM get a handler that does nothing rather than SIG_IGN: a child forked for a session keeps the
+    // daemon's dispositions until it resets them just before exec, and a signal generated while ignored is thrown away
+    // even when blocked, so a kill sent right behind a spawn was lost (the session's process lived on). Caught, it stays
+    // pending in the child, which takes it once it has reset its dispositions.
+    signal(SIGHUP, { _ in })
     signal(SIGPIPE, SIG_IGN)
-    signal(SIGTERM, SIG_IGN)
+    signal(SIGTERM, { _ in })
     let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     // Most SIGTERMs are not a logout (sigterm.ts): keep the sessions, but get the screens to disk in case a SIGKILL
     // follows.

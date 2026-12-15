@@ -212,9 +212,10 @@
       check(
         "the default English font is the bundled JetBrains Mono: the terminal and the preview draw it from the app's "
           + "Fonts, and it is the menu's first item, once",
-        drawn.allSatisfy { $0?.familyName == "JetBrains Mono" && file($0).hasPrefix(resources) }
+        TerminalAppearance.bundledRegistered
+          && drawn.allSatisfy { $0?.familyName == "JetBrains Mono" && file($0).hasPrefix(resources) }
           && menu.first == "JetBrains Mono Variable" && !menu.contains("JetBrains Mono"),
-        "terminal \(drawn[0]?.familyName ?? "nil") \(file(drawn[0])), preview \(drawn[1]?.familyName ?? "nil") "
+        "registered \(TerminalAppearance.bundledRegistered); terminal \(drawn[0]?.familyName ?? "nil") \(file(drawn[0])), preview \(drawn[1]?.familyName ?? "nil") "
           + "\(file(drawn[1])); menu starts \(menu.prefix(3)); plain JetBrains Mono files installed: \(installed)")
       let before = (size: terminalFontSize(shell), columns: terminalColumns(shell), rows: terminalRows(shell))
 

@@ -46,6 +46,8 @@ final class HookServer {
   private var source: DispatchSourceRead?
   private var identity: (dev: dev_t, ino: ino_t)?
   private var connections: [ObjectIdentifier: HookConnection] = [:]
+  /// The connections it holds now (the tests wait for their clients to be accepted).
+  var openConnections: Int { connections.count }
   fileprivate let headersTimeoutMs: Int
   fileprivate let requestTimeoutMs: Int
   private let maxConnections: Int

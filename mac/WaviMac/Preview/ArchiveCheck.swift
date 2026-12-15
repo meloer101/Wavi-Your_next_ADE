@@ -1,7 +1,10 @@
-// `-WaviArchiveCheck <out.json>` (Debug builds only): 归档 and its restore from ⌘K 历史 (PRD F15) on the throwaway
-// repository GitButtonCheck uses. Worktree b (feat-b, one commit and an uncommitted wip.txt, session s-b) is archived as
-// the git button's 归档 does (the confirmation answered yes), listed in ⌘K 历史, and restored from there. Writes the
-// results as JSON and quits.
+// `-WaviArchiveCheck <out.json>` (Debug builds only): 归档 and its restore from ⌘K 历史 (PRD F15), then 合并后自动归档.
+// Worktree b (feat-b, one commit and an uncommitted wip.txt, session s-b) is archived as the git button's 归档 does
+// (the confirmation answered yes), listed in ⌘K 历史, and restored from there; worktree m (feat-m, merged into main,
+// session s-m) is archived once a PR is seen open, then merged. Writes the results as JSON and quits. The fixture is
+// the profile's workspace.json: project `widget` (any id) at a git repository on main, its main worktree under an id
+// other than `wm`, worktrees `wb` (feat-b) and `wm` (feat-m, base main), shell sessions `s-b` (titled `Session B`)
+// and `s-m`.
 import Foundation
 import WaviKit
 

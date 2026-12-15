@@ -26,6 +26,18 @@ final class GlyphFitTests: XCTestCase {
     XCTAssertGreaterThan(scale[0], 0.5)
   }
 
+  func testEveryEmojiOfALineIsScaledAndItsChineseIsNot() {
+    let row = scales("😀😀😀", columns: 2)
+    XCTAssertEqual(row.count, 3)
+    XCTAssertTrue(row.allSatisfy { $0 < 1 }, "\(row)")
+    let mixed = scales("😀中🚀文", columns: 2)
+    XCTAssertEqual(mixed.count, 4)
+    XCTAssertLessThan(mixed[0], 1)
+    XCTAssertEqual(mixed[1], 1)
+    XCTAssertLessThan(mixed[2], 1)
+    XCTAssertEqual(mixed[3], 1)
+  }
+
   func testChineseAndSingleCellGlyphsKeepTheirSize() {
     XCTAssertEqual(scales("中文，", columns: 2), [1, 1, 1])
     XCTAssertEqual(scales("😀", columns: 1), [1])

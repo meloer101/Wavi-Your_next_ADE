@@ -76,11 +76,16 @@ final class Terminals {
         issues.lifecycle(id, event)
         ScriptRuns.shared.lifecycle(id, event)
         switch event {
-        case .exited: self?.ended(id)
+        case .exited:
+          self?.ended(id)
+          UltracodeMarks.shared.agentEnded(id)
         case .failed:
           self?.ended(id)
           self?.onRefused?(id)
-        case .spawned: self?.signals.forget(id)
+          UltracodeMarks.shared.agentEnded(id)
+        case .spawned:
+          self?.signals.forget(id)
+          UltracodeMarks.shared.started(id)
         default: break
         }
       }
@@ -210,6 +215,7 @@ final class Terminals {
     hooks.closed(id)
     signals.forget(id)
     issues.clear(id)
+    UltracodeMarks.shared.closed(id)
     held.remove(id)
     headless.remove(id)
     released.remove(id)

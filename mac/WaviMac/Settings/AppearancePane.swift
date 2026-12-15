@@ -372,7 +372,8 @@ struct FontLists: Sendable {
 
   /// Read off the main thread: matching every installed font takes a moment.
   static func load() async -> FontLists {
-    await Task.detached(priority: .userInitiated) {
+    let bundledRegistered = await MainActor.run { TerminalAppearance.bundledRegistered }
+    return await Task.detached(priority: .userInitiated) {
       let manager = NSFontManager.shared
       let latin = Set(
         (manager.availableFontNames(with: .fixedPitchFontMask) ?? []).compactMap {
@@ -390,10 +391,12 @@ struct FontLists: Sendable {
       // PingFang SC, the default, first (fonts.ts `pinFirst`).
       let byName = { (a: String, b: String) in a.localizedCaseInsensitiveCompare(b) == .orderedAscending }
       let sorted = cjk.sorted(by: byName)
-      // The bundled family under the name the settings store, pinned first (fonts.ts `classifyFonts`).
+      // The bundled family under the name the settings store, pinned first (fonts.ts `classifyFonts`), when it was
+      // registered; otherwise the installed families as they are.
       let bundled = TerminalAppearance.bundledLatin
       return FontLists(
-        latin: [bundled.stored] + latin.subtracting([bundled.family, bundled.stored]).sorted(),
+        latin: bundledRegistered
+          ? [bundled.stored] + latin.subtracting([bundled.family, bundled.stored]).sorted() : latin.sorted(),
         cjk: sorted.contains("PingFang SC") ? ["PingFang SC"] + sorted.filter { $0 != "PingFang SC" } : sorted,
         all: manager.availableFontFamilies.filter { !$0.hasPrefix(".") }.sorted(by: byName))
     }.value

@@ -50,8 +50,8 @@ final class PipeProcess {
     var attributes: posix_spawnattr_t?
     posix_spawnattr_init(&attributes)
     defer { posix_spawnattr_destroy(&attributes) }
-    // Only stdio reaches the child; every signal at its default (the daemon ignores SIGPIPE, SIGHUP and SIGTERM, which
-    // exec would keep) and none blocked, as libuv does for Node's children.
+    // Only stdio reaches the child; every signal at its default (the daemon ignores SIGPIPE, which exec would keep, and
+    // catches SIGHUP and SIGTERM) and none blocked, as libuv does for Node's children.
     posix_spawnattr_setflags(
       &attributes, Int16(POSIX_SPAWN_CLOEXEC_DEFAULT | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETSIGMASK))
     var all = sigset_t()
