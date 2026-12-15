@@ -5,7 +5,8 @@
 //   the agent and put the message back in the composer;
 // - folding thresholds at the transcript's line height; Markdown blocks and the highlighter's code colours;
 // - a subagent's items under its call; the run row (the running call, or 思考中) and its clock.
-// `-WaviGuiChatShots <dir>`: the Figma 147 frames this unit draws, off screen, light and dark.
+// `-WaviGuiChatShots <dir>`: the Figma 147 frames this unit draws, off screen, light and dark. The run sets 界面语言 to
+// 中文 (Figma 147's text) and puts the setting back before it quits.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -25,8 +26,12 @@
       let shots = defaults.string(forKey: "WaviGuiChatShots")
       DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
         Task { @MainActor in
-          var results = await run()
-          if let shots { await shoot(shots) }
+          // Figma 147's text is Chinese: the menu rows, run rows and clocks are checked as the 中文 UI draws them.
+          var results = await CheckExit.inChinese {
+            let results = await run()
+            if let shots { await shoot(shots) }
+            return results
+          }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]

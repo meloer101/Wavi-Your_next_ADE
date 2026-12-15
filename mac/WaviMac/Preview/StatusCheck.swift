@@ -22,9 +22,13 @@
       guard let path = defaults.string(forKey: "WaviStatusCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          var results = rules()
-          results += store()
-          results += await window()
+          // 138A's text is Chinese: the notifications, statuses and times are checked as the 中文 UI writes them.
+          let results = await CheckExit.inChinese {
+            var results = rules()
+            results += store()
+            results += await window()
+            return results
+          }
           let encoder = JSONEncoder()
           encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
           try? encoder.encode(results).write(to: URL(fileURLWithPath: path))
