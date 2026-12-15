@@ -43,14 +43,15 @@ final class UsageModel {
   @ObservationIgnored weak var status: StatusStore?
   /// Types into a session's terminal; nil until the daemon is connected.
   @ObservationIgnored var write: ((_ session: String, _ data: String) -> Void)?
-  /// The text on a session's terminal screen (its viewport, not the scrollback).
-  @ObservationIgnored var screen: (String) -> String? = { terminalScreen($0) }
+  /// The text on a session's terminal screen (its live rows, not the scrollback): what the resume decision, the
+  /// refusal over a menu and the echo of 继续 read.
+  @ObservationIgnored var screen: (String) -> String? = { terminalLiveText($0, scrollback: 0) }
   @ObservationIgnored var timing = LimitResume.timing
   @ObservationIgnored private var service: PlanUsageService?
   /// Reads the agents' logs for 设置 · 额度; made on first use (the debug check gives one on sample logs).
   @ObservationIgnored var statsService: UsageStatsService?
   @ObservationIgnored private var nextCheck: [String: Double] = [:]
-  /// Sessions whose 继续 is being typed (pasted, its echo awaited): no second send starts until it is done.
+  /// Sessions whose 继续 is being typed (its echo awaited): no second send starts until it is done.
   @ObservationIgnored private var sending: Set<String> = []
   @ObservationIgnored private var timer: Task<Void, Never>?
 
@@ -265,36 +266,30 @@ final class UsageModel {
     post(StatusNotification(title: status?.noticeTitle(id) ?? id, body: body, tag: id))
   }
 
-  /// Types 继续 the way the Electron send protocol does for a short prompt (send-protocol.ts planSend): a bracketed
-  /// paste, its echo on screen, the agent's pre-Enter pause, then Enter as its own write.
+  /// Types 继续 as any prompt is typed (bridge.ts `send` through session-io.ts `submitPrompt`): nothing over a dialog or
+  /// a menu, then the send protocol's plan on the session's queue (Enter once the agent shows it). A send that did not
+  /// go in is told in a notification, with why.
   private func send(_ id: String, kind: AgentKind) async {
     let prompt = LimitResume.prompt(lang)
     guard let write else {
-      notify(id, Self.sendFailed(prompt))
+      notify(id, Self.sendFailed(prompt, String(ui: "终端没有在运行")))
       return
     }
     sending.insert(id)
     defer { sending.remove(id) }
-    let before = screen(id).map { LimitResume.promptCount(prompt, screen: $0) } ?? 0
-    write(id, "\u{1b}[200~\(prompt)\u{1b}[201~")
-    let deadline = Date().addingTimeInterval(5)
-    var shown = false
-    while Date() < deadline {
-      if let text = screen(id), LimitResume.promptCount(prompt, screen: text) > before {
-        shown = true
-        break
-      }
-      try? await Task.sleep(for: .milliseconds(100))
-    }
-    guard shown else {
-      notify(id, Self.sendFailed(prompt))
+    if let refusal = SendProtocol.refusal(kind, screen: screen(id) ?? "") {
+      notify(id, Self.sendFailed(prompt, refusal.text(lang)))
       return
     }
-    try? await Task.sleep(for: .milliseconds(kind == .agent(.codex) ? 150 : 60))
-    write(id, "\r")
+    let io = SendIO(write: { write(id, $0) }, readScreen: { [weak self] in self?.screen(id) ?? "" })
+    do {
+      try await SessionInput.type(id, prompt, kind: kind, io: io)
+    } catch {
+      notify(id, Self.sendFailed(prompt, (error as? SendRefused)?.reason ?? "\(error)"))
+    }
   }
 
-  private static func sendFailed(_ prompt: String) -> String {
-    String(ui: "额度已恢复，但没能发送“\(prompt)”")
+  private static func sendFailed(_ prompt: String, _ why: String) -> String {
+    String(ui: "额度已恢复，但没能发送“\(prompt)”：\(why)")
   }
 }

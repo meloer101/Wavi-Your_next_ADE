@@ -3636,6 +3636,18 @@
         }
       }
     },
+    "会话不存在" : {
+      "comment" : "Sending to an agent (PRD §6.9): the session is gone",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session not found"
+          }
+        }
+      }
+    },
     "会话分组" : {
       "localizations" : {
         "en" : {
@@ -13392,24 +13404,6 @@
         }
       }
     },
-    "没能送进去，请稍后再试。" : {
-      "comment" : "Held dispatch messages: 送进去 failed",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Couldn’t send it in. Try again in a moment."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没能送进去，请稍后再试。"
-          }
-        }
-      }
-    },
     "没装" : {
       "comment" : "Task board new-card box: agents that are not installed",
       "extractionState" : "manual",
@@ -14887,6 +14881,18 @@
         }
       }
     },
+    "终端没有显示刚才的输入，没有按回车" : {
+      "comment" : "Sending to an agent (PRD §6.9): the echo never showed",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal didn't show what was typed; Enter was not pressed"
+          }
+        }
+      }
+    },
     "终端进程意外退出，已自动重启" : {
       "comment" : "Session bar under the terminal (Figma 140A / 140B)",
       "localizations" : {
@@ -14921,36 +14927,14 @@
         }
       }
     },
-    "终端里有确认框，请先在终端中处理" : {
-      "comment" : "Session bar under the terminal (Figma 140A / 140B): send refused",
+    "终端里没有出现照片，没有按回车" : {
+      "comment" : "Sending to an agent (PRD §6.9): the phone's photos never showed",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The terminal shows a confirmation; handle it there first"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端里有确认框，请先在终端中处理"
-          }
-        }
-      }
-    },
-    "终端里有选择框，请先在终端中处理" : {
-      "comment" : "Session bar under the terminal (Figma 140A / 140B): send refused",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The terminal shows a choice; handle it there first"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端里有选择框，请先在终端中处理"
+            "value" : "The photo didn't appear in the terminal; Enter was not pressed"
           }
         }
       }
@@ -18088,14 +18072,14 @@
         }
       }
     },
-    "额度已恢复，但没能发送“%@”" : {
-      "comment" : "Plan usage (PRD F11): the usage meter, its popover, 恢复后继续 and Settings · Usage.",
+    "额度已恢复，但没能发送“%@”：%@" : {
+      "comment" : "Plan usage (PRD F11): 恢复后继续's send failed, with why",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usage is back, but “%@” couldn't be sent"
+            "value" : "Usage is back, but “%@” couldn't be sent: %@"
           }
         }
       }

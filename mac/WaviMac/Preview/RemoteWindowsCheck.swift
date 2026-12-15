@@ -576,8 +576,10 @@
           if (mode === 'effort' && c === 's') { note = 'Set effort level to ' + EFFORTS[effort][0] + ' for this session only'; mode = 'input'; continue }
           if (mode !== 'input') continue
           if (c === '\r') {
-            if (line === '/exit') process.exit(0)
-            if (line === '/effort') mode = 'effort'
+            // As Claude Code: a command's trailing blanks do not count (the send protocol types "/exit ").
+            const cmd = line.trim()
+            if (cmd === '/exit') process.exit(0)
+            if (cmd === '/effort') mode = 'effort'
             else note = 'You said: ' + line
             line = ''
             continue

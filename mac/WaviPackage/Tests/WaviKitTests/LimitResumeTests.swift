@@ -84,18 +84,6 @@ extension ResumeDecision {
     }
   }
 
-  @Test func theEchoIsOneMoreThanBefore() {
-    let old = "❯ 继续\n⏺ You've hit your limit\n❯ "
-    let before = LimitResume.promptCount("继续", screen: old)
-    #expect(before == 1)
-    // The 继续 already on screen is not the paste's echo; the new one on the input line is.
-    #expect(LimitResume.promptCount("继续", screen: old + "继续") == before + 1)
-    // Only the bottom lines count: one far above the input line is not on the screen's tail.
-    let far = "继续\n" + Array(repeating: "x", count: 12).joined(separator: "\n") + "\n❯ "
-    #expect(LimitResume.promptCount("继续", screen: far) == 0)
-    #expect(LimitResume.promptCount("", screen: old) == 0)
-  }
-
   @Test func typed() {
     for v in plain["typed"]!.array! {
       #expect(LimitResume.isTypedInput(v["data"]!.string!) == v["out"]!.bool, "\(v["data"]!)")

@@ -155,8 +155,11 @@ final class ScheduleRunner {
       await driver.startEagerly(sessionId, gui: store.session(sessionId)?.gui == true)
       await whenReady(sessionId)
     }
-    guard await driver.send(sessionId, schedule.prompt) else {
-      return Outcome(outcome: .failed, reason: ScheduleWindow.text(.noSession, lang: lang))
+    do {
+      try await driver.input.submit(sessionId, schedule.prompt)
+    } catch {
+      // schedules/runner.ts: the send's own reason (a dialog on screen, the echo that never showed).
+      return Outcome(outcome: .failed, reason: (error as? SendRefused)?.reason ?? "\(error)")
     }
     return Outcome(outcome: .sent, sessionId: sessionId)
   }

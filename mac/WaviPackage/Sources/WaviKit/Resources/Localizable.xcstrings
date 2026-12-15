@@ -8014,6 +8014,28 @@
           }
         }
       }
+    },
+    "终端里有确认框，请先在终端中处理" : {
+      "comment" : "SendProtocol: a send refused while a dialog or a menu is on the terminal",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal shows a confirmation; handle it there first"
+          }
+        }
+      }
+    },
+    "终端里有选择框，请先在终端中处理" : {
+      "comment" : "SendProtocol: a send refused while a dialog or a menu is on the terminal",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The terminal shows a choice; handle it there first"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

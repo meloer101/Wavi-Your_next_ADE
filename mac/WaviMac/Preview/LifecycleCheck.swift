@@ -96,9 +96,9 @@
       let trust = "Quick safety check\n❯ 1. Yes, I trust this folder\n  2. No, exit"
       let prompt = "> \n? for shortcuts"
       let refusals = [
-        AgentErrorSteps.refusal(claude, screen: menu), AgentErrorSteps.refusal(claude, screen: trust),
-        AgentErrorSteps.refusal(claude, screen: prompt), AgentErrorSteps.refusal(.agent(.gemini), screen: menu),
-      ]
+        SendProtocol.refusal(claude, screen: menu), SendProtocol.refusal(claude, screen: trust),
+        SendProtocol.refusal(claude, screen: prompt), SendProtocol.refusal(.agent(.gemini), screen: menu),
+      ].map { $0?.text(.zh) }
       check(
         "a choice menu or a confirmation over the input line refuses the bar's sends (Claude Code, Codex)",
         refusals == ["终端里有选择框，请先在终端中处理", "终端里有确认框，请先在终端中处理", nil, nil], "\(refusals)")

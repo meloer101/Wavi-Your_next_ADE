@@ -1,0 +1,146 @@
+// Text into a live session's agent (src/renderer/session-io.ts, PRD §6.9): every place that types into a CLI session
+// goes through here, so each send is planned by WaviKit's SendProtocol (per-agent pastes, slash commands, the echo to
+// wait for) and run by WaviCore's SendExecutor on the session's one queue: two sends never interleave, Enter waits for
+// the echo, and nothing is typed while a dialog or a menu is on the screen. A GUI session's prompt goes to its agent.
+import Foundation
+import WaviCore
+import WaviKit
+
+/// A send that did not go in, with the reason the place that asked for it shows.
+struct SendRefused: LocalizedError, CustomStringConvertible {
+  let reason: String
+  var description: String { reason }
+  var errorDescription: String? { reason }
+}
+
+@MainActor
+struct SessionInput {
+  let store: WorkspaceStore
+  let terminals: Terminals
+  let guis: GuiSessions
+
+  /// One serial queue per session (`createSendQueue`).
+  static let queue = SendQueue()
+
+  /// Rejects, before anything is typed, while a dialog or a menu is on the session's screen (PRD §6.7).
+  private func refuseOverMenu(_ id: String, _ kind: AgentKind) throws {
+    if let reason = terminals.sendRefusal(id, kind) { throw SendRefused(reason: reason) }
+  }
+
+  private func running(_ id: String) throws -> SendIO {
+    guard let io = terminals.sendIO(id) else { throw SendRefused(reason: String(ui: "终端没有在运行")) }
+    return io
+  }
+
+  /// `submitPrompt`: types `text` into the session's agent and presses Enter once the agent shows it; a GUI session's
+  /// agent gets it as a message. Throws SendRefused with what to show.
+  func submit(_ id: String, _ text: String) async throws {
+    guard let session = store.session(id) else { throw SendRefused(reason: String(ui: "会话不存在")) }
+    if session.gui == true {
+      let body = SendProtocol.normalizeSendText(text).jsTrimmed
+      guard !body.isEmpty else { return }
+      if guis.session(id) == nil { await guis.open(id) }
+      guard let gui = guis.session(id) else { throw SendRefused(reason: String(ui: "会话还没有启动")) }
+      if case .failed(let reason) = await gui.send(body, attachments: []) { throw SendRefused(reason: reason) }
+      return
+    }
+    try refuseOverMenu(id, session.kind)
+    try await Self.type(id, text, kind: session.kind, io: try running(id))
+  }
+
+  /// The plan for `text` run on the session's queue; a missing echo becomes SendRefused (Enter was not pressed).
+  static func type(_ id: String, _ text: String, kind: AgentKind, io: SendIO) async throws {
+    let steps = SendProtocol.planSend(text, kind)
+    guard !steps.isEmpty else { return }
+    do {
+      try await queue.send(id, steps, io: io)
+    } catch SendError.timedOut {
+      throw SendRefused(reason: String(ui: "终端没有显示刚才的输入，没有按回车"))
+    }
+  }
+
+  /// `insertIntoTerminal`: `text` in the session's input line, not sent: one bracketed paste, or one line when the
+  /// program does not take bracketed paste (so no newline submits it), behind any send in flight. A GUI session's
+  /// composer is the caller's. Throws SendRefused while a menu is open.
+  func insert(_ id: String, _ text: String) async throws {
+    let body = SendProtocol.normalizeSendText(text)
+    guard !body.isEmpty, let session = store.session(id) else { return }
+    try refuseOverMenu(id, session.kind)
+    let data = SendProtocol.inputLineText(body, bracketed: terminals.sendBracketedPaste(id))
+    try await Self.queue.send(id, [.write(data)], io: try running(id))
+  }
+
+  /// `insertPaths`: files' paths into the input line the way the session's agent reads them (TerminalAttachments);
+  /// not Enter. False when nothing went in.
+  @discardableResult
+  func insertPaths(_ id: String, _ paths: [String]) async -> Bool {
+    guard let session = store.session(id), let io = terminals.sendIO(id) else { return false }
+    let data = TerminalAttachments.input(
+      paths, style: TerminalAttachments.Style(session.kind), bracketed: terminals.sendBracketedPaste(id))
+    guard !data.isEmpty else { return false }
+    return (try? await Self.queue.send(id, [.write(data)], io: io)) != nil
+  }
+
+  /// `submitInputLine`: Enter on what is already in the input line once `needle` shows there (the phone's photos sent
+  /// without text: their paths became `[Image #N]`). Throws SendRefused while a menu is open or when it never shows.
+  func submitInputLine(_ id: String, needle: String) async throws {
+    guard let session = store.session(id) else { throw SendRefused(reason: String(ui: "会话不存在")) }
+    try refuseOverMenu(id, session.kind)
+    do {
+      try await Self.queue.send(
+        id, [.waitForText(needles: [needle], timeoutMs: 5000), .delay(ms: 150), .write(SendProtocol.submitKey)],
+        io: try running(id))
+    } catch SendError.timedOut {
+      throw SendRefused(reason: String(ui: "终端里没有出现照片，没有按回车"))
+    }
+  }
+
+  /// `whenAgentReady`: whether the session's agent is up and idle (after a start or resume) within `seconds`.
+  static func whenAgentReady(_ id: String, status: StatusStore?, seconds: Int = 30) async -> Bool {
+    for _ in 0..<seconds * 10 {
+      if let state = status?.state(id), state.phase == .ready, state.status == .idle { return true }
+      try? await Task.sleep(for: .milliseconds(100))
+    }
+    return false
+  }
+
+  /// `interruptAgent`: one Esc to the agent, as the user would press it (it ends the turn, the conversation stays),
+  /// behind any send in flight.
+  func interrupt(_ id: String) async {
+    guard let io = terminals.sendIO(id) else { return }
+    try? await Self.queue.send(id, [.write("\u{1b}")], io: io)
+  }
+}
+
+/// What a send reads and writes of a session's terminal (registry.ts `getSendIo`, `readViewport`,
+/// `acceptsBracketedPaste`).
+extension Terminals {
+  /// Lines above the screen the echo wait also reads (registry.ts `readScreen(200)`).
+  static let sendScrollback = 200
+
+  /// The terminal's live screen and the lines above it, from its view or, with no pane, its headless mirror.
+  func sendScreen(_ id: String, scrollback: Int = sendScrollback) -> String {
+    terminalLiveText(id, scrollback: scrollback) ?? headlessScreen(id, scrollback: scrollback)?.text ?? ""
+  }
+
+  /// Whether the session's program takes bracketed paste; false until it is known.
+  func sendBracketedPaste(_ id: String) -> Bool {
+    headlessScreen(id, scrollback: 0)?.bracketedPaste ?? terminalBracketedPaste(id)
+  }
+
+  /// The session's terminal as a send sees it; nil when its process is not running (or starting).
+  func sendIO(_ id: String) -> SendIO? {
+    guard case .ready(let daemon) = phase else { return nil }
+    let terminal = daemon.terminal(id)
+    switch terminal.state {
+    case .running, .attaching, .spawning: break
+    case .idle, .exited, .failed: return nil
+    }
+    return SendIO(write: { terminal.write($0) }, readScreen: { [weak self] in self?.sendScreen(id) ?? "" })
+  }
+
+  /// Why nothing may be typed into the session now (a dialog or a menu on its screen), or nil.
+  func sendRefusal(_ id: String, _ kind: AgentKind?) -> String? {
+    SendProtocol.refusal(kind, screen: sendScreen(id, scrollback: 0))?.text(AppLang.lang)
+  }
+}
