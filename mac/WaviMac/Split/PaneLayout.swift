@@ -17,8 +17,26 @@ final class PaneLayout {
   }
   /// The session with the keyboard, "" for none: the window's shown session.
   var current = "" {
-    didSet { if current != oldValue { changed() } }
+    didSet {
+      guard current != oldValue else { return }
+      shown(current)
+      changed()
+    }
   }
+  /// Another session shown: what follows from it (the sidebar's row, the workspace's note of it) is set here, in the
+  /// same update as the switch, not in an `onChange` that runs after it and makes the window draw a second time
+  /// (ROADMAP P14).
+  @ObservationIgnored var shown: (String) -> Void = { _ in }
+  /// The sidebar's selection: the overview or a session's row (nil for neither). A row picked shows its session, in the
+  /// same update. Kept here, not in the window's view, so that only the views that read it run again on a switch.
+  var selection: SidebarSelection? {
+    didSet {
+      guard selection != oldValue, case .session(let id)? = selection, id != current else { return }
+      current = id
+    }
+  }
+  /// The window's view has given `selection` its first value (a reopened main window keeps the one it had).
+  @ObservationIgnored var selectionStarted = false
   /// The main area's frame in the window (SwiftUI's global space), as last laid out.
   var outer: CGRect = .zero
   /// The ⌘D / ⇧⌘D picker has the keyboard: no session pane is the focused one (Figma 139K).

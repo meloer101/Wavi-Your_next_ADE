@@ -185,6 +185,7 @@ struct ScheduledByChip: View {
       .font(.system(size: 13))
       .padding(.horizontal, 8)
     }
+    .walkFrame("scheduled-by:\(name)")
   }
 }
 

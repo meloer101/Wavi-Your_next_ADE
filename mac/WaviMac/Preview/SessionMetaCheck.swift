@@ -611,8 +611,8 @@
       let month = UsageStats.usageView(data, period: .month, now: at)
 
       func sidebar() -> some View {
-        Sidebar(
-          groups: shell.groups, selection: .constant(.session("cookie")), columns: .constant(.all), openProject: {})
+        Sidebar(groups: shell.groups, columns: .constant(.all), openProject: {})
+          .environment(PaneLayout.selecting(.session("cookie")))
       }
       let parts: [(String, CGSize, AnyView)] = [
         (

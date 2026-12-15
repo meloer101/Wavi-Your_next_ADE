@@ -82,10 +82,9 @@
       let row = store.shell.groups.flatMap(\.rows).first { $0.id == leader || $0.tabs.contains(leader) }
       let tabs = SessionTabs(state: { store.shell }, status: status)
       func sidebar() -> some View {
-        Sidebar(
-          groups: store.shell.groups, selection: .constant(.session(leader)), columns: .constant(.all), openProject: {}
-        )
-        .environment(tabs).environment(status)
+        Sidebar(groups: store.shell.groups, columns: .constant(.all), openProject: {})
+          .environment(PaneLayout.selecting(.session(leader)))
+          .environment(tabs).environment(status)
       }
       shots.shoot(
         "148C-leader", CGSize(width: 760, height: 884),

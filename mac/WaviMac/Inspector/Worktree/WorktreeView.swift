@@ -93,10 +93,7 @@ private struct LiveWorktrees: View {
   private var project: Project? { store.project(of: context.sessionId) }
 
   /// The project's workspace worktrees (not archived).
-  private var records: [PersistedWorktree] {
-    _ = store.shell
-    return WorktreeRowInputs.records(store, projectId: project?.id)
-  }
+  private var records: [PersistedWorktree] { WorktreeRowInputs.records(store, projectId: project?.id) }
 
   /// Per worktree id, its sessions with their live status.
   private var sessions: [String: [WorktreeSession]] { WorktreeRowInputs.sessions(store, status, records: records) }
@@ -163,6 +160,7 @@ private struct LiveWorktrees: View {
       #if DEBUG
         WorktreePanelCheck.startIfRequested(model)
         WorktreeActionsCheck.startIfRequested(model)
+        WorktreeCheck.panel = model
       #endif
       await model.run(watches)
     }

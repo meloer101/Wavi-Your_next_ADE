@@ -16,6 +16,7 @@
 // - ultracode: a terminal printing a Claude prompt box with and without `ultracode` on its border: the toolbar's mark
 //   (Figma 147N) follows it, a screen with no box keeps it; the mark drawn off screen in both appearances
 //   (`ultracode-light.png`, `ultracode-dark.png` in `<profile>/acceptance`).
+// - switchcost: the switch part's terminal / GUI timing alone (two fresh terminals), for profiling it.
 // - typing: 20 keys/s for 5 s into a pane that streams (the fake agent at 40 lines/s, then a flood): screen updates,
 //   draws and daemon messages per second against the same 5 s without keys, and the longest main-thread stall.
 // - git: a 5001-commit repository (the git-panel-perf.spec.ts fixture, built with git fast-import): the Git 图谱's first
@@ -39,10 +40,13 @@
       let detail: String
     }
 
-    static let parts = ["cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "ultracode", "git", "footprint"]
+    static let parts = [
+      "cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "ultracode", "switchcost", "git", "footprint",
+    ]
 
     static func scheduleIfRequested(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ defaults: UserDefaults = .standard
+      _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ chats: ChatStore,
+      _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviAcceptanceCheck") else { return }
       let wanted = defaults.string(forKey: "WaviAcceptanceParts").map {
@@ -54,7 +58,7 @@
         Task { @MainActor in
           var results: [Result] = []
           if let run = await AcceptanceRun.start(
-            store, terminals, graphs, repo: repo, node: node,
+            store, terminals, graphs, chats, repo: repo, node: node,
             failed: {
               results.append(Result(check: "acceptance", pass: false, detail: $0))
             })
@@ -93,6 +97,8 @@
     let store: WorkspaceStore
     let terminals: Terminals
     let graphs: GitGraphStore
+    /// The GUI sessions' chats (the switch part fills two with long transcripts).
+    let chats: ChatStore
     let daemon: DaemonTerminals
     let window: NSWindow
     let layout: PaneLayout
@@ -110,12 +116,14 @@
     static let size = NSSize(width: 1440, height: 900)
 
     private init(
-      store: WorkspaceStore, terminals: Terminals, graphs: GitGraphStore, daemon: DaemonTerminals, window: NSWindow,
+      store: WorkspaceStore, terminals: Terminals, graphs: GitGraphStore, chats: ChatStore, daemon: DaemonTerminals,
+      window: NSWindow,
       layout: PaneLayout, project: String, scratch: String, repo: String?, node: String?
     ) {
       self.store = store
       self.terminals = terminals
       self.graphs = graphs
+      self.chats = chats
       self.daemon = daemon
       self.window = window
       self.layout = layout
@@ -127,8 +135,8 @@
     }
 
     static func start(
-      _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, repo: String?, node: String?,
-      failed: (String) -> Void
+      _ store: WorkspaceStore, _ terminals: Terminals, _ graphs: GitGraphStore, _ chats: ChatStore, repo: String?,
+      node: String?, failed: (String) -> Void
     ) async -> AcceptanceRun? {
       guard !store.isPreview, UserDefaults.standard.string(forKey: "WaviProfile") != nil else {
         failed("launch with -WaviProfile <fresh dir> and without -WaviPreview")
@@ -162,7 +170,8 @@
         return nil
       }
       return AcceptanceRun(
-        store: store, terminals: terminals, graphs: graphs, daemon: daemon, window: window, layout: layout,
+        store: store, terminals: terminals, graphs: graphs, chats: chats, daemon: daemon, window: window,
+        layout: layout,
         project: project, scratch: scratch, repo: repo, node: node)
     }
 
@@ -182,6 +191,7 @@
       case "latency": await splitLatency()
       case "typing": await typingWhileStreaming()
       case "ultracode": await ultracodeMark()
+      case "switchcost": await switchCostsAlone()
       case "git": await gitGraph()
       case "footprint": await footprint()
       default: break

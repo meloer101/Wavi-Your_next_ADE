@@ -71,7 +71,7 @@ enum SessionStatus {
 }
 
 /// Which mark a session shows: an agent's logo from the asset catalog, or an SF Symbol for the shell.
-enum AgentMarkKind {
+enum AgentMarkKind: Equatable {
   case claude
   case codex
   case gemini
@@ -101,7 +101,7 @@ enum AgentMarkKind {
   }
 }
 
-struct SessionRowState: Identifiable {
+struct SessionRowState: Identifiable, Equatable {
   let id: String
   let title: String
   let agent: AgentMarkKind
@@ -129,7 +129,7 @@ struct SessionRowState: Identifiable {
   var after: [SideRow] = []
 }
 
-struct ProjectGroupState: Identifiable {
+struct ProjectGroupState: Identifiable, Equatable {
   let id: String
   let name: String
   /// Where the project's terminals start; nil or a missing folder means the home folder (the daemon's resolveCwd).
@@ -138,17 +138,17 @@ struct ProjectGroupState: Identifiable {
 }
 
 /// One worktree's sessions as the toolbar shows them.
-struct WorktreeState {
+struct WorktreeState: Equatable {
   let tabs: [SessionTabState]
 }
 
-struct SessionTabState: Identifiable {
+struct SessionTabState: Identifiable, Equatable {
   let id: String
   let title: String
   let status: SessionStatus
 }
 
-struct BoardTileState: Identifiable {
+struct BoardTileState: Identifiable, Equatable {
   let id: String
   let title: String
   let agent: AgentMarkKind
@@ -213,7 +213,8 @@ enum InspectorView: String, CaseIterable, Identifiable {
   }
 }
 
-struct ShellState {
+/// Equatable, so the store publishes it only when it changed (WorkspaceStore.set).
+struct ShellState: Equatable {
   var groups: [ProjectGroupState]
   var worktrees: [WorktreeState]
   var board: [BoardTileState]

@@ -61,7 +61,16 @@ final class WorkspaceStore {
   /// The window's live status: told about sessions added, seeded with the saved ones.
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
-  @ObservationIgnored private(set) var file: WorkspaceFile
+  /// The workspace as saved. Reading it observes `revision`, so a view or watcher that reads any of it runs again when
+  /// it changes, except for which session each window and worktree shows (`shownOnly`): a session switch writes that,
+  /// and what depends on it reads the window's PaneLayout or `shell` instead (ROADMAP P14).
+  var file: WorkspaceFile {
+    _ = revision
+    return stored
+  }
+  @ObservationIgnored private var stored: WorkspaceFile
+  /// Bumped when the workspace changes in more than which session is shown.
+  private(set) var revision = 0
   /// Told the sessions that stopped being their project's leader (closed by any path, or replaced), so what Wavi
   /// kept about them goes (dispatch/bridge.ts's `leaderSessions` subscription).
   @ObservationIgnored var leadersGone: (Set<String>) -> Void = { _ in }
@@ -84,7 +93,7 @@ final class WorkspaceStore {
     isPreview = true
     shell = preview
     loaded = true
-    file = WorkspaceImport.empty(now: 0)
+    stored = WorkspaceImport.empty(now: 0)
     disk = nil
     profile = nil
   }
@@ -93,8 +102,8 @@ final class WorkspaceStore {
   init(profile: String) {
     isPreview = false
     self.profile = profile
-    file = WorkspaceImport.empty(now: 0)
-    shell = Self.shell(from: file)
+    stored = WorkspaceImport.empty(now: 0)
+    shell = Self.shell(from: stored)
     loaded = false
     disk = WorkspaceFileStore(path: (profile as NSString).appendingPathComponent(WorkspaceImport.workspaceName))
   }
@@ -959,11 +968,15 @@ final class WorkspaceStore {
   // MARK: - Internals
 
   private func set(_ next: WorkspaceFile, save: Bool = true) {
-    let leaders = Set(file.leaderSessions.entries.map(\.value))
-    file = next
+    let before = stored
+    let leaders = Set(before.leaderSessions.entries.map(\.value))
+    stored = next
+    if !Self.shownOnly(before, next) { revision &+= 1 }
     let gone = leaders.subtracting(next.leaderSessions.entries.map(\.value))
     if !gone.isEmpty { leadersGone(gone) }
-    shell = Self.shell(from: next)
+    // Published only when it changed: every view that draws the sidebar, tabs or board runs again when it is set.
+    let built = Self.shell(from: next)
+    if built != shell { shell = built }
     guard save, let disk else { return }
     // One save after another, in order.
     let previous = saving
@@ -971,6 +984,17 @@ final class WorkspaceStore {
       await previous?.value
       await disk.save(next)
     }
+  }
+
+  /// Whether `next` differs from `previous` only in which session is shown: the main window's (`activeSessionId`, with
+  /// its `split`), each worktree's tab (`worktreeTabs`, which `shell` draws) and the secondary windows' (`windows`).
+  static func shownOnly(_ previous: WorkspaceFile, _ next: WorkspaceFile) -> Bool {
+    var same = previous
+    same.activeSessionId = next.activeSessionId
+    same.worktreeTabs = next.worktreeTabs
+    same.split = next.split
+    same.windows = next.windows
+    return same == next
   }
 
   /// Starts tracking a session's live status the way it was saved: idle, its last reply as its line; an agent is not

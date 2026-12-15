@@ -66,10 +66,10 @@ final class InspectorPanels {
     save()
   }
 
-  /// `-WaviInspector <view>`: the launch's view on the session shown first. MainWindow's init calls it, and SwiftUI
-  /// runs that init on every redraw of the window's parent: until a view is chosen (`set`), a call follows the shown
-  /// session as the window reads its panes; after that it changes nothing, or a redraw would put the launch's view
-  /// back over the one opened since (a PR page's 浏览器 view went back to 文件).
+  /// `-WaviInspector <view>`: the launch's view on the session shown first. MainWindow calls it at its first init and
+  /// for every session shown after: until a view is chosen (`set`), it follows the shown session; after that it
+  /// changes nothing, or it would put the launch's view back over the one opened since (a PR page's 浏览器 view went
+  /// back to 文件).
   func launch(_ view: InspectorView, on session: String?) {
     guard !chosen else { return }
     launched = (view, session)
@@ -107,21 +107,17 @@ final class InspectorPanels {
   #endif
 }
 
-/// MainWindow's answer to InspectorPanels' `request`: the session first, then the view on it.
+/// MainWindow's answer to InspectorPanels' `request`: the session first, then the view on it. A closure, not bindings
+/// to the shown session, which would run this on every switch (ROADMAP P14).
 struct InspectorRequests: ViewModifier {
-  @Binding var inspector: InspectorView?
-  @Binding var selectedTab: String
-  @Binding var selection: SidebarSelection?
+  /// Shows the session (when there is one and it is not shown), then opens the right panel on the view (nil closes it).
+  let open: (_ session: String?, _ view: InspectorView?) -> Void
 
   func body(content: Content) -> some View {
     content
       .onChange(of: InspectorPanels.shared.request) { _, request in
         guard let request else { return }
-        if let session = request.session, session != selectedTab {
-          selectedTab = session
-          selection = .session(session)
-        }
-        inspector = request.view
+        open(request.session, request.view)
       }
   }
 }
