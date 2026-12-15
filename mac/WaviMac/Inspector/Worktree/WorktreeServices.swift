@@ -153,7 +153,7 @@ final class WorktreeServices {
   private func observe(_ store: WorkspaceStore) {
     withObservationTracking {
       _ = store.loaded
-      _ = store.shell
+      _ = store.file
     } onChange: { [weak self, weak store] in
       Task { @MainActor in
         guard let self, let store else { return }

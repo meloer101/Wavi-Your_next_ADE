@@ -502,28 +502,33 @@ struct GitStepError: Error, CustomStringConvertible {
 }
 
 /// Text for an agent's input line (src/renderer/session-io.ts `insertIntoTerminal` / `submitPrompt`): a CLI session's
-/// terminal gets one bracketed paste (and Enter after it to send), a GUI session's composer the text (or its agent the
-/// message). The terminal is waited for while its session is being shown.
+/// terminal gets it through SessionInput (one paste, or the send protocol's plan and Enter once the agent shows it;
+/// nothing over a dialog or a menu), a GUI session's composer the text (or its agent the message). The terminal is
+/// waited for while its session is being shown.
 @MainActor
 enum AgentInput {
-  /// send-protocol.ts GENERIC_SEND_PROFILE.preEnterDelayMs.
-  static let enterDelay = Duration.milliseconds(150)
   #if DEBUG
-    /// What was written, by session (the checks read it).
+    /// What was put in, by session (the checks read it): an insert as the paste an agent's TUI gets, a submit's text.
     static var written: [(session: String, data: String)] = []
     /// The checks keep the text from reaching an agent: it is only noted.
     static var dryRun = false
   #endif
 
   static func insert(_ text: String, session: String, gitButtons: GitButtons) async throws {
-    let body = text.replacingOccurrences(of: "\r\n", with: "\n")
+    let body = SendProtocol.normalizeSendText(text)
+    guard !body.isEmpty else { return }
     if gitButtons.store.session(session)?.gui == true {
       let chat = gitButtons.chats.session(session)
       chat.draft.text = chat.draft.text.isEmpty ? body : chat.draft.text + " " + body
       note(session, body)
       return
     }
-    try await write(session, "\u{1b}[200~\(body)\u{1b}[201~", gitButtons)
+    note(session, SendProtocol.bracketedPaste(body))
+    #if DEBUG
+      if dryRun { return }
+    #endif
+    try await started(session, gitButtons)
+    try await input(gitButtons).insert(session, body)
   }
 
   static func submit(_ text: String, session: String, gitButtons: GitButtons) async throws {
@@ -539,26 +544,21 @@ enum AgentInput {
       note(session, text)
       return
     }
-    // A slash command is typed; anything else is one paste. Enter follows once the agent has it.
-    let slash = text.hasPrefix("/") && !text.contains(" ") && !text.contains("\n")
-    try await write(session, slash ? text : "\u{1b}[200~\(text)\u{1b}[201~", gitButtons)
-    try? await Task.sleep(for: enterDelay)
-    try await write(session, "\r", gitButtons)
+    note(session, text)
+    try await started(session, gitButtons)
+    try await input(gitButtons).submit(session, text)
   }
 
-  private static func write(_ session: String, _ data: String, _ gitButtons: GitButtons) async throws {
-    note(session, data)
-    #if DEBUG
-      if dryRun { return }
-    #endif
-    // The session's terminal starts once its pane is on screen and its launch is prepared.
-    for _ in 0..<50 where gitButtons.store.spawnRequest(session) == nil {
+  private static func input(_ gitButtons: GitButtons) -> SessionInput {
+    SessionInput(store: gitButtons.store, terminals: gitButtons.terminals, guis: gitButtons.guis)
+  }
+
+  /// The session's terminal starts once its pane is on screen and its launch is prepared: up to 5 s for it to run.
+  private static func started(_ session: String, _ gitButtons: GitButtons) async throws {
+    for _ in 0..<50 where gitButtons.terminals.sendIO(session) == nil {
       try? await Task.sleep(for: .milliseconds(100))
     }
-    guard case .ready(let daemon) = gitButtons.terminals.phase, gitButtons.store.spawnRequest(session) != nil else {
-      throw GitStepError(String(ui: "会话还没有启动"))
-    }
-    daemon.terminal(session).write(data)
+    if gitButtons.terminals.sendIO(session) == nil { throw GitStepError(String(ui: "会话还没有启动")) }
   }
 
   private static func note(_ session: String, _ data: String) {

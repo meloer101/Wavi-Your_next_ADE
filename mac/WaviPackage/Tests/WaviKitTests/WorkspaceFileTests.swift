@@ -168,3 +168,59 @@ private func restoredRightPanels(_ vector: WorkspaceFileVectors.RightPanels) {
   #expect(file.fileText == text)
   #expect(file.sessions.count > 0 && file.worktrees.count > 0 && file.dispatch != nil && !file.guiPicks.isEmpty)
 }
+
+/// `sameExceptShown`: each of the four fields a session switch writes, changed alone, is "the same", and a change of
+/// any other field is not. Every field of WorkspaceFile is on one side: a new field fails this until it is put on one.
+@Test func sameExceptShownFields() throws {
+  let text = try #require(vectors.sample.out)
+  let base = try #require(WorkspaceFile.sanitize(OrderedJSON.parse(text), now: vectors.now))
+  let worktree = try #require(base.worktrees.first?.id)
+  let shown: [String: (inout WorkspaceFile) -> Void] = [
+    "activeSessionId": { $0.activeSessionId = $0.activeSessionId == "s-other" ? nil : "s-other" },
+    "split": { $0.split = .split(dir: .column, children: [.pane(id: "s-a"), .pane(id: "s-b")], sizes: [0.3, 0.7]) },
+    "worktreeTabs": { $0.worktreeTabs[worktree] = "s-other" },
+    "windows": {
+      $0.windows.append(
+        PersistedWindow(
+          key: "w-other", projectId: nil, activeSessionId: nil, split: nil, sidebarCollapsed: true, bounds: nil,
+          fullScreen: false))
+    },
+  ]
+  let others: [String: (inout WorkspaceFile) -> Void] = [
+    "projects": { $0.projects.removeAll() },
+    "worktrees": { $0.worktrees.removeAll() },
+    "sessions": { $0.sessions.removeAll() },
+    "sidebarCollapsed": { $0.sidebarCollapsed.toggle() },
+    "sidebarWidth": { $0.sidebarWidth = $0.sidebarWidth == 333 ? 334 : 333 },
+    "rightPanel": { $0.rightPanel = $0.rightPanel == .simulator ? .browser : .simulator },
+    "rightPanelBySession": { $0.rightPanelBySession["s-other"] = .simulator },
+    "lastRightPanel": { $0.lastRightPanel = $0.lastRightPanel == .simulator ? .browser : .simulator },
+    "rightPanelWidth": { $0.rightPanelWidth = $0.rightPanelWidth == 777 ? 778 : 777 },
+    "collapsedProjectIds": { $0.collapsedProjectIds.append("p-other") },
+    "sidebarGroupByStatus": { $0.sidebarGroupByStatus.toggle() },
+    "collapsedStatusGroups": { $0.collapsedStatusGroups.append(.exited) },
+    "expandedGroups": { $0.expandedGroups.append("s-other") },
+    "drafts": { $0.drafts["s-other"] = "draft" },
+    "recentProjects": { $0.recentProjects.append("/other") },
+    "newSessionWorkdir": { $0.newSessionWorkdir["p-other"] = .current },
+    "newSessionAgent": { $0.newSessionAgent["p-other"] = .shell },
+    "newSessionUi": { $0.newSessionUi["p-other"] = .gui },
+    "guiPicks": { $0.guiPicks["other"] = GuiPicks() },
+    "dispatch": {
+      $0.dispatch = $0.dispatch == nil ? SavedDispatch(confirms: [], queues: JSRecord(), held: JSRecord()) : nil
+    },
+    "leaderSessions": { $0.leaderSessions["p-other"] = "s-other" },
+  ]
+  let fields = Set(Mirror(reflecting: base).children.compactMap(\.label))
+  #expect(fields == Set(shown.keys).union(others.keys))
+  for (field, change) in shown {
+    var next = base
+    change(&next)
+    #expect(next != base && base.sameExceptShown(next), "\(field)")
+  }
+  for (field, change) in others {
+    var next = base
+    change(&next)
+    #expect(next != base && !base.sameExceptShown(next), "\(field)")
+  }
+}

@@ -6,6 +6,36 @@
   import WaviCore
   import WaviKit
 
+  /// How often the window's large views ran (Debug builds): the `switch` part checks that a session switch runs only
+  /// the views that show the session, never the whole window (ROADMAP P14).
+  @MainActor
+  enum SwitchCounts {
+    enum Part: Hashable {
+      /// MainWindow's `body`, and its init (the scene making the window again).
+      case window, windowInit
+      /// The detail column (the session screen) and the sidebar's list.
+      case detail, sidebar
+      /// MainWindow's ShownFollowers, which publish the menus' commands.
+      case followers
+    }
+
+    private(set) static var counts: [Part: Int] = [:]
+    /// What each window's ShownFollowers last published as the menus' commands (nil inside: none, the menus greyed), by
+    /// its panes: no focused value reaches the menu bar in a launch from `open`, so the checks read it here.
+    private(set) static var published: [ObjectIdentifier: WindowCommands?] = [:]
+
+    static func publish(_ commands: WindowCommands?, for panes: PaneLayout) {
+      published[ObjectIdentifier(panes)] = .some(commands)
+    }
+
+    static func note(_ part: Part) { counts[part, default: 0] += 1 }
+
+    /// The runs since `before`.
+    static func since(_ before: [Part: Int]) -> [Part: Int] {
+      counts.reduce(into: [:]) { runs, entry in runs[entry.key] = entry.value - (before[entry.key] ?? 0) }
+    }
+  }
+
   extension AcceptanceRun {
     // MARK: cjk — Chinese takes 2 cells
 
@@ -273,10 +303,200 @@
           + "window read-back p50 / max \(Self.median(captureMs)) / \(Int(captureMs.max() ?? 0)) ms; "
           + "switch to the new terminal in the read-back p50 / max \(Self.median(shownMs)) / "
           + "\(Int(shownMs.max() ?? 0)) ms (\(shownMs.count) of 10)")
+      await switchCosts(terminals: ids)
     }
 
-    /// A digest of the area's pixels, counted on a background thread.
-    static func fingerprint(_ image: CGImage, _ area: (rect: CGRect, window: CGSize)) async -> Int {
+    /// The main thread may stall this long while a switch shows the new session (quiet machine).
+    static let switchStallBudgetMs = 50
+    /// The new session is complete in the window within this many display frames.
+    static let switchFramesBudget = 2
+
+    /// One switch, as the user sees it: from `setActive` to the read-back of the session area that stays the same
+    /// twice in a row (the new session drawn complete; a terminal's caret left out, see `caret`), the display frames
+    /// between them and the longest main-thread stall meanwhile.
+    struct SwitchCost {
+      var contentMs = 0.0
+      var frames = 0
+      var stallMs = 0
+      /// The first read-back that differs from before the switch.
+      var firstMs = 0.0
+      /// CPU time the main thread spent from the switch to the content, the check's read-backs left out: unlike the
+      /// times above, it hardly moves with the machine's load.
+      var cpuMs = 0.0
+      /// How often the window's large views ran from the switch to the content (SwitchCounts).
+      var runs: [SwitchCounts.Part: Int] = [:]
+    }
+
+    /// The calling thread's CPU time, in ms.
+    static func threadCPU() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6 }
+
+    /// The rect of a terminal's caret in the window (top-left origin, as `layout.outer`), nil for a chat. SwiftTerm's
+    /// caret fades in and out without ever holding still (an eased 0.7 s opacity animation), so with it no two
+    /// read-backs of a terminal are the same: the time to the content ran to the 2 s cap, and the CPU time with it.
+    func caret(_ id: String) -> CGRect? {
+      func find(_ view: NSView) -> NSView? {
+        for sub in view.subviews {
+          if String(describing: type(of: sub)) == "CaretView" { return sub }
+          if let found = find(sub) { return found }
+        }
+        return nil
+      }
+      guard let view = terminalView(id), view.window === window, let caret = find(view) else { return nil }
+      let rect = caret.convert(caret.bounds, to: nil)
+      return CGRect(x: rect.minX, y: window.frame.height - rect.maxY, width: rect.width, height: rect.height)
+    }
+
+    func switchCost(to id: String) async -> SwitchCost? {
+      let area = (rect: layout.outer, window: window.frame.size)
+      guard area.rect.width > 0, let first = WindowSnapshot.image(of: window) else { return nil }
+      // The caret of the session switched from, and of the one switched to once it is in the window.
+      let from = layout.active().flatMap(caret)
+      var last = await Self.fingerprint(first, area, leaving: [from].compactMap { $0 })
+      let stalls = StallMeter()
+      stalls.start()
+      let ticks = frames.ticks
+      let runs = SwitchCounts.counts
+      let cpuBefore = Self.threadCPU()
+      var readBackCPU = 0.0
+      let switched = CACurrentMediaTime()
+      layout.setActive(id)
+      var changed = false
+      var cost: SwitchCost?
+      while CACurrentMediaTime() - switched < 2 {
+        try? await Task.sleep(for: .milliseconds(4))
+        let readBack = Self.threadCPU()
+        let snapshot = WindowSnapshot.image(of: window)
+        readBackCPU += Self.threadCPU() - readBack
+        guard let image = snapshot else { continue }
+        let now = CACurrentMediaTime()
+        let print = await Self.fingerprint(image, area, leaving: [from, caret(id)].compactMap { $0 })
+        if print != last {
+          let first = changed ? cost?.firstMs ?? 0 : (now - switched) * 1000
+          changed = true
+          cost = SwitchCost(
+            contentMs: (now - switched) * 1000, frames: frames.ticks - ticks, firstMs: first,
+            cpuMs: Self.threadCPU() - cpuBefore - readBackCPU, runs: SwitchCounts.since(runs))
+        } else if changed {
+          break
+        }
+        last = print
+      }
+      let stall = stalls.stop()
+      guard changed, var done = cost else { return nil }
+      done.stallMs = stall
+      return done
+    }
+
+    /// `switchcost`: the switch part's timing alone, on two fresh terminals (for profiling it).
+    func switchCostsAlone() async {
+      var ids: [String] = []
+      for n in 1...2 {
+        guard let id = await shell() else { return }
+        await run(id, "clear; i=1; while [ $i -le 300 ]; do echo \"SC\(n) 第${i}行 中文切换测试\"; i=$((i+1)); done")
+        ids.append(id)
+      }
+      await switchCosts(terminals: ids)
+    }
+
+    /// Switches between terminals and GUI sessions with long transcripts (300 items each), each way six times.
+    func switchCosts(terminals ids: [String]) async {
+      var guis: [String] = []
+      for n in 1...2 {
+        // Gemini CLI: a GUI agent (ACP) not installed here, so no agent starts and the chat holds what is put in it.
+        guard
+          let id = store.createGui(
+            NewSessionRequest(project: project, plan: .current, agent: .agent(.gemini), ui: .gui, task: nil))
+        else { break }
+        layout.setActive(id)
+        await Self.settle(1500)
+        let chat = chats.session(id)
+        var state = GuiState()
+        var changes: [GuiItemChange] = []
+        for i in 0..<100 {
+          changes.append(GuiItemChange(index: 3 * i, item: GuiChatCheck.user("u\(i)", "第 \(n) 个会话的第 \(i) 个问题：切换要快")))
+          changes.append(
+            GuiItemChange(
+              index: 3 * i + 1,
+              item: GuiChatCheck.text(
+                "t\(i)",
+                // The two transcripts look different at a glance (the switch is seen by the area's pixels changing).
+                n == 1
+                  ? "回答 \(i)：**加粗** 和 `code`，以及一段较长的文字，让每条消息有两三行高，像真实的 agent 回复那样。\n\n"
+                    + "```swift\nlet value = \(i)\nprint(value)\n```"
+                  : "## Answer \(i)\n\n- one\n- two\n- three\n\n> A quoted line that is long enough to wrap once."
+              )))
+          changes.append(
+            GuiItemChange(index: 3 * i + 2, item: GuiChatCheck.tool("c\(i)", "Bash", "ls -la src/\(i)", .ok)))
+        }
+        state.apply([.items(changes)])
+        GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+        guis.append(id)
+      }
+      guard guis.count == 2, ids.count >= 2 else {
+        check("switch: cost", false, "could not open two GUI sessions")
+        return
+      }
+      layout.setActive(ids[0])
+      await Self.settle(1500)
+      var costs: [String: [SwitchCost]] = [:]
+      let routes: [(String, String, String)] = [
+        ("terminal → terminal", ids[0], ids[1]), ("terminal → GUI", ids[1], guis[0]), ("GUI → GUI", guis[0], guis[1]),
+        ("GUI → terminal", guis[1], ids[0]),
+      ]
+      for _ in 0..<6 {
+        for (name, from, to) in routes {
+          if layout.active() != from {
+            layout.setActive(from)
+            await Self.settle(600)
+          }
+          if let cost = await switchCost(to: to) { costs[name, default: []].append(cost) }
+          await Self.settle(400)
+        }
+      }
+      var all: [SwitchCost] = []
+      var lines: [String] = []
+      for (name, _, _) in routes {
+        let list = costs[name] ?? []
+        all += list
+        let content = list.map(\.contentMs)
+        let firsts = list.map(\.firstMs)
+        let cpu = list.map(\.cpuMs)
+        let stalls = list.map { Double($0.stallMs) }
+        let frames = list.map { Double($0.frames) }
+        let runs = { (part: SwitchCounts.Part) in list.map { $0.runs[part] ?? 0 }.max() ?? 0 }
+        lines.append(
+          "\(name) (\(list.count)): main-thread CPU p50 \(Self.median(cpu)) / max \(Int(cpu.max() ?? 0)) ms, first change p50 \(Self.median(firsts)) / max \(Int(firsts.max() ?? 0)) ms, content p50 \(Self.median(content)) / p95 \(Self.percentile(content, 0.95)) / max "
+            + "\(Int(content.max() ?? 0)) ms, frames p50 \(Self.median(frames)) / max \(Int(frames.max() ?? 0)), stall p50 "
+            + "\(Self.median(stalls)) / p95 \(Self.percentile(stalls, 0.95)) / max \(Int(stalls.max() ?? 0)) ms, runs per "
+            + "switch (max): window body \(runs(.window)), window init \(runs(.windowInit)), detail column "
+            + "\(runs(.detail)), sidebar list \(runs(.sidebar))")
+      }
+      let worstStall = all.map(\.stallMs).max() ?? 999
+      let frames = all.map { Double($0.frames) }
+      check(
+        "switch: terminal and GUI sessions (300-item transcripts) show complete within \(Self.switchFramesBudget) "
+          + "display frames (p50) and the main thread never stalls more than \(Self.switchStallBudgetMs) ms",
+        all.count == 24 && worstStall <= Self.switchStallBudgetMs
+          && Self.median(frames) <= Self.switchFramesBudget,
+        lines.joined(separator: "; ") + "; content = the session area's read-back stays the same twice in a row")
+      // The window itself never runs again for a switch: only the views that show the session do (ROADMAP P14).
+      let windowRuns = all.map { ($0.runs[.window] ?? 0) + ($0.runs[.windowInit] ?? 0) }.max() ?? 0
+      check(
+        "switch: a session switch runs neither MainWindow's body nor its init (the views showing the session do)",
+        all.count == 24 && windowRuns == 0,
+        "most runs of either in one switch: \(windowRuns) (of \(all.count) switches)")
+      store.remove(guis)
+    }
+
+    static func percentile(_ values: [Double], _ q: Double) -> Int {
+      values.isEmpty ? 0 : Int(values.sorted()[min(values.count - 1, Int(q * Double(values.count)))].rounded())
+    }
+
+    /// A digest of the area's pixels, counted on a background thread; the `leaving` rects (in the window, as the area)
+    /// are left out.
+    static func fingerprint(
+      _ image: CGImage, _ area: (rect: CGRect, window: CGSize), leaving: [CGRect] = []
+    ) async -> Int {
       await Task.detached(priority: .userInitiated) {
         let scale = CGFloat(image.width) / area.window.width
         let rect = CGRect(
@@ -293,6 +513,19 @@
         else { return 0 }
         context.interpolationQuality = .low
         context.draw(crop, in: CGRect(x: 0, y: 0, width: side, height: side))
+        // The bitmap's rows run top to bottom, as the area's y: each rect cleared with 2 pixels round it (the scaling
+        // blends its edge into its neighbours).
+        let unit = (x: CGFloat(side) / area.rect.width, y: CGFloat(side) / area.rect.height)
+        for left in leaving {
+          let x0 = max(0, Int(((left.minX - area.rect.minX) * unit.x).rounded(.down)) - 2)
+          let x1 = min(side, Int(((left.maxX - area.rect.minX) * unit.x).rounded(.up)) + 2)
+          let y0 = max(0, Int(((left.minY - area.rect.minY) * unit.y).rounded(.down)) - 2)
+          let y1 = min(side, Int(((left.maxY - area.rect.minY) * unit.y).rounded(.up)) + 2)
+          guard x0 < x1, y0 < y1 else { continue }
+          for y in y0..<y1 {
+            for x in x0..<x1 { for byte in 0..<4 { data[(y * side + x) * 4 + byte] = 0 } }
+          }
+        }
         var hasher = Hasher()
         hasher.combine(data)
         return hasher.finalize()

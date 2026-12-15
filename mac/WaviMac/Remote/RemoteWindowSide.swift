@@ -28,6 +28,7 @@ final class RemoteWindowSide {
   /// The main window's statuses (set when it appears; the hooks feed it from then on).
   private var status: StatusStore? { guis.status ?? gitButtons.status }
   private var driver: SessionDriver { SessionDriver(store: store, terminals: terminals, guis: guis) }
+  private var input: SessionInput { SessionInput(store: store, terminals: terminals, guis: guis) }
 
   /// What each session's agent last reported of its model, effort and permission (hooks, statusLine).
   private(set) var reported: [String: (model: String?, effort: String?, permission: String?)] = [:]
@@ -44,11 +45,10 @@ final class RemoteWindowSide {
   #endif
   private var pending: Task<Void, Never>?
   private var following = false
-  /// Listening to the StatusStore's changes: its session states are not observable, so an agent's process going away
-  /// (with no SessionEnd hook: killed, crashed, a TUI that just exits) is seen through this.
-  private var listeningToStatus = false
-  /// Each session's TUI changes, one after another (session-io.ts `exclusively`).
-  private var settingQueues: [String: Task<RemoteResult, Never>] = [:]
+  /// The StatusStore listened to: its session states are not observable, so an agent's process going away (with no
+  /// SessionEnd hook: killed, crashed, a TUI that just exits) is seen through its changes. A main window opened again
+  /// brings a new store, which is listened to then (weak: a store that is gone is not mistaken for a new one).
+  private weak var listenedStatus: StatusStore?
 
   init(store: WorkspaceStore, terminals: Terminals, guis: GuiSessions, gitButtons: GitButtons) {
     self.store = store
@@ -113,8 +113,8 @@ final class RemoteWindowSide {
   /// A session's phase changed (its agent came up, or stopped being up): one more pass, which forgets what a process
   /// that is gone reported.
   private func listenToStatus() {
-    guard !listeningToStatus, let status else { return }
-    listeningToStatus = true
+    guard let status, status !== listenedStatus else { return }
+    listenedStatus = status
     status.listen { [weak self] _, previous, next in
       if previous.phase != next.phase { self?.again() }
     }
@@ -176,8 +176,6 @@ final class RemoteWindowSide {
   /// The list the window tells the phone server (bridge.ts `publish`), validated as main validates it.
   func sessions() -> RemoteWindowSessions? {
     guard store.loaded, !store.isPreview else { return nil }
-    // The file is not observed; its drawn state is, and changes with it.
-    _ = store.shell
     let file = store.file
     let facts = status?.facts
     let usage = UsageModel.shared
@@ -207,8 +205,10 @@ final class RemoteWindowSide {
       ships[path] = RemoteWindow.runningExit(
         step, prOpen: prOpen(path), agent: GitButtons.agentLabel(agent?.kind) ?? "", lang: lang)
     }
+    let runs = facts?.workflows ?? [:]
     let items = SessionGroups.sideItems(
-      subagents: facts?.subagents ?? [:], teams: facts?.teams ?? [:], lang: lang)
+      subagents: facts?.subagents ?? [:], runs: runs, teams: facts?.teams ?? [:],
+      unread: Set(runs.keys.filter { status?.live($0).glyph == .done }), lang: lang)
     let list = RemoteWindow.sessions(
       projects: projects, worktrees: worktrees, sessions: sessions, ships: ships, endings: endings, items: items,
       usage: RemoteWindow.usage(usage.usage, accounts: usage.accounts, now: Date().timeIntervalSince1970 * 1000))
@@ -233,7 +233,7 @@ final class RemoteWindowSide {
     guard store.loaded, !store.isPreview, status != nil else { return nil }
     switch command {
     case .send(let session, let text, let paths): return await send(session, text, paths)
-    case .interrupt(let session): return interrupt(session)
+    case .interrupt(let session): return await interrupt(session)
     case .newSession(let request): return await newSession(request)
     case .agentModels(let agent): return await models(agent)
     case .exits(let session): return await exits(session)
@@ -284,7 +284,9 @@ final class RemoteWindowSide {
   }
 
   /// Photos first (a GUI session's attachments, a terminal's input line as its agent reads dropped files), then the
-  /// text and Enter; a restored session is started first (the phone counts as showing it).
+  /// text and Enter once the agent shows it, or with no text Enter once the photos show as `[Image #` (remote/handler.ts
+  /// `send`); a restored session is started first (the phone counts as showing it). Nothing is typed while a dialog or a
+  /// menu is on the screen.
   private func send(_ id: String, _ text: String, _ paths: [String]) async -> RemoteResult {
     guard let session = agentSession(id) else { return fail(.noSession) }
     let phase = status?.state(id)?.phase
@@ -301,28 +303,33 @@ final class RemoteWindowSide {
       _ = await open(id)
       guard await whenReady(id) else { return fail(.notReady) }
     }
-    if let reason = AgentErrorSteps.refusal(session.kind, screen: terminalScreen(id) ?? "") { return .failed(reason) }
-    guard case .ready(let daemon) = terminals.phase else { return fail(.notReady) }
-    if !paths.isEmpty {
-      daemon.terminal(id).write(
-        TerminalAttachments.input(
-          paths, style: TerminalAttachments.Style(session.kind), bracketed: terminalBracketedPaste(id)))
-      try? await Task.sleep(for: .milliseconds(150))
+    if let reason = terminals.sendRefusal(id, session.kind) { return .failed(reason) }
+    guard terminals.sendIO(id) != nil else { return fail(.notReady) }
+    let input = input
+    #if DEBUG
+      let paths = RemoteWindowsCheck.photoPaths?(paths) ?? paths
+    #endif
+    do {
+      // Photos that did not go in stop the send: the text alone would go out and the photo be lost.
+      if !paths.isEmpty { try await input.insertPaths(id, paths) }
+      if text.jsTrimmed.isEmpty {
+        try await input.submitInputLine(id, needle: "[Image #")
+      } else {
+        try await input.submit(id, text)
+      }
+    } catch {
+      return .failed((error as? SendRefused)?.reason ?? "\(error)")
     }
-    if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      daemon.terminal(id).write("\r")
-      return .ok(nil)
-    }
-    return await driver.typeIn(id, text) ? .ok(nil) : fail(.notReady)
+    return .ok(nil)
   }
 
-  /// Esc to the session's agent (a GUI session's stop).
-  private func interrupt(_ id: String) -> RemoteResult {
+  /// Esc to the session's agent behind any send in flight (`interruptAgent`; a GUI session's stop).
+  private func interrupt(_ id: String) async -> RemoteResult {
     guard let session = agentSession(id) else { return fail(.noSession) }
     if session.gui {
       _ = guis.session(id)?.interrupt()
-    } else if case .ready(let daemon) = terminals.phase {
-      daemon.terminal(id).write(ClaudeTerminalSettings.Key.esc)
+    } else {
+      await input.interrupt(id)
     }
     return .ok(nil)
   }
@@ -429,8 +436,16 @@ final class RemoteWindowSide {
     }
     if typed, let text {
       Task { [weak self] in
-        guard let self, await self.whenReady(id) else { return }
-        _ = await self.driver.typeIn(id, text)
+        guard let self else { return }
+        guard await self.whenReady(id) else {
+          print("[remote] the task did not reach the agent: the agent didn't start within a minute")
+          return
+        }
+        do {
+          try await self.input.submit(id, text)
+        } catch {
+          print("[remote] the task did not reach the agent: \(error)")
+        }
       }
     }
     return .ok(.object(JSONObject([("session", .string(id))])))
@@ -521,14 +536,14 @@ final class RemoteWindowSide {
       return .ok(nil)
     }
     guard session.kind == .agent(.claude) else { return fail(.notOnPhone) }
-    let previous = settingQueues[id]
-    let task = Task { @MainActor [weak self] () -> RemoteResult in
-      _ = await previous?.value
-      guard let self else { return .failed(RemoteWindowText.notReady.text(.zh)) }
+    // On the session's own send queue (claude-terminal.ts `exclusively`): no prompt, report or other change types into
+    // the picker meanwhile.
+    let refused = RemoteResult.failed(RemoteWindowText.notReady.text(lang))
+    let done = try? await SessionInput.queue.enqueue(id) { @MainActor [weak self] () -> RemoteResult in
+      guard let self else { return refused }
       return await ClaudeTerminalSettingsDriver(side: self, id: id).change(kind, value)
     }
-    settingQueues[id] = task
-    return await task.value
+    return done ?? refused
   }
 
   /// Why the terminal cannot take keys now (claude-terminal.ts `claudeBusy`), or nil.
@@ -536,7 +551,14 @@ final class RemoteWindowSide {
     guard let state = status?.state(id) else { return RemoteWindowText.notReady.text(lang) }
     if state.status == .running || state.status == .needsYou { return RemoteWindowText.afterTurn.text(lang) }
     if state.phase != .ready { return RemoteWindowText.notReady.text(lang) }
-    return AgentErrorSteps.refusal(state.kind, screen: terminalScreen(id) ?? "")
+    let typing = TerminalInput.typing.typingIn(id)
+    if typing.draft { return RemoteWindowText.unsentText.text(lang) }
+    // Someone is typing at the Mac: a key of theirs inside a picker could save a default.
+    let now = Date().timeIntervalSince1970 * 1000
+    if !Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now) {
+      return RemoteWindowText.typingOnMac.text(lang)
+    }
+    return terminals.sendRefusal(id, state.kind)
   }
 }
 

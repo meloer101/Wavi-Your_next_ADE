@@ -14,10 +14,14 @@
 // new worktree) opens the sheet on that worktree: 当前目录 there, and 创建 adds the session to it; the preset is cleared
 // when the sheet closes. Launch issues (launch-issues.ts, SessionErrorBar.tsx): a worktree git refuses (its branch made
 // behind the sheet's back) shows the bar with Electron's line and no action, and nothing starts; an agent session the
-// daemon refuses to start (a spawn with no size) shows 终端无法启动 with 重新启动, which spawns it. The sessions are ended
-// and the daemon shut down at the end.
+// daemon refuses to start (a spawn with no size) shows 终端无法启动 with 重新启动, which spawns it. What the sidebar does
+// not draw still reaches the views (ROADMAP P14): a worktree recorded with no session, archived and brought back, shows
+// in the Worktree view without and with its record; a schedule's name changed in the workspace shows on the session's
+// chip; a session's start time changed reaches what reads it. The sessions are ended and the daemon shut down at the
+// end.
 #if DEBUG
   import AppKit
+  import Observation
   import SwiftTerm
   import WaviCore
   import WaviKit
@@ -388,6 +392,112 @@
         "restarted \(restarted), state \(refused.map { "\(daemon.terminal($0).state)" } ?? "none"), issue "
           + "\(String(describing: terminals.issues.issues[refused ?? ""])), bar \(after ?? "none")")
 
+      // (8) What the workspace keeps that the sidebar does not draw reaches the views that read it (ROADMAP P14: the
+      // workspace file is observed apart from which session is shown, `WorkspaceStore.revision`).
+      if let inMain {
+        StatusPreview.window?.selectedTab.wrappedValue = inMain
+        InspectorPanels.shared.show(.worktree, session: inMain)
+        let spare = ((path as NSString).deletingLastPathComponent as NSString).appendingPathComponent("wavi-spare")
+        _ = git(repo.rootPath, ["worktree", "add", "-b", "wavi-spare", spare])
+        // Recorded in the workspace with no session: a session made in it, then closed (the record stays).
+        let made = store.create(
+          NewSessionRequest(
+            project: repo.id, plan: .existing(path: spare, branch: "wavi-spare"), agent: .shell, ui: nil, task: nil))
+        let record = made.flatMap { store.worktree(of: $0)?.id }
+        if let made { store.remove([made]) }
+        let real = URL(fileURLWithPath: spare).resolvingSymlinksInPath().path
+        func drawn() -> [String]? {
+          let row = Self.panel?.drawn.all.first { row in
+            [row.info.path, row.info.realPath, row.openPath].contains { $0 == spare || $0 == real }
+          }
+          return row?.worktreeIds
+        }
+        let listed = await wait(seconds: 30) { drawn() == record.map { [$0] } }
+        let before = drawn()
+        // Archived, then brought back: each changes the file only, not the sidebar's model (no session, no row).
+        let shell = store.shell
+        let head = git(spare, ["rev-parse", "HEAD"]).trimmingCharacters(in: .whitespacesAndNewlines)
+        if let record {
+          store.archiveWorktrees(
+            [record], archive: "wavi-spare-archive", at: Date().timeIntervalSince1970 * 1000, commit: head)
+        }
+        let stored = store.file.worktrees.first { $0.id == record }?.archived != nil
+        let archived = await wait(seconds: 5) { drawn() == [] }
+        if let record { store.unarchiveWorktrees([record]) }
+        let back = await wait(seconds: 5) { drawn() == [record ?? ""] }
+        check(
+          "a worktree with no session archived and brought back shows in the Worktree panel without and with its "
+            + "record each time (the sidebar's model did not change)",
+          record != nil && listed && stored && archived && back && store.shell == shell,
+          "record \(record ?? "none"), drawn \(before.map { "\($0)" } ?? "no row"), archived in the workspace "
+            + "\(stored), drawn without it \(archived), back \(back)")
+        // A schedule's name changed in the workspace shows on the shown session's 由定时任务「…」开出 chip.
+        store.updateSession(inMain) { $0.scheduledBy = ScheduledBy(id: "wavi-check", name: "检查甲", planned: 0) }
+        let first = await wait(seconds: 5) { WalkFrames.frame("scheduled-by:检查甲", in: window) != nil }
+        store.updateSession(inMain) { $0.scheduledBy?.name = "检查乙" }
+        let renamed = await wait(seconds: 5) {
+          WalkFrames.frame("scheduled-by:检查乙", in: window) != nil
+            && WalkFrames.frame("scheduled-by:检查甲", in: window) == nil
+        }
+        store.updateSession(inMain) { $0.scheduledBy = nil }
+        check(
+          "a schedule's name changed in the workspace shows on the session's chip", first && renamed,
+          "chip with the first name \(first), with the new name \(renamed)")
+        // A session's start time (the dispatch view's 已启动 time) reaches what reads it.
+        let started = Flag()
+        let was = store.session(inMain)?.startedAt ?? 0
+        withObservationTracking {
+          _ = store.session(inMain)?.startedAt
+        } onChange: {
+          started.on = true
+        }
+        store.updateSession(inMain) { $0.startedAt = was - 60_000 }
+        check(
+          "a session's start time changed in the workspace reaches what reads it", started.on,
+          "observed \(started.on), \(was) → \(store.session(inMain)?.startedAt ?? 0)")
+        if let record { store.forgetWorktrees([record]) }
+        _ = git(repo.rootPath, ["worktree", "remove", "--force", spare])
+
+        // (9) The window's commands (MainWindow's ShownFollowers) follow what they read: ⌘K's palette and a sheet turn
+        // them off and back on. The right panel and the find bar they do not read: ⇧⌘B and ⌘F, taken from them, act on
+        // the panel and the bar as they are when pressed.
+        if let layout = SplitCheck.layout {
+          let panes = ObjectIdentifier(layout)
+          func published() -> WindowCommands?? { SwitchCounts.published[panes] }
+          StatusPreview.window?.selectedTab.wrappedValue = inMain
+          let on = await wait(seconds: 5) { published()??.closeSession != nil }
+          let runs = SwitchCounts.counts[.followers] ?? 0
+          overlays.palette = true
+          let paletteOff = await wait(seconds: 5) { published().map { $0 == nil } == true }
+          overlays.palette = false
+          let paletteOn = await wait(seconds: 5) { published()??.closeSession != nil }
+          overlays.schedules = true
+          let sheetOff = await wait(seconds: 5) { published().map { $0 == nil } == true }
+          overlays.schedules = false
+          _ = await wait(seconds: 5) { window.attachedSheet == nil }
+          let sheetOn = await wait(seconds: 5) { published()??.closeSession != nil }
+          let reran = (SwitchCounts.counts[.followers] ?? 0) - runs
+          check(
+            "the window's commands go off while ⌘K's palette or a sheet is open and come back after (they follow it)",
+            on && paletteOff && paletteOn && sheetOff && sheetOn && reran >= 4,
+            "on \(on), palette off \(paletteOff) on \(paletteOn), sheet off \(sheetOff) on \(sheetOn), followers ran "
+              + "\(reran) times")
+          InspectorPanels.shared.set(inMain, .files)
+          published()??.toggleInspector?()
+          let closed = InspectorPanels.shared.view(inMain) == nil
+          published()??.toggleInspector?()
+          let reopened = InspectorPanels.shared.view(inMain) == .files
+          published()??.find?()
+          let found = await wait(seconds: 5) { WalkFrames.frame("find-bar:\(inMain)", in: window) != nil }
+          check(
+            "⇧⌘B and ⌘F from the window's commands act on the right panel and the find bar as they are when pressed",
+            closed && reopened && found,
+            "panel closed \(closed), reopened on 文件 \(reopened), find bar \(found)")
+        } else {
+          check("the window's commands follow what they read", false, "no main window panes")
+        }
+      }
+
       let ids = [id, inMain, inWorktree, failed, refused].compactMap { $0 }
       for id in ids { daemon.terminal(id).kill() }
       _ = await wait(seconds: 10) {
@@ -400,6 +510,14 @@
     }
 
     // MARK: Helpers
+
+    /// The right panel's Worktree view, as it draws its rows (WorktreeView hands its model over).
+    static weak var panel: WorktreePanelModel?
+
+    /// Set when an observed value changes.
+    private final class Flag: @unchecked Sendable {
+      var on = false
+    }
 
     /// The line of the session's launch-issue bar once it is on screen (`equal`: once it shows that line).
     private static func waitText(_ session: String, equal: String? = nil) async -> String? {

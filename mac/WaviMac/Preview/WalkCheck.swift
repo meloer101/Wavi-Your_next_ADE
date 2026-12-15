@@ -580,7 +580,12 @@ extension View {
       let end = CACurrentMediaTime() + 60
       while CACurrentMediaTime() < end, !ready {
         let screen = self.screen(spec.id)
-        if let dialog = StartupScreen.detectBlockingDialog(screen), !answered.contains(dialog.rawValue) {
+        // Codex's folder trust and hooks review are not answered here: their first choice (Trust and continue, Trust
+        // all and continue) writes to ~/.codex. Wavi trusts the folder per launch, so its trust question is a finding;
+        // the hooks review is answered below with 「Continue without trusting」.
+        if let dialog = StartupScreen.detectBlockingDialog(screen), dialog != .codexTrust, dialog != .codexHooks,
+          !answered.contains(dialog.rawValue)
+        {
           answered.append(dialog.rawValue)
           // Claude Code 2.1.346's trust question starts on 「No, exit」 (measured): ↓ to 「Yes, I trust this folder」.
           // Codex's update offer: ↓ to 「Skip」.
@@ -1790,7 +1795,7 @@ extension View {
     }
   }
 
-  /// The markers drawn, by key (`row:<id>`, `tab:<id>`, `section:<project>`).
+  /// The markers drawn, by key (`row:<id>`, `tab:<id>`, `section:<project>`, `line:<line id>` for a line under a row).
   @MainActor
   enum WalkFrames {
     private final class Box {

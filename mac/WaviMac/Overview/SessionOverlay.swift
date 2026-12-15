@@ -157,7 +157,7 @@ struct SessionOverlay: View {
         if let mark = radar(id) { RadarTagView(mark: mark, short: false) }
         Spacer(minLength: 12)
         HStack(spacing: 4) {
-          Text(verbatim: glyph.word)
+          Text(verbatim: glyph.overlayWord(told: live.told))
           if let since = live.since {
             Text(verbatim: "·")
             ElapsedText(since: since)
@@ -367,7 +367,8 @@ private struct OverlayPicker: View {
                   StatusGlyph(status: status.live(id).glyph)
                   Text(verbatim: title(id)).font(.system(size: 13)).lineLimit(1)
                   Spacer(minLength: 8)
-                  Text(verbatim: status.live(id).glyph.word).font(.system(size: 12)).foregroundStyle(.secondary)
+                  Text(verbatim: status.live(id).glyph.overlayWord(told: status.live(id).told))
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 10)
                 .frame(height: 30)
@@ -398,3 +399,11 @@ private struct OverlayPicker: View {
     @MainActor static var shown: String?
   }
 #endif
+
+extension SessionStatus {
+  /// The status word of an overlay tile's bar and the picker's rows: 等你回答 while the session's leader's `wavi tell`
+  /// waits on the user (overview/model.ts `toldNow`), else the glyph's own word.
+  func overlayWord(told: Bool) -> String {
+    told && self == .waiting ? String(ui: "overview.told", defaultValue: "等你回答") : word
+  }
+}

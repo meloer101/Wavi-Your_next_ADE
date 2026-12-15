@@ -82,10 +82,9 @@
       let row = store.shell.groups.flatMap(\.rows).first { $0.id == leader || $0.tabs.contains(leader) }
       let tabs = SessionTabs(state: { store.shell }, status: status)
       func sidebar() -> some View {
-        Sidebar(
-          groups: store.shell.groups, selection: .constant(.session(leader)), columns: .constant(.all), openProject: {}
-        )
-        .environment(tabs).environment(status)
+        Sidebar(groups: store.shell.groups, columns: .constant(.all), openProject: {})
+          .environment(PaneLayout.selecting(.session(leader)))
+          .environment(tabs).environment(status)
       }
       shots.shoot(
         "148C-leader", CGSize(width: 760, height: 884),
@@ -109,10 +108,18 @@
           && live.action == "旧的「记住我」还留吗？" && notes().dropFirst(before).contains { $0.title.contains("要你决定") },
         "wavi: \(told) glyph \(live.glyph) action \(live.action) notes \(notes().dropFirst(before).map(\.title))")
       shots.shoot("148D-tell", CGSize(width: 264, height: 884), AnyView(sidebar()))
+      // The overview's session overlay names what it waits on (overview/model.ts `toldNow`).
+      let word = live.glyph.overlayWord(told: live.told)
+      check(
+        "while the leader's wavi tell waits, the overview reads 等你回答 (a confirm still reads 等你处理)",
+        live.told && word == "等你回答" && SessionStatus.waiting.overlayWord(told: false) == "等你处理",
+        "told \(live.told) word \(word)")
       let other = await wavi("s-gui", false, false, ["tell", "x"])
       check("wavi tell from a session that does not lead is refused", other.contains("not_allowed"), "wavi: \(other)")
       status.handle(leader, .promptSubmit(prompt: "留着"))
-      let cleared = await wait(seconds: 3) { hub.tells[leader] == nil && status.live(leader).glyph != .waiting }
+      let cleared = await wait(seconds: 3) {
+        hub.tells[leader] == nil && status.live(leader).glyph != .waiting && !status.live(leader).told
+      }
       check(
         "a line the user sends in the leader answers it: the row is no longer waiting", cleared,
         "tells \(hub.tells) glyph \(status.live(leader).glyph)")
@@ -339,6 +346,13 @@
       _ = await wavi(leader, false, false, ["tell", "Keep the old cookie?"])
       _ = await wavi("s-gui", false, false, ["schedule", "Check the CI", "--every", "1h"])
       let asked = status.waviAsk(leader) != nil && status.waviAsk("s-gui") != nil
+      // Gone from the workspace without the tab's close (as its worktree's or project's removal does): its project's
+      // leader entry goes, and with it the tell (dispatch/bridge.ts `forgetLeader` on `leaderSessions`).
+      store.remove([leader])
+      let toldGone = await wait(seconds: 2) { hub.tells[leader] == nil }
+      check(
+        "a leader that leaves the workspace by any path takes its wavi tell with it", asked && toldGone,
+        "tells \(hub.tells.keys.sorted())")
       // The leader as SessionTabs.close does it; s-gui with only the workspace told.
       status.forget(leader)
       terminals.close(leader)

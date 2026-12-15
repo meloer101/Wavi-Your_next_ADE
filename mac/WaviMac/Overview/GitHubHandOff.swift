@@ -72,8 +72,23 @@ enum HandOff {
       }
     }
     if typeIn, let text {
+      // hand-task.ts `sendFirstMessage`: the session starts now even if nothing shows it, and the message is typed in
+      // once its worktree is made and its agent is up.
       let driver = SessionDriver(store: store, terminals: terminals, guis: guis)
-      Task { _ = await driver.send(id, text) }
+      let input = SessionInput(store: store, terminals: terminals, guis: guis)
+      let status = guis.status
+      Task {
+        await driver.startEagerly(id, gui: false)
+        guard await SessionInput.whenAgentReady(id, status: status) else {
+          print("[new-session] the task did not reach the agent: the agent didn't start within 30 s")
+          return
+        }
+        do {
+          try await input.submit(id, text)
+        } catch {
+          print("[new-session] the task did not reach the agent: \(error)")
+        }
+      }
     }
     #if DEBUG
       if hand != nil { GitBoardsProbe.handed.append((request, id)) }

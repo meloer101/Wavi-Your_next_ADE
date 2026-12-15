@@ -14,9 +14,10 @@ struct MainWindow: View {
   let windows: AppWindows
   /// Which window this is: AppWindows.main, or a secondary window's key.
   let key: String
-  /// This window's panes and the session with the keyboard (its shown session).
+  /// This window's panes, the session with the keyboard (its shown session) and the sidebar's selection. A switch
+  /// changes only these, and `body` reads none of them: the views built in `Isolated` and ShownFollowers read them, so
+  /// a switch runs those, not the window and everything in it (ROADMAP P14).
   private let panes: PaneLayout
-  @State private var selection: SidebarSelection?
   @State private var panelWidth: CGFloat = 320
   @State private var columns = NavigationSplitViewVisibility.all
   @State private var overview = OverviewModel()
@@ -57,9 +58,17 @@ struct MainWindow: View {
     launchSplit = launch.split
     self.launch = launch
     let main = key == AppWindows.main
-    let session = main ? panes.active() ?? Self.firstSession(store, launch) : panes.active()
-    _selection = State(initialValue: main && launch.screen == .overview ? .overview : session.map { .session($0) })
-    if main, let view = launch.inspector { InspectorPanels.shared.launch(view, on: session) }
+    #if DEBUG
+      SwitchCounts.note(.windowInit)
+    #endif
+    // The first row once per window: read here on every init, the shown session would be followed by the scene that
+    // makes this view, which would then make the whole window again on every switch.
+    if !panes.selectionStarted {
+      panes.selectionStarted = true
+      let session = main ? panes.active() ?? Self.firstSession(store, launch) : panes.active()
+      panes.selection = main && launch.screen == .overview ? .overview : session.map { .session($0) }
+      if main, let view = launch.inspector { InspectorPanels.shared.launch(view, on: session) }
+    }
     _columns = State(initialValue: windows.record(key)?.sidebarCollapsed == true ? .detailOnly : .all)
     let status = store.makeStatus()
     _status = State(initialValue: status)
@@ -79,6 +88,16 @@ struct MainWindow: View {
   /// This window has the keyboard: its sheets and ⌘K show here.
   private var isKey: Bool { windows.keyWindow == key }
 
+  /// The sidebar's selection, kept in the window's panes.
+  private var selection: SidebarSelection? {
+    get { panes.selection }
+    nonmutating set { panes.selection = newValue }
+  }
+
+  private var rowBinding: Binding<SidebarSelection?> {
+    Binding(get: { [panes] in panes.selection }, set: { [panes] in panes.selection = $0 })
+  }
+
   /// The session with the keyboard ("" for none), kept in the window's panes.
   private var selectedTab: String {
     get { panes.current }
@@ -96,7 +115,7 @@ struct MainWindow: View {
   }
 
   private var tabBinding: Binding<String> {
-    Binding(get: { panes.current }, set: { panes.current = $0 })
+    Binding(get: { [panes] in panes.current }, set: { [panes] in panes.current = $0 })
   }
 
   /// What the window lists: every project in the main window, its project in a secondary one.
@@ -136,25 +155,26 @@ struct MainWindow: View {
       // A session dragged from the sidebar or by a pane's title follows the pointer over the whole window.
       .overlay { SessionDragGhost(layout: panes, store: store) }
       .environment(panes)
-      .focusedSceneValue(\.paneLayout, selection == .overview || !listed(selectedTab) ? nil : panes)
       .focusedSceneValue(\.openProject, overlays.sheetOpen || overlays.palette ? nil : { opener.pick() })
-      .focusedSceneValue(\.windowCommands, menuCommands)
       .overlay(alignment: .top) {
         if overlays.palette && isKey {
-          CommandPalette(
-            state: state, closed: sessionTabs.closed, selection: $selection, selectedTab: tabBinding,
-            commands: commands, opener: opener, project: paletteProject, context: paletteContext,
-            history: paletteHistory)
+          Isolated {
+            CommandPalette(
+              state: state, closed: sessionTabs.closed, selection: rowBinding, selectedTab: tabBinding,
+              commands: commands, opener: opener, project: paletteProject, context: paletteContext,
+              history: paletteHistory)
+          }
         }
       }
-      .background { zoomKey }
+      .background { followers }
       // The board's 会话浮层: its scrim covers the whole window, sidebar included (PRD F9).
       .overlay {
-        if isMain, selection == .overview, overview.layout != nil {
-          SessionOverlay(model: overview, board: tiles.map(\.id)) { id in
-            overview.overlay = nil
-            selectedTab = id
-            selection = .session(id)
+        Isolated {
+          if isMain, selection == .overview, overview.layout != nil {
+            SessionOverlay(model: overview, board: tiles.map(\.id)) { id in
+              overview.overlay = nil
+              show(id)
+            }
           }
         }
       }
@@ -178,8 +198,7 @@ struct MainWindow: View {
               ? DispatchHub.createLeader(request, store: store)
               : HandOff.create(request, hand: hand, store: store, terminals: terminals, guis: guis)
             guard let id = made else { return }
-            selectedTab = id
-            selection = .session(id)
+            show(id)
           }
         }
       }
@@ -187,6 +206,9 @@ struct MainWindow: View {
   }
 
   var body: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.window)
+    #endif
     overlaid
       // Once the workspace is read, the session it was showing comes back (unless the overview was asked for).
       // The main window brings back every window's panes and opens the secondary windows.
@@ -206,13 +228,9 @@ struct MainWindow: View {
         if launchScreen != .overview { selection = .session(id) }
       }
       .only(isMain) { $0.opensSettingsWindow() }
-      .modifier(
-        SessionKeys(
-          selection: $selection, selectedTab: tabBinding, panes: panes.split?.sessions ?? [], windowKey: key)
-      )
+      .modifier(SessionKeys(layout: panes, windowKey: key))
       .only(isMain) {
-        $0.modifier(BrowserRequests(inspector: inspectorBinding, selectedTab: tabBinding, selection: $selection))
-          .modifier(InspectorRequests(inspector: inspectorBinding, selectedTab: tabBinding, selection: $selection))
+        $0.modifier(BrowserRequests(open: openPanel)).modifier(InspectorRequests(open: openPanel))
       }
       .environment(status)
       .environment(sessionTabs)
@@ -231,6 +249,14 @@ struct MainWindow: View {
           dispatch.forget([id])
         }
         sessionTabs.confirms = { [dispatch] in dispatch.confirms }
+        // A session shown: the workspace notes it and the sidebar highlights its row, in the switch's own update.
+        panes.shown = { [store, isMain, weak panes] id in
+          guard !id.isEmpty, let panes else { return }
+          store.noteShown(id, main: isMain)
+          if store.shell.row(id) != nil, panes.selection != .overview, panes.selection != .session(id) {
+            panes.selection = .session(id)
+          }
+        }
         guard isMain else { return }
         connectWindows()
         if store.isPreview, panes.current.isEmpty, let first = Self.firstSession(store, launch) {
@@ -245,9 +271,8 @@ struct MainWindow: View {
           terminals.signals.isGui = { [guis] in guis.isGui($0) }
           terminals.signals.schedule()
           UsageModel.shared.status = status
-          UsageModel.shared.write = { [terminals] id, data in
-            if case .ready(let daemon) = terminals.phase { daemon.terminal(id).write(data) }
-          }
+          UsageModel.shared.io = { [terminals] id in terminals.sendIO(id) }
+          UsageModel.shared.screen = { [terminals] id in terminals.sendScreen(id, scrollback: 0) }
           UsageModel.shared.start()
         } else {
           UsageModel.shared.showPreview()
@@ -277,53 +302,11 @@ struct MainWindow: View {
           }
         #endif
       }
-      // Sessions closed or archived leave their panes (reconcileSplit), in every window (the main window keeps the
-      // secondary ones in step, drawn or not).
-      .onChange(of: listedIds) {
-        let next = panes.reconcile(active: selectedTab, previous: selectedTab, listed: listed)
-        if let next, next != selectedTab { selectedTab = next }
-        if isMain { windows.reconcile() }
-      }
       .onChange(of: panes.split) { previous, split in
         // The split ended: every terminal goes back to the base size (font-zoom.ts `clearTerminalZoom`).
         if previous != nil, split == nil, windows.keys.allSatisfy({ windows.layout($0)?.split == nil }) {
           TerminalZoom.resetAll()
         }
-      }
-      .onChange(of: selection) { _, row in
-        if row == .overview { find.dismiss() }
-      }
-      // A sidebar row and a tab are two ways to pick the session shown: each follows the other. On `body`, not on the
-      // session screen: with the shown session closed the welcome page replaces that screen, and a row picked then
-      // (the neighbour the close selected, a click) has to reach `selectedTab` to bring the screen back.
-      .onChange(of: selection) { _, row in
-        if case .session(let id) = row, id != selectedTab { selectedTab = id }
-      }
-      .onChange(of: selectedTab) { previous, id in
-        // Picked here but shown in another window: that window comes forward with it, this one stays as it was
-        // (workspace.ts `setActiveSession`).
-        if !id.isEmpty, windows.reveal(id, from: key) {
-          selectedTab = previous
-          selection = previous.isEmpty ? nil : .session(previous)
-          return
-        }
-        // A session shown that no pane has takes the focused pane (or the picker's): reconcileSplit.
-        if let next = panes.reconcile(active: id, previous: previous, listed: listed), next != id {
-          selectedTab = next
-          return
-        }
-        // The find bar is the shown session's: another session shown closes it (TerminalSearch.tsx unmounts with its
-        // terminal).
-        if find.session != nil, find.session != id { find.dismiss() }
-        // A workspace's row stands for its worktree's tab shown last: it follows the tab.
-        store.noteShown(id, main: isMain)
-        if state.row(id) != nil, selection != .overview, selection != .session(id) { selection = .session(id) }
-      }
-      // A session shown opens the groups above it, so its row is not folded away (workspace.ts `expandGroups`).
-      .onChange(of: selectedTab, initial: true) { _, id in
-        guard !id.isEmpty, !sessionTabs.groupByStatus else { return }
-        let sessions = store.file.sessions.map { GroupSession(id: $0.id, status: .idle, dispatchedBy: $0.dispatchedBy) }
-        store.expandGroups(SessionGroups.ancestors(sessions, id))
       }
       .onChange(of: columns) { _, now in
         if !isMain { windows.setSidebarCollapsed(key, now == .detailOnly) }
@@ -340,55 +323,116 @@ struct MainWindow: View {
       }
   }
 
-  /// The sidebar column and the detail column.
+  /// What the window does when its shown session, its sidebar row or the sessions listed change, and the menus' and
+  /// keys' commands, which read them.
+  private var followers: some View {
+    ShownFollowers(
+      panes: panes, commands: { menuCommands },
+      paneCommands: { selection == .overview || !listed(selectedTab) ? nil : panes },
+      listed: { listedIds },
+      listedChanged: {
+        // Sessions closed or archived leave their panes (reconcileSplit), in every window (the main window keeps the
+        // secondary ones in step, drawn or not).
+        let next = panes.reconcile(active: selectedTab, previous: selectedTab, listed: listed)
+        if let next, next != selectedTab { selectedTab = next }
+        if isMain { windows.reconcile() }
+      },
+      rowChanged: { row in
+        if row == .overview { find.dismiss() }
+      },
+      tabChanged: { previous, id in
+        // Picked here but shown in another window: that window comes forward with it, this one stays as it was
+        // (workspace.ts `setActiveSession`).
+        if !id.isEmpty, windows.reveal(id, from: key) {
+          selectedTab = previous
+          selection = previous.isEmpty ? nil : .session(previous)
+          return
+        }
+        // A session shown that no pane has takes the focused pane (or the picker's): reconcileSplit.
+        if let next = panes.reconcile(active: id, previous: previous, listed: listed), next != id {
+          selectedTab = next
+          return
+        }
+        // The find bar is the shown session's: another session shown closes it (TerminalSearch.tsx unmounts with its
+        // terminal).
+        if find.session != nil, find.session != id { find.dismiss() }
+        // A workspace's row stands for its worktree's tab shown last: it follows the tab (`panes.shown`, set in the
+        // switch's own update).
+      },
+      tabShown: { id in
+        // `-WaviInspector`: the launch's view follows the shown session until a view is chosen (InspectorPanels.launch).
+        if isMain, !id.isEmpty, let view = launch.inspector { InspectorPanels.shared.launch(view, on: id) }
+        // A session shown opens the groups above it, so its row is not folded away (workspace.ts `expandGroups`).
+        guard !id.isEmpty, !sessionTabs.groupByStatus else { return }
+        let sessions = store.file.sessions.map { GroupSession(id: $0.id, status: .idle, dispatchedBy: $0.dispatchedBy) }
+        store.expandGroups(SessionGroups.ancestors(sessions, id))
+      })
+  }
+
+  /// A request for the right panel (InspectorPanels', BrowserPages'): its session first, then the view on it.
+  private func openPanel(_ session: String?, _ view: InspectorView?) {
+    if let session, session != selectedTab { show(session) }
+    inspector = view
+  }
+
+  /// The sidebar column and the detail column, each built in its own view (`Isolated`): what they read of the
+  /// workspace and the shown session runs them again, not the window.
   private var columnsView: some View {
     NavigationSplitView(columnVisibility: $columns) {
       // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
       // with a 148 pt sidebar.
-      Sidebar(
-        groups: state.groups, selection: $selection, columns: $columns,
-        overview: isMain ? nil : { windows.askMain(.overview) }, openProject: { opener.pick() }
-      )
+      Isolated {
+        Sidebar(
+          groups: state.groups, columns: $columns, overview: isMain ? nil : { windows.askMain(.overview) },
+          openProject: { opener.pick() })
+      }
       .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
-      Group {
-        if isMain, selection == .overview {
-          OverviewBoard(tiles: tiles, model: overview, selection: $selection, selectedTab: tabBinding)
-        } else if listed(selectedTab) {
-          session
-        } else if !isMain {
-          SecondaryEmpty(project: windows.record(key)?.projectId == nil ? nil : windows.title(key))
-        } else if store.loaded {
-          WelcomeView(store: store, opener: opener)
-        } else {
-          Color.clear
-        }
-      }
-      .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
-      // The column's colour runs up under the toolbar, as in 138A / 138B, instead of the toolbar's own band.
-      .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-      .toolbar {
-        // With the sidebar hidden its toolbar items go with it, so the toggle comes back on the detail's side.
-        if columns == .detailOnly {
-          ToolbarItem(placement: .navigation) {
-            SidebarToggle(columns: $columns)
-          }
-          .sharedBackgroundVisibility(.hidden)
-          // What the hidden sidebar would show: how many sessions need you; pressing it shows the sidebar (F10).
-          if status.attention > 0 {
+      Isolated { detail }
+        .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
+        // The column's colour runs up under the toolbar, as in 138A / 138B, instead of the toolbar's own band.
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .toolbar {
+          // With the sidebar hidden its toolbar items go with it, so the toggle comes back on the detail's side.
+          if columns == .detailOnly {
             ToolbarItem(placement: .navigation) {
-              Button {
-                withAnimation { columns = .all }
-              } label: {
-                Text("\(status.attention) 个会话需要你")
-                  .font(.system(size: 13, weight: .medium))
-                  .padding(.horizontal, 6)
+              SidebarToggle(columns: $columns)
+            }
+            .sharedBackgroundVisibility(.hidden)
+            // What the hidden sidebar would show: how many sessions need you; pressing it shows the sidebar (F10).
+            if status.attention > 0 {
+              ToolbarItem(placement: .navigation) {
+                Button {
+                  withAnimation { columns = .all }
+                } label: {
+                  Text("\(status.attention) 个会话需要你")
+                    .font(.system(size: 13, weight: .medium))
+                    .padding(.horizontal, 6)
+                }
+                .help(Text("显示侧栏"))
               }
-              .help(Text("显示侧栏"))
             }
           }
         }
-      }
+    }
+  }
+
+  /// The detail column: the overview, the session screen, or what shows with no session.
+  @ViewBuilder
+  private var detail: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.detail)
+    #endif
+    if isMain, selection == .overview {
+      OverviewBoard(tiles: tiles, model: overview, selection: rowBinding, selectedTab: tabBinding)
+    } else if listed(selectedTab) {
+      session
+    } else if !isMain {
+      SecondaryEmpty(project: windows.record(key)?.projectId == nil ? nil : windows.title(key))
+    } else if store.loaded {
+      WelcomeView(store: store, opener: opener)
+    } else {
+      Color.clear
     }
   }
 
@@ -396,20 +440,6 @@ struct MainWindow: View {
   private var menuCommands: WindowCommands? {
     let blocked = overlays.palette || overlays.sheetOpen || !sessionTabs.pendingClose.isEmpty
     return blocked ? nil : commands
-  }
-
-  /// ⌘= is the unshifted key under ⌘+: it does the same, without a second menu item (windows.ts).
-  private var zoomKey: some View {
-    let zoom = menuCommands?.zoom
-    return Button {
-      zoom?(.bigger)
-    } label: {
-      EmptyView()
-    }
-    .keyboardShortcut("=")
-    .disabled(zoom == nil)
-    .opacity(0)
-    .accessibilityHidden(true)
   }
 
   /// What the menus and ⌘K can do now (WindowCommands).
@@ -548,10 +578,7 @@ struct MainWindow: View {
   /// The right panel's way back to the window: show a session, open the new-session sheet on a worktree.
   private var inspectorActions: InspectorActions {
     InspectorActions(
-      select: { id in
-        selectedTab = id
-        selection = .session(id)
-      },
+      select: { id in show(id) },
       newSession: { [overlays] _, worktree in
         overlays.newSessionWorktree = worktree
         overlays.newSession = true
@@ -569,11 +596,12 @@ struct MainWindow: View {
     store.isPreview ? state.row(id)?.agent ?? .claude : store.session(id).map { AgentMarkKind($0.kind) } ?? .claude
   }
 
-  /// Every session a tab or the sidebar lists (of every project, whichever window this is), closed ones left out.
-  private var listedIds: [String] {
+  /// Every session a tab or the sidebar lists (of every project, whichever window this is), closed ones left out. A
+  /// set: a tab shown in its worktree's row changes the rows' order, not which sessions are listed.
+  private var listedIds: Set<String> {
     let all = store.shell
-    return (all.worktrees.flatMap { $0.tabs.map(\.id) } + all.groups.flatMap { $0.rows.map(\.id) })
-      .filter { !sessionTabs.closed.contains($0) }
+    return Set(all.worktrees.flatMap { $0.tabs.map(\.id) } + all.groups.flatMap { $0.rows.map(\.id) })
+      .subtracting(sessionTabs.closed)
   }
 
   /// Whether a session is listed (and so can be shown).
@@ -585,11 +613,9 @@ struct MainWindow: View {
 
   /// 打开项目: the project's session shown in this window.
   private var opener: ProjectOpener {
-    let tab = tabBinding
-    let row = $selection
-    return ProjectOpener(store: store, guis: guis) { id in
-      tab.wrappedValue = id
-      row.wrappedValue = .session(id)
+    ProjectOpener(store: store, guis: guis) { [panes] id in
+      panes.current = id
+      panes.selection = .session(id)
     }
   }
 
@@ -609,6 +635,15 @@ struct MainWindow: View {
             session: id, request: request,
             inPane: inPane
               ? (EdgeInsets(top: 12, leading: 18, bottom: 16, trailing: 18), id == selectedTab && !panes.picking) : nil)
+        } else if terminals.isHeld(id), let attach = store.attachRequest(id) {
+          // Held across the relaunch: its screen comes back at once; the launch is prepared behind it.
+          TerminalPane(
+            session: id, request: attach, prepared: false,
+            inPane: inPane
+              ? (EdgeInsets(top: 12, leading: 18, bottom: 16, trailing: 18), id == selectedTab && !panes.picking) : nil
+          )
+          // Its preparation gave up: the attach that waited for it ends, and the launch issue shows as before.
+          .task(id: id) { if await store.prepare(id) { terminals.launchGaveUp(id) } }
         } else {
           Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
             .task(id: id) { await store.prepare(id) }
@@ -631,10 +666,7 @@ struct MainWindow: View {
     } else if store.isPreview || store.session(id) != nil {
       SessionDetail(sessionID: id, agent: agent(id), inspectorOpen: inspector != nil)
         // A node or a report in its chat shows that session (Figma 148G / 148H).
-        .environment(\.openSession) { target in
-          selectedTab = target
-          selection = .session(target)
-        }
+        .environment(\.openSession) { target in show(target) }
     } else {
       Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -656,18 +688,6 @@ struct MainWindow: View {
       }
     }
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
-    .background {
-      // ⇧⌘B toggles the right panel, as in the Electron app (SHORTCUTS['toggle-right-panel']); the 显示 menu shows it.
-      Button {
-        menuCommands?.toggleInspector?()
-      } label: {
-        EmptyView()
-      }
-      .keyboardShortcut("b", modifiers: [.command, .shift])
-      .disabled(menuCommands?.toggleInspector == nil)
-      .opacity(0)
-      .accessibilityHidden(true)
-    }
     .toolbar {
       SessionToolbar(
         worktree: state.worktree(of: selectedTab), selectedTab: tabBinding, kind: meterKind,
@@ -675,12 +695,7 @@ struct MainWindow: View {
         path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil,
         scheduledBy: store.session(selectedTab)?.scheduledBy?.name, panels: isMain,
         leader: dispatch.isLeader(selectedTab),
-        openDispatcher: store.session(selectedTab)?.dispatchedBy == nil
-          ? nil
-          : { parent in
-            selectedTab = parent
-            selection = .session(parent)
-          }
+        openDispatcher: store.session(selectedTab)?.dispatchedBy == nil ? nil : { parent in show(parent) }
       ) { kind in
         startTab(like: selectedTab, kind: kind)
       }
@@ -692,9 +707,68 @@ struct MainWindow: View {
           if isMain { selection = .overview } else { windows.askMain(.overview) }
           return
         }
-        selectedTab = id
-        selection = .session(id)
+        show(id)
       })
+  }
+}
+
+/// A view whose content is built in its own body, so what the content reads (the shown session, the workspace) is
+/// observed by this view and runs it again, not the view that holds it (ROADMAP P14).
+struct Isolated<Content: View>: View {
+  @ViewBuilder let content: () -> Content
+
+  var body: some View { content() }
+}
+
+/// What follows the window's shown session (PaneLayout.current), its sidebar row (PaneLayout.selection) and the
+/// sessions listed, read in this view so that a switch runs it, not MainWindow's `body` (ROADMAP P14): the menus' and
+/// the panes' commands, ⌘= and ⇧⌘B (hidden buttons; the 显示 menu shows ⇧⌘B, as SHORTCUTS['toggle-right-panel'] in
+/// the Electron app), and the window's answers to a switch.
+private struct ShownFollowers: View {
+  let panes: PaneLayout
+  /// The menus' commands now; nil while the palette, a sheet or a close confirmation has the keyboard.
+  let commands: () -> WindowCommands?
+  /// The panes the split's menu items act on: none on the overview or with no session shown.
+  let paneCommands: () -> PaneLayout?
+  let listed: () -> Set<String>
+  let listedChanged: () -> Void
+  let rowChanged: (SidebarSelection?) -> Void
+  /// The previous and the new shown session.
+  let tabChanged: (String, String) -> Void
+  /// The shown session, also as the window appears.
+  let tabShown: (String) -> Void
+
+  var body: some View {
+    let commands = commands()
+    #if DEBUG
+      let _ = SwitchCounts.note(.followers)
+      let _ = SwitchCounts.publish(commands, for: panes)
+    #endif
+    ZStack {
+      // ⌘= is the unshifted key under ⌘+: it does the same, without a second menu item (windows.ts).
+      Button {
+        commands?.zoom?(.bigger)
+      } label: {
+        EmptyView()
+      }
+      .keyboardShortcut("=")
+      .disabled(commands?.zoom == nil)
+      Button {
+        commands?.toggleInspector?()
+      } label: {
+        EmptyView()
+      }
+      .keyboardShortcut("b", modifiers: [.command, .shift])
+      .disabled(commands?.toggleInspector == nil)
+    }
+    .opacity(0)
+    .accessibilityHidden(true)
+    .focusedSceneValue(\.paneLayout, paneCommands())
+    .focusedSceneValue(\.windowCommands, commands)
+    .onChange(of: listed()) { listedChanged() }
+    .onChange(of: panes.selection) { _, row in rowChanged(row) }
+    .onChange(of: panes.current) { previous, id in tabChanged(previous, id) }
+    .onChange(of: panes.current, initial: true) { _, id in tabShown(id) }
   }
 }
 

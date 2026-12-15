@@ -152,7 +152,7 @@ struct DispatchGraphCard: View {
   private var adopts: Int { view.waiting.filter(\.isAdopt).count }
 
   private var headText: String {
-    if waiting { return Dispatch.confirmHead(starts: starts, adopts: adopts, lang: AppLang.lang) }
+    if waiting { return Dispatch.graphHead(starts: starts, adopts: adopts, lang: AppLang.lang) }
     let all = view.nodes
     if !all.isEmpty, all.allSatisfy({ $0.declined != nil }) { return String(ui: "没有开 \(all.count) 个会话") }
     return String(ui: "派出 \(all.count) 个会话")

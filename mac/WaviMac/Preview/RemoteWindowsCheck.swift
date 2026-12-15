@@ -32,6 +32,8 @@
     }
 
     private static var activity: NSObjectProtocol?
+    /// Replaces the saved photos' paths before a terminal send uses them (a photo that cannot go into the input line).
+    static var photoPaths: (([String]) -> [String])?
     private static var bin: String { NodePath.join(AppProfile.dir, "check-bin") }
     /// The repository's root, from this file's place in it.
     private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -279,6 +281,22 @@
       check(
         "send types the photo's path and the text into the terminal, then Enter", cliSent.ok && typed,
         "answer \(cliSent.text), typed \(read(typedLog).suffix(300))")
+      // A photo whose path cannot go into the input line stops the send: the phone is told why, the text is not typed.
+      photoPaths = { _ in ["relative/photo.png"] }
+      let typedBefore = read(typedLog).count
+      let lost = await phone.request(
+        "send",
+        [
+          ("session", .string(cliId)), ("text", .string("never typed")),
+          ("photos", .array([.object(JSONObject([("data", photo)]))])),
+        ])
+      photoPaths = nil
+      try? await Task.sleep(for: .milliseconds(500))
+      let typedAfter = String(read(typedLog).dropFirst(typedBefore))
+      check(
+        "a photo that cannot go into the input line fails the send and its text is not typed",
+        !lost.ok && lost.error == "没有放进输入行" && !typedAfter.contains("never typed"),
+        "answer ok \(lost.ok) \(lost.error ?? lost.text), typed after \(typedAfter.suffix(200))")
       let esc = await phone.request("interrupt", [("session", .string(cliId))])
       let escTyped = await waitFor(5) { read(typedLog).split(separator: "\n").contains("chunk:<ESC>") }
       check("interrupt sends Esc to the terminal", esc.ok && escTyped, "answer \(esc.text)")
@@ -293,6 +311,24 @@
         cliRow != nil && usage?["vendor"] == .string("claude") && usage?["windows"]?.array?.isEmpty == false,
         "row \(cliRow.map { OrderedJSON.object($0).stringify().prefix(500) } ?? "none"), usage \(usage.map { OrderedJSON.object($0).stringify() } ?? "none")"
       )
+
+      // Someone at the Mac comes first (claude-terminal.ts `claudeBusy`): unsent text in the terminal, then a key just
+      // typed, refuse the change; a key five seconds old does not.
+      func tryPermission() async -> (ok: Bool, text: String) {
+        let answer = await phone.request(
+          "set-setting",
+          [("session", .string(cliId)), ("kind", .string("permission")), ("value", .string("acceptEdits"))])
+        return (answer.ok, answer.text)
+      }
+      TerminalInput.typing.noteInput(cliId, "half a line", now: TerminalInput.nowMs)
+      let drafted = await tryPermission()
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs)
+      let typing = await tryPermission()
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs - 5_000)
+      check(
+        "set-setting waits while the Mac's terminal has unsent text, or was typed in under 3 s ago",
+        !drafted.ok && drafted.text.contains("终端里有没发出的文字") && !typing.ok && typing.text.contains("Mac 上正在输入"),
+        "drafted \(drafted.text), typing \(typing.text)")
 
       // 会话设置 by Claude's TUI: permission (shift+tab), model and effort (`s`: this session only).
       let permission = await phone.request(
@@ -576,8 +612,10 @@
           if (mode === 'effort' && c === 's') { note = 'Set effort level to ' + EFFORTS[effort][0] + ' for this session only'; mode = 'input'; continue }
           if (mode !== 'input') continue
           if (c === '\r') {
-            if (line === '/exit') process.exit(0)
-            if (line === '/effort') mode = 'effort'
+            // As Claude Code: a command's trailing blanks do not count (the send protocol types "/exit ").
+            const cmd = line.trim()
+            if (cmd === '/exit') process.exit(0)
+            if (cmd === '/effort') mode = 'effort'
             else note = 'You said: ' + line
             line = ''
             continue

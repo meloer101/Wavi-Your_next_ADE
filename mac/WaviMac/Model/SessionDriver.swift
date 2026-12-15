@@ -1,6 +1,6 @@
-// Sessions started and written to without the user's hand: dispatch's children and messages (DispatchHub), a 定时任务's
-// run and a claimed issue's session (Automation/ScheduleRunner, IssueRunner). The port of creation.ts `startEagerly`,
-// new-session/launch.ts `launchWorktreeSession` and a simplified §6.9 send.
+// Sessions started without the user's hand: dispatch's children (DispatchHub), a 定时任务's run and a claimed issue's
+// session (Automation/ScheduleRunner, IssueRunner). The port of creation.ts `startEagerly` and new-session/launch.ts
+// `launchWorktreeSession`; what they are sent goes through SessionInput (PRD §6.9).
 import Foundation
 import WaviCore
 import WaviKit
@@ -10,6 +10,9 @@ struct SessionDriver {
   let store: WorkspaceStore
   let terminals: Terminals
   let guis: GuiSessions
+
+  /// What these sessions are sent goes through the send protocol.
+  var input: SessionInput { SessionInput(store: store, terminals: terminals, guis: guis) }
 
   /// A session in a new worktree, as 新建会话 makes it (launch.ts `NewWorktreeSession`).
   struct WorktreeLaunch {
@@ -49,23 +52,6 @@ struct SessionDriver {
       }
       try? await Task.sleep(for: .milliseconds(100))
     }
-  }
-
-  /// A simplified §6.9 send: the text as one bracketed paste, then Enter. False when the terminal is not running.
-  func typeIn(_ id: String, _ text: String) async -> Bool {
-    guard case .ready(let daemon) = terminals.phase else { return false }
-    let terminal = daemon.terminal(id)
-    guard case .running = terminal.state else { return false }
-    terminal.write("\u{1b}[200~" + text.replacingOccurrences(of: "\r\n", with: "\n") + "\u{1b}[201~")
-    try? await Task.sleep(for: .milliseconds(150))
-    terminal.write("\r")
-    return true
-  }
-
-  /// A message into a session: a GUI session's chat, else typed into its terminal. False when it did not go in.
-  func send(_ id: String, _ text: String) async -> Bool {
-    if store.session(id)?.gui == true { return await guis.deliver(id, text) == true }
-    return await typeIn(id, text)
   }
 
   /// launch.ts `launchWorktreeSession`: the session is added at once (not shown) over the worktree that is still being

@@ -2,13 +2,16 @@
 // app's real models with scripted agent events, then quits (0 when every check passed):
 // - a TodoWrite list gives the progress text and the sidebar row's line; subagents, a pending start and a team give the
 //   rows under their session, the team its lanes;
+// - Claude's workflow run (Figma 74D) is one member and a line with its phases under its session, in the models and in
+//   the main window's sidebar, where a click on it folds and unfolds its phases; an ended run stays until the turn is read;
 // - /compact shows at 80 % of the context, not at 79 %; a 定时任务's session and Claude's /loop timers carry their marks;
 // - a dispatched session folds under the session that started it and unfolds with its group;
 // - the board overlay takes one to four sessions and refuses a fifth, keeps its resized columns, outlives leaving the
 //   board, and 看板 is ⇧⌘A; two worktrees editing one file give the radar's mark, and 让 agent rebase's text names it;
 // - HookRelay follows a turn's edits and checks into `AgentEvent.checks`, which reach the facts;
 // - 设置 · 额度's chart data (bars, KPIs, projects, heatmap levels) from sample records.
-// `-WaviSessionMetaShots <dir>`: the P7 parts drawn off screen (Figma section 142, frames C–K), light and dark.
+// `-WaviSessionMetaShots <dir>`: the P7 parts drawn off screen (Figma section 142, frames C–K) and the sidebar with a
+// workflow run (74D), light and dark.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -39,7 +42,7 @@
           if let shots {
             let made = shoot(shots, services, environments)
             results.append(
-              Result(check: "the P7 parts are drawn off screen", pass: made.count == 18, detail: "\(made)"))
+              Result(check: "the P7 parts are drawn off screen", pass: made.count == 20, detail: "\(made)"))
           }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           write(results, path)
@@ -78,7 +81,132 @@
     private static let hour = 3_600_000.0
     private static func now() -> Double { Date().timeIntervalSince1970 * 1000 }
 
+    // MARK: Workflow runs
+
+    /// Figma 74D: Claude's workflow runs under their session, in the models and in the main window's sidebar.
+    private static func workflowRows(
+      _ lead: String, _ store: WorkspaceStore, _ status: StatusStore, _ tabs: SessionTabs,
+      rows: () -> [SessionRowState], group: () -> [String], check: (String, Bool, String) -> Void
+    ) async {
+      func row() -> SessionRowState? { rows().first { $0.id == lead || $0.tabs.contains(lead) } }
+      func describe(_ lines: [SideRow]) -> String {
+        "\(lines.map { "\($0.kind.map { "\($0)" } ?? "sub") \($0.title) \($0.right ?? "") \($0.glyph.map { "\($0)" } ?? "")" })"
+      }
+      let before = row()?.fold?.total ?? 0
+      status.handle(lead, .workflows([workflow]))
+      let after = row()?.fold?.total ?? 0
+      check("a workflow run is one member of its session, its phases none", after == before + 1, "\(before) → \(after)")
+
+      store.toggleGroup(owner: lead, tabs: group())
+      let lines = row()?.after ?? []
+      let run = lines.first { $0.kind == .workflow }
+      let phases = lines.filter { $0.kind == .phase }
+      check(
+        "a run is a line before its session's subagents (the team last): state, name, the current phase's done / all",
+        lines.map(\.kind) == [.workflow, .phase, .phase, .phase, nil, nil, .team, .teammate, .teammate]
+          && run?.title == "auth-cookie-migration" && run?.right == "2 / 4" && run?.glyph == .running,
+        describe(lines))
+      check(
+        "its phases are lines under it: state, title, done / all",
+        phases.map(\.title) == ["调研", "改写", "核对"] && phases.map(\.right) == ["3 / 3", "2 / 4", "—"]
+          && phases.map(\.glyph) == [.doneUnread, .running, .idle],
+        describe(phases))
+      let runId = "workflow:\(workflow.key)"
+      tabs.toggleRun(runId)
+      let folded = row()?.after ?? []
+      tabs.toggleRun(runId)
+      let unfolded = row()?.after ?? []
+      check(
+        "folding a run leaves its line and drops its phases; unfolding brings them back",
+        folded.contains { $0.id == runId } && !folded.contains { $0.kind == .phase }
+          && unfolded.filter { $0.kind == .phase }.count == 3,
+        "folded \(describe(folded)), unfolded \(unfolded.count)")
+
+      // The main window draws the same lines; a click on the run's line folds its phases there.
+      let window = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+      let runKey = "line:\(runId)"
+      let phaseKeys = (0..<3).map { "line:phase:\(workflow.key):\($0)" }
+      func drawn(_ key: String) -> Bool { window.map { WalkFrames.frame(key, in: $0) != nil } ?? false }
+      func markers() -> String {
+        window.map { "\(WalkFrames.keys(in: $0).filter { $0.hasPrefix("line:") })" } ?? "no main window"
+      }
+      let shown = await wait(seconds: 5) { drawn(runKey) && phaseKeys.allSatisfy(drawn) }
+      let frames = ([runKey] + phaseKeys).compactMap { key in window.flatMap { WalkFrames.frame(key, in: $0) } }
+      check(
+        "the main window's sidebar draws the run and its phases", shown,
+        "\(markers()); frames \(frames.map { "y \(Int($0.minY)) h \(Int($0.height)) x \(Int($0.minX))" })")
+      if let window, shown {
+        await click(runKey, in: window)
+        let hidden = await wait(seconds: 3) { drawn(runKey) && !phaseKeys.contains(where: drawn) }
+        check("a click on the run's line folds its phases in the window", hidden, markers())
+        await click(runKey, in: window)
+        let back = await wait(seconds: 3) { phaseKeys.allSatisfy(drawn) }
+        check("a second click unfolds them", back, markers())
+      }
+
+      status.handle(lead, .workflows([]))
+
+      // A run that ended stays while the session's turn is unread, then goes. The check's sessions are terminals, whose
+      // status no hook moves: the lead is tracked as a Claude session in a status store of its own, nobody looking.
+      let claude = StatusStore()
+      claude.post = { _ in }
+      claude.setBadge = { _ in }
+      claude.track(
+        lead,
+        state: SessionState(
+          kind: .agent(.claude), now: now(), options: .init(status: .idle, lastActivityAt: now(), phase: .ready)),
+        fallback: "")
+      let claudeTabs = SessionTabs(state: { store.shell }, status: claude)
+      func claudeLines() -> [SideRow] {
+        claudeTabs.sections(store.shell.groups).flatMap(\.rows).first { $0.id == lead || $0.tabs.contains(lead) }?
+          .after ?? []
+      }
+      let endedId = "workflow:\(ended.key)"
+      claude.handle(lead, .workflows([ended]))
+      claude.handle(lead, .stop(message: "好了", workflows: nil))
+      let unread = claude.live(lead).glyph == .done
+      let kept = claudeLines().contains { $0.id == endedId }
+      claude.signal(lead, .viewed)
+      let read = claude.live(lead).glyph != .done
+      let gone = !claudeLines().contains { $0.id == endedId }
+      check(
+        "an ended run stays while its session's turn is unread and goes once it is read",
+        unread && kept && read && gone,
+        "unread \(unread), kept \(kept), read \(read), gone \(gone): \(describe(claudeLines()))")
+      store.toggleGroup(owner: lead, tabs: group())
+    }
+
+    /// A left click on a marker in `window` (WalkFrames), through the app's event queue as the mouse delivers it.
+    private static func click(_ key: String, in window: NSWindow) async {
+      guard let frame = WalkFrames.frame(key, in: window) else { return }
+      let point = NSPoint(x: frame.midX, y: frame.midY)
+      for (type, clicks) in [(NSEvent.EventType.mouseMoved, 0), (.leftMouseDown, 1), (.leftMouseUp, 1)] {
+        guard
+          let event = NSEvent.mouseEvent(
+            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks,
+            pressure: type == .leftMouseUp ? 0 : 1)
+        else { continue }
+        NSApp.postEvent(event, atStart: false)
+        if type == .mouseMoved { try? await Task.sleep(for: .milliseconds(80)) }
+      }
+      try? await Task.sleep(for: .milliseconds(200))
+    }
+
     // MARK: Samples
+
+    /// Figma 74D's run: 调研 done, 改写 at 2 of 4, 核对 not started.
+    static let workflow = WorkflowRun(
+      key: "wf_meta", name: "auth-cookie-migration", status: .running,
+      phases: [WorkflowPhase(title: "调研"), WorkflowPhase(title: "改写"), WorkflowPhase(title: "核对")],
+      agents: (0..<3).map { WorkflowAgent(label: "r\($0)", phase: 0, state: .done) }
+        + [WorkflowAgentState.done, .done, .running, .queued].enumerated().map {
+          WorkflowAgent(label: "w\($0.offset)", phase: 1, state: $0.element)
+        })
+
+    static let ended = WorkflowRun(
+      key: "wf_meta_done", name: "cleanup", status: .completed, phases: [WorkflowPhase(title: "清理")],
+      agents: [WorkflowAgent(label: "c1", phase: 0, state: .done), WorkflowAgent(label: "c2", phase: 0, state: .done)])
 
     static let todos = [
       TodoItem(id: "1", text: "读 auth 中间件", status: .completed),
@@ -249,6 +377,7 @@
           && lanes.ticks.last?.label == "现在",
         "bars \(lanes.bars.map { "\($0.lane) \($0.kind)" }), arrows \(lanes.arrows.count), ticks \(lanes.ticks.map(\.label))"
       )
+      await workflowRows(lead, store, status, tabs, rows: rows, group: group, check: check)
       let pending = SessionGroups.pendingItems([(childId: "c9", parentId: parent, title: "补 auth 的测试")], lang: lang)
       check(
         "a run waiting for 开始 is a 待开始 line under its session", pending[parent]?.first?.kind == .pending,
@@ -482,8 +611,8 @@
       let month = UsageStats.usageView(data, period: .month, now: at)
 
       func sidebar() -> some View {
-        Sidebar(
-          groups: shell.groups, selection: .constant(.session("cookie")), columns: .constant(.all), openProject: {})
+        Sidebar(groups: shell.groups, columns: .constant(.all), openProject: {})
+          .environment(PaneLayout.selecting(.session("cookie")))
       }
       let parts: [(String, CGSize, AnyView)] = [
         (
@@ -573,6 +702,24 @@
           {
             made.append("142I-rebase-\(suffix)")
           }
+        }
+      }
+      // 74D: a workflow run under its session with its phases unfolded; the session's other members left out.
+      let flowStatus = StatusStore.preview(shell)
+      flowStatus.handle("cookie", .workflows([workflow]))
+      let flowTabs = SessionTabs(state: { shell }, status: flowStatus)
+      for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        let size = CGSize(width: 264, height: 884)
+        let root = environments(
+          AnyView(
+            sidebar().frame(width: size.width, height: size.height, alignment: .topLeading)
+              .background(Color(nsColor: .windowBackgroundColor))
+              .environment(flowTabs).environment(flowStatus).environment(store)))
+        if write(
+          root, size: size, appearance: appearance,
+          to: (dir as NSString).appendingPathComponent("74D-workflow-\(suffix).png"))
+        {
+          made.append("74D-workflow-\(suffix)")
         }
       }
       return made

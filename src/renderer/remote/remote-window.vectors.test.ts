@@ -201,6 +201,13 @@ const LISTS: ListIn[] = [
         { id: 'sub2', title: '审查 cookie 选项', model: '' },
         { id: 'pending:p1', title: '待开始', kind: 'pending', right: '待开始' }
       ],
+      kid: [
+        { id: 'workflow:wf_k', title: 'review /wt/refresh-codex', kind: 'workflow', glyph: 'running', right: '1 / 3' },
+        { id: 'phase:wf_k:0', title: '审查', kind: 'phase', glyph: 'done_unread', right: '3 / 3' },
+        { id: 'phase:wf_k:1', title: '核实', kind: 'phase', glyph: 'running', right: '1 / 3' },
+        { id: 'workflow:wf_old', title: 'cleanup', kind: 'workflow', glyph: 'done_unread', right: '2 / 2' },
+        { id: 'phase:wf_old:0', title: '清理', kind: 'phase', glyph: 'done_unread', right: '2 / 2' }
+      ],
       grand: [{ id: 'sub9', title: '孙辈的子 agent', model: 'Haiku' }],
       solo: [
         { id: 'team', title: '队伍 · 2 人', kind: 'team' },

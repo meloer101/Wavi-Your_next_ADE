@@ -1,11 +1,14 @@
 // What a session's visible terminal screen says about the agent's startup and dialogs (phase 2 · A6/A7). Port of
 // src/shared/startup-screen.ts (and send-protocol.ts's detectBlockingDialog); Tests/WaviKitTests/Vectors/
-// session-state-machine.json holds its outputs. The regular expressions are written out as UTF-16 searches.
+// session-state-machine.json and startup-screen.json hold its outputs. The regular expressions are written out as
+// UTF-16 searches.
 
 /// The first-run dialogs that swallow keystrokes.
 public enum BlockingDialog: String, Hashable, Sendable {
   case claudeTrust = "claude-trust"
   case codexTrust = "codex-trust"
+  /// Codex's `Hooks need review` (0.167): a hook is new or changed.
+  case codexHooks = "codex-hooks"
   case codexUpdate = "codex-update"
 }
 
@@ -52,9 +55,15 @@ public enum StartupScreen {
     return border ? false : nil
   }
 
+  /// Codex 0.167 asks `Trust this folder?` with `Trust and continue` / `Open restricted` (older ones `Do you trust the
+  /// contents of this directory?`), and stops on `Hooks need review` (`Trust all and continue`) when a hook is new or
+  /// changed.
   public static func detectBlockingDialog(_ screen: String) -> BlockingDialog? {
     if screen.jsIncludes("Yes, I trust this folder") { return .claudeTrust }
-    if screen.jsIncludes("Do you trust the contents of this directory?") { return .codexTrust }
+    if screen.jsIncludes("Do you trust the contents of this directory?") || screen.jsIncludes("Trust and continue") {
+      return .codexTrust
+    }
+    if screen.jsIncludes("Hooks need review") && screen.jsIncludes("Trust all and continue") { return .codexHooks }
     if screen.jsIncludes("Update available!") && screen.jsIncludes("Skip until next version") { return .codexUpdate }
     return nil
   }
@@ -169,6 +178,7 @@ public enum StartupScreen {
   public static func blockedAction(_ reason: BlockedReason, lang: Lang) -> String {
     switch reason {
     case .dialog(.codexUpdate): localized("等你确认：更新提示", lang)
+    case .dialog(.codexHooks): localized("等你确认：审查 hooks", lang)
     case .dialog: localized("等你确认：信任此文件夹", lang)
     case .prompt: localized("等你回答：终端里的提示", lang)
     }

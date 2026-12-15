@@ -616,6 +616,17 @@ extension Dispatch {
 
   /// The confirm strip's head line, the dispatcher's sidebar line and its notification: `想开 N 个会话`, with a
   /// leader's adopt requests `想开 N 个会话 · 接管 M 个`, only those `想接管 M 个会话`.
+  /// The GUI graph's header while it waits for 开始 (src/renderer/gui/Dispatch.tsx `wants`, Figma 148F): what it wants
+  /// to open and what it wants to take over, each in full, joined by ` · ` (the bar and the sidebar use `confirmHead`).
+  /// In English the second part goes on in lower case, as the TS writes it.
+  public static func graphHead(starts: Int, adopts: Int, lang: Lang) -> String {
+    let m = DispatchText.of(lang)
+    var adopt = m.wantsToAdopt(adopts)
+    if starts > 0, lang == .en { adopt = adopt.prefix(1).lowercased() + adopt.dropFirst() }
+    return [starts > 0 ? m.wantsToOpen(starts) : nil, adopts > 0 ? adopt : nil]
+      .compactMap { $0 }.joined(separator: " · ")
+  }
+
   public static func confirmHead(starts: Int, adopts: Int, lang: Lang) -> String {
     let m = DispatchText.of(lang)
     if adopts == 0 { return m.wantsToOpen(starts) }

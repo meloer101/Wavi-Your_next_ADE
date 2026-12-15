@@ -11,6 +11,16 @@
   import SwiftUI
   import WaviKit
 
+  extension PaneLayout {
+    /// A window's panes with `row` selected in its sidebar (the selection is the window's, PaneLayout.selection): the
+    /// checks draw the sidebar over it.
+    static func selecting(_ row: SidebarSelection?) -> PaneLayout {
+      let layout = PaneLayout()
+      layout.selection = row
+      return layout
+    }
+  }
+
   @MainActor
   enum SidebarCheck {
     private struct Result: Encodable {
@@ -194,12 +204,11 @@
         let name = byStatus ? "141H-status" : "141I-project"
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
           let size = NSSize(width: 264, height: 884)
-          let view = Sidebar(
-            groups: shell.groups, selection: .constant(.session("cookie")), columns: .constant(.all), openProject: {}
-          )
-          .frame(width: size.width, height: size.height)
-          .environment(Overlays()).environment(tabs).environment(status).environment(store)
-          .environment(gitButtons).environment(automation).environment(services)
+          let view = Sidebar(groups: shell.groups, columns: .constant(.all), openProject: {})
+            .environment(PaneLayout.selecting(.session("cookie")))
+            .frame(width: size.width, height: size.height)
+            .environment(Overlays()).environment(tabs).environment(status).environment(store)
+            .environment(gitButtons).environment(automation).environment(services)
           let host = NSHostingView(rootView: view)
           let window = NSWindow(
             contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless],

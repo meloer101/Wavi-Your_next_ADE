@@ -117,6 +117,12 @@ final class DispatchHub {
       reply(200, service.hookEvent(hook.event, agent: hook.agent, sessionId: hook.sessionId, payload: payload))
     }
     terminals.hooks.dispatchStarted()
+    // A leader closed (its tab, its worktree, its project) or no longer the leader leaves no `wavi tell` behind
+    // (dispatch/store.ts `forgetLeader`).
+    store.leadersGone = { [weak self] gone in
+      guard let self, tells.keys.contains(where: gone.contains) else { return }
+      tells = tells.filter { !gone.contains($0.key) }
+    }
     restore()
     for _ in 0..<100 where terminals.hooks.status == nil { try? await Task.sleep(for: .milliseconds(100)) }
     terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
@@ -178,11 +184,15 @@ final class DispatchHub {
     var counts: [String: Int] = [:]
     for r in scheduleRequests { counts[r.sessionId, default: 0] += 1 }
     for (id, n) in counts where asks[id] == nil { asks[id] = String(ui: "想建 \(n) 个定时任务") }
-    for (id, text) in tells where asks[id] == nil && !text.isEmpty { asks[id] = Dispatch.tellLabel(text) }
+    var told: Set<String> = []
+    for (id, text) in tells where asks[id] == nil && !text.isEmpty {
+      asks[id] = Dispatch.tellLabel(text)
+      told.insert(id)
+    }
     // A session that is gone asks nothing (its status was forgotten with it).
     for id in asks.keys where store.session(id) == nil { asks[id] = nil }
     guard let status = terminals.hooks.status else { return }
-    for id in asked.union(asks.keys) { status.setWaviAsk(id, asks[id]) }
+    for id in asked.union(asks.keys) { status.setWaviAsk(id, asks[id], tell: told.contains(id)) }
     asked = Set(asks.keys)
   }
 
@@ -330,7 +340,7 @@ final class DispatchHub {
     case .read(let id, let offset): return await read(caller, id, offset)
     case .send(let id, let text): return await send(caller, request, id, text)
     case .report(let text): return report(caller, text)
-    case .stop(let id): return stop(caller, id)
+    case .stop(let id): return await stop(caller, id)
     case .taskAdd, .taskUpdate, .taskLs, .taskShow:
       return await taskCommand(caller, request.command)
     case .schedule(let text, let when, let title, let agent):
@@ -917,7 +927,7 @@ final class DispatchHub {
     )
   }
 
-  private func stop(_ caller: Place, _ id: String) -> WaviResult {
+  private func stop(_ caller: Place, _ id: String) async -> WaviResult {
     let child: Place
     switch target(caller, id) {
     case .success(let own): child = own
@@ -932,8 +942,8 @@ final class DispatchHub {
     guard status == .running else { return .ok("It was not working on anything.") }
     if child.session.gui {
       _ = guis.session(id)?.interrupt()
-    } else if case .ready(let daemon) = terminals.phase {
-      daemon.terminal(id).write("\u{1b}")
+    } else {
+      await driver.input.interrupt(id)
     }
     return .ok("Interrupted its current turn. The session and its work stay.")
   }
@@ -1078,10 +1088,18 @@ final class DispatchHub {
     switch Dispatch.reportChannel(of: agent) {
     case .manual: return .noChannel
     case .send:
+      let typing = TerminalInput.typing.typingIn(id)
       guard let state = state(id), state.phase == .ready,
-        Dispatch.maySendNow(status: state.status, lastKeyAt: nil, draft: false, now: now())
+        Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now())
       else { return .noChannel }
-      return await driver.typeIn(id, text) ? .delivered : .failed
+      do {
+        try await driver.input.submit(id, text)
+        return .delivered
+      } catch {
+        // reports.ts `deliverTo`: the caller holds it for 送进去, which shows the reason when it fails again.
+        FileHandle.standardError.write(Data("[dispatch] not typed into \(id): \(error)\n".utf8))
+        return .failed
+      }
     case .claudeInbox, .codexQueue, .piExtension:
       var fields: [(String, OrderedJSON)] = [("sessionId", .string(id)), ("agent", .string(agent.rawValue))]
       if let thread = session.agentSessionId { fields.append(("agentSessionId", .string(thread))) }
@@ -1099,9 +1117,10 @@ final class DispatchHub {
     persist()
   }
 
-  /// 送进去 under a session: what waits there, typed in (or into a GUI session's chat) as one message the user sent.
-  func sendHeld(_ id: String) async -> Bool {
-    guard let items = held.removeValue(forKey: id), !items.isEmpty else { return true }
+  /// 送进去 under a session: what waits there, typed in (or into a GUI session's chat) as one message the user sent
+  /// (reports.ts `sendHeld`). Why it did not go in (a dialog on screen refuses it, PRD §6.9), or nil.
+  func sendHeld(_ id: String) async -> String? {
+    guard let items = held.removeValue(forKey: id), !items.isEmpty else { return nil }
     persist()
     var reports: [ChildReport] = []
     var texts: [String] = []
@@ -1113,10 +1132,15 @@ final class DispatchHub {
     }
     let lead = reports.isEmpty ? [] : [Dispatch.reportText(reports, running: stillRunning(id, reports), lang: lang)]
     let text = (lead + texts).joined(separator: "\n\n")
-    let sent = store.session(id)?.gui == true ? await guiDeliver(id, text) == true : await driver.typeIn(id, text)
-    if !sent { held[id] = items + (held[id] ?? []) }
+    var problem: String?
+    do {
+      try await driver.input.submit(id, text)
+    } catch {
+      problem = (error as? SendRefused)?.reason ?? "\(error)"
+      held[id] = items + (held[id] ?? [])
+    }
     persist()
-    return sent
+    return problem
   }
 
   // MARK: - Texts `wavi` prints, and the few the user sees

@@ -36,7 +36,7 @@ final class BranchSync {
   private func observe() {
     withObservationTracking {
       _ = store.loaded
-      _ = store.shell
+      _ = store.file
     } onChange: { [weak self] in
       Task { @MainActor in self?.observe() }
     }

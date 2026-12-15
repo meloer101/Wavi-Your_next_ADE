@@ -61,7 +61,22 @@ final class WorkspaceStore {
   /// The window's live status: told about sessions added, seeded with the saved ones.
   @ObservationIgnored private var status: StatusStore?
   @ObservationIgnored var now: () -> Double = WallClock.milliseconds
-  @ObservationIgnored private(set) var file: WorkspaceFile
+  /// The workspace as saved. Reading it observes `revision`, so a view or watcher that reads any of it runs again when
+  /// it changes, except for the saved copy of the window state a session switch writes (`WorkspaceFile.sameExceptShown`):
+  /// the main window's session and panes (`activeSessionId`, `split`: tree and sizes), each worktree's tab
+  /// (`worktreeTabs`) and every secondary window (`windows`: which there are, their sessions, panes, projects, frames,
+  /// full screen, sidebar folds). What depends on those reads the live state instead: the windows' PaneLayout and
+  /// AppWindows, and `shell`, which draws the worktrees' tabs (ROADMAP P14).
+  var file: WorkspaceFile {
+    _ = revision
+    return stored
+  }
+  @ObservationIgnored private var stored: WorkspaceFile
+  /// Bumped when the workspace changes in more than its saved window state (`file`).
+  private(set) var revision = 0
+  /// Told the sessions that stopped being their project's leader (closed by any path, or replaced), so what Wavi
+  /// kept about them goes (dispatch/bridge.ts's `leaderSessions` subscription).
+  @ObservationIgnored var leadersGone: (Set<String>) -> Void = { _ in }
   @ObservationIgnored private let disk: WorkspaceFileStore?
   @ObservationIgnored private let profile: String?
   /// The last save handed on; off the main actor, so a quit that waits on it does not wait on itself.
@@ -81,7 +96,7 @@ final class WorkspaceStore {
     isPreview = true
     shell = preview
     loaded = true
-    file = WorkspaceImport.empty(now: 0)
+    stored = WorkspaceImport.empty(now: 0)
     disk = nil
     profile = nil
   }
@@ -90,8 +105,8 @@ final class WorkspaceStore {
   init(profile: String) {
     isPreview = false
     self.profile = profile
-    file = WorkspaceImport.empty(now: 0)
-    shell = Self.shell(from: file)
+    stored = WorkspaceImport.empty(now: 0)
+    shell = Self.shell(from: stored)
     loaded = false
     disk = WorkspaceFileStore(path: (profile as NSString).appendingPathComponent(WorkspaceImport.workspaceName))
   }
@@ -162,13 +177,15 @@ final class WorkspaceStore {
   }
 
   /// A project's worktrees with sessions, main checkout first, archived ones left out (as the sidebar lists them):
-  /// each one's sessions, the tab shown last first.
+  /// each one's sessions, the tab shown last first. That tab is the worktree's sidebar row (`shell`, observed), not
+  /// `file.worktreeTabs`, which a switch in another window changes without a change of `file` (`revision`).
   func worktreeSessions(_ projectId: String) -> [WorktreeSessions] {
     let worktrees = file.worktrees.filter { $0.projectId == projectId && $0.archived == nil }
+    let rows = Set(shell.groups.flatMap { $0.rows.map(\.id) })
     return (worktrees.filter(\.isMain) + worktrees.filter { !$0.isMain }).compactMap { worktree in
       var ids = file.sessions.filter { $0.worktreeId == worktree.id }.map(\.id)
       guard !ids.isEmpty else { return nil }
-      if let shown = file.worktreeTabs[worktree.id], let at = ids.firstIndex(of: shown) {
+      if let at = ids.firstIndex(where: rows.contains) {
         ids.insert(ids.remove(at: at), at: 0)
       }
       return WorktreeSessions(path: worktree.path, branch: worktree.branch, isMain: worktree.isMain, sessions: ids)
@@ -194,15 +211,26 @@ final class WorkspaceStore {
     return requests[id]
   }
 
+  /// What a held session (the daemon kept it across the relaunch) attaches with before its launch is prepared: only its
+  /// id and folder count for an attach, and preparing an agent's launch (its hooks probe) took a second.
+  func attachRequest(_ id: String) -> HostSpawnRequest? {
+    guard !isPreview, let session = session(id), !session.gui, let worktree = worktree(of: id) else { return nil }
+    return HostSpawnRequest(
+      id: id, cwd: worktree.path, agent: session.kind.rawValue, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
+  }
+
   /// Prepares the session's launch (its hooks included), once per run of the app; not while it has a launch issue
   /// (重新启动 clears it). An agent whose folder is gone is not started (src/main/pty/index.ts `assertCwdExists`).
-  func prepare(_ id: String) async {
-    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id),
-      launchIssues?.issues[id] == nil, let session = session(id), !session.gui, let worktree = worktree(of: id)
-    else { return }
+  /// True when it gave up with no launch made (a launch issue, the session or its folder gone, no run script); false
+  /// when it made one, or another preparation or the worktree's creation will.
+  @discardableResult
+  func prepare(_ id: String) async -> Bool {
+    guard !isPreview, requests[id] == nil, !preparing.contains(id), !held.contains(id) else { return false }
+    guard launchIssues?.issues[id] == nil, let session = session(id), !session.gui, let worktree = worktree(of: id)
+    else { return true }
     if session.kind != .shell, !FileManager.default.fileExists(atPath: worktree.path) {
       launchIssues?.report(id, .cwdMissing(worktree.path))
-      return
+      return true
     }
     preparing.insert(id)
     defer { preparing.remove(id) }
@@ -216,13 +244,15 @@ final class WorkspaceStore {
     }
     // The Run button's terminal runs the worktree's `run` script, only when started from it (ScriptRuns).
     if session.runScript {
-      guard let run = await ScriptRuns.shared.runLaunch(id, cwd: worktree.path), self.session(id) != nil else { return }
+      guard let run = await ScriptRuns.shared.runLaunch(id, cwd: worktree.path), self.session(id) != nil else {
+        return true
+      }
       requests[id] = HostSpawnRequest(
         id: id, cwd: worktree.path, agent: session.kind.rawValue, command: run.argv[0],
         args: Array(run.argv.dropFirst()),
         env: run.env.isEmpty ? nil : run.env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
       ScriptRuns.shared.runStarted(id)
-      return
+      return false
     }
     // A new worktree's first launch runs the repository's setup script first (PRD F4); it counts as started once the
     // request is made.
@@ -231,11 +261,12 @@ final class WorkspaceStore {
     let launch = await prepareLaunch(session.kind, id, worktree.path, options)
     let env = launch.env.merging(await portEnv(worktree.path)) { $1 }
     // Closed while it was being prepared.
-    guard self.session(id) != nil, let program = launch.argv.first else { return }
+    guard self.session(id) != nil, let program = launch.argv.first else { return true }
     requests[id] = HostSpawnRequest(
       id: id, cwd: worktree.path, agent: session.kind.rawValue, command: program, args: Array(launch.argv.dropFirst()),
       env: env.isEmpty ? nil : env, baseEnv: AppEnvironment.current(), cols: 80, rows: 24)
     if setup != nil { ScriptRuns.shared.setupStarted(id) }
+    return false
   }
 
   /// What every terminal started in `cwd` gets on top of its launch (src/main/pty/index.ts `spawnSession`): TR_PORT,
@@ -942,8 +973,15 @@ final class WorkspaceStore {
   // MARK: - Internals
 
   private func set(_ next: WorkspaceFile, save: Bool = true) {
-    file = next
-    shell = Self.shell(from: next)
+    let before = stored
+    let leaders = Set(before.leaderSessions.entries.map(\.value))
+    stored = next
+    if !before.sameExceptShown(next) { revision &+= 1 }
+    let gone = leaders.subtracting(next.leaderSessions.entries.map(\.value))
+    if !gone.isEmpty { leadersGone(gone) }
+    // Published only when it changed: every view that draws the sidebar, tabs or board runs again when it is set.
+    let built = Self.shell(from: next)
+    if built != shell { shell = built }
     guard save, let disk else { return }
     // One save after another, in order.
     let previous = saving

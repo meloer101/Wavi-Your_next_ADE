@@ -44,7 +44,7 @@ struct WorktreePane: View {
 
 /// The first port: digits only, at most five; written on Return or when the field loses focus, put back on Esc. The
 /// stepper moves it a block (10 ports) at a time.
-private struct PortField: View {
+struct PortField: View {
   let value: Double
   let commit: (Double) -> Void
   @State private var draft: String?
@@ -92,7 +92,10 @@ private struct PortField: View {
     Binding {
       shown
     } set: { typed in
-      draft = String(typed.filter(\.isASCII).filter(\.isNumber).prefix(5))
+      let digits = String(typed.filter(\.isASCII).filter(\.isNumber).prefix(5))
+      // The field hands back what it shows when Return ends the edit, before the store's update arrives: that echo of
+      // the old value is no edit. Taken as one, leaving the field saved it over the value just typed.
+      draft = draft == nil && digits == shown ? nil : digits
     }
   }
 

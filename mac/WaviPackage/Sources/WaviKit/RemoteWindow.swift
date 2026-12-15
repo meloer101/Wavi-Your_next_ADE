@@ -204,7 +204,7 @@ public enum RemoteWindowText: Hashable, Sendable {
   case noSession, exited, noProject, notInstalled, noBase, createFailed
   case readingPr, approveScript, notGit, exitUnavailable, exitRunning, exitEnded, cantCancel
   case noOption, refused, notOnPhone
-  case afterTurn, notReady
+  case afterTurn, notReady, unsentText, typingOnMac
   case noModel, modelPickerClosed, modelNotListed, modelNotSelected, modelNotChanged
   case noEffort, effortPickerClosed, effortUnread, effortNotChanged
   case noPermission, permissionUnread, permissionMissing
@@ -229,6 +229,8 @@ public enum RemoteWindowText: Hashable, Sendable {
     case .notOnPhone: localized("这个会话不能在手机上改", lang)
     case .afterTurn: localized("这一轮结束后可以改", lang)
     case .notReady: localized("agent 还没准备好", lang)
+    case .unsentText: localized("终端里有没发出的文字", lang)
+    case .typingOnMac: localized("Mac 上正在输入", lang)
     case .noModel: localized("没有这个模型", lang)
     case .modelPickerClosed: localized("模型选择没有打开", lang)
     case .modelNotListed: localized("Claude 没有列出这个模型", lang)
@@ -366,13 +368,24 @@ public enum RemoteWindow {
           RemoteMember(id: $0.id, kind: .session, title: text($0.id, $0.title, 500), status: $0.glyph, meta: nil)
         }
       }
+      let phases = (items[id] ?? []).filter { $0.kind == .phase }
       for item in group.items {
         guard let line = lines[item.id] else { continue }
-        let teammate = line.kind == .teammate
-        let meta = teammate ? line.right : line.model
+        let kind: RemoteMember.Kind =
+          line.kind == .workflow ? .workflow : line.kind == .teammate ? .teammate : .subagent
+        // A run's meta is the phase it is in; a subagent's and a teammate's is their model.
+        let meta: String? =
+          switch kind {
+          case .workflow:
+            phases.first {
+              $0.id.jsStarts(with: "phase:\(line.id.jsDropFirst("workflow:".utf16.count)):") && $0.glyph == .running
+            }?.title ?? line.right
+          case .teammate: line.right
+          default: line.model
+          }
         members.append(
           RemoteMember(
-            id: item.id, kind: teammate ? .teammate : .subagent, title: text(id, line.title, 500), status: item.status,
+            id: item.id, kind: kind, title: text(id, line.title, 500), status: item.status,
             meta: meta.flatMap { $0.isEmpty ? nil : text(id, $0, 200) }))
       }
       out[id] = RemoteGroup(

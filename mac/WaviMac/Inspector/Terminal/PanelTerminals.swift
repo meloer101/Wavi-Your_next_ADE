@@ -195,7 +195,7 @@ final class PanelTerminals {
     guard let workspace else { return }
     withObservationTracking {
       _ = workspace.loaded
-      _ = workspace.shell
+      _ = workspace.file
     } onChange: { [weak self] in
       Task { @MainActor in
         self?.endGoneWorktrees()

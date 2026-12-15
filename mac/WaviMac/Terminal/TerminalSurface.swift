@@ -26,9 +26,11 @@ struct TerminalSurface: NSViewRepresentable {
   let held: Bool
   /// Whether the terminal takes the keyboard when it comes on screen (the right panel's 终端 tab only when picked).
   var takesFocus = true
+  /// False while `request` only names a held session whose launch is still being prepared.
+  var prepared = true
 
   func makeNSView(context: Context) -> NSView {
-    let engine = EngineView.view(for: terminal, request: request, held: held)
+    let engine = EngineView.view(for: terminal, request: request, held: held, prepared: prepared)
     engine.takesFocus = takesFocus
     // SwiftUI sizes the container; the engine view moves between containers when sessions switch.
     let container = Container()
@@ -208,6 +210,28 @@ func terminalScreen(_ id: String) -> String? {
   return EngineView.screen(id)
 }
 
+/// A terminal's live screen (its bottom rows, wherever its view is scrolled) and up to `scrollback` lines above it; nil
+/// when it has no view. What the send protocol reads (registry.ts `readScreen(200)`, `readViewport` with 0).
+@MainActor
+func terminalLiveText(_ id: String, scrollback: Int) -> String? {
+  #if DEBUG
+    if EngineView.existing(id) == nil, let view = checkTerminals[id] {
+      return view.getTerminal().liveText(scrollback: scrollback)
+    }
+  #endif
+  return EngineView.existing(id)?.getTerminal().liveText(scrollback: scrollback)
+}
+
+extension Terminal {
+  /// The live screen and up to `scrollback` lines above it, each row as the live status reads it (`screenText`).
+  func liveText(scrollback: Int) -> String {
+    var bottom = rows
+    while getLine(screenRow: bottom) != nil { bottom += 1 }
+    let top = max(bottom - rows - scrollback, -buffer.yDisp)
+    return (top..<bottom).map { getLine(screenRow: $0)?.screenText ?? "" }.joined(separator: "\n")
+  }
+}
+
 /// Whether a terminal has a view (its title and screen can be read): the status ticks fast until it has.
 @MainActor
 func hasTerminalView(_ id: String) -> Bool { EngineView.existing(id) != nil }
@@ -226,10 +250,15 @@ func terminalBracketedPaste(_ id: String) -> Bool {
   return EngineView.existing(id)?.getTerminal().bracketedPasteMode ?? false
 }
 
-/// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types.
+/// The user's keys in a session's terminal, by terminal id: 恢复后发送“继续” calls its send off when the user types,
+/// and `typing` keeps when they last typed and whether a draft may be in the input line (typing.ts), which Wavi's own
+/// typing into a terminal waits for.
 @MainActor
 enum TerminalInput {
   static var typed: ((_ id: String, _ text: String) -> Void)?
+  static var typing = TerminalTyping()
+
+  static var nowMs: Double { Date().timeIntervalSince1970 * 1000 }
 }
 
 #if DEBUG
@@ -410,14 +439,16 @@ enum TerminalInput {
 private final class EngineView: TerminalView {
   private static var views: [String: EngineView] = [:]
 
-  static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) -> EngineView {
+  static func view(for terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool, prepared: Bool = true)
+    -> EngineView
+  {
     followAppearance
     if let view = views[terminal.id] {
       // A view kept from a daemon that died: the new daemon's process starts in it (全部恢复).
       if view.session !== terminal { view.restart(terminal, request: request) }
       return view
     }
-    let view = EngineView(terminal: terminal, request: request, held: held)
+    let view = EngineView(terminal: terminal, request: request, held: held, prepared: prepared)
     views[terminal.id] = view
     return view
   }
@@ -469,6 +500,7 @@ private final class EngineView: TerminalView {
   private(set) var session: DaemonTerminal
   private var request: HostSpawnRequest
   private var held: Bool
+  private var prepared: Bool
   /// Whether it takes the keyboard when it comes on screen.
   var takesFocus = true
   /// A reattach screen is being fed at the size it was captured at (`onScreenSize`): once it lands, the view goes back
@@ -485,10 +517,11 @@ private final class EngineView: TerminalView {
     return label
   }()
 
-  private init(terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool) {
+  private init(terminal: DaemonTerminal, request: HostSpawnRequest, held: Bool, prepared: Bool) {
     session = terminal
     self.request = request
     self.held = held
+    self.prepared = prepared
     let appearance = TerminalAppearance.current
     super.init(
       frame: CGRect(x: 0, y: 0, width: 800, height: 600), font: appearance.font(size: TerminalZoom.size(terminal.id)))
@@ -541,6 +574,7 @@ private final class EngineView: TerminalView {
     session = terminal
     self.request = request
     held = false
+    prepared = true
     if getTerminal().isCurrentBufferAlternate { feed(text: "\u{1b}[?1049l") }
     feed(text: "\u{1b}[0m\u{1b}[?1000l\u{1b}[?1002l\u{1b}[?1003l\u{1b}[?1006l\u{1b}[?2004l\u{1b}[?25h")
     feed(text: "\r\n\u{1b}[2m\(String(ui: "[终端进程已重启]"))\u{1b}[0m\r\n")
@@ -600,7 +634,7 @@ private final class EngineView: TerminalView {
     let terminal = getTerminal()
     request.cols = terminal.cols
     request.rows = terminal.rows
-    session.start(request, held: held)
+    session.start(request, held: held, prepared: prepared)
   }
 
   override func viewDidChangeEffectiveAppearance() {
@@ -1309,6 +1343,7 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
   }
 
   private func write(_ text: String) {
+    TerminalInput.typing.noteInput(session.id, text, now: TerminalInput.nowMs)
     TerminalInput.typed?(session.id, text)
     session.write(text)
   }

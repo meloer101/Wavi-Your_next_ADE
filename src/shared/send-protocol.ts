@@ -268,12 +268,18 @@ export const planSend: PlanSend = (rawText, agent) => {
 // Blockers: do not type while a dialog or a menu is on screen
 // ---------------------------------------------------------------------------------------------
 
-export type BlockingDialog = 'claude-trust' | 'codex-trust' | 'codex-update'
+export type BlockingDialog = 'claude-trust' | 'codex-trust' | 'codex-hooks' | 'codex-update'
 
-/** The first-run dialogs that swallow keystrokes. Match on the rendered screen text. */
+/**
+ * The first-run dialogs that swallow keystrokes. Match on the rendered screen text. Codex 0.167 asks `Trust this
+ * folder?` with `Trust and continue` / `Open restricted` (older ones `Do you trust the contents of this directory?`),
+ * and stops on `Hooks need review` (`Trust all and continue` / `Continue without trusting`) when a hook is new or
+ * changed: strings of the 0.167 binary.
+ */
 export function detectBlockingDialog(screen: string): BlockingDialog | null {
   if (screen.includes('Yes, I trust this folder')) return 'claude-trust'
-  if (screen.includes('Do you trust the contents of this directory?')) return 'codex-trust'
+  if (screen.includes('Do you trust the contents of this directory?') || screen.includes('Trust and continue')) return 'codex-trust'
+  if (screen.includes('Hooks need review') && screen.includes('Trust all and continue')) return 'codex-hooks'
   if (screen.includes('Update available!') && screen.includes('Skip until next version')) return 'codex-update'
   return null
 }

@@ -9,12 +9,14 @@
 // system-wide. The profile's daemon is shut down at the end.
 // 智能体: the fake CLIs are 已安装 with their versions, 状态 准确 / 估计 and OpenCode's update note; 复制安装命令 puts the
 // command on the pasteboard and says 已复制 (the pasteboard is put back); 显示其余 N 家 lists every missing CLI.
-// Worktree: 起始端口 typed and Return stores `ports.base` (read back through a fresh SettingsStore), 99999 is stored as
-// 65000, the stepper moves a block of 10 down; 合并后自动归档 stores `archive.afterMerge`; both are put back.
+// Worktree: 起始端口 typed key by key in a panel that has the keyboard, then Return, commits once and leaving the field
+// writes nothing more; typed and Return stores `ports.base` (read back through a fresh SettingsStore), 99999 is stored
+// as 65000, the stepper moves a block of 10 down; 合并后自动归档 stores `archive.afterMerge`; both are put back.
 // 指令: the rows and 未创建, the file's text; typing is written 500 ms later; a change on disk replaces the text; a
 // new file is created on its first edit and written at once when another row is chosen. 快捷键: every row and its keys.
 #if DEBUG
   import AppKit
+  import SwiftUI
   import WaviCore
   import WaviKit
 
@@ -128,7 +130,35 @@
 
     // MARK: Worktree
 
+    /// 起始端口 as a user types it: a key per digit, then Return, in a panel that takes the keyboard without the app in
+    /// front (the settings window is key only when Wavi is).
+    private static func portTyped(_ typed: String) async -> (committed: [Double], shown: String) {
+      var committed: [Double] = []
+      let panel = NSPanel(
+        contentRect: NSRect(x: 0, y: 0, width: 240, height: 60), styleMask: [.titled, .nonactivatingPanel],
+        backing: .buffered, defer: false)
+      panel.contentView = NSHostingView(rootView: PortHost { committed.append($0) }.padding())
+      panel.orderFrontRegardless()
+      panel.makeKey()
+      await settle(300)
+      guard let field = textFields(panel).first else { return ([], "no field") }
+      await type(panel, into: field, typed)
+      key(panel, code: 36, "\r")
+      await settle(400)
+      // Then the field loses the keyboard (a click elsewhere, closing the window): nothing more is written.
+      panel.makeFirstResponder(nil)
+      await settle(400)
+      let result = (committed, field.stringValue)
+      panel.close()
+      return result
+    }
+
     private static func worktree(_ window: NSWindow, _ check: (String, Bool, String) -> Void) async {
+      let typed = await portTyped("4200")
+      check(
+        "起始端口 typed key by key and Return commits it once, and leaving the field writes nothing more",
+        typed.committed == [4200],
+        "committed \(typed.committed), field \(typed.shown)")
       UserDefaults.standard.set(SettingsSection.worktree.rawValue, forKey: SettingsWindow.sectionKey)
       let settingsPath = NodePath.join(AppProfile.dir, "settings.json")
       func stored() async -> AppSettings { await SettingsStore(path: settingsPath).settings() }
@@ -347,6 +377,22 @@
       }
     }
 
+  }
+
+  /// 起始端口 over a value that follows what was committed a moment later, as settings.json's store does.
+  private struct PortHost: View {
+    let committed: (Double) -> Void
+    @State private var value = 41000.0
+
+    var body: some View {
+      PortField(value: value) { next in
+        committed(next)
+        Task {
+          try? await Task.sleep(for: .milliseconds(50))
+          value = next
+        }
+      }
+    }
   }
 
   /// What the four panes draw and the actions of their plain-style buttons, for SettingsPanesCheck.

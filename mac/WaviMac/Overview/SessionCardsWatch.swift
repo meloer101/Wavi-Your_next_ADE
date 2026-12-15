@@ -69,11 +69,11 @@ final class SessionCardsWatch {
     }
   }
 
-  /// The workspace's load and what the window draws of it (`file` is not observed itself).
+  /// The workspace's load and its file.
   private func observe() {
     withObservationTracking {
       _ = store.loaded
-      _ = store.shell
+      _ = store.file
     } onChange: { [weak self] in
       Task { @MainActor in self?.observe() }
     }

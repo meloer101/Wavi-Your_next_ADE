@@ -93,16 +93,6 @@ struct AgentErrorSteps: Equatable {
   static func fixPrompt(_ summary: String, lang: Lang) -> String {
     PullRequests.waviTextMark(lang) + String(ui: "刚才出错了（\(summary)）。请先找出原因并修复，然后继续之前的任务。")
   }
-
-  /// Why nothing may be typed now (send-protocol.ts `sendRefusal`): a confirmation, or (Claude Code, Codex) a choice
-  /// menu over the input line, whose Enter would pick an option instead of sending.
-  static func refusal(_ kind: AgentKind, screen: String) -> String? {
-    if StartupScreen.detectBlockingDialog(screen) != nil { return String(ui: "终端里有确认框，请先在终端中处理") }
-    if kind == .agent(.claude) || kind == .agent(.codex), LimitResume.resumeScreen(kind, viewport: screen) == .dialog {
-      return String(ui: "终端里有选择框，请先在终端中处理")
-    }
-    return nil
-  }
 }
 
 /// The bars under a session's terminal (PaneStrips.tsx; Figma 140A / 140B): its process died with the daemon (全部恢复),
@@ -248,18 +238,9 @@ struct LaunchIssueBar: View {
     throw SendRefused(reason: String(ui: "agent 没有启动"))
   }
 
-  /// Types a line and Enter, unless a menu covers the input line.
+  /// Types a line and Enter once the agent shows it (SessionErrorBar.tsx through `submitPrompt`), unless a menu covers
+  /// the input line.
   private func type(_ text: String) async throws {
-    guard let kind = store.session(session)?.kind else { return }
-    if let reason = AgentErrorSteps.refusal(kind, screen: terminalScreen(session) ?? "") {
-      throw SendRefused(reason: reason)
-    }
-    let sent = await SessionDriver(store: store, terminals: terminals, guis: guis).typeIn(session, text)
-    if !sent { throw SendRefused(reason: String(ui: "终端没有在运行")) }
+    try await SessionInput(store: store, terminals: terminals, guis: guis).submit(session, text)
   }
-}
-
-/// A send that did not go in, with the reason the bar shows.
-struct SendRefused: Error {
-  let reason: String
 }

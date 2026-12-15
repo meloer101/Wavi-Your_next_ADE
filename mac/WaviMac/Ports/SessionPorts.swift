@@ -40,7 +40,7 @@ final class SessionPorts {
   private func observe() {
     guard let store, let terminals else { return }
     withObservationTracking {
-      _ = store.shell
+      _ = store.file
       _ = terminals.phase
     } onChange: { [weak self] in
       Task { @MainActor in self?.observe() }

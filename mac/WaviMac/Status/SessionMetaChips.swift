@@ -118,7 +118,8 @@ struct CompactButton: View {
 }
 
 /// session-io.ts `insertSlashCommand`: a GUI session's composer gets `/compact `; a CLI session's input line gets the
-/// command typed, no Enter, unless a confirmation or a choice menu covers it.
+/// command the way the send protocol types one (the `/` key, then the rest), no Enter, unless a confirmation or a choice
+/// menu covers it.
 @MainActor
 enum CompactCommand {
   #if DEBUG
@@ -142,13 +143,21 @@ enum CompactCommand {
       note(session, text)
       return nil
     }
-    if let reason = AgentErrorSteps.refusal(record.kind, screen: terminalScreen(session) ?? "") { return reason }
+    guard let terminals = TerminalFileInput.terminals else { return String(ui: "没有放进输入行") }
+    // A plain terminal's agent is the one started in it by hand (`agentIn`); with none there is nothing to compact.
+    guard let kind = SessionInput.agentIn(session, kind: record.kind) else { return nil }
+    if let reason = terminals.sendRefusal(session, record.kind) { return reason }
     note(session, command)
     #if DEBUG
       if dryRun { return nil }
     #endif
-    guard case .ready(let daemon)? = TerminalFileInput.terminals?.phase else { return String(ui: "没有放进输入行") }
-    daemon.terminal(session).write(command)
+    guard let io = terminals.sendIO(session) else { return String(ui: "没有放进输入行") }
+    // The plan up to its wait for the echo: what comes after is Enter, which the user presses after reading.
+    let steps = SendProtocol.planSend(command, kind).prefix {
+      if case .waitForText = $0 { return false }
+      return true
+    }
+    Task { try? await SessionInput.queue.send(session, Array(steps), io: io) }
     focusTerminalView(session)
     return nil
   }
@@ -178,6 +187,7 @@ struct ScheduledByChip: View {
       .font(.system(size: 13))
       .padding(.horizontal, 8)
     }
+    .walkFrame("scheduled-by:\(name)")
   }
 }
 

@@ -364,12 +364,13 @@ struct OverviewBoard: View {
     }
   }
 
-  /// 停止: one Esc to a CLI agent, an interrupt to a GUI one.
+  /// 停止: one Esc to a CLI agent behind any send in flight (`interruptAgent`), an interrupt to a GUI one.
   private func stop(_ id: String) {
     if guis.isGui(id) {
       _ = guis.session(id)?.interrupt()
-    } else if case .ready(let daemon) = terminals.phase {
-      daemon.terminal(id).write("\u{1b}")
+    } else {
+      let input = SessionInput(store: store, terminals: terminals, guis: guis)
+      Task { await input.interrupt(id) }
     }
   }
 

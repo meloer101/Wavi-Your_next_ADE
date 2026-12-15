@@ -8,8 +8,9 @@
 //   process starts; killing the daemon keeps its screen, marks it lost and starts a new daemon; 全部恢复 starts a new
 //   process in the same view under 「[终端进程已重启]」; a Claude Code session's reported conversation id is saved and
 //   its next launch resumes it; a running session counts for 退出并结束所有会话's question; its title comes from its
-//   first prompt, then from the agent's own name, never over a rename or on a terminal (PRD F2); moving the main
-//   window writes window-state.json.
+//   first prompt, then from the agent's own name, never over a rename or on a terminal (PRD F2); a session taken as
+//   held that the daemon does not have, its folder deleted, gives way in the main window to the launch-issue bar once
+//   its preparation gives up; moving the main window writes window-state.json.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -96,9 +97,9 @@
       let trust = "Quick safety check\n❯ 1. Yes, I trust this folder\n  2. No, exit"
       let prompt = "> \n? for shortcuts"
       let refusals = [
-        AgentErrorSteps.refusal(claude, screen: menu), AgentErrorSteps.refusal(claude, screen: trust),
-        AgentErrorSteps.refusal(claude, screen: prompt), AgentErrorSteps.refusal(.agent(.gemini), screen: menu),
-      ]
+        SendProtocol.refusal(claude, screen: menu), SendProtocol.refusal(claude, screen: trust),
+        SendProtocol.refusal(claude, screen: prompt), SendProtocol.refusal(.agent(.gemini), screen: menu),
+      ].map { $0?.text(.zh) }
       check(
         "a choice menu or a confirmation over the input line refuses the bar's sends (Claude Code, Codex)",
         refusals == ["终端里有选择框，请先在终端中处理", "终端里有确认框，请先在终端中处理", nil, nil], "\(refusals)")
@@ -273,6 +274,42 @@
       status.handle(claude, .stopFailure(message: "pnpm build 失败 · 2 个错误", reason: "server_error"))
       shoot("140B", LaunchIssueBar(session: claude), store, terminals, status)
 
+      // A session taken as held that the daemon does not have, its folder deleted, shown in the main window: the
+      // attach misses and the preparation gives up, so it stops counting as held, its terminal is idle with no view
+      // left attaching, and the pane shows 项目目录不存在 (8218dac5). Made, deleted and marked with no await between, so
+      // nothing prepares it while its folder is still there.
+      let goneFolder = (NSTemporaryDirectory() as NSString).appendingPathComponent(
+        "wavi-lifecycle-gone-\(UUID().uuidString)")
+      try? FileManager.default.createDirectory(atPath: goneFolder, withIntermediateDirectories: true)
+      let gone = store.addProject(goneFolder).flatMap {
+        store.create(NewSessionRequest(project: $0, plan: .current, agent: .agent(.claude), ui: .cli, task: nil))
+      }
+      try? FileManager.default.removeItem(atPath: goneFolder)
+      if let gone {
+        terminals.markHeld(gone)
+        StatusPreview.window?.selection.wrappedValue = .session(gone)
+        StatusPreview.window?.selectedTab.wrappedValue = gone
+      }
+      let gonePath = gone.flatMap { store.worktree(of: $0)?.path } ?? goneFolder
+      let goneLine = "项目目录不存在：\(gonePath)"
+      func goneState() -> DaemonTerminal.State? {
+        guard let gone, case .ready(let daemon) = terminals.phase else { return nil }
+        return daemon.terminal(gone).state
+      }
+      let gaveWay = await wait(seconds: 10) {
+        guard let gone else { return false }
+        return !terminals.isHeld(gone) && goneState() == .idle && !hasTerminalView(gone)
+          && terminals.issues.issues[gone] == .cwdMissing(gonePath) && LaunchIssueBar.drawn[gone]?.summary == goneLine
+      }
+      check(
+        "a held session the daemon does not have, its folder gone: once its preparation gives up it is no longer held, "
+          + "its terminal is idle with no view attaching, and the pane shows 项目目录不存在",
+        gaveWay && gone.map { store.spawnRequest($0) == nil } == true,
+        "held \(gone.map(terminals.isHeld) ?? true), state \(goneState().map { "\($0)" } ?? "none"), view "
+          + "\(gone.map(hasTerminalView) ?? false), issue \(String(describing: terminals.issues.issues[gone ?? ""])), "
+          + "bar \(LaunchIssueBar.drawn[gone ?? ""]?.summary ?? "none"), "
+          + "launch \(gone.map { store.spawnRequest($0) != nil } ?? false)")
+
       // The main window's frame goes to window-state.json once moves settle.
       if let main = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain && $0 !== window }) {
         let target = NSRect(x: 140, y: 120, width: 1100, height: 720)
@@ -290,7 +327,7 @@
       }
 
       window.close()
-      store.remove([shell, claude] + [hidden].compactMap { $0 })
+      store.remove([shell, claude] + [hidden, gone].compactMap { $0 })
       await store.flush()
       return results
     }

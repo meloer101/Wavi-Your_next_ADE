@@ -252,6 +252,135 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   }
 }
 
+/// A relaunch shows a held session before its launch is prepared: the attach needs only its id, and an attach that
+/// misses (the session is gone after all) waits for the prepared launch instead of spawning the bare request.
+@MainActor
+@Test func anUnpreparedAttachRunsAtOnceAndAMissWaitsForTheLaunch() async throws {
+  try await withDaemon { daemon in
+    let request = script("kept", "printf 'kept alive\\n'; sleep 30")
+    let first = daemon.terminals.terminal("kept")
+    let firstScreen = Screen(first)
+    first.start(request, held: false)
+    try await waitFor("first output") { firstScreen.text.contains("kept alive") }
+    daemon.disconnect()
+    try await daemon.connect()
+    let bare = HostSpawnRequest(id: "kept", cwd: "/tmp", cols: 40, rows: 8)
+    let kept = daemon.terminals.terminal("kept")
+    let keptScreen = Screen(kept)
+    kept.start(bare, held: true, prepared: false)
+    try await waitFor("attached without its launch") { keptScreen.text.contains("kept alive") }
+    guard case .running = kept.state else {
+      Issue.record("not running after an unprepared attach: \(kept.state)")
+      return
+    }
+
+    // Not held after all: the miss waits, then the prepared launch starts.
+    let gone = daemon.terminals.terminal("gone")
+    let goneScreen = Screen(gone)
+    gone.start(HostSpawnRequest(id: "gone", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(gone.state == .attaching, "an unprepared miss spawns nothing: \(gone.state)")
+    gone.launchPrepared(script("gone", "printf 'prepared launch\\n'; sleep 30"))
+    try await waitFor("the prepared launch after the miss") { goneScreen.text.contains("prepared launch") }
+  }
+}
+
+/// An attach that hits keeps its process: the launch prepared after it starts nothing.
+@MainActor
+@Test func anAttachThatHitsNeverSpawnsOnTheLaunch() async throws {
+  try await withDaemon { daemon in
+    let first = daemon.terminals.terminal("hit")
+    let firstScreen = Screen(first)
+    first.start(script("hit", "printf 'the first process\\n'; sleep 30"), held: false)
+    try await waitFor("first output") { firstScreen.text.contains("the first process") }
+    guard case .running(let pid) = first.state else {
+      Issue.record("not running: \(first.state)")
+      return
+    }
+    daemon.disconnect()
+    try await daemon.connect()
+    let hit = daemon.terminals.terminal("hit")
+    let screen = Screen(hit)
+    hit.start(HostSpawnRequest(id: "hit", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await waitFor("attached") { screen.text.contains("the first process") }
+    hit.launchPrepared(script("hit", "printf 'a second process\\n'; sleep 30"))
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(!screen.text.contains("a second process"))
+    #expect(hit.state == .running(pid: pid), "\(hit.state)")
+  }
+}
+
+/// No launch comes (its preparation gave up): a missed attach goes back to idle and says so, spawning nothing, whether
+/// the miss came before or after.
+@MainActor
+@Test func aMissWithNoLaunchComingEndsIdle() async throws {
+  try await withDaemon { daemon in
+    let early = daemon.terminals.terminal("early")
+    early.start(HostSpawnRequest(id: "early", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    var endedEarly = 0
+    early.launchFailed { endedEarly += 1 }
+    try await waitFor("the miss ends it") { endedEarly == 1 }
+    #expect(early.state == .idle)
+
+    let late = daemon.terminals.terminal("late")
+    late.start(HostSpawnRequest(id: "late", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(late.state == .attaching)
+    var endedLate = 0
+    late.launchFailed { endedLate += 1 }
+    #expect(endedLate == 1 && late.state == .idle, "\(late.state)")
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(endedEarly == 1 && endedLate == 1)
+  }
+}
+
+/// The launch gives up before the attach starts (the pane's preparation gave up before its view had a size): the miss
+/// that follows goes back to idle and says so, spawning nothing; a hit keeps its process and never says so, as a hit
+/// does when the launch gives up after the attach started.
+@MainActor
+@Test func aLaunchThatGaveUpBeforeTheAttachEndsOnlyAMiss() async throws {
+  try await withDaemon { daemon in
+    let missed = daemon.terminals.terminal("missed")
+    var endedMissed = 0
+    missed.launchFailed { endedMissed += 1 }
+    #expect(endedMissed == 0 && missed.state == .idle)
+    missed.start(HostSpawnRequest(id: "missed", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await waitFor("the miss ends it") { endedMissed == 1 }
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(endedMissed == 1 && missed.state == .idle, "\(missed.state)")
+
+    var pids: [String: Int] = [:]
+    for id in ["before", "after"] {
+      let first = daemon.terminals.terminal(id)
+      let screen = Screen(first)
+      first.start(script(id, "printf 'the \(id) process\\n'; sleep 30"), held: false)
+      try await waitFor("\(id) output") { screen.text.contains("the \(id) process") }
+      if case .running(let pid) = first.state { pids[id] = pid }
+    }
+    daemon.disconnect()
+    try await daemon.connect()
+
+    let before = daemon.terminals.terminal("before")
+    let beforeScreen = Screen(before)
+    var endedBefore = 0
+    before.launchFailed { endedBefore += 1 }
+    before.start(HostSpawnRequest(id: "before", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await waitFor("before attached") { beforeScreen.text.contains("the before process") }
+
+    let after = daemon.terminals.terminal("after")
+    let afterScreen = Screen(after)
+    after.start(HostSpawnRequest(id: "after", cwd: "/tmp", cols: 40, rows: 8), held: true, prepared: false)
+    try await waitFor("after attached") { afterScreen.text.contains("the after process") }
+    var endedAfter = 0
+    after.launchFailed { endedAfter += 1 }
+
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(endedBefore == 0 && endedAfter == 0)
+    #expect(pids["before"] != nil && before.state == .running(pid: pids["before"] ?? 0), "\(before.state)")
+    #expect(pids["after"] != nil && after.state == .running(pid: pids["after"] ?? 0), "\(after.state)")
+  }
+}
+
 /// A reattaching view at another size hears the size the screen was captured at before the screen itself, so it can
 /// take the picture as it was drawn (xterm-surface.ts `reattach`), and the process then gets the view's size.
 @MainActor

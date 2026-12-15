@@ -152,11 +152,11 @@ final class IssueRunner {
     }
   }
 
-  /// The workspace (its load and what the window draws of it; `file` is not observed) and the watch's records.
+  /// The workspace (its load and its file) and the watch's records.
   private func observe() {
     withObservationTracking {
       _ = store.loaded
-      _ = store.shell
+      _ = store.file
       _ = state()
     } onChange: { [weak self] in
       Task { @MainActor in self?.observe() }
@@ -236,8 +236,14 @@ final class IssueRunner {
     case .none:
       await awaiting(record)
     case .fix(_, let prompt):
-      moved = await driver.send(sessionId, prompt)
-      if moved { await report([("key", .string(record.key)), ("type", .string("fix-sent"))]) }
+      do {
+        try await driver.input.submit(sessionId, prompt)
+        await report([("key", .string(record.key)), ("type", .string("fix-sent"))])
+      } catch {
+        // Not recorded: the record stays as it was for the next change.
+        moved = false
+        print("[issue-watch] finishing the turn failed: \(error)")
+      }
     case .awaiting(let acceptance):
       notifyAwaiting(record, acceptance)
     }
@@ -254,7 +260,13 @@ final class IssueRunner {
     let prompt = IssueWatch.fixPrompt(
       number: record.number, title: record.title, command: acceptance.command, output: acceptance.output ?? "",
       lang: lang)
-    moved = await driver.send(sessionId, prompt)
-    if moved { await report([("key", .string(record.key)), ("type", .string("fix-sent"))]) }
+    do {
+      try await driver.input.submit(sessionId, prompt)
+      moved = true
+      await report([("key", .string(record.key)), ("type", .string("fix-sent"))])
+    } catch {
+      // Not recorded: the next change of the workspace tries once more.
+      print("[issue-watch] resending the fix prompt failed: \(error)")
+    }
   }
 }
