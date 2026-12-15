@@ -1169,14 +1169,15 @@ extension View {
             "ink at frames 2–4 \(inks.map { String(format: "%.2f%%", $0 * 100) }), settled \(String(format: "%.2f%%", baseline * 100))"
         }
         if let problem = keyboardProblem(expected, action: action) { record.failures["keyboard"] = problem }
-        // A Debug build's main thread on a Mac busy with other work (parallel builds and checks) waits for a core:
-        // a gap is Wavi's when its main thread ran for most of it, or the Mac had cores to spare.
+        // A Debug build's main thread on a Mac busy with other work (parallel builds and checks) waits for a core, or
+        // runs on a slower one: a gap is Wavi's when the Mac had cores to spare (load at most half the cores), or was
+        // not saturated (load at most the cores) and the main thread ran for most of the gap.
         var load = [0.0, 0.0, 0.0]
         _ = getloadavg(&load, 3)
         let cores = Double(ProcessInfo.processInfo.activeProcessorCount)
         let ran = Int((meter.longestCPU * 1000).rounded())
         if stall > 250 {
-          if Double(ran) >= Double(stall) / 2 || load[0] <= cores / 2 {
+          if load[0] <= cores / 2 || (load[0] <= cores && Double(ran) >= Double(stall) / 2) {
             record.failures["stall"] =
               "\(stall) ms (main thread ran \(ran) ms of it, load \(String(format: "%.1f", load[0])))"
           } else {
@@ -1281,7 +1282,8 @@ extension View {
           let loaded = all.compactMap { one in one.failures["stall under load"].map { "#\(one.n) \($0)" } }
           if !loaded.isEmpty {
             detail +=
-              "; not judged, the main thread waiting for a core on a busy Mac (it ran under half the gap): \(loaded)"
+              "; not judged, the Mac saturated by other work (load above the cores, or above half of them with the "
+              + "main thread running under half the gap): \(loaded)"
           }
         }
         if kind.key == "typing" { detail += "; typed after \(all.filter { $0.typed != nil }.count) switches" }
