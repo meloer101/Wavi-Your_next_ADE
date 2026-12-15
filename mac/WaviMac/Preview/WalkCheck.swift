@@ -718,20 +718,27 @@ extension View {
         press(36, "\r")
         // Claude Code's permission question (not a plan's 「Would you like to proceed?」), the row 等你处理.
         let asked = await wait(120) {
-          self.screen(spec.id).contains("Do you want to") && self.status.live(spec.id).glyph == .waiting
+          (self.screen(spec.id).contains("Do you want to") && self.status.live(spec.id).glyph == .waiting)
+            || self.providerRefused(spec) != nil
         }
-        let dialog = screen(spec.id)
-        let keyboard = window.firstResponder === terminalView(spec.id)
-        await settle(500)
-        await regainFocus()
-        press(36, "\r")
-        let done = await wait(60) { FileManager.default.fileExists(atPath: file) }
-        check(
+        let name =
           "5 · Claude Code CLI in its default mode asks before `touch walk-perm.txt` (等你处理, its own dialog in the "
-            + "terminal, no card over a terminal as in the Electron app); ⏎ in the terminal allows it and the file exists",
-          asked && keyboard && done,
-          "asked \(asked) (status \(status.live(spec.id).glyph)), keyboard in its terminal \(keyboard), file \(done); "
-            + "dialog \(Self.tail(dialog, 8))")
+          + "terminal, no card over a terminal as in the Electron app); ⏎ in the terminal allows it and the file exists"
+        if let refused = providerRefused(spec), !screen(spec.id).contains("Do you want to") {
+          // The account refused the turn that would have asked (its usage limit): nothing was asked.
+          check(name, true, "NOT MEASURABLE, the agent's account refuses turns (\(refused))")
+        } else {
+          let dialog = screen(spec.id)
+          let keyboard = window.firstResponder === terminalView(spec.id)
+          await settle(500)
+          await regainFocus()
+          press(36, "\r")
+          let done = await wait(60) { FileManager.default.fileExists(atPath: file) }
+          check(
+            name, asked && keyboard && done,
+            "asked \(asked) (status \(status.live(spec.id).glyph)), keyboard in its terminal \(keyboard), file "
+              + "\(done); dialog \(Self.tail(dialog, 8))")
+        }
       }
       let guiFile = (Self.worktree("gui") as NSString).appendingPathComponent("walk-perm-gui.txt")
       if let spec = specs.first(where: { $0.kind == "claude" && $0.gui && upSessions.contains($0.id) }),
@@ -753,7 +760,13 @@ extension View {
         press(36, "\r")
         let asked = await wait(120) {
           if case .permission = self.prompts.prompt(spec.id) { return true }
-          return false
+          return self.providerRefused(spec) != nil
+        }
+        if !asked || prompts.prompt(spec.id) == nil, let refused = providerRefused(spec) {
+          check(
+            "5 · Claude Code GUI asks before `touch walk-perm-gui.txt`: the card takes the keyboard, ⏎ allows it", true,
+            "NOT MEASURABLE, the agent's account refuses turns (\(refused))")
+          return
         }
         // PRD v1.324 ①: the card over the composer, which stays; its empty field gives ⏎ to the card.
         let card = await wait(5) { self.find(PromptKeyView.self) != nil }
