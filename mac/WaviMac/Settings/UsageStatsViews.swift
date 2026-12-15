@@ -227,10 +227,14 @@ private struct UsageHeatmap: View {
     let shape = RoundedRectangle(cornerRadius: 2)
     return Group {
       if let level = day.level {
+        // A day without use is the settings groups' fill, a faint lift off the pane (Figma 142J: #2F on #2B, #FA on
+        // white); a day before any log keeps the frame (「没有记录」≠「这天没用」) in that colour.
         shape.fill(
-          level == 0 ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.primary.opacity([0, 0.25, 0.45, 0.7, 0.95][level])))
+          level == 0
+            ? AnyShapeStyle(Color(nsColor: SettingsColors.group))
+            : AnyShapeStyle(.primary.opacity([0, 0.25, 0.45, 0.7, 0.95][level])))
       } else {
-        shape.strokeBorder(.quaternary, lineWidth: 1)
+        shape.strokeBorder(Color(nsColor: SettingsColors.group), lineWidth: 1)
       }
     }
     .frame(width: Self.cell, height: Self.cell)
@@ -257,7 +261,8 @@ private struct ProjectShares: View {
           Text(verbatim: name(row.key)).lineLimit(1).frame(width: 120, alignment: .leading)
           GeometryReader { box in
             ZStack(alignment: .leading) {
-              Capsule().fill(.quaternary)
+              // The track is the groups' fill (Figma 142J), as the heatmap's empty days.
+              Capsule().fill(Color(nsColor: SettingsColors.group))
               Capsule().fill(.secondary).frame(width: box.size.width * Swift.max(0.02, row.share / max))
             }
           }
