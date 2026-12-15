@@ -4,12 +4,13 @@
 // answered by clicking the dialog's button), then quits (0 when every check passed). The repository sits next to
 // the profile: `repo` (main, origin `git@github.com:acme/widget.git` served from the bare `hub/acme/widget.git` by a
 // local ssh script), worktrees `a` (feat-a, session s-a, edits shared.txt), `b` (feat-b, session s-b — the shown one —
-// edits shared.txt the other way), `h` (feat-h, session s-h), `c` (old-c, merged, no session), `d` (old-d, merged, an
-// untracked file), `e` (feat-e, one commit), `f` / `g` (feat-f / feat-g, one commit each). It checks: (1) the rows;
-// (2) the radar reports a conflict between a and b on shared.txt; (3) a click on a's row shows s-a; (4) 推送 lands
-// feat-a in the bare origin; (5) 创建 PR calls gh with Electron's `pr create` arguments; (6) 删除 worktree… on h removes
-// it from `git worktree list` and drops s-h and its record from workspace.json; (7) ⌘ click f, ⇧ click g picks both and
-// 删除 removes both; (8) 全部清理 removes c only (d is dirty, e unmerged).
+// edits shared.txt the other way), `h` (feat-h, session s-h), `c` (old-c, no session) and `d` (old-d, an untracked
+// file) each with a commit of their own merged into main since (a branch with no commit of its own is not merged:
+// GitWorktrees.isMergedInto), `e` (feat-e, one commit), `f` / `g` (feat-f / feat-g, one commit each). It checks: (1)
+// the rows; (2) the radar reports a conflict between a and b on shared.txt; (3) a click on a's row shows s-a; (4) 推送
+// lands feat-a in the bare origin; (5) 创建 PR calls gh with Electron's `pr create` arguments; (6) 删除 worktree… on h
+// removes it from `git worktree list` and drops s-h and its record from workspace.json; (7) ⌘ click f, ⇧ click g picks
+// both and 删除 removes both; (8) 全部清理 removes c only (d is dirty, e unmerged).
 #if DEBUG
   import AppKit
   import WaviCore
