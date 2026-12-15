@@ -35,7 +35,8 @@ private let gui = """
   #expect(next.worktreeTabs["w1"] == nil && next.worktreeTabs["w2"] == "s1")
   // Another folder alone keeps the session's 权限 / 计划.
   let moved = try #require(GuiRetarget.retarget(file, session: "s1", agent: nil, worktreeId: "w2")).sessions[0]
-  #expect(moved.kind == .agent(.claude) && moved.guiPermission == .auto && moved.guiPlan && moved.title == "Claude Code")
+  #expect(moved.kind == .agent(.claude) && moved.guiPermission == .auto && moved.guiPlan)
+  #expect(moved.title == "Claude Code")
   #expect(moved.agentSessionId == nil)
 }
 

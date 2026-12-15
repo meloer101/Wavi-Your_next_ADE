@@ -662,7 +662,8 @@
       chat.agentChoices = [
         AgentChoice(agent: .claude, models: [], picked: nil, current: true),
         AgentChoice(
-          agent: .codex, models: [PickOption(value: "gpt-a", label: "GPT A"), PickOption(value: "gpt-b", label: "GPT B")],
+          agent: .codex,
+          models: [PickOption(value: "gpt-a", label: "GPT A"), PickOption(value: "gpt-b", label: "GPT B")],
           picked: "gpt-b", current: false),
         AgentChoice(agent: .gemini, models: [], picked: nil, current: false),
         AgentChoice(agent: .amp, models: [], picked: nil, current: false, use: .needsAdapter("amp-acp")),
