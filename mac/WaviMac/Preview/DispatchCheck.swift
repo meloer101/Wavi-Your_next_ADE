@@ -2,7 +2,9 @@
 // path — the real `wavi` (the TS CLI, through the profile's `<profile>/bin/wavi` wrapper that DispatchService writes)
 // asks this app over its request folders, the confirm bar answers, children start in new worktrees, reports come back
 // — then quits (0 when every check passed). The profile's workspace.json has one project (a git repository on `main`)
-// with a Claude Code terminal session `s-lead` (the one shown) and a Claude Code GUI session `s-gui`. The login shell's
+// with a Claude Code terminal session `s-lead` (the one shown, titled `Claude Code`: the notification step looks for
+// it), a Claude Code GUI session `s-gui` and the user's session `s-user` (DispatchLeaderCheck adopts it); the
+// profile's settings.json has 设置 · 自动化 · leader 会话 on (`{"dispatch":{"leader":true}}`). The login shell's
 // PATH has a fake `claude` (a TUI stand-in that writes its argv to `.fake-argv` in its folder, and
 // src/main/gui/fixtures/fake-claude.mjs for `-p`). HOME must be inside the check's folder, next to the repository, so
 // worktrees go there. Each `wavi` runs as one session would, with the env DispatchService gives that session's launch
