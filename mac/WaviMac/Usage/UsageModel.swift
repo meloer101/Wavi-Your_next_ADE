@@ -112,6 +112,11 @@ final class UsageModel {
     schedule()
   }
 
+  #if DEBUG
+    /// UsageCheck's popover stress: a vendor's windows as shown, without the store or the pollers.
+    func showForCheck(_ next: VendorUsage) { usage[next.vendor] = next }
+  #endif
+
   private func alert(_ alert: UsageAlert) {
     guard SettingsFile.shared.settings.usageAlerts else { return }
     let text = UsageDisplay.usageAlertText(alert, now: now(), lang: lang)

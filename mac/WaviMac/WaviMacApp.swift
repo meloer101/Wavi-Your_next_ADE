@@ -38,6 +38,7 @@ struct WaviMacApp: App {
     // First: everything below may write text (设置 · 外观 · 界面语言).
     AppLang.start()
     TerminalAppearance.registerBundledFonts()
+    StillPopovers.start()
     #if DEBUG
       // A flag without a value (`-WaviPreview`) would leave the next word unpaired, and AppKit opens unpaired words as
       // documents, which keeps the main window from opening.

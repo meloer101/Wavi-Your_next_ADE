@@ -3,7 +3,8 @@
 // folder is read: the accounts answer from closures, the transcripts, the Codex rollout and the stats logs are samples
 // in `<profile>/usage-check/`. Steps: the accounts' figures reach the model; a reading crossing 75 % posts the
 // reminder; the toolbar meter shows the shown session's window; a Codex rollout and a Claude transcript named by hooks give the
-// context, the plan usage and the token spend; a usage notification's click opens the 139J popover with both vendors;
+// context, the plan usage and the token spend; a usage notification's click opens the 139J popover with both vendors,
+// which then survives being closed and opened every few hundred milliseconds while its rows come and go;
 // 恢复后发送“继续” is called off by typing, then types 继续 once the limit resets, refuses a second send while that one
 // awaits its echo, and presses Enter only when a new 继续 shows (not one already on screen); 设置 · 额度 lists both vendors
 // with the logs' tokens; the 提醒 switch's value is written to settings.json. The settings section is put back.
@@ -87,6 +88,66 @@
       let formatter = ISO8601DateFormatter()
       formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
       return formatter.string(from: Date(timeIntervalSince1970: ms / 1000))
+    }
+
+    /// The popovers shown during the stress step, and those still set to animate.
+    @MainActor
+    private final class Shows {
+      var all = 0
+      var animating = 0
+    }
+
+    /// For 3 s Claude's rows come and go every 5–40 ms (the popover grows and shrinks) while the meter's popover is
+    /// closed and opened again every 50–350 ms, so changes land while it opens, while it is shown and while it closes.
+    /// Then the figures are put back and the popover opens once more with both vendors. Every reopening shows a popover;
+    /// one shown set to animate fails the step even when the app lives: its resizes would run AppKit's blocking
+    /// animation (StillPopovers).
+    private static func stressPopover(_ model: UsageModel) async -> (pass: Bool, detail: String) {
+      let shows = Shows()
+      let observer = NotificationCenter.default.addObserver(
+        forName: NSPopover.didShowNotification, object: nil, queue: nil
+      ) { note in
+        let animates = (note.object as? NSPopover)?.animates ?? true
+        MainActor.assumeIsolated {
+          shows.all += 1
+          if animates { shows.animating += 1 }
+        }
+      }
+      defer { NotificationCenter.default.removeObserver(observer) }
+      let saved = model.usage
+      let at = now()
+      let lengths: [Double] = [300, 10080, 1440, 60]
+      var changes = 0
+      var reopened = 0
+      var shown = true
+      var toggleAt = Date().addingTimeInterval(0.2)
+      let end = Date().addingTimeInterval(3)
+      while Date() < end {
+        let windows = (0..<Int.random(in: 1...4)).map {
+          UsageWindow(
+            minutes: lengths[$0], percent: Double.random(in: 0...100), resetsAt: at + Double($0 + 1) * hour)
+        }
+        model.showForCheck(VendorUsage(vendor: .claude, windows: windows, at: at))
+        changes += 1
+        if Date() >= toggleAt {
+          shown.toggle()
+          UsageProbe.setOpen?(shown)
+          if shown { reopened += 1 }
+          toggleAt = Date().addingTimeInterval(Double.random(in: 0.05...0.35))
+        }
+        try? await Task.sleep(for: .milliseconds(Int.random(in: 5...40)))
+      }
+      for usage in saved.values { model.showForCheck(usage) }
+      UsageProbe.setOpen?(false)
+      _ = await until(2) { !UsageProbe.popover }
+      UsageProbe.popoverVendors = []
+      UsageProbe.setOpen?(true)
+      let open = await until(3) { UsageProbe.popover && UsageProbe.popoverVendors == ["claude", "codex"] }
+      return (
+        UsageProbe.setOpen != nil && reopened >= 4 && open && shows.all > reopened && shows.animating == 0,
+        "\(changes) row changes, reopened \(reopened) times, \(shows.all) shown, \(shows.animating) set to animate; "
+          + "open after \(open) vendors \(UsageProbe.popoverVendors)"
+      )
     }
 
     private static func run(
@@ -179,6 +240,8 @@
       check(
         "popover", opened && UsageProbe.popoverVendors == ["claude", "codex"],
         "open \(UsageProbe.popover) vendors \(UsageProbe.popoverVendors)")
+      let stress = await stressPopover(model)
+      check("popover stress", stress.pass, stress.detail)
 
       // 6. 恢复后发送“继续”: a Claude session stopped by its rate limit, a weekly Opus limit used up for a second (a
       // window of its own: the 5-hour one above is held for its later period).
