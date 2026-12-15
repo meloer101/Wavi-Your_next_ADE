@@ -174,7 +174,8 @@ struct ComposerView: View {
         return true
       },
       markdown: true,
-      anchor: anchor)
+      anchor: anchor,
+      session: sessionID)
   }
 
   /// A `/` entry picked: the draft becomes `/name `, its argument to follow.

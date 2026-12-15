@@ -27,7 +27,8 @@ enum GuiLaunchPrep {
     guard FileManager.default.fileExists(atPath: launch.cwd, isDirectory: &isFolder), isFolder.boolValue else {
       throw GuiLaunchFailure(String(ui: "文件夹 \(launch.cwd) 不存在"))
     }
-    let realCwd = URL(fileURLWithPath: launch.cwd).resolvingSymlinksInPath().path
+    // realpath(3), as Electron's `realpathSync` (`resolvingSymlinksInPath` drops /private from /private/var).
+    let realCwd = FileSystem.realOrSelf(launch.cwd)
     let base = AppEnvironment.current()
     let claude = driver == .claudeStream
     let loginPath = await LoginPath.once() ?? base["PATH"] ?? ""

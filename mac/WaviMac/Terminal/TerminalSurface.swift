@@ -582,7 +582,11 @@ private final class EngineView: TerminalView {
       return
     }
     session.setVisible(true)
-    if takesFocus { window?.makeFirstResponder(self) }
+    // Not when the sidebar's ↑/↓ showed it: the sidebar keeps the keyboard (SessionFocus).
+    // Nor from a field the user is typing in (a tab's rename, the find bar).
+    if takesFocus, SessionFocus.sidebarKeeps != session.id, let window, SessionFocus.mayTake(window) {
+      window.makeFirstResponder(self)
+    }
   }
 
   override func setFrameSize(_ newSize: NSSize) {

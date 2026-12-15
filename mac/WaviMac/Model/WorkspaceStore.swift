@@ -28,7 +28,8 @@ enum PlainLaunch {
     _ agent: AgentKind, _ sessionId: String, _ cwd: String, options: AgentLaunchOptions = AgentLaunchOptions()
   ) -> (argv: [String], env: [String: String]) {
     let shell = loginShell
-    let realCwd = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
+    // realpath(3), as Electron's `realpathSync`: an agent reads its own folder that way (Codex's trust, /private/var).
+    let realCwd = FileSystem.realOrSelf(cwd)
     let args = (try? AgentLaunch.shellArgs(agent, realCwd: realCwd, shell: shell, options: options)) ?? ["-l"]
     return ([shell] + args, [:])
   }

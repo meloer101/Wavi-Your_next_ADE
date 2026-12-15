@@ -15,10 +15,11 @@ struct SplitCommands: Commands {
   @AppStorage(AppLang.key) private var language = AppSettings.Language.system.rawValue
   @FocusedValue(\.paneLayout) private var layout
 
-  /// The key window's panes; during `-WaviSplitCheck`, run in the background with no key window, the main window's.
+  /// The key window's panes; during `-WaviSplitCheck`, run in the background with no key window, and `-WaviWalkCheck`
+  /// when no focused value reaches the menus, the main window's.
   private var target: PaneLayout? {
     #if DEBUG
-      if layout == nil, SplitCheck.running { return SplitCheck.layout }
+      if layout == nil, SplitCheck.running || WalkCheck.menusUnreachable { return SplitCheck.layout }
     #endif
     return layout
   }

@@ -431,7 +431,11 @@ struct MainWindow: View {
       closeSession: onSession ? { sessionTabs.closeShown?() } : nil,
       find: terminal ? { find.open(id) } : nil,
       toggleBoard: board,
-      nextAttention: nextAttention.map { next in { show(next) } },
+      // Read when pressed: the statuses are not observed, so a target taken when the menus were built is stale (or
+      // missing, the item off) by the time ⌘J is pressed (menu-commands.ts `jumpToNextAttention` reads it then too).
+      nextAttention: {
+        if let next = nextAttention { show(next) }
+      },
       rename: onSession && !store.isPreview ? { sessionTabs.renaming = id } : nil,
       gitNext: onSession ? { runGitStep(id) } : nil,
       toggleSidebar: { withAnimation { columns = columns == .detailOnly ? .all : .detailOnly } },
