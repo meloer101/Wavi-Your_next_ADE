@@ -1,19 +1,20 @@
 // Debug builds only: `-WaviDispatchCheck <out.json>` with `-WaviProfile <dir>` checks dispatch (PRD F21) along the real
 // path — the real `wavi` (the TS CLI, through the profile's `<profile>/bin/wavi` wrapper that DispatchService writes)
-// asks this app over its request folders, the confirm bar answers, children start in new worktrees, reports come back
-// — then quits (0 when every check passed). The profile's workspace.json has one project (a git repository on `main`)
+// asks this app over its request folders, the confirm bar answers, children start in new worktrees, reports come back —
+// then quits (0 when every check passed). The profile's workspace.json has one project (a git repository on `main`)
 // with a Claude Code terminal session `s-lead` (the one shown), a Claude Code GUI session `s-gui` and a Claude Code
-// terminal session `s-user` (the user's own, adopted by a leader in the P13 steps). The login shell's
-// PATH has a fake `claude` (a TUI stand-in that writes its argv to `.fake-argv` in its folder and prints
-// `Claude Code v9.9.9` as its screen, and
-// src/main/gui/fixtures/fake-claude.mjs for `-p`) and a fake `cursor-agent` (the same stand-in: fake-claude's dispatch
-// turn runs `wavi run cursor`). HOME must be inside the check's folder, next to the repository, so
-// worktrees go there. Each `wavi` runs as one session would, with the env DispatchService gives that session's launch
-// (WAVI_DIR, WAVI_TOKEN, WAVI_BIN) and, for the terminal leader, a Claude inbox socket the check listens on. Then
-// `wavi task add / update / ls / show` and `wavi run --task` against the 任务 board (tasks.json in the profile), one card
-// started from the board and by `wavi run --task` at once, the `--task` child (started with no pane) shown in the
-// window, and two `wavi send` in one millisecond. Then DispatchLeaderCheck's P13 steps (leaders, `wavi tell` / `adopt`,
-// snapshot children, the GUI graph, `wavi schedule`) and, with `-WaviDispatchShots <dir>`, Figma 148 off screen.
+// terminal session `s-user` (the user's own, adopted by a leader in the P13 steps). The login shell's PATH has a fake
+// `claude` (a TUI stand-in that writes its argv to `.fake-argv` in its folder and prints `Claude Code v9.9.9` as its
+// screen, and src/main/gui/fixtures/fake-claude.mjs for `-p`) and a fake `cursor-agent` (the same stand-in:
+// fake-claude's dispatch turn runs `wavi run cursor`); the repository ignores `.fake-argv` (`.git/info/exclude`), so a
+// snapshot child's worktree, which the fake writes into, is still clean to remove. HOME must be inside the check's
+// folder, next to the repository, so worktrees go there. Each `wavi` runs as one session would, with the env
+// DispatchService gives that session's launch (WAVI_DIR, WAVI_TOKEN, WAVI_BIN) and, for the terminal leader, a Claude
+// inbox socket the check listens on. Then `wavi task add / update / ls / show` and `wavi run --task` against the 任务
+// board (tasks.json in the profile), one card started from the board and by `wavi run --task` at once, the `--task`
+// child (started with no pane) shown in the window, and two `wavi send` in one millisecond. Then DispatchLeaderCheck's
+// P13 steps (leaders, `wavi tell` / `adopt`, snapshot children, the GUI graph, `wavi schedule`) and, with
+// `-WaviDispatchShots <dir>`, Figma 148 off screen.
 #if DEBUG
   import AppKit
   import SwiftUI
