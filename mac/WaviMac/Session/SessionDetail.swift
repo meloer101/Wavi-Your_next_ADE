@@ -3,13 +3,18 @@
 // with the prompt bar above it while the agent waits on you (138C2 / 138D2). Scrolled up while something new came
 // below, 「↓ 回到最新」 floats over the composer (147F); a picture of the session opens in the image preview over it all (147E); before the
 // first message the welcome line names the project (147K). A workspace session's chat comes from its agent
-// (GuiSessions).
+// (GuiSessions). The session screen keeps a chat it showed lately off screen (SplitArea, `shown` false): it draws
+// nothing, takes no clicks, keys or focus (the composer's editor leaves the window, a prompt's card is not made),
+// and its transcript stops following the session once that changes, until the chat is shown again (ChatHold).
 import SwiftUI
 
 struct SessionDetail: View {
   let sessionID: String
   let agent: AgentMarkKind
   let inspectorOpen: Bool
+  /// False while the session screen keeps this chat off screen (SplitArea). An input, not the environment: a change of
+  /// the environment would run through every view of the chat.
+  var shown = true
   @Environment(ChatStore.self) private var chats
   @Environment(PromptStore.self) private var prompts
   @Environment(GuiSessions.self) private var guis
@@ -20,15 +25,47 @@ struct SessionDetail: View {
   /// Scrolled up while something new came below (Figma 147F).
   @State private var behind = false
   @State private var image: ImagePreviewState?
+  /// What the chat holds off screen. Made once it is on screen: a class instance as `@State`'s initial value would
+  /// differ every time the session screen makes this view, and run it again each time.
+  @State private var hold: ChatHold?
 
   private var columnWidth: CGFloat { ChatColumn.width(chatWidth, inspectorOpen: inspectorOpen) }
   private var margin: CGFloat { chatWidth == .full ? 24 : 0 }
 
+  /// The hold as of this drawing: off screen marked, and shown again, the transcript woken if it ran meanwhile.
+  private func held() -> ChatHold? {
+    guard let hold else { return nil }
+    if shown, hold.off {
+      hold.off = false
+      hold.count = nil
+      if hold.drawn != nil {
+        hold.drawn = nil
+        hold.wakes += 1
+      }
+    } else if !shown {
+      hold.off = true
+    }
+    return hold
+  }
+
+  /// The transcript's length to follow: its own on screen, the one it had when it went off screen while it is off.
+  private func count(_ session: ChatSession, _ hold: ChatHold?) -> Int {
+    guard let hold, hold.off else { return session.items.count }
+    if let count = hold.count { return count }
+    let count = session.items.count
+    hold.count = count
+    return count
+  }
+
   var body: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.chat)
+    #endif
     let session = chats.session(sessionID)
+    let hold = held()
     ScrollView {
       // One view per session (`id`): view state such as an open step summary stays with its session.
-      TranscriptView(sessionID: sessionID, session: session)
+      TranscriptView(sessionID: sessionID, session: session, hold: hold, wakes: hold?.wakes ?? 0)
         .id(sessionID)
         .frame(maxWidth: columnWidth)
         .padding(.horizontal, margin)
@@ -44,9 +81,9 @@ struct SessionDetail: View {
       atBottom = bottom
       if bottom { behind = false }
     }
-    .onChange(of: session.items.count) { if !atBottom { behind = true } }
+    .onChange(of: count(session, hold)) { if !atBottom { behind = true } }
     .environment(\.chatFolder, session.cwd)
-    .environment(\.showImage) { image = .at($0, in: session.gallery) }
+    .environment(\.showImage, hold?.showImage ?? ImageShower { image = .at($0, in: session.gallery) })
     .safeAreaInset(edge: .bottom) {
       VStack(spacing: 8) {
         if behind {
@@ -64,16 +101,18 @@ struct SessionDetail: View {
         GuiDispatchBars(session: sessionID, agent: agent, chat: session)
           .id(sessionID)
         // Figma 138C2 / 138D2: while the agent waits on you, its card sits above the composer, which stays usable
-        // (PromptBar/; PRD v1.324 ①, v1.327 ③).
-        if let prompt = prompts.prompt(sessionID) {
+        // (PromptBar/; PRD v1.324 ①, v1.327 ③). Only on screen: its keys must never answer a chat kept off it.
+        if shown, let prompt = prompts.prompt(sessionID) {
           PromptCard(sessionID: sessionID, prompt: prompt, agent: agent)
             .id("\(sessionID) \(prompt.id)")
         }
         // One editor per session (`id`): its undo history and an input method's composition never cross to another.
         ComposerView(sessionID: sessionID, agent: agent)
           .id(sessionID)
+          // Off screen its editor leaves the window (ComposerEditor).
+          .environment(\.sessionShown, shown)
           // The composer's pictures are a preview group of their own (Composer.tsx `draftGalleryOf`).
-          .environment(\.showImage) { image = .at($0, in: session.draftGallery) }
+          .environment(\.showImage, hold?.showDraft ?? ImageShower { image = .at($0, in: session.draftGallery) })
       }
       .frame(maxWidth: columnWidth)
       .padding(.horizontal, margin)
@@ -81,21 +120,65 @@ struct SessionDetail: View {
       .padding(.bottom, 16)
       .frame(maxWidth: .infinity)
     }
-    .overlay { ImagePreviewView(state: $image) }
+    .overlay {
+      if shown { ImagePreviewView(state: $image) }
+    }
     // Which session's chat is on screen, for an AppKit walk of the window (the walk check).
-    .background(SessionMarker(id: "session-detail \(sessionID)"))
+    .background {
+      if shown { SessionMarker(id: "session-detail \(sessionID)") }
+    }
     .onChange(of: sessionID) {
       image = nil
       behind = false
     }
+    // Off screen its picture closes, as when the chat was made anew for each showing.
+    .onChange(of: shown) { if !shown, image != nil { image = nil } }
+    .onAppear {
+      guard self.hold == nil else { return }
+      let session = chats.session(sessionID)
+      self.hold = ChatHold(
+        showImage: ImageShower { image = .at($0, in: session.gallery) },
+        showDraft: ImageShower { image = .at($0, in: session.draftGallery) })
+    }
     // A workspace session's agent starts (or is reattached) when the session is shown, as GuiPane opens it.
-    .task(id: sessionID) { await guis.open(sessionID) }
+    .task(id: shown ? sessionID : "") { if shown { await guis.open(sessionID) } }
     // The transcript scrolls under the toolbar's glass with the soft edge a macOS 26 window gives a scroll view, which
     // the hidden toolbar background would otherwise leave hard.
     .scrollEdgeEffectStyle(.soft, for: .top)
     // Without an explicit zero minimum the split view sized this column past the window once a panel took part of it,
     // clipping the sidebar by about 17 pt (measured with the system inspector; a List-backed detail did not do it).
     .frame(minWidth: 0, maxWidth: .infinity)
+    // Kept off screen: nothing drawn, nothing to click or read.
+    .opacity(shown ? 1 : 0)
+    .allowsHitTesting(shown)
+    .accessibilityHidden(!shown)
+  }
+}
+
+extension EnvironmentValues {
+  /// The chat a composer writes to is on screen: false in a chat the session screen keeps off screen (SessionDetail).
+  @Entry var sessionShown = true
+}
+
+/// What a chat kept off screen holds (SessionDetail, TranscriptView), and what the chat hands down that must stay the
+/// same object across its drawings. Not observed: setting it draws nothing again.
+@MainActor
+final class ChatHold {
+  /// The image preview on a picture of the transcript, and on one of the composer's own (`showImage`).
+  let showImage: ImageShower
+  let showDraft: ImageShower
+  /// The chat is off screen.
+  var off = false
+  /// What the transcript drew when it first ran off screen; set, it draws that and no longer follows the session.
+  var drawn: TranscriptDrawn?
+  /// Bumped when the chat is shown again after its transcript ran off screen, so it runs once more and follows again.
+  var wakes = 0
+  /// The transcript's length when the chat went off screen.
+  var count: Int?
+
+  init(showImage: ImageShower, showDraft: ImageShower) {
+    self.showImage = showImage
+    self.showDraft = showDraft
   }
 }
 

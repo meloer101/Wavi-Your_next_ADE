@@ -478,9 +478,20 @@ struct Thumbnail: View {
   }
 }
 
+/// Opens the image preview on a picture. A class, so the value SessionDetail hands down stays the same object each time
+/// it is drawn: a closure would be a new value every time, a change that runs through every view of the chat.
+@MainActor
+final class ImageShower {
+  private let show: (String) -> Void
+
+  init(_ show: @escaping (String) -> Void) { self.show = show }
+
+  func callAsFunction(_ path: String) { show(path) }
+}
+
 extension EnvironmentValues {
   /// Opens the image preview on a picture of the session (SessionDetail sets it).
-  @Entry var showImage: ((String) -> Void)? = nil
+  @Entry var showImage: ImageShower? = nil
   /// The session's folder, which a relative Markdown picture is read against (SessionDetail sets it).
   @Entry var chatFolder: String? = nil
 }

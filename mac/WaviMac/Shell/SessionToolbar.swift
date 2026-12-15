@@ -8,107 +8,139 @@
 import SwiftUI
 import WaviKit
 
+/// What the toolbar asks of its window: one object for the window's life (MainWindow keeps it), its closures set as the
+/// session screen is built, so a switch hands the toolbar the same inputs and does not rebuild it (ROADMAP P14).
+@MainActor
+final class ToolbarSource {
+  /// What the window lists: every project in the main window, its project in a secondary one.
+  var state: () -> ShellState = { ShellState(groups: [], worktrees: [], board: []) }
+  /// The menus' commands now: nil while the palette, a sheet or a close confirmation is in front.
+  var commands: () -> WindowCommands? = { nil }
+  /// 自动领取 #N of a session (Figma 146E): the main window's header only.
+  var claimed: (String) -> AutoClaimed? = { _ in nil }
+  /// Shows a session in this window.
+  var show: (String) -> Void = { _ in }
+  /// The + menu's choice: a new tab of that agent in a session's worktree.
+  var startTab: (String, AgentKind) -> Void = { _, _ in }
+}
+
+/// The toolbar's content. Its inputs stay the same across switches and its body reads no session: each item reads the
+/// shown session (`PaneLayout.current`) itself, so a switch updates only the items whose content changes.
 struct SessionToolbar: ToolbarContent {
-  let worktree: WorktreeState
-  @Binding var selectedTab: String
-  /// The shown session's agent: the meter speaks for its vendor.
-  let kind: AgentKind?
-  /// The shown session's live status: a change redraws 恢复后发送“继续”.
-  let live: SessionLive
-  @Binding var inspector: InspectorView?
+  let panes: PaneLayout
+  let source: ToolbarSource
+  let store: WorkspaceStore
   let status: StatusStore
-  /// Nil while the palette, a sheet or a close confirmation is in front: the … menu's items are greyed.
-  let commands: WindowCommands?
-  /// The shown session's worktree folder, for 在 Finder 中显示 and 复制路径.
-  let path: String?
-  /// 自动领取 #N: the shown session's claimed issue (Figma 146E).
-  var claimed: AutoClaimed? = nil
-  /// The 定时任务 that opened the shown session (Figma 142K).
-  var scheduledBy: String? = nil
+  let dispatch: DispatchHub
   /// The right panel's buttons: only the main window has the panel.
   var panels = true
-  /// The shown session leads its project: `leader · 本小时叫醒 N 次` (Figma 148C).
-  var leader = false
-  /// The shown session was dispatched: `由「…」派出`, a click shows its dispatcher (Figma 148E).
-  var openDispatcher: ((String) -> Void)? = nil
-  /// The + menu's choice: a new tab of that agent in the shown session's worktree.
-  let startTab: (AgentKind) -> Void
 
-  /// The shown agent is up and its status cannot follow its hooks (SessionHeader.tsx `agentUp && hooks === 'unavailable'`):
-  /// the toolbar says the status follows the title only.
-  private var hooksDegraded: Bool {
-    let _ = live.glyph
-    guard let kind, kind != .shell, status.hooksHealth.degraded(selectedTab) else { return false }
-    let phase = status.state(selectedTab)?.phase
+  var body: some ToolbarContent {
+    #if DEBUG
+      let _ = SwitchCounts.note(.toolbar)
+    #endif
+    ToolbarItem(placement: .navigation) {
+      ShownTabBar(panes: panes, source: source)
+    }
+    ShownChips(panes: panes, source: source, store: store, status: status)
+    ToolbarSpacer(.flexible)
+    ShownAlerts(panes: panes, store: store, status: status)
+    ShownMeters(panes: panes, source: source, store: store, status: status, dispatch: dispatch)
+    ToolbarItem(placement: .primaryAction) {
+      // The git split button (GitButtonView.swift): two controls in one item, so the glass is one capsule with no
+      // divider (Menu's own split style draws one).
+      ShownGitButton(panes: panes)
+    }
+    ToolbarSpacer(.fixed, placement: .primaryAction)
+    if panels {
+      ToolbarItemGroup(placement: .primaryAction) {
+        ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
+          PanelToggle(view: view, panes: panes)
+        }
+      }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+    // One group, since a builder takes ten items: the paperclip (Figma 143A, the files' paths into the shown session),
+    // then the worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
+    Group {
+      ToolbarItem(placement: .primaryAction) { AttachFilesButton(panes: panes) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+      ShownRunScript(panes: panes, store: store)
+    }
+    ToolbarItem(placement: .primaryAction) {
+      ShownMoreMenu(panes: panes, source: source, panels: panels)
+    }
+  }
+}
+
+/// The shown session's agent: the meter speaks for its vendor; the preview draws its meter for Claude (Figma 139J).
+@MainActor
+private func shownKind(_ id: String, _ store: WorkspaceStore) -> AgentKind? {
+  store.isPreview ? .agent(.claude) : store.session(id)?.kind
+}
+
+/// The tabs of the shown session's worktree.
+private struct ShownTabBar: View {
+  let panes: PaneLayout
+  let source: ToolbarSource
+
+  var body: some View {
+    SessionTabBar(
+      tabs: source.state().worktree(of: panes.current).tabs,
+      selection: Binding(get: { [panes] in panes.current }, set: { [panes] in panes.current = $0 })
+    ) { [panes, source] kind in
+      source.startTab(panes.current, kind)
+    }
+  }
+}
+
+/// After the tabs: 自动领取 #N, the 定时任务 that opened the shown session and Claude's /loop, each in its own capsule
+/// (Figma 146E, 142K).
+private struct ShownChips: ToolbarContent {
+  let panes: PaneLayout
+  let source: ToolbarSource
+  let store: WorkspaceStore
+  let status: StatusStore
+
+  var body: some ToolbarContent {
+    let id = panes.current
+    if let claimed = source.claimed(id) {
+      ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
+    }
+    if let scheduledBy = store.session(id)?.scheduledBy?.name {
+      ToolbarItem(placement: .navigation) { ScheduledByChip(name: scheduledBy) }
+    }
+    if status.facts.crons[id]?.isEmpty == false {
+      ToolbarItem(placement: .navigation) { LoopBadge(session: id) }
+    }
+  }
+}
+
+/// 恢复后发送“继续” while a plan limit stopped the shown session, and the note that its status follows the title only.
+private struct ShownAlerts: ToolbarContent {
+  let panes: PaneLayout
+  let store: WorkspaceStore
+  let status: StatusStore
+
+  /// The shown agent is up and its status cannot follow its hooks (SessionHeader.tsx `agentUp && hooks ===
+  /// 'unavailable'`): the toolbar says the status follows the title only.
+  private func hooksDegraded(_ id: String) -> Bool {
+    guard let kind = shownKind(id, store), kind != .shell, status.hooksHealth.degraded(id) else { return false }
+    let phase = status.state(id)?.phase
     return phase != nil && phase != .notStarted && phase != .exited
   }
 
-  /// The tabs, then 自动领取 #N, the 定时任务 that opened the session and Claude's /loop, each in its own capsule
-  /// (Figma 146E, 142K).
-  @ToolbarContentBuilder private var leading: some ToolbarContent {
-    ToolbarItem(placement: .navigation) {
-      SessionTabBar(tabs: worktree.tabs, selection: $selectedTab, start: startTab)
-    }
-    if let claimed {
-      ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
-    }
-    if let scheduledBy {
-      ToolbarItem(placement: .navigation) { ScheduledByChip(name: scheduledBy) }
-    }
-    if status.facts.crons[selectedTab]?.isEmpty == false {
-      ToolbarItem(placement: .navigation) { LoopBadge(session: selectedTab) }
-    }
-  }
-
-  /// A leader's `leader · 本小时叫醒 N 次` and a child's `由「…」派出` (Figma 148C, 148E), each in its own capsule.
-  @ToolbarContentBuilder private var dispatchChips: some ToolbarContent {
-    if leader {
-      ToolbarItem(placement: .primaryAction) { LeaderBadge(session: selectedTab) }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
-    if let openDispatcher {
-      ToolbarItem(placement: .primaryAction) { DispatchedByChip(session: selectedTab, open: openDispatcher) }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
-  }
-
-  /// The dispatch chips, the todo chip, the meter and /compact (Figma 148C, 142C, 142F): one builder item, as the body
-  /// takes ten.
-  @ToolbarContentBuilder private func meters(now: Double) -> some ToolbarContent {
-    // Figma 147N: Ultracode is on in the shown Claude terminal (read off its screen, UltracodeMarks).
-    if kind == .agent(.claude), UltracodeMarks.shared.on.contains(selectedTab) {
-      ToolbarItem(placement: .primaryAction) { UltracodeBadge() }
-        .sharedBackgroundVisibility(.hidden)
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
-    dispatchChips
-    if status.facts.todos[selectedTab]?.isEmpty == false {
-      ToolbarItem(placement: .primaryAction) { TodoChip(session: selectedTab) }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
-    if UsageMeter.face(session: selectedTab, kind: kind, now: now) != nil {
-      ToolbarItem(placement: .primaryAction) {
-        UsageMeter(session: selectedTab, kind: kind)
-      }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-      if CompactButton.shows(selectedTab) {
-        ToolbarItem(placement: .primaryAction) { CompactButton(session: selectedTab) }
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-      }
-    }
-  }
-
   var body: some ToolbarContent {
-    leading
-    ToolbarSpacer(.flexible)
+    let id = panes.current
     let now = Date().timeIntervalSince1970 * 1000
-    let _ = live.glyph
-    if UsageModel.shared.armed[selectedTab] != nil || UsageModel.shared.limitStop(selectedTab, now: now) != nil {
+    // The shown session's live status: a change redraws 恢复后发送“继续” and the note.
+    let _ = status.live(id).glyph
+    if UsageModel.shared.armed[id] != nil || UsageModel.shared.limitStop(id, now: now) != nil {
       ToolbarItem(placement: .primaryAction) {
-        LimitResumeButton(session: selectedTab)
+        LimitResumeButton(session: id)
       }
     }
-    if hooksDegraded {
+    if hooksDegraded(id) {
       ToolbarItem(placement: .primaryAction) {
         Label("状态仅按标题判断", systemImage: "exclamationmark.circle")
           .labelStyle(.titleAndIcon)
@@ -118,93 +150,186 @@ struct SessionToolbar: ToolbarContent {
       }
       .sharedBackgroundVisibility(.hidden)
     }
-    meters(now: now)
-    ToolbarItem(placement: .primaryAction) {
-      // The git split button (GitButtonView.swift): two controls in one item, so the glass is one capsule with no
-      // divider (Menu's own split style draws one).
-      GitSplitButton(session: selectedTab)
-    }
-    ToolbarSpacer(.fixed, placement: .primaryAction)
-    if panels {
-      ToolbarItemGroup(placement: .primaryAction) {
-        ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
-          PanelToggle(view: view, inspector: $inspector)
-        }
-      }
+  }
+}
+
+/// Ultracode's mark, a leader's `leader · 本小时叫醒 N 次` and a child's `由「…」派出`, the todo chip, the meter and
+/// /compact (Figma 147N, 148C, 148E, 142C, 142F), each in its own capsule.
+private struct ShownMeters: ToolbarContent {
+  let panes: PaneLayout
+  let source: ToolbarSource
+  let store: WorkspaceStore
+  let status: StatusStore
+  let dispatch: DispatchHub
+
+  var body: some ToolbarContent {
+    let id = panes.current
+    let kind = shownKind(id, store)
+    let now = Date().timeIntervalSince1970 * 1000
+    // Figma 147N: Ultracode is on in the shown Claude terminal (read off its screen, UltracodeMarks).
+    if kind == .agent(.claude), UltracodeMarks.shared.on.contains(id) {
+      ToolbarItem(placement: .primaryAction) { UltracodeBadge() }
+        .sharedBackgroundVisibility(.hidden)
       ToolbarSpacer(.fixed, placement: .primaryAction)
     }
-    // One group, since a builder takes ten items: the paperclip (Figma 143A, the files' paths into the shown session),
-    // then the worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
-    Group {
-      ToolbarItem(placement: .primaryAction) { AttachFilesButton(session: selectedTab) }
+    if dispatch.isLeader(id) {
+      ToolbarItem(placement: .primaryAction) { LeaderBadge(session: id) }
       ToolbarSpacer(.fixed, placement: .primaryAction)
-      if let path, ScriptRuns.shared.info(path)?.scripts.run != nil {
-        ToolbarItem(placement: .primaryAction) {
-          RunScriptButton(session: selectedTab) { selectedTab = $0 }
-        }
+    }
+    if store.session(id)?.dispatchedBy != nil {
+      ToolbarItem(placement: .primaryAction) { DispatchedByChip(session: id, open: source.show) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+    if status.facts.todos[id]?.isEmpty == false {
+      ToolbarItem(placement: .primaryAction) { TodoChip(session: id) }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+    if UsageMeter.face(session: id, kind: kind, now: now) != nil {
+      ToolbarItem(placement: .primaryAction) {
+        UsageMeter(session: id, kind: kind)
+      }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+      if CompactButton.shows(id) {
+        ToolbarItem(placement: .primaryAction) { CompactButton(session: id) }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
       }
     }
-    ToolbarItem(placement: .primaryAction) {
-      Menu {
-        if panels {
-          ForEach([InspectorView.terminal, .simulator]) { view in
-            Button {
-              inspector = view
-            } label: {
-              Label {
-                Text(view.title)
-              } icon: {
-                Image(systemName: view.symbol)
-              }
-            }
-          }
-          Divider()
-        }
-        Button("重命名…") { commands?.rename?() }
-          .disabled(commands?.rename == nil)
-        Button("在 Finder 中显示") {
-          if let path { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
-        }
-        .disabled(path == nil)
-        Button("复制路径") {
-          guard let path else { return }
-          NSPasteboard.general.clearContents()
-          NSPasteboard.general.setString(path, forType: .string)
-        }
-        .disabled(path == nil)
-        Button("移到新窗口") { commands?.moveToNewWindow?() }
-          .disabled(commands?.moveToNewWindow == nil)
-        Divider()
-        Button("关闭会话") { commands?.closeSession?() }
-          .keyboardShortcut("w")
-          .disabled(commands?.closeSession == nil)
-      } label: {
-        Label("更多", systemImage: "ellipsis")
+  }
+}
+
+/// The shown session's worktree's git button: a switch within the worktree hands it the same place, so it stays.
+private struct ShownGitButton: View {
+  let panes: PaneLayout
+  @Environment(GitButtons.self) private var buttons
+
+  var body: some View {
+    GitSplitButton(place: buttons.place(panes.current))
+  }
+}
+
+/// The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
+private struct ShownRunScript: ToolbarContent {
+  let panes: PaneLayout
+  let store: WorkspaceStore
+
+  var body: some ToolbarContent {
+    let id = panes.current
+    if let path = store.worktree(of: id)?.path, ScriptRuns.shared.info(path)?.scripts.run != nil {
+      ToolbarItem(placement: .primaryAction) {
+        RunScriptButton(session: id) { [panes] in panes.current = $0 }
       }
-      .menuIndicator(.hidden)
-      .tint(inspector == .terminal || inspector == .simulator ? .accentColor : .primary)
-      .foregroundStyle(.tint)
     }
   }
 }
 
 /// Opens the right panel on one view; pressing it again closes the panel. The open view's glyph is accent blue
-/// (Figma 138H–M); … is tinted the same way for 终端 and 模拟器.
+/// (Figma 138H–M); … is tinted the same way for 终端 and 模拟器. The shown session's view is read here, the button
+/// only redraws when its own view opens or closes.
 private struct PanelToggle: View {
   let view: InspectorView
-  @Binding var inspector: InspectorView?
+  let panes: PaneLayout
 
   var body: some View {
-    Button {
-      inspector = inspector == view ? nil : view
+    PanelToggleButton(view: view, open: InspectorPanels.shared.view(panes.current) == view, panes: panes)
+  }
+}
+
+private struct PanelToggleButton: View {
+  let view: InspectorView
+  let open: Bool
+  let panes: PaneLayout
+
+  var body: some View {
+    Button { [view, panes] in
+      let panels = InspectorPanels.shared
+      panels.set(panes.current, panels.view(panes.current) == view ? nil : view)
     } label: {
       Label {
         Text(view.title)
       } icon: {
         Image(systemName: view.symbol)
-          .foregroundStyle(inspector == view ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+          .foregroundStyle(open ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
       }
     }
+  }
+}
+
+/// … (Figma 140E): 终端 / 模拟器 in the main window, then 重命名… / 在 Finder 中显示 / 复制路径 / 移到新窗口 / 关闭会话. What
+/// the shown session allows is read here; the menu acts on the session shown when an item is picked.
+private struct ShownMoreMenu: View {
+  let panes: PaneLayout
+  let source: ToolbarSource
+  let panels: Bool
+  @Environment(WorkspaceStore.self) private var store
+
+  var body: some View {
+    let id = panes.current
+    let commands = source.commands()
+    let open = panels ? InspectorPanels.shared.view(id) : nil
+    MoreMenu(
+      panes: panes, source: source, panels: panels, rename: commands?.rename != nil,
+      moveOut: commands?.moveToNewWindow != nil, close: commands?.closeSession != nil,
+      hasPath: store.worktree(of: id)?.path != nil, tinted: open == .terminal || open == .simulator)
+  }
+}
+
+private struct MoreMenu: View {
+  let panes: PaneLayout
+  let source: ToolbarSource
+  let panels: Bool
+  /// What the menus' commands allow now (none while the palette, a sheet or a close confirmation is in front): the
+  /// other items are greyed.
+  let rename: Bool
+  let moveOut: Bool
+  let close: Bool
+  /// The shown session has a worktree folder, for 在 Finder 中显示 and 复制路径.
+  let hasPath: Bool
+  /// 终端 or 模拟器 is open in the right panel.
+  let tinted: Bool
+  @Environment(WorkspaceStore.self) private var store
+
+  private func path() -> String? { store.worktree(of: panes.current)?.path }
+
+  var body: some View {
+    Menu {
+      if panels {
+        ForEach([InspectorView.terminal, .simulator]) { view in
+          Button { [panes] in
+            InspectorPanels.shared.set(panes.current, view)
+          } label: {
+            Label {
+              Text(view.title)
+            } icon: {
+              Image(systemName: view.symbol)
+            }
+          }
+        }
+        Divider()
+      }
+      Button("重命名…") { [source] in source.commands()?.rename?() }
+        .disabled(!rename)
+      Button("在 Finder 中显示") {
+        if let path = path() { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
+      }
+      .disabled(!hasPath)
+      Button("复制路径") {
+        guard let path = path() else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(path, forType: .string)
+      }
+      .disabled(!hasPath)
+      Button("移到新窗口") { [source] in source.commands()?.moveToNewWindow?() }
+        .disabled(!moveOut)
+      Divider()
+      Button("关闭会话") { [source] in source.commands()?.closeSession?() }
+        .keyboardShortcut("w")
+        .disabled(!close)
+    } label: {
+      Label("更多", systemImage: "ellipsis")
+    }
+    .menuIndicator(.hidden)
+    .tint(tinted ? .accentColor : .primary)
+    .foregroundStyle(.tint)
   }
 }
 
@@ -224,33 +349,22 @@ struct SessionTabBar: View {
   @State private var frames: [String: CGRect] = [:]
   /// A tab being dragged along the strip: where it would land (an index among the tabs).
   @State private var landing: (id: String, index: Int)?
+  /// What a tab does, the same object every time: a tab's inputs change only when its own look does, so a switch
+  /// redraws the two tabs whose selection changed, not every tab (ROADMAP P14).
+  @State private var actions = TabActions()
 
-  private static let space = "tabStrip"
+  static let space = "tabStrip"
 
   var body: some View {
     let open = sessions.open(tabs)
     // Shown in another pane or window (Tabs.tsx `elsewhere`): outlined (142A).
     let elsewhere = (windows?.shownAnywhere ?? Set(panes?.shown(panes?.active()) ?? [])).subtracting([selection])
+    let actions = connect(open)
     HStack(spacing: 0) {
       ForEach(open) { tab in
         SessionTab(
           tab: tab, selected: tab.id == selection, elsewhere: elsewhere.contains(tab.id), panes: panes,
-          moveOut: windows.flatMap { windows in windows.canOpen ? { windows.moveToNewWindow(tab.id) } : nil }
-        ) {
-          selection = tab.id
-        } close: { ids in
-          if let next = sessions.request(ids, selected: selection) { selection = next }
-        }
-        .onGeometryChange(for: CGRect.self) {
-          $0.frame(in: .named(Self.space))
-        } action: {
-          frames[tab.id] = $0
-        }
-        .simultaneousGesture(
-          DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
-            .onChanged { dragged(tab.id, at: $0.location, open: open) }
-            .onEnded { dropped(tab.id, at: $0.location) }
-        )
+          canMoveOut: windows?.canOpen == true, actions: actions)
       }
       newTabMenu
     }
@@ -265,6 +379,19 @@ struct SessionTabBar: View {
           .allowsHitTesting(false)
       }
     }
+  }
+
+  /// The tabs' actions as of this update (they act on the strip as it is drawn now).
+  private func connect(_ open: [SessionTabState]) -> TabActions {
+    actions.select = { selection = $0 }
+    actions.close = { ids in
+      if let next = sessions.request(ids, selected: selection) { selection = next }
+    }
+    actions.moveOut = { id in windows?.moveToNewWindow(id) }
+    actions.placed = { id, frame in frames[id] = frame }
+    actions.dragged = { id, point in dragged(id, at: point, open: open) }
+    actions.dropped = { id, point in dropped(id, at: point) }
+    return actions
   }
 
   /// The current tab's agent first (⌘T), the other installed agents, the ones not installed greyed, then 终端
@@ -357,6 +484,19 @@ struct SessionTabBar: View {
   }
 }
 
+/// What the strip's tabs do (SessionTabBar sets the closures each time it is drawn).
+@MainActor
+private final class TabActions {
+  var select: (String) -> Void = { _ in }
+  var close: ([String]) -> Void = { _ in }
+  var moveOut: (String) -> Void = { _ in }
+  /// A tab's place in the strip.
+  var placed: (String, CGRect) -> Void = { _, _ in }
+  /// A tab dragged to a point in the strip's space, and let go there.
+  var dragged: (String, CGPoint) -> Void = { _, _ in }
+  var dropped: (String, CGPoint) -> Void = { _, _ in }
+}
+
 /// One tab: the live status glyph and the title. Under the pointer the glyph's place shows × (PRD v1.296 turns the
 /// tab's agent mark into ×; 138's tab draws no mark, so × takes the glyph's place and the tab keeps its width).
 private struct SessionTab: View {
@@ -370,10 +510,9 @@ private struct SessionTab: View {
   /// Shown in another pane or window: a hairline outline (142A).
   let elsewhere: Bool
   let panes: PaneLayout?
-  /// 移到新窗口; nil without several windows.
-  let moveOut: (() -> Void)?
-  let select: () -> Void
-  let close: ([String]) -> Void
+  /// 移到新窗口 is offered: there can be several windows.
+  let canMoveOut: Bool
+  let actions: TabActions
   @State private var hovering = false
   @Environment(StatusStore.self) private var status
   @Environment(SessionTabs.self) private var sessions
@@ -383,26 +522,42 @@ private struct SessionTab: View {
     #if DEBUG
       let _ = StatusPreview.noteDrawn("tab:\(tab.id)")
     #endif
-    if sessions.renaming == tab.id {
-      TabNameField(title: tab.title) { name, refocus in
-        sessions.renaming = nil
-        if let name { store.renameSession(tab.id, name) }
-        // ↵ / Esc: the keyboard back to the shown session's terminal, not left in the toolbar.
-        if refocus && selected {
-          let cli = store.isCLI(tab.id)
-          DispatchQueue.main.async { focusSessionView(tab.id, cli: cli) }
+    Group {
+      if sessions.renaming == tab.id {
+        TabNameField(title: tab.title) { name, refocus in
+          sessions.renaming = nil
+          if let name { store.renameSession(tab.id, name) }
+          // ↵ / Esc: the keyboard back to the shown session's terminal, not left in the toolbar.
+          if refocus && selected {
+            let cli = store.isCLI(tab.id)
+            DispatchQueue.main.async { focusSessionView(tab.id, cli: cli) }
+          }
         }
+      } else {
+        button
+          // Dragged into the panes, the tab steps back while the chip follows the pointer (141L).
+          .opacity(panes?.drag?.id == tab.id ? 0.4 : 1)
+          .walkFrame("tab:\(tab.id)")
       }
-    } else {
-      button
-        // Dragged into the panes, the tab steps back while the chip follows the pointer (141L).
-        .opacity(panes?.drag?.id == tab.id ? 0.4 : 1)
-        .walkFrame("tab:\(tab.id)")
     }
+    .onGeometryChange(for: CGRect.self) {
+      $0.frame(in: .named(SessionTabBar.space))
+    } action: { [actions, id = tab.id] in
+      actions.placed(id, $0)
+    }
+    .simultaneousGesture(
+      DragGesture(minimumDistance: 4, coordinateSpace: .named(SessionTabBar.space))
+        .onChanged { [actions, id = tab.id] in actions.dragged(id, $0.location) }
+        .onEnded { [actions, id = tab.id] in actions.dropped(id, $0.location) }
+    )
   }
 
+  private func close(_ ids: [String]) { actions.close(ids) }
+
   private var button: some View {
-    Button(action: select) {
+    Button { [actions, id = tab.id] in
+      actions.select(id)
+    } label: {
       HStack(spacing: 6) {
         StatusGlyph(status: status.live(tab.id).glyph)
           .opacity(hovering ? 0 : 1)
@@ -452,8 +607,8 @@ private struct SessionTab: View {
       Button("在右侧分屏") { panes?.splitTabRight(tab.id) }
         .keyboardShortcut("d")
         .disabled(panes == nil)
-      Button("移到新窗口") { moveOut?() }
-        .disabled(moveOut == nil || store.isPreview)
+      Button("移到新窗口") { [actions, id = tab.id] in actions.moveOut(id) }
+        .disabled(!canMoveOut || store.isPreview)
       Divider()
       Button("关闭会话") { close([tab.id]) }
         .keyboardShortcut("w")

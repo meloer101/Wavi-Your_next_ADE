@@ -10,6 +10,11 @@ import WaviKit
 struct TranscriptView: View {
   let sessionID: String
   let session: ChatSession
+  /// Off screen (a chat the session screen keeps, SessionDetail): run then, it draws what it drew the first time and
+  /// stops following the session, so the agent's output costs nothing until the chat is shown again.
+  var hold: ChatHold? = nil
+  /// Bumped when the chat is shown again after it ran off screen: it follows the session again.
+  var wakes = 0
   @Environment(PromptStore.self) private var prompts
   #if DEBUG
     /// How often a transcript was drawn, for `-WaviKeyCheck` (typing must not redraw it).
@@ -17,30 +22,46 @@ struct TranscriptView: View {
 
     private static func noteDrawn() -> Int {
       drawn += 1
+      SwitchCounts.note(.transcript)
       return drawn
     }
   #endif
+
+  /// What to draw: the session as it is, or off screen what was drawn the first time it ran there.
+  private func shown() -> TranscriptDrawn {
+    guard let hold, hold.off else { return live() }
+    if let drawn = hold.drawn { return drawn }
+    let now = live()
+    hold.drawn = now
+    return now
+  }
+
+  private func live() -> TranscriptDrawn {
+    // Scans back to the last call only while a permission waits in this session.
+    TranscriptDrawn(
+      layout: session.layout, waiting: prompts.waitingToolID(sessionID, session.items), editing: session.editing,
+      run: session.run, notice: session.notice)
+  }
 
   var body: some View {
     #if DEBUG
       let _ = Self.noteDrawn()
     #endif
-    // Scans back to the last call only while a permission waits in this session.
-    let waiting = prompts.waitingToolID(sessionID, session.items)
-    let layout = session.layout
-    let editingAt = session.editing.flatMap { id in layout.blocks.firstIndex { $0.id == id } }
+    let now = shown()
+    let layout = now.layout
+    let editingAt = now.editing.flatMap { id in layout.blocks.firstIndex { $0.id == id } }
     LazyVStack(alignment: .leading, spacing: 14) {
       ForEach(Array(layout.blocks.enumerated()), id: \.element.id) { index, block in
         BlockView(
-          block: block, session: session, waiting: waiting, end: layout.ends[block.id]
+          block: block, session: session, waiting: now.waiting, end: layout.ends[block.id]
         )
         // Figma 147C: what an edit would drop is faded while the message is edited.
         .opacity(editingAt.map { index > $0 } == true ? 0.35 : 1)
       }
-      if let run = session.run {
+      if let run = now.run {
         RunRowView(run: run)
       }
-      if let notice = session.notice {
+      if let notice = now.notice {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           StatusGlyph(status: .error)
           Text(verbatim: notice).chatBodyFont().foregroundStyle(.secondary)
@@ -48,6 +69,15 @@ struct TranscriptView: View {
       }
     }
   }
+}
+
+/// What a transcript draws of its session.
+struct TranscriptDrawn {
+  let layout: TranscriptLayout
+  let waiting: String?
+  let editing: String?
+  let run: RunRowState?
+  let notice: String?
 }
 
 /// One block of the transcript (model.ts `FeedBlock`).

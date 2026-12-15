@@ -19,10 +19,24 @@ final class PaneLayout {
   var current = "" {
     didSet {
       guard current != oldValue else { return }
+      if !current.isEmpty {
+        recent.removeAll { $0 == current }
+        recent.append(current)
+        if recent.count > Self.recentCount { recent.removeFirst(recent.count - Self.recentCount) }
+      }
       shown(current)
       changed()
     }
   }
+  /// The sessions this window showed last, the latest at the end: the session screen keeps the views of the chats
+  /// among them while they are off screen (SplitArea, ROADMAP P14).
+  private(set) var recent: [String] = []
+  static let recentCount = 8
+
+  #if DEBUG
+    /// Forgets the sessions shown last, so the chats kept off screen go (the acceptance check's memory figure).
+    func forgetRecent() { recent = [] }
+  #endif
   /// Another session shown: what follows from it (the sidebar's row, the workspace's note of it) is set here, in the
   /// same update as the switch, not in an `onChange` that runs after it and makes the window draw a second time
   /// (ROADMAP P14).
