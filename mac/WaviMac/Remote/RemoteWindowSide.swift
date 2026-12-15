@@ -44,6 +44,9 @@ final class RemoteWindowSide {
   #endif
   private var pending: Task<Void, Never>?
   private var following = false
+  /// Listening to the StatusStore's changes: its session states are not observable, so an agent's process going away
+  /// (with no SessionEnd hook: killed, crashed, a TUI that just exits) is seen through this.
+  private var listeningToStatus = false
   /// Each session's TUI changes, one after another (session-io.ts `exclusively`).
   private var settingQueues: [String: Task<RemoteResult, Never>] = [:]
 
@@ -65,6 +68,7 @@ final class RemoteWindowSide {
   }
 
   private func pass() {
+    listenToStatus()
     let (list, prompts) = withObservationTracking {
       noteEndings()
       forgetStaleSettings()
@@ -104,6 +108,16 @@ final class RemoteWindowSide {
       reported[id] = nil
     }
     wasReady = ready
+  }
+
+  /// A session's phase changed (its agent came up, or stopped being up): one more pass, which forgets what a process
+  /// that is gone reported.
+  private func listenToStatus() {
+    guard !listeningToStatus, let status else { return }
+    listeningToStatus = true
+    status.listen { [weak self] _, previous, next in
+      if previous.phase != next.phase { self?.again() }
+    }
   }
 
   /// The session's agent exited (AgentEvent `agentExit`): what it reported goes with it.
