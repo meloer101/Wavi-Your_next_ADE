@@ -86,6 +86,17 @@
       check(
         "it opens on 外观", SettingsProbe.section == .appearance,
         "section \(SettingsProbe.section?.rawValue ?? "nil")")
+      // VoiceOver names each pop-up by its row (the button alone reads only its value).
+      let popUps = all(NSPopUpButton.self, in: window.contentView).filter {
+        $0.identifier?.rawValue.hasPrefix("appearance.") == true
+      }
+      let unnamed = popUps.filter { ($0.accessibilityLabel() ?? "").isEmpty }.compactMap { $0.identifier?.rawValue }
+      let language = popUps.first { $0.identifier?.rawValue == "appearance.language" }?.accessibilityLabel()
+      check(
+        "外观's pop-ups carry their row's label for VoiceOver",
+        popUps.count >= 6 && unnamed.isEmpty
+          && language == String(ui: "界面语言"),
+        "pop-ups \(popUps.count), unnamed \(unnamed), 界面语言's \(language ?? "nil")")
       let title = SettingsProbe.title ?? .null
       let item = SettingsProbe.firstItem ?? .null
       check(
