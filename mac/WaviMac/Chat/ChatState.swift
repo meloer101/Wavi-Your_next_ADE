@@ -428,8 +428,12 @@ final class ChatSession {
     didSet {
       blockCache = nil
       bindLaunch(after: oldValue)
+      if hasItems == items.isEmpty { hasItems = !items.isEmpty }
     }
   }
+  /// The chat has items: what `isEmpty` reads, so a view that only asks whether the chat is empty (the welcome line,
+  /// the composer's agent switch) does not run again for every item that comes.
+  private(set) var hasItems = false
   /// A turn is running: the composer shows stop instead of send.
   var busy: Bool {
     didSet { if busy != oldValue { blockCache = nil } }
@@ -497,6 +501,7 @@ final class ChatSession {
     items: [ChatItemState], busy: Bool, picks: PicksState, models: [PickOption], efforts: [String], contextUsed: Double
   ) {
     self.items = items
+    hasItems = !items.isEmpty
     self.busy = busy
     self.picks = picks
     self.models = models
@@ -517,7 +522,7 @@ final class ChatSession {
   }
 
   /// Figma 147K: nothing said, running or waiting yet.
-  var isEmpty: Bool { items.isEmpty && !busy }
+  var isEmpty: Bool { !hasItems && !busy }
 
   /// Figma 147K: the model menu lists the agents first (nothing said yet, and an agent to switch to).
   var switchesAgent: Bool { isEmpty && backend != nil && agentChoices.contains { !$0.current && $0.use == .ready } }

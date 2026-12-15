@@ -33,6 +33,7 @@ struct TranscriptView: View {
     if let drawn = hold.drawn { return drawn }
     let now = live()
     hold.drawn = now
+    hold.ran = true
     return now
   }
 
@@ -40,7 +41,7 @@ struct TranscriptView: View {
     // Scans back to the last call only while a permission waits in this session.
     TranscriptDrawn(
       layout: session.layout, waiting: prompts.waitingToolID(sessionID, session.items), editing: session.editing,
-      run: session.run, notice: session.notice)
+      run: session.run, notice: session.notice, busy: session.busy)
   }
 
   var body: some View {
@@ -52,8 +53,12 @@ struct TranscriptView: View {
     let editingAt = now.editing.flatMap { id in layout.blocks.firstIndex { $0.id == id } }
     LazyVStack(alignment: .leading, spacing: 14) {
       ForEach(Array(layout.blocks.enumerated()), id: \.element.id) { index, block in
+        // A user message is told whether a turn runs, and a dispatch graph gets the hold: neither follows the session
+        // while the chat is off screen; other blocks get neither, so a turn starting or a switch reruns none of them.
         BlockView(
-          block: block, session: session, waiting: now.waiting, end: layout.ends[block.id]
+          block: block, session: session, waiting: now.waiting, end: layout.ends[block.id],
+          busy: block.isUser && now.busy, hold: block.isDispatch ? hold : nil,
+          wakes: block.isDispatch ? wakes : 0
         )
         // Figma 147C: what an edit would drop is faded while the message is edited.
         .opacity(editingAt.map { index > $0 } == true ? 0.35 : 1)
@@ -78,6 +83,8 @@ struct TranscriptDrawn {
   let editing: String?
   let run: RunRowState?
   let notice: String?
+  /// A turn runs: your messages cannot be edited meanwhile.
+  let busy: Bool
 }
 
 /// One block of the transcript (model.ts `FeedBlock`).
@@ -148,6 +155,18 @@ enum TranscriptBlock: Identifiable {
     return ends
   }
 
+  /// One of your messages.
+  var isUser: Bool {
+    if case .item(.user) = self { return true }
+    return false
+  }
+
+  /// A graph of the sessions `wavi run` started.
+  var isDispatch: Bool {
+    if case .item(.dispatch) = self { return true }
+    return false
+  }
+
   var at: Double {
     switch self {
     case .steps(_, let calls, _): calls.last?.at ?? 0
@@ -174,8 +193,16 @@ private struct BlockView: View {
   let session: ChatSession
   let waiting: String?
   let end: TurnEnd?
+  /// A turn runs (for your messages only).
+  let busy: Bool
+  /// The chat's hold and its wakes (for dispatch graphs only).
+  let hold: ChatHold?
+  let wakes: Int
 
   var body: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.block)
+    #endif
     VStack(alignment: .leading, spacing: 6) {
       switch block {
       case .steps(_, let calls, let open):
@@ -185,7 +212,7 @@ private struct BlockView: View {
           StepSummaryView(calls: calls)
         }
       case .item(.user(let user)):
-        UserMessageView(user: user, session: session)
+        UserMessageView(user: user, session: session, busy: busy)
       case .workflow(let tool):
         if let run = session.workflows[tool.id] {
           WorkflowRunCard(run: run) { session.stopWorkflow(run) }
@@ -195,7 +222,7 @@ private struct BlockView: View {
           ToolRowView(call: .tool(tool), open: nil, waiting: tool.id == waiting)
         }
       case .item(let item):
-        ItemView(item: item, session: session)
+        ItemView(item: item, session: session, hold: hold, wakes: wakes)
       }
       if let end { TurnActions(end: end) }
     }
@@ -205,6 +232,8 @@ private struct BlockView: View {
 private struct ItemView: View {
   let item: ChatItemState
   let session: ChatSession
+  let hold: ChatHold?
+  let wakes: Int
 
   var body: some View {
     switch item {
@@ -219,7 +248,7 @@ private struct ItemView: View {
     case .system(_, let text):
       Text(verbatim: text).chatBodyFont().foregroundStyle(.secondary)
     case .dispatch(_, let ids, _):
-      GuiDispatchGraph(ids: ids, chat: session)
+      GuiDispatchGraph(ids: ids, chat: session, hold: hold, wakes: wakes)
     case .wavi(_, let message, let at):
       WaviMessageView(message: message, at: at)
     case .user, .tool, .thinking:

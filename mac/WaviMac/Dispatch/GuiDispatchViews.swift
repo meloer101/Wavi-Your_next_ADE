@@ -340,20 +340,42 @@ private struct NodeCard: View {
   }
 }
 
-/// The graph where `wavi run` was called, drawn from the hub and the status store.
+/// The graph where `wavi run` was called, drawn from the hub and the status store. In a chat kept off screen
+/// (`hold`), run there it draws what it drew then and stops following them; `wakes` brings it back once shown.
 struct GuiDispatchGraph: View {
   let ids: [String]
   let chat: ChatSession
+  var hold: ChatHold? = nil
+  var wakes = 0
   @Environment(DispatchHub.self) private var hub
   @Environment(WorkspaceStore.self) private var store
   @Environment(StatusStore.self) private var status
+  /// What it drew when it first ran off screen. Made once on screen (a class instance as `@State`'s initial value
+  /// would run this view again every time the transcript does).
+  @State private var still: Still?
 
-  var body: some View {
-    let facts = chat.dispatchFacts
-    let view = hub.dispatchView(ids: ids, facts: facts, status: status)
+  private final class Still {
+    var view: DispatchView?
+  }
+
+  /// The graph as the hub has it, or off screen as it was the first time it ran there.
+  private func drawn() -> DispatchView {
+    if let hold, hold.off, let view = still?.view { return view }
+    let view = hub.dispatchView(ids: ids, facts: chat.dispatchFacts, status: status)
     // Observed: each node's live status redraws the graph.
     let _ = view.nodes.flatMap { [$0] + $0.children }.map { status.live($0.id).glyph }
     let _ = hub.childChanges.count
+    if let hold, hold.off {
+      still?.view = view
+      hold.ran = true
+    } else {
+      still?.view = nil
+    }
+    return view
+  }
+
+  var body: some View {
+    let view = drawn()
     TimelineView(.periodic(from: .now, by: 30)) { context in
       DispatchGraphCard(
         model: DispatchGraphModel(
@@ -364,6 +386,7 @@ struct GuiDispatchGraph: View {
         hub.decide(parent: chat.owner, go: go)
       }
     }
+    .onAppear { if still == nil { still = Still() } }
   }
 
   private func base(_ view: DispatchView) -> String? {
@@ -623,16 +646,43 @@ struct GuiDispatchBars: View {
   let session: String
   let agent: AgentMarkKind
   let chat: ChatSession
+  /// In a chat kept off screen (`hold`), run there it draws what it drew then and stops following the hub and every
+  /// session's status; `wakes` brings it back once shown. Neither changes when the chat only leaves or comes back.
+  var hold: ChatHold? = nil
+  var wakes = 0
   @Environment(DispatchHub.self) private var hub
   @Environment(StatusStore.self) private var status
   @State private var open = false
+  /// What it drew when it first ran off screen. Made once on screen (a class instance as `@State`'s initial value
+  /// would run this view again every time the chat does).
+  @State private var still: Still?
 
-  var body: some View {
+  private final class Still {
+    var drawn: (view: DispatchView, undrawn: Set<String>)?
+  }
+
+  /// The members and requests as the hub has them, or off screen as they were the first time it ran there.
+  private func drawn() -> (view: DispatchView, undrawn: Set<String>) {
+    if let hold, hold.off, let drawn = still?.drawn { return drawn }
     let ids = DispatchGui.childIds(session, sessions: hub.dispatchChildren(status), confirms: hub.confirms)
     let view = hub.dispatchView(ids: ids, facts: chat.dispatchFacts, status: status)
     let _ = view.nodes.flatMap { [$0] + $0.children }.map { status.live($0.id).glyph }
     let undrawn = Set(
       DispatchGui.undrawnWaiting(session, confirms: hub.confirms, drawn: chat.dispatchFacts.drawn).map(\.callId))
+    if let hold, hold.off {
+      still?.drawn = (view, undrawn)
+      hold.ran = true
+    } else {
+      still?.drawn = nil
+    }
+    return (view, undrawn)
+  }
+
+  var body: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.dispatchBars)
+    #endif
+    let (view, undrawn) = drawn()
     VStack(spacing: 8) {
       if view.waiting.count < view.nodes.count, DispatchGui.stripShown(view, lastUserAt: chat.dispatchFacts.lastUserAt)
       {
@@ -644,5 +694,6 @@ struct GuiDispatchBars: View {
       ScheduleConfirmBar(session: session)
       HeldMessagesBar(session: session, titles: false)
     }
+    .onAppear { if still == nil { still = Still() } }
   }
 }

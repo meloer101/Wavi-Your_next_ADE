@@ -63,6 +63,14 @@ struct ComposerEditor: NSViewRepresentable {
   func updateNSView(_ scroll: NSScrollView, context: Context) {
     guard let view = context.coordinator.view else { return }
     if !shown, scroll.documentView != nil {
+      // A composition going on goes with the screen, as when the composer was made anew for each showing: the field
+      // is the draft again (an input method left out of the window keeps no say over it).
+      if view.hasMarkedText() {
+        view.inputContext?.discardMarkedText()
+        view.unmarkText()
+        view.string = text
+        view.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
+      }
       scroll.documentView = nil
     } else if shown, scroll.documentView !== view {
       scroll.documentView = view

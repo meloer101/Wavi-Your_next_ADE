@@ -19,8 +19,9 @@
       case followers
       /// The session toolbar's content (SessionToolbar): its items read the shown session, it does not.
       case toolbar
-      /// A chat's screen drawn (SessionDetail), its composer made (the editor), its transcript drawn.
-      case chat, composerMade, transcript
+      /// A chat's screen drawn (SessionDetail), its composer drawn and its editor made, its transcript drawn, a block of
+      /// it, one of your messages in it, the dispatch bars over its composer.
+      case chat, composer, composerMade, transcript, block, userMessage, dispatchBars
     }
 
     private(set) static var counts: [Part: Int] = [:]
@@ -405,6 +406,7 @@
     /// Switches between terminals and GUI sessions with long transcripts (300 items each), each way six times.
     func switchCosts(terminals ids: [String]) async {
       var guis: [String] = []
+      var states: [String: GuiState] = [:]
       for n in 1...2 {
         // Gemini CLI: a GUI agent (ACP) not installed here, so no agent starts and the chat holds what is put in it.
         guard
@@ -435,6 +437,8 @@
         state.apply([.items(changes)])
         GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
         guis.append(id)
+        states[id] = state
+
       }
       guard guis.count == 2, ids.count >= 2 else {
         check("switch: cost", false, "could not open two GUI sessions")
@@ -495,6 +499,8 @@
         all.count == 24 && windowRuns == 0 && toolbarRuns == 0,
         "most runs in one switch: window body and init \(windowRuns), toolbar \(toolbarRuns) (of \(all.count) switches)"
       )
+      await keptChatsStayStill(guis[0], states[guis[0]] ?? GuiState(), other: ids[1])
+      await keptChatsTakeNoKeys(guis: guis, terminal: ids[0])
       // A chat shown again is the view it was (SplitArea keeps the last ones off screen): no switch makes a composer or
       // draws a transcript again. What they cost: the app's footprint with them kept, and once they are let go.
       let made = all.reduce(0) { $0 + ($1.runs[.composerMade] ?? 0) }
@@ -512,6 +518,159 @@
           + "\(withoutKept.footprint / 1_048_576) MB, its heap in use \(withKept.heap / 1_048_576) → "
           + "\(withoutKept.heap / 1_048_576) MB")
       store.remove(guis)
+    }
+
+    /// While a chat kept off screen streams (30 item updates, a terminal shown) and the sessions' statuses change (the
+    /// dispatch bars follow every session's), it runs once to draw the first change and once to stop: its transcript
+    /// at most twice (its blocks with it), the chat around it, its composer and its dispatch bars at most once.
+    func keptChatsStayStill(_ id: String, _ start: GuiState, other: String) async {
+      guard layout.active() != id, layout.recent.contains(id) else {
+        check("switch: a chat kept off screen does not follow its agent", false, "\(id) is not kept off screen")
+        return
+      }
+      let chat = chats.session(id)
+      let status = terminals.hooks.status
+      var state = start
+      let before = SwitchCounts.counts
+      // One map for the stream, as GuiSessions keeps one per session.
+      let map = GuiChatMap()
+      func push() { map.apply(state, context: nil, failure: nil, catalog: nil, to: chat) }
+      // The chat's own session has no agent here, so no status: another session's status changes stand in (the bars
+      // read every session's), the terminal off screen seen and unseen. Only the signals that change a state count.
+      var changed = 0
+      var seen = false
+      func signal(_ event: AgentEvent) {
+        let was = (status?.state(id), status?.state(other))
+        status?.signal(id, .event(event))
+        seen.toggle()
+        status?.signal(other, seen ? .viewed : .unviewed)
+        if status?.state(id) != was.0 || status?.state(other) != was.1 { changed += 1 }
+      }
+      // The turn's `busy` belongs to the session's own GuiSessions entry, which writes it back whenever another writer
+      // changes it: the stream here adds items only.
+      signal(.promptSubmit(prompt: "stream"))
+      for k in 0..<30 {
+        let item = GuiChatCheck.text("streamed", "流式输出第 \(k) 段：" + String(repeating: "字", count: k))
+        state.apply([.items([GuiItemChange(index: start.items.count, item: item)])])
+        push()
+        let input: [String: JSONValue] = ["command": .string("ls \(k)")]
+        signal(
+          k % 2 == 0
+            ? .toolStart(tool: "Bash", input: input, agentId: nil)
+            : .toolEnd(tool: "Bash", input: input, ok: true, agentId: nil))
+        await Self.settle(30)
+      }
+      signal(.stop(message: nil, workflows: nil))
+      await Self.settle(500)
+      let ran = SwitchCounts.since(before)
+      let runs = { (part: SwitchCounts.Part) in ran[part] ?? 0 }
+      check(
+        "switch: a chat kept off screen does not follow its agent: while it streams, its transcript runs at most twice "
+          + "and nothing else of it runs",
+        changed > 0 && runs(.transcript) <= 2 && runs(.chat) <= 1 && runs(.composer) <= 1
+          && runs(.dispatchBars) <= 1 && runs(.composerMade) == 0,
+        "30 item updates, \(changed) status changes: chat \(runs(.chat)), composer "
+          + "\(runs(.composer)), dispatch bars \(runs(.dispatchBars)), transcript \(runs(.transcript)) (with it: "
+          + "blocks \(runs(.block)), your messages \(runs(.userMessage))), composers made \(runs(.composerMade))")
+    }
+
+    /// A chat kept off screen comes back at its foot when nobody scrolled it, and takes no keys: a message being edited
+    /// in it lets the keyboard go when the chat leaves the screen, and neither the key loop from the chat shown (Tab)
+    /// nor, with Full Keyboard Access, its controls reach it.
+    func keptChatsTakeNoKeys(guis: [String], terminal: String) async {
+      let edited = guis[0]
+      let chat = chats.session(edited)
+      func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+      func views() -> [NSView] { window.contentView.map(all) ?? [] }
+      layout.setActive(edited)
+      await Self.settle(800)
+      // Its items came after it appeared (setup), which leaves a chat at its top: shown again, it is at its foot.
+      let foot = chatFromFoot()
+      check(
+        "switch: a chat kept off screen and not scrolled by hand comes back at its foot (within the 48 pt the chat "
+          + "itself counts as its foot)",
+        foot.map { abs($0) <= 48 } ?? false,
+        "shown again \(foot.map { "\(Int($0)) pt" } ?? "no transcript found") from its foot")
+      guard let user = chat.items.last(where: { if case .user = $0 { true } else { false } })?.id else {
+        check("switch: a chat kept off screen takes no keys", false, "no message of yours to edit in \(edited)")
+        return
+      }
+      // The message's edit field (an editable text view or field other than the composer): SwiftUI focuses it as it
+      // appears; if not, the keyboard goes there as a click would put it.
+      func editable(_ view: NSView) -> Bool {
+        if let field = view as? NSTextField { return field.isEditable }
+        guard let text = view as? NSTextView, !(text is ComposerTextView), !text.isFieldEditor else { return false }
+        return text.isEditable
+      }
+      chat.editing = user
+      _ = await Self.wait(3) { views().contains { editable($0) && SessionFocus.drawn($0) } }
+      let edit = views().first { editable($0) && SessionFocus.drawn($0) }
+      func inEdit() -> Bool {
+        guard let edit, let responder = window.firstResponder as? NSView else { return false }
+        return responder === edit || responder.isDescendant(of: edit)
+      }
+      if let edit, !(await Self.wait(1, inEdit)) { window.makeFirstResponder(edit) }
+      let editing = inEdit()
+      let held = window.firstResponder
+      // To the other chat by the sidebar's ↑/↓, which leaves the keyboard where it is (SessionFocus.sidebarKeeps): a
+      // field editor left in the edited chat would keep it there, unseen.
+      SessionFocus.sidebarKeeps = guis[1]
+      layout.setActive(guis[1])
+      await Self.settle(800)
+      SessionFocus.sidebarKeeps = nil
+      // The kept chat's own views: under the first view of the edit field's that is now at no opacity.
+      var container: NSView? = edit
+      while let view = container, view.alphaValue != 0, !view.isHidden { container = view.superview }
+      func inKept(_ view: NSView) -> Bool { container.map { view === $0 || view.isDescendant(of: $0) } ?? false }
+      let after = window.firstResponder
+      let leftOver = (after as? NSView).map(inKept) ?? false
+      // Tab from the shown chat's composer never gets in.
+      let composer = views().first { $0 is ComposerTextView && SessionFocus.drawn($0) }
+      if let composer { window.makeFirstResponder(composer) }
+      let start = window.firstResponder as? NSView
+      var loop: [NSView] = []
+      var next = start?.nextValidKeyView
+      while let view = next, view !== start, loop.count < 400, !loop.contains(where: { $0 === view }) {
+        loop.append(view)
+        next = view.nextValidKeyView
+      }
+      let reached = loop.filter(inKept)
+      let editKept = edit.map { $0.window === window && inKept($0) } ?? false
+      // No view of the kept chat is a Tab stop (with Full Keyboard Access on, buttons and selectable text are; off, text
+      // fields and text views are).
+      let keptViews = container.map(all) ?? []
+      let stops = keptViews.filter(\.canBecomeKeyView)
+      chat.editing = nil
+      // Both chats off screen again, for the memory they hold.
+      layout.setActive(terminal)
+      await Self.settle(800)
+      func name(_ responder: NSResponder?) -> String { responder.map { String(describing: type(of: $0)) } ?? "nil" }
+      check(
+        "switch: a chat kept off screen takes no keys: a message being edited in it lets the keyboard go, and neither "
+          + "the key loop from the chat shown nor its controls reach it",
+        editing && container != nil && !leftOver && start is ComposerTextView && editKept && reached.isEmpty
+          && keptViews.count > 1 && stops.isEmpty,
+        "the message's edit field \(edit.map { name($0) } ?? "not drawn"), the keyboard in it \(editing) (\(name(held))); "
+          + "after the switch to the other chat by the sidebar's ↑/↓ the keyboard is in \(name(after)) (in the kept chat "
+          + "\(leftOver)); the edit field kept off screen \(editKept), key loop from "
+          + "\(name(start)) (Full "
+          + "Keyboard Access \(NSApp.isFullKeyboardAccessEnabled)) \(loop.count) views, \(reached.count) off screen; "
+          + "the kept chat's views \(keptViews.count), Tab stops among them \(stops.count) "
+          + "\(Set(stops.map { name($0) }).sorted())")
+    }
+
+    /// Where the shown chat's transcript is scrolled: pt from its foot (0 = at the bottom), nil without a chat.
+    func chatFromFoot() -> Double? {
+      func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+      let scrolls = (window.contentView.map(all) ?? []).compactMap { $0 as? NSScrollView }.filter {
+        SessionFocus.drawn($0) && !($0.documentView is ComposerTextView) && $0.documentView != nil
+          && ($0.documentView?.frame.height ?? 0) > 2000
+      }
+      guard let scroll = scrolls.first, let document = scroll.documentView else { return nil }
+      let visible = scroll.contentView.bounds
+      let foot = document.isFlipped ? document.frame.height - visible.maxY : visible.minY
+      // Scrolled to its foot, the view shows the bottom inset (what floats over it) past the document's end.
+      return Double((foot + scroll.contentInsets.bottom).rounded())
     }
 
     /// The bytes the app's malloc zones hold now (freed memory leaves it at once, unlike the footprint).

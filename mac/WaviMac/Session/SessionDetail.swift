@@ -6,14 +6,14 @@
 // (GuiSessions). The session screen keeps a chat it showed lately off screen (SplitArea, `shown` false): it draws
 // nothing, takes no clicks, keys or focus (the composer's editor leaves the window, a prompt's card is not made),
 // and its transcript stops following the session once that changes, until the chat is shown again (ChatHold).
+import AppKit
 import SwiftUI
 
 struct SessionDetail: View {
   let sessionID: String
   let agent: AgentMarkKind
   let inspectorOpen: Bool
-  /// False while the session screen keeps this chat off screen (SplitArea). An input, not the environment: a change of
-  /// the environment would run through every view of the chat.
+  /// False while the session screen keeps this chat off screen (SplitArea).
   var shown = true
   @Environment(ChatStore.self) private var chats
   @Environment(PromptStore.self) private var prompts
@@ -24,6 +24,9 @@ struct SessionDetail: View {
   @State private var atBottom = true
   /// Scrolled up while something new came below (Figma 147F).
   @State private var behind = false
+  /// Scrolled by hand since it was last at its foot: shown again it stays where it was left; otherwise it comes back
+  /// at its foot, as a chat made anew for each showing did (one whose items came after it appeared sits at its top).
+  @State private var scrolledAway = false
   @State private var image: ImagePreviewState?
   /// What the chat holds off screen. Made once it is on screen: a class instance as `@State`'s initial value would
   /// differ every time the session screen makes this view, and run it again each time.
@@ -35,10 +38,13 @@ struct SessionDetail: View {
   /// The hold as of this drawing: off screen marked, and shown again, the transcript woken if it ran meanwhile.
   private func held() -> ChatHold? {
     guard let hold else { return nil }
+    if hold.screen.shown != shown { hold.screen.shown = shown }
     if shown, hold.off {
       hold.off = false
       hold.count = nil
-      if hold.drawn != nil {
+      hold.welcome = nil
+      if hold.ran {
+        hold.ran = false
         hold.drawn = nil
         hold.wakes += 1
       }
@@ -55,6 +61,15 @@ struct SessionDetail: View {
     let count = session.items.count
     hold.count = count
     return count
+  }
+
+  /// Figma 147K's welcome line is up: nothing said yet, a project, no card. Off screen, as it was when the chat went
+  /// (reading the session's items there would run this view on every change of them).
+  private func welcome(_ session: ChatSession, _ hold: ChatHold?) -> Bool {
+    if let hold, hold.off, let welcome = hold.welcome { return welcome }
+    let welcome = session.isEmpty && session.project != nil && prompts.prompt(sessionID) == nil
+    if let hold, hold.off { hold.welcome = welcome }
+    return welcome
   }
 
   var body: some View {
@@ -79,8 +94,12 @@ struct SessionDetail: View {
       geo.contentSize.height - geo.contentOffset.y - geo.containerSize.height <= 48 + geo.contentInsets.bottom
     } action: { _, bottom in
       atBottom = bottom
-      if bottom { behind = false }
+      if bottom {
+        behind = false
+        scrolledAway = false
+      }
     }
+    .onScrollPhaseChange { _, phase in if phase == .interacting { scrolledAway = true } }
     .onChange(of: count(session, hold)) { if !atBottom { behind = true } }
     .environment(\.chatFolder, session.cwd)
     .environment(\.showImage, hold?.showImage ?? ImageShower { image = .at($0, in: session.gallery) })
@@ -93,12 +112,12 @@ struct SessionDetail: View {
           }
         }
         // Figma 147K: nothing said yet — where the work happens, over the composer.
-        if session.isEmpty, session.project != nil, prompts.prompt(sessionID) == nil {
+        if welcome(session, hold) {
           WelcomeLine(session: session).padding(.bottom, 104)
         }
         // Dispatch over the composer (PRD F21, Figma 148H / 148I): the members strip, requests no graph draws, an
         // agent's 定时任务 to start, the reports that wait for 送进去.
-        GuiDispatchBars(session: sessionID, agent: agent, chat: session)
+        GuiDispatchBars(session: sessionID, agent: agent, chat: session, hold: hold, wakes: hold?.wakes ?? 0)
           .id(sessionID)
         // Figma 138C2 / 138D2: while the agent waits on you, its card sits above the composer, which stays usable
         // (PromptBar/; PRD v1.324 ①, v1.327 ③). Only on screen: its keys must never answer a chat kept off it.
@@ -131,8 +150,12 @@ struct SessionDetail: View {
       image = nil
       behind = false
     }
-    // Off screen its picture closes, as when the chat was made anew for each showing.
-    .onChange(of: shown) { if !shown, image != nil { image = nil } }
+    // Off screen its picture closes; shown again it is at its foot unless it was scrolled away by hand: as when the
+    // chat was made anew for each showing.
+    .onChange(of: shown) {
+      if !shown, image != nil { image = nil }
+      if shown, !scrolledAway, !atBottom { position.scrollTo(edge: .bottom) }
+    }
     .onAppear {
       guard self.hold == nil else { return }
       let session = chats.session(sessionID)
@@ -148,16 +171,29 @@ struct SessionDetail: View {
     // Without an explicit zero minimum the split view sized this column past the window once a panel took part of it,
     // clipping the sidebar by about 17 pt (measured with the system inspector; a List-backed detail did not do it).
     .frame(minWidth: 0, maxWidth: .infinity)
-    // Kept off screen: nothing drawn, nothing to click or read.
+    // Kept off screen: nothing drawn, nothing to click or read, and no Tab stop: the composer's editor leaves the
+    // window, a message's edit field is disabled (ChatScreen); with Full Keyboard Access, where every button and
+    // selectable line is a Tab stop, the whole chat is disabled (every control redraws then, so only then).
+    .environment(hold?.screen)
     .opacity(shown ? 1 : 0)
     .allowsHitTesting(shown)
     .accessibilityHidden(!shown)
+    .disabled(!shown && NSApp.isFullKeyboardAccessEnabled)
   }
 }
 
 extension EnvironmentValues {
   /// The chat a composer writes to is on screen: false in a chat the session screen keeps off screen (SessionDetail).
   @Entry var sessionShown = true
+}
+
+/// Whether a chat is on screen, for the few views of it that must change when it leaves (a message's edit field). One
+/// object for the chat's life in its environment: flipping `shown` runs only the views that read it, where a value in
+/// the environment would run through every view of the chat.
+@MainActor
+@Observable
+final class ChatScreen {
+  var shown = true
 }
 
 /// What a chat kept off screen holds (SessionDetail, TranscriptView), and what the chat hands down that must stay the
@@ -167,14 +203,21 @@ final class ChatHold {
   /// The image preview on a picture of the transcript, and on one of the composer's own (`showImage`).
   let showImage: ImageShower
   let showDraft: ImageShower
+  /// Whether the chat is on screen, for the views that read it (ChatScreen).
+  let screen = ChatScreen()
   /// The chat is off screen.
   var off = false
   /// What the transcript drew when it first ran off screen; set, it draws that and no longer follows the session.
   var drawn: TranscriptDrawn?
-  /// Bumped when the chat is shown again after its transcript ran off screen, so it runs once more and follows again.
+  /// Something of the chat ran off screen (its transcript, a dispatch graph in it, its dispatch bars) and holds what it
+  /// drew then.
+  var ran = false
+  /// Bumped when the chat is shown again after something of it ran off screen, so its transcript, dispatch graphs and
+  /// dispatch bars run once more and follow again.
   var wakes = 0
-  /// The transcript's length when the chat went off screen.
+  /// The transcript's length when the chat went off screen, and whether its welcome line was up.
   var count: Int?
+  var welcome: Bool?
 
   init(showImage: ImageShower, showDraft: ImageShower) {
     self.showImage = showImage

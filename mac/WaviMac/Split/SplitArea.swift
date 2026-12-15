@@ -90,6 +90,9 @@ struct SplitArea<Content: View>: View {
     // Another session shown (a click, a tab, ⌃Tab, ⌘J, ⌥⌘ arrows, a drop): the keyboard follows it into its terminal or
     // composer, except after ↑/↓ in the sidebar, which keeps it.
     .onChange(of: active) { _, id in
+      // A responder left in a chat now off screen (a message being edited) lets go first, whichever way the switch
+      // came, so the shown session can take the keyboard.
+      DispatchQueue.main.async { SessionFocus.leaveOffScreen() }
       guard !id.isEmpty, SessionFocus.sidebarKeeps != id else { return }
       SessionFocus.sidebarKeeps = nil
       DispatchQueue.main.async { focusSessionView(id, cli: store.isCLI(id)) }
@@ -178,6 +181,25 @@ enum SessionFocus {
   }
 
   static func forgetChat() { pendingChat = nil }
+
+  /// After a switch, a responder in a view that is not drawn (a chat the session screen keeps off screen: a message
+  /// being edited, its field editor) lets the keyboard go, as when the chat was taken out of the window.
+  static func leaveOffScreen() {
+    for window in NSApp.windows {
+      guard let view = window.firstResponder as? NSView, !drawn(view) else { continue }
+      window.makeFirstResponder(nil)
+    }
+  }
+
+  /// Whether a view and every view it sits in are drawn: none hidden, none at no opacity.
+  static func drawn(_ view: NSView) -> Bool {
+    var next: NSView? = view
+    while let view = next {
+      if view.isHidden || view.alphaValue == 0 { return false }
+      next = view.superview
+    }
+    return true
+  }
 
   /// Whether a session's view may take the window's keyboard now: not from a text field (its field editor) the user is
   /// typing in — a tab's rename, the find bar, a search field; from the window itself, the sidebar, another session's
