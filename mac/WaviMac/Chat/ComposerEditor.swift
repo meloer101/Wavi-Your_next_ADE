@@ -17,10 +17,16 @@ struct ComposerEditor: NSViewRepresentable {
   let actions: ComposerActions
   @Environment(\.chatWeight) private var weight
   @Environment(\.chatSize) private var size
+  /// False in a chat the session screen keeps off screen (SessionDetail): the text view is out of the window then, so
+  /// no key, focus or lookup reaches it; it comes back as it was.
+  @Environment(\.sessionShown) private var shown
 
   func makeCoordinator() -> Coordinator { Coordinator(self) }
 
   func makeNSView(context: Context) -> NSScrollView {
+    #if DEBUG
+      SwitchCounts.note(.composerMade)
+    #endif
     let scroll = NSScrollView()
     scroll.drawsBackground = false
     scroll.hasVerticalScroller = true
@@ -49,12 +55,18 @@ struct ComposerEditor: NSViewRepresentable {
     view.actions = actions
     view.placeholder = placeholder
     actions.anchor?.view = view
-    scroll.documentView = view
+    context.coordinator.view = view
+    scroll.documentView = shown ? view : nil
     return scroll
   }
 
   func updateNSView(_ scroll: NSScrollView, context: Context) {
-    guard let view = scroll.documentView as? ComposerTextView else { return }
+    guard let view = context.coordinator.view else { return }
+    if !shown, scroll.documentView != nil {
+      scroll.documentView = nil
+    } else if shown, scroll.documentView !== view {
+      scroll.documentView = view
+    }
     context.coordinator.parent = self
     view.actions = actions
     actions.anchor?.view = view
@@ -70,13 +82,15 @@ struct ComposerEditor: NSViewRepresentable {
   }
 
   func sizeThatFits(_ proposal: ProposedViewSize, nsView scroll: NSScrollView, context: Context) -> CGSize? {
-    guard let view = scroll.documentView as? ComposerTextView, let width = proposal.width else { return nil }
+    guard let view = context.coordinator.view, let width = proposal.width else { return nil }
     return CGSize(width: width, height: view.fittingHeight(width: width))
   }
 
   @MainActor
   final class Coordinator: NSObject, NSTextViewDelegate {
     var parent: ComposerEditor
+    /// The text view, also while it is out of the window.
+    var view: ComposerTextView?
 
     init(_ parent: ComposerEditor) { self.parent = parent }
 

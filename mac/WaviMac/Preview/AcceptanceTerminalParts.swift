@@ -17,6 +17,10 @@
       case detail, sidebar
       /// MainWindow's ShownFollowers, which publish the menus' commands.
       case followers
+      /// The session toolbar's content (SessionToolbar): its items read the shown session, it does not.
+      case toolbar
+      /// A chat's screen drawn (SessionDetail), its composer made (the editor), its transcript drawn.
+      case chat, composerMade, transcript
     }
 
     private(set) static var counts: [Part: Int] = [:]
@@ -464,12 +468,14 @@
         let stalls = list.map { Double($0.stallMs) }
         let frames = list.map { Double($0.frames) }
         let runs = { (part: SwitchCounts.Part) in list.map { $0.runs[part] ?? 0 }.max() ?? 0 }
+        let sum = { (part: SwitchCounts.Part) in list.map { $0.runs[part] ?? 0 }.reduce(0, +) }
         lines.append(
           "\(name) (\(list.count)): main-thread CPU p50 \(Self.median(cpu)) / max \(Int(cpu.max() ?? 0)) ms, first change p50 \(Self.median(firsts)) / max \(Int(firsts.max() ?? 0)) ms, content p50 \(Self.median(content)) / p95 \(Self.percentile(content, 0.95)) / max "
             + "\(Int(content.max() ?? 0)) ms, frames p50 \(Self.median(frames)) / max \(Int(frames.max() ?? 0)), stall p50 "
             + "\(Self.median(stalls)) / p95 \(Self.percentile(stalls, 0.95)) / max \(Int(stalls.max() ?? 0)) ms, runs per "
             + "switch (max): window body \(runs(.window)), window init \(runs(.windowInit)), detail column "
-            + "\(runs(.detail)), sidebar list \(runs(.sidebar))")
+            + "\(runs(.detail)), sidebar list \(runs(.sidebar)), toolbar \(runs(.toolbar)); in all: composers made "
+            + "\(sum(.composerMade)), chats drawn \(sum(.chat)), transcripts drawn \(sum(.transcript))")
       }
       let worstStall = all.map(\.stallMs).max() ?? 999
       let frames = all.map { Double($0.frames) }
@@ -479,13 +485,40 @@
         all.count == 24 && worstStall <= Self.switchStallBudgetMs
           && Self.median(frames) <= Self.switchFramesBudget,
         lines.joined(separator: "; ") + "; content = the session area's read-back stays the same twice in a row")
-      // The window itself never runs again for a switch: only the views that show the session do (ROADMAP P14).
+      // The window itself never runs again for a switch, nor the toolbar's content: only the views that show the
+      // session do (ROADMAP P14).
       let windowRuns = all.map { ($0.runs[.window] ?? 0) + ($0.runs[.windowInit] ?? 0) }.max() ?? 0
+      let toolbarRuns = all.map { $0.runs[.toolbar] ?? 0 }.max() ?? 0
       check(
-        "switch: a session switch runs neither MainWindow's body nor its init (the views showing the session do)",
-        all.count == 24 && windowRuns == 0,
-        "most runs of either in one switch: \(windowRuns) (of \(all.count) switches)")
+        "switch: a session switch runs neither MainWindow's body nor its init, nor the toolbar's content (the views "
+          + "showing the session do)",
+        all.count == 24 && windowRuns == 0 && toolbarRuns == 0,
+        "most runs in one switch: window body and init \(windowRuns), toolbar \(toolbarRuns) (of \(all.count) switches)"
+      )
+      // A chat shown again is the view it was (SplitArea keeps the last ones off screen): no switch makes a composer or
+      // draws a transcript again. What they cost: the app's footprint with them kept, and once they are let go.
+      let made = all.reduce(0) { $0 + ($1.runs[.composerMade] ?? 0) }
+      let redrawn = all.reduce(0) { $0 + ($1.runs[.transcript] ?? 0) }
+      let withKept = (footprint: FilesPanelCheck.footprint(), heap: Self.heapInUse())
+      layout.forgetRecent()
+      await Self.settle(1500)
+      let withoutKept = (footprint: FilesPanelCheck.footprint(), heap: Self.heapInUse())
+      check(
+        "switch: a chat shown again is the one kept off screen: no switch makes its composer or draws its transcript "
+          + "again",
+        all.count == 24 && made == 0 && redrawn == 0,
+        "in \(all.count) switches: composers made \(made), transcripts drawn \(redrawn); with the \(guis.count) chats "
+          + "kept off screen and once they are let go: the app's footprint \(withKept.footprint / 1_048_576) → "
+          + "\(withoutKept.footprint / 1_048_576) MB, its heap in use \(withKept.heap / 1_048_576) → "
+          + "\(withoutKept.heap / 1_048_576) MB")
       store.remove(guis)
+    }
+
+    /// The bytes the app's malloc zones hold now (freed memory leaves it at once, unlike the footprint).
+    static func heapInUse() -> Int {
+      var stats = malloc_statistics_t()
+      malloc_zone_statistics(nil, &stats)
+      return Int(stats.size_in_use)
     }
 
     static func percentile(_ values: [Double], _ q: Double) -> Int {

@@ -193,19 +193,19 @@ enum TerminalFileInput {
   }
 }
 
-/// The toolbar's paperclip (Figma 143A; SessionHeader.tsx): its own glass capsule, the files' paths into the shown
-/// session.
+/// The toolbar's paperclip (Figma 143A; SessionHeader.tsx): its own glass capsule, the files' paths into the session
+/// shown when it is pressed (read then, so a switch leaves the button as it is).
 struct AttachFilesButton: View {
-  let session: String
+  let panes: PaneLayout
 
   var body: some View {
-    Button {
-      TerminalFileInput.pick(session: session)
+    Button { [panes] in
+      let session = panes.current
+      if !session.isEmpty { TerminalFileInput.pick(session: session) }
     } label: {
       Label("添加文件或文件夹", systemImage: "paperclip")
     }
     .help(Text("添加文件或文件夹 · 也可以拖进终端，或 ⌘V 粘贴截图"))
-    .disabled(session.isEmpty)
   }
 }
 

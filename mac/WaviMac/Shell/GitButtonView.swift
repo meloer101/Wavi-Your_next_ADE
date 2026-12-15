@@ -7,13 +7,17 @@ import SwiftUI
 import WaviKit
 
 struct GitSplitButton: View {
-  let session: String
+  /// The shown session's worktree (`GitButtons.place`): sessions of one worktree share the button.
+  let place: GitPlace?
   @Environment(GitButtons.self) private var buttons
   @Environment(Overlays.self) private var overlays
-  @State private var anchor = MenuAnchor.Box()
+  /// Made once the button is on screen: a class instance as `@State`'s initial value would differ every time the
+  /// toolbar makes this view and run it again each switch.
+  @State private var anchor: MenuAnchor.Box?
 
   var body: some View {
-    if let place = buttons.place(session), let state = buttons.state(place) {
+    let anchor = anchor ?? MenuAnchor.Box()
+    if let place, let state = buttons.state(place) {
       let running = buttons.running[place.path]
       let shown = running.flatMap { GitButton.stepOf(state, $0) } ?? state.primary.step
       let blocked = shown.blocker != nil
@@ -61,6 +65,7 @@ struct GitSplitButton: View {
       )
       .accessibilityElement(children: .contain)
       .accessibilityLabel(Text(verbatim: "Git"))
+      .onAppear { if self.anchor == nil { self.anchor = anchor } }
       #if DEBUG
         .task {
           // `-WaviGitPreview menu`: the menu open for the screenshot (139H / 139I).
@@ -75,7 +80,7 @@ struct GitSplitButton: View {
   private func open(_ state: GitButtonState, _ place: GitPlace) {
     // The result line sits where the menu opens.
     buttons.dismiss(place.path)
-    guard let view = anchor.view else { return }
+    guard let view = anchor?.view else { return }
     GitMenu.popUp(GitMenu.items(state), in: view) { id in
       Task { await buttons.run(id, place) }
     }

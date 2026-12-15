@@ -35,6 +35,8 @@ struct MainWindow: View {
   @State private var restored = false
   /// ⌘F's find bar (one per window).
   @State private var find = TerminalFind()
+  /// What the toolbar reads of the window (ToolbarSource).
+  @State private var toolbar = ToolbarSource()
   private let launchScreen: ShellScreen
   /// `-WaviSplit 139K`: the preview opens split (Debug builds only).
   private let launchSplit: String?
@@ -135,11 +137,6 @@ struct MainWindow: View {
     Binding(
       get: { [overlays, key] in overlays[keyPath: flag] && (overlays.sheetWindow ?? AppWindows.main) == key },
       set: { [overlays] in overlays[keyPath: flag] = $0 })
-  }
-
-  /// The shown session's agent for the usage meter; the preview draws its meter for Claude (Figma 139J).
-  private var meterKind: AgentKind? {
-    store.isPreview ? .agent(.claude) : store.session(selectedTab)?.kind
   }
 
   /// The window's columns with its overlays and sheets (`body` adds what it does when things change).
@@ -389,6 +386,10 @@ struct MainWindow: View {
       .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
       Isolated { detail }
+        // A node or a report in a chat shows that session (Figma 148G / 148H). Set here, where it is made once: on each
+        // session's view it would be a new closure every switch, a change that runs through every chat the session
+        // screen keeps off screen (SplitArea).
+        .environment(\.openSession) { target in show(target) }
         .background(Color(nsColor: .sessionColumn).ignoresSafeArea())
         // The column's colour runs up under the toolbar, as in 138A / 138B, instead of the toolbar's own band.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -557,9 +558,9 @@ struct MainWindow: View {
     return source
   }
 
-  /// 自动领取 #N in the header: a click opens 看板 · GitHub on the issue's detail.
-  private var autoClaimed: AutoClaimed? {
-    AutoClaimed.of(session: selectedTab, records: gitButtons.issueRecords(), store: store) { root, number in
+  /// 自动领取 #N of a session, for the header: a click opens 看板 · GitHub on the issue's detail.
+  private func autoClaimed(_ id: String) -> AutoClaimed? {
+    AutoClaimed.of(session: id, records: gitButtons.issueRecords(), store: store) { root, number in
       selection = .overview
       overview.page = .github
       let gh = worktreeServices.gh
@@ -623,7 +624,7 @@ struct MainWindow: View {
   /// 4 pt inside the pane with its text 14 / 12 pt inside that (Figma 139K), and only the focused pane's takes the
   /// keyboard.
   @ViewBuilder
-  private func sessionContent(_ id: String, inPane: Bool) -> some View {
+  private func sessionContent(_ id: String, inPane: Bool, shown: Bool) -> some View {
     if store.isCLI(id) {
       // The launch-issue bar sits under the terminal (SessionErrorBar.tsx), when the session has one.
       VStack(spacing: 0) {
@@ -664,19 +665,34 @@ struct MainWindow: View {
           .padding(.bottom, 16)
       }
     } else if store.isPreview || store.session(id) != nil {
-      SessionDetail(sessionID: id, agent: agent(id), inspectorOpen: inspector != nil)
-        // A node or a report in its chat shows that session (Figma 148G / 148H).
-        .environment(\.openSession) { target in show(target) }
+      // Kept off screen (SplitArea), a chat is laid out for its own right panel, as it will be when shown again.
+      SessionDetail(
+        sessionID: id, agent: agent(id),
+        inspectorOpen: shown ? inspector != nil : isMain && InspectorPanels.shared.view(id) != nil, shown: shown)
     } else {
       Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
   }
 
+  /// The toolbar's way into the window, its closures as of this update: the same object every time, so the toolbar's
+  /// inputs do not change with the shown session (ToolbarSource).
+  private var toolbarSource: ToolbarSource {
+    toolbar.state = { state }
+    toolbar.commands = { menuCommands }
+    toolbar.claimed = { id in isMain ? autoClaimed(id) : nil }
+    toolbar.show = { id in show(id) }
+    toolbar.startTab = { id, kind in startTab(like: id, kind: kind) }
+    return toolbar
+  }
+
   /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
   private var session: some View {
     HStack(spacing: 0) {
-      SplitArea(layout: panes, active: selectedTab, store: store) { id, inPane in
-        sessionContent(id, inPane: inPane)
+      SplitArea(
+        layout: panes, active: selectedTab, store: store,
+        keeps: { id in listed(id) && !store.isCLI(id) && !windows.shownAnywhere.contains(id) }
+      ) { id, inPane, shown in
+        sessionContent(id, inPane: inPane, shown: shown)
       }
       if isMain, inspector != nil {
         InspectorPanel(view: inspectorBinding, width: $panelWidth, context: inspectorContext)
@@ -690,15 +706,7 @@ struct MainWindow: View {
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
     .toolbar {
       SessionToolbar(
-        worktree: state.worktree(of: selectedTab), selectedTab: tabBinding, kind: meterKind,
-        live: status.live(selectedTab), inspector: inspectorBinding, status: status, commands: menuCommands,
-        path: store.worktree(of: selectedTab)?.path, claimed: isMain ? autoClaimed : nil,
-        scheduledBy: store.session(selectedTab)?.scheduledBy?.name, panels: isMain,
-        leader: dispatch.isLeader(selectedTab),
-        openDispatcher: store.session(selectedTab)?.dispatchedBy == nil ? nil : { parent in show(parent) }
-      ) { kind in
-        startTab(like: selectedTab, kind: kind)
-      }
+        panes: panes, source: toolbarSource, store: store, status: status, dispatch: dispatch, panels: isMain)
     }
     // The git button's result line under it, and the worktree's git state it follows.
     .modifier(

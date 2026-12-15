@@ -14,8 +14,23 @@ struct SplitArea<Content: View>: View {
   /// The session with the keyboard.
   let active: String
   let store: WorkspaceStore
-  /// A session's screen; `true` when it sits in a pane of a split (with a header above it).
-  @ViewBuilder let content: (String, Bool) -> Content
+  /// Whether a session's view is kept while it is off screen: a chat (its transcript laid out again costs more than
+  /// any other switch, ROADMAP P14).
+  let keeps: (String) -> Bool
+  /// A session's screen; `true` when it sits in a pane of a split (with a header above it), then `false` when it is a
+  /// view kept off screen (`keeps`; it is drawn as if it filled the area, under the panes, and shows nothing).
+  @ViewBuilder let content: (String, Bool, Bool) -> Content
+
+  /// How many chats off screen keep their views.
+  static var kept: Int { 3 }
+  /// The chats this area has made, at the size each had when it was last on screen. Made once the area is on screen
+  /// (a class instance as `@State`'s initial value would run this view again every time its parent runs); a new area
+  /// (after the overview) keeps nothing it did not make itself, so coming back does not make every recent chat at once.
+  @State private var made: Made?
+
+  private final class Made {
+    var sizes: [String: SplitRect] = [:]
+  }
 
   var body: some View {
     let multi = layout.split != nil
@@ -26,18 +41,22 @@ struct SplitArea<Content: View>: View {
       let measured =
         layout.root(active)?.measure(width: width, height: height)
         ?? (panes: [], handles: [])
+      // The chats shown last that no pane shows now, under the panes and in the same list, so that one shown again is
+      // the same view (its transcript laid out, where it was scrolled), not a new one. Each keeps the size it was shown
+      // at: a window resize or the right panel does not lay out the chats nobody sees.
+      let places = places(measured.panes)
       ZStack(alignment: .topLeading) {
-        ForEach(measured.panes, id: \.id) { pane in
+        ForEach(places) { pane in
           Group {
             if pane.id == SplitNode.pickerPane {
               PanePicker(layout: layout, store: store, active: active)
             } else {
               // One structure with or without the header, so the session's view stays when the split opens or closes.
               VStack(spacing: 0) {
-                if multi {
+                if multi && pane.shown {
                   PaneHeader(layout: layout, id: pane.id, focused: pane.id == active && !layout.picking, store: store)
                 }
-                content(pane.id, multi)
+                content(pane.id, multi, pane.shown)
               }
             }
           }
@@ -59,6 +78,7 @@ struct SplitArea<Content: View>: View {
         }
       }
       .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+      .onAppear { if made == nil { made = Made() } }
       .onGeometryChange(for: CGRect.self) {
         $0.frame(in: .global)
       } action: {
@@ -79,6 +99,28 @@ struct SplitArea<Content: View>: View {
         DispatchQueue.main.async { focusSessionView(active, cli: store.isCLI(active)) }
       }
     }
+  }
+
+  /// A session's view in the area: a pane, or a chat kept off screen.
+  private struct Place: Identifiable {
+    let id: String
+    let rect: SplitRect
+    let shown: Bool
+  }
+
+  /// The panes, under them the chats kept off screen (the last `kept` shown that this area made), and what is made
+  /// now (`made`, the ones let go forgotten).
+  private func places(_ panes: [PaneBox]) -> [Place] {
+    guard let made else { return panes.map { Place(id: $0.id, rect: $0.rect, shown: true) } }
+    let inPanes = Set(panes.map(\.id))
+    let kept = layout.recent.reversed().filter { made.sizes[$0] != nil && !inPanes.contains($0) && keeps($0) }
+      .prefix(Self.kept)
+    var sizes: [String: SplitRect] = [:]
+    for pane in panes { sizes[pane.id] = SplitRect(x: 0, y: 0, width: pane.rect.width, height: pane.rect.height) }
+    for id in kept { sizes[id] = made.sizes[id] }
+    made.sizes = sizes
+    return kept.reversed().compactMap { id in sizes[id].map { Place(id: id, rect: $0, shown: false) } }
+      + panes.map { Place(id: $0.id, rect: $0.rect, shown: true) }
   }
 
   /// The hairlines in paint order: deeper splits first, so where two cross the outer split's line takes the press
