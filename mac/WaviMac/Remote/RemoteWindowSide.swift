@@ -44,9 +44,10 @@ final class RemoteWindowSide {
   #endif
   private var pending: Task<Void, Never>?
   private var following = false
-  /// Listening to the StatusStore's changes: its session states are not observable, so an agent's process going away
-  /// (with no SessionEnd hook: killed, crashed, a TUI that just exits) is seen through this.
-  private var listeningToStatus = false
+  /// The StatusStore listened to: its session states are not observable, so an agent's process going away (with no
+  /// SessionEnd hook: killed, crashed, a TUI that just exits) is seen through its changes. A main window opened again
+  /// brings a new store, which is listened to then (weak: a store that is gone is not mistaken for a new one).
+  private weak var listenedStatus: StatusStore?
   /// Each session's TUI changes, one after another (session-io.ts `exclusively`).
   private var settingQueues: [String: Task<RemoteResult, Never>] = [:]
 
@@ -113,8 +114,8 @@ final class RemoteWindowSide {
   /// A session's phase changed (its agent came up, or stopped being up): one more pass, which forgets what a process
   /// that is gone reported.
   private func listenToStatus() {
-    guard !listeningToStatus, let status else { return }
-    listeningToStatus = true
+    guard let status, status !== listenedStatus else { return }
+    listenedStatus = status
     status.listen { [weak self] _, previous, next in
       if previous.phase != next.phase { self?.again() }
     }
