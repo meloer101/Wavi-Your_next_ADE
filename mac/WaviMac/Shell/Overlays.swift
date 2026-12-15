@@ -1,7 +1,8 @@
 // What opens over or beside the main window: the ⌘K palette (Figma 138E), the new-session sheet (138F) and the
 // settings window (138N; `settings` is a request the window clears once open), and a clicked notification's session
 // (`notice`, cleared the same way). One object in the environment, so the sidebar, the toolbar, the menus and the
-// palette open them the same way. A sheet over a window sits in its middle (CentredSheets).
+// palette open them the same way. A sheet over a window sits in its middle (CentredSheets); a popover never animates
+// (StillPopovers).
 import AppKit
 import SwiftUI
 
@@ -126,5 +127,27 @@ struct CentredSheets: NSViewRepresentable {
     let content = window.contentView?.frame ?? window.contentLayoutRect
     let top = min(content.maxY, content.midY + sheet.frame.height / 2)
     return NSRect(x: content.minX, y: top, width: content.width, height: 0)
+  }
+}
+
+/// R0 (2026-12-15): no popover in the app animates. SwiftUI's `.popover` keeps its NSPopover the size of its content:
+/// when the content grows or shrinks while the popover is on screen (the usage popover when fresh figures come in, the
+/// todo list while the agent works), `NSHostingView.windowDidLayout` sets the popover's content size from inside the
+/// window's layout pass, and an NSPopover that `animates` makes that resize `setFrame(_:display:animate: true)`, which
+/// spins a nested run loop until the animation ends. On macOS 26.3 that layout pass runs inside the UpdateCycle
+/// driver's frame; the nested run loop's entry observer re-enters the driver, which calls a step that is not set:
+/// SIGSEGV at 0 on the main thread with no Wavi frame (UpdateCycle traps such a nested run loop elsewhere as
+/// `ERROR_NESTED_RUN_LOOP_IS_NOT_SUPPORTED_DURING_THIS_OPERATION`). An NSPopover that does not animate sets the frame at
+/// once. `animates` is turned off as each popover is about to show, before AppKit picks how to order it in, so it
+/// opens, resizes and closes without animating; there is no public switch for the resize alone.
+@MainActor
+enum StillPopovers {
+  /// Once, at launch: every NSPopover shown from then on, SwiftUI's included.
+  static func start() {
+    // No queue: the block runs inside `show`, before the popover window is ordered in.
+    NotificationCenter.default.addObserver(forName: NSPopover.willShowNotification, object: nil, queue: nil) { note in
+      let popover = note.object as? NSPopover
+      MainActor.assumeIsolated { popover?.animates = false }
+    }
   }
 }

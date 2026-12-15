@@ -127,40 +127,47 @@ struct Sidebar: View {
               // under the section's last line, a row's members and lines included.
               let gap: CGFloat = row.id == section.rows.last?.id && section.id != sections.last?.id ? 4 : 0
               let trailing = row.fold == nil && row.after.isEmpty
-              SessionItem(
-                id: row.id, picked: picked.contains(row.id), layout: panes, gapAbove: 2,
-                gapBelow: trailing ? gap : 0
-              ) {
-                click(row.id)
-              } label: {
-                SessionRow(row: row)
-                  .padding(.leading, CGFloat(row.depth) * SideLineRow.indent)
-              }
-              .walkFrame("row:\(row.id)")
-              .sessionDragSource(row.id, layout: panes)
-              .contextMenu { rowMenu(row.id, picks: picks) }
-              if let fold = row.fold {
-                SidebarItem(selected: false, gapAbove: 2, gapBelow: row.after.isEmpty ? gap : 0) {
-                  store.toggleGroup(owner: row.id, tabs: row.tabs)
+              // The session and the lines under it are one row of the list: the sidebar list makes each of its rows
+              // at least 40 high, which spread the 32 pt lines (Figma 142D: 30 + 2) 40 apart.
+              VStack(alignment: .leading, spacing: 0) {
+                SessionItem(
+                  id: row.id, picked: picked.contains(row.id), layout: panes, gapAbove: 2,
+                  gapBelow: trailing ? gap : 0
+                ) {
+                  click(row.id)
                 } label: {
-                  MembersFoldRow(fold: fold)
+                  SessionRow(row: row)
+                    .padding(.leading, CGFloat(row.depth) * SideLineRow.indent)
                 }
-                .accessibilityAddTraits(.isButton)
-              }
-              ForEach(row.after, id: \.id) { line in
-                SidebarItem(selected: false, gapAbove: 2, gapBelow: line.id == row.after.last?.id ? gap : 0) {
-                  // Figma 74D: a workflow run's row folds its phases; any other line selects its session.
-                  if line.kind == .workflow {
-                    sessions.toggleRun(line.id)
-                  } else {
-                    picked = []
-                    select(.session(line.sessionId))
+                .walkFrame("row:\(row.id)")
+                .sessionDragSource(row.id, layout: panes)
+                .contextMenu { rowMenu(row.id, picks: picks) }
+                if let fold = row.fold {
+                  SidebarItem(selected: false, gapAbove: 2, gapBelow: row.after.isEmpty ? gap : 0) {
+                    store.toggleGroup(owner: row.id, tabs: row.tabs)
+                  } label: {
+                    MembersFoldRow(fold: fold)
                   }
-                } label: {
-                  SideLineRow(line: line)
+                  .accessibilityAddTraits(.isButton)
                 }
-                .walkFrame("line:\(line.id)")
+                ForEach(row.after, id: \.id) { line in
+                  SidebarItem(
+                    selected: false, gapAbove: 2, gapBelow: line.id == row.after.last?.id ? gap : 0, trailing: 2
+                  ) {
+                    // Figma 74D: a workflow run's row folds its phases; any other line selects its session.
+                    if line.kind == .workflow {
+                      sessions.toggleRun(line.id)
+                    } else {
+                      picked = []
+                      select(.session(line.sessionId))
+                    }
+                  } label: {
+                    SideLineRow(line: line)
+                  }
+                  .walkFrame("line:\(line.id)")
+                }
               }
+              .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
             }
           }
         } header: {
@@ -515,6 +522,9 @@ private struct SidebarItem<Label: View>: View {
   /// Empty space over and under the pill, part of the row (138A2's list leaves 2 between items).
   var gapAbove: CGFloat = 0
   var gapBelow: CGFloat = 0
+  /// Between the label and the pill's trailing edge: 10 for a session's own rows, 2 for the lines under it, whose
+  /// model or count ends 12 in from the list's edge (Figma 142D).
+  var trailing: CGFloat = 10
   let action: () -> Void
   @ViewBuilder let label: Label
 
@@ -522,7 +532,7 @@ private struct SidebarItem<Label: View>: View {
     Button(action: action) {
       label
         .padding(.leading, 8)
-        .padding(.trailing, 10)
+        .padding(.trailing, trailing)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(nsColor: selected ? SidebarPanelStyle.selection : .clear), in: .rect(cornerRadius: 8))
         .overlay {
@@ -872,9 +882,11 @@ struct SideLineRow: View {
   static func inset(_ depth: Int) -> CGFloat { 10 + CGFloat(max(depth - 1, 0)) * indent }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
+    // Figma 142D: a line of 14 in a 30 pt row; a teammate's two lines (14 and 13, 1 apart) in a 40 pt row.
+    VStack(alignment: .leading, spacing: 1) {
       HStack(spacing: 6) {
-        glyph.frame(width: 16, height: 16)
+        // The team's symbol is 24 wide, so its title starts 12 further in (142D 队伍 · 3 人).
+        glyph.frame(width: line.kind == .team ? 28 : 16, height: 14)
         Text(verbatim: line.title)
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
           // A run's name is its script's (SubagentRow.module.css `[data-kind='workflow'] .title`: tabular figures).
@@ -890,17 +902,17 @@ struct SideLineRow: View {
             .fixedSize()
         }
       }
-      .frame(height: 18)
+      .frame(height: 14)
       if let detail = line.detail {
         Text(verbatim: detail)
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
           .font(.system(size: 11))
           .lineLimit(1)
-          .frame(height: 14)
+          .frame(height: 13)
           .padding(.leading, 22)
       }
     }
-    .padding(.vertical, 6)
+    .padding(.vertical, line.detail == nil ? 8 : 6)
     // Figma 74D: a run's phases sit one column in (SubagentRow.module.css `[data-kind='phase']`).
     .padding(.leading, Self.inset(line.depth) + (line.kind == .phase ? Self.indent : 0))
     .accessibilityElement(children: .combine)

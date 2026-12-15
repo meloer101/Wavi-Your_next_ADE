@@ -49,7 +49,10 @@ struct UsageMeter: View {
           UsagePopover(session: session, kind: kind)
         }
         #if DEBUG
-          .onAppear { UsageProbe.face = faceText(face, now: now) }
+          .onAppear {
+            UsageProbe.face = faceText(face, now: now)
+            UsageProbe.setOpen = { [open = $open] in open.wrappedValue = $0 }
+          }
           .onChange(of: faceText(face, now: now)) { _, text in UsageProbe.face = text }
           .onChange(of: open, initial: true) { _, shown in UsageProbe.popover = shown }
         #endif
@@ -267,6 +270,8 @@ struct LimitResumeButton: View {
     static var face: String?
     static var popover = false
     static var popoverVendors: [String] = []
+    /// Opens or closes the toolbar meter's popover.
+    static var setOpen: ((Bool) -> Void)?
     static var pane: [String] = []
   }
 #endif
