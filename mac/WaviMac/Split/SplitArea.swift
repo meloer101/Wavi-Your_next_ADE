@@ -94,6 +94,12 @@ struct SplitArea<Content: View>: View {
 /// over it), now or as soon as it is on screen (TerminalArea.tsx: "A GUI session's keyboard is its composer").
 @MainActor
 func focusSessionView(_ id: String, cli: Bool) {
+  // Not out of a field the user is typing in (a tab's rename, the find bar): a switch they did not make there (a closed
+  // session's neighbour, a new dispatched one) leaves the keyboard where it is.
+  if let window = NSApp.keyWindow, !SessionFocus.mayTake(window) {
+    SessionFocus.forgetChat()
+    return
+  }
   if cli {
     SessionFocus.forgetChat()
     focusTerminalView(id)
@@ -131,12 +137,23 @@ enum SessionFocus {
 
   static func forgetChat() { pendingChat = nil }
 
+  /// Whether a session's view may take the window's keyboard now: not from a text field (its field editor) the user is
+  /// typing in — a tab's rename, the find bar, a search field; from the window itself, the sidebar, another session's
+  /// terminal or composer, yes.
+  static func mayTake(_ window: NSWindow) -> Bool {
+    guard let responder = window.firstResponder else { return true }
+    if let text = responder as? NSTextView, text.isFieldEditor { return false }
+    return !(responder is NSTextField)
+  }
+
   /// A chat's composer came on screen: it takes the keyboard when its session asked for it.
   static func chatAppeared(_ view: NSView, session: String) {
     chats = chats.filter { $0.value.view != nil }
     chats[session] = WeakChatView(view)
     guard pendingChat == session, sidebarKeeps != session, let window = view.window else { return }
     pendingChat = nil
+    // The user went into a field meanwhile: the composer coming on screen does not take the keyboard from it.
+    guard mayTake(window) else { return }
     window.makeFirstResponder(view)
   }
 }

@@ -421,6 +421,8 @@ struct Sidebar: View {
     picked = []
     let next = rows[min(max(index + offset, 0), rows.count - 1)]
     // The sidebar keeps the keyboard, so the next arrow steps on (the session's views do not take it as they show).
+    // Only when the selection moves: at the first or last row nothing changes and nothing would clear it again.
+    guard next != current else { return }
     if case .session(let id) = next { SessionFocus.sidebarKeeps = id }
     selection = next
   }
