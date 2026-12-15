@@ -32,6 +32,8 @@
     }
 
     private static var activity: NSObjectProtocol?
+    /// Replaces the saved photos' paths before a terminal send uses them (a photo that cannot go into the input line).
+    static var photoPaths: (([String]) -> [String])?
     private static var bin: String { NodePath.join(AppProfile.dir, "check-bin") }
     /// The repository's root, from this file's place in it.
     private static let repoRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -279,6 +281,22 @@
       check(
         "send types the photo's path and the text into the terminal, then Enter", cliSent.ok && typed,
         "answer \(cliSent.text), typed \(read(typedLog).suffix(300))")
+      // A photo whose path cannot go into the input line stops the send: the phone is told why, the text is not typed.
+      photoPaths = { _ in ["relative/photo.png"] }
+      let typedBefore = read(typedLog).count
+      let lost = await phone.request(
+        "send",
+        [
+          ("session", .string(cliId)), ("text", .string("never typed")),
+          ("photos", .array([.object(JSONObject([("data", photo)]))])),
+        ])
+      photoPaths = nil
+      try? await Task.sleep(for: .milliseconds(500))
+      let typedAfter = String(read(typedLog).dropFirst(typedBefore))
+      check(
+        "a photo that cannot go into the input line fails the send and its text is not typed",
+        !lost.ok && lost.error == "没有放进输入行" && !typedAfter.contains("never typed"),
+        "answer ok \(lost.ok) \(lost.error ?? lost.text), typed after \(typedAfter.suffix(200))")
       let esc = await phone.request("interrupt", [("session", .string(cliId))])
       let escTyped = await waitFor(5) { read(typedLog).split(separator: "\n").contains("chunk:<ESC>") }
       check("interrupt sends Esc to the terminal", esc.ok && escTyped, "answer \(esc.text)")

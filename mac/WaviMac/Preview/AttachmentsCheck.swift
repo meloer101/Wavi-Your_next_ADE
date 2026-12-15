@@ -310,6 +310,25 @@
         TerminalFileInput.written.isEmpty && notice == "没有插入路径：终端里有确认框，请先在终端中处理",
         "notice \(notice ?? "none"), written \(TerminalFileInput.written.count)")
       files0.setNotice(repo, nil)
+      // A plain terminal running Claude Code started by hand (its hooks report it, session-io.ts `agentIn`): the
+      // agent's choice menu refuses the insert; once that agent exits, the same screen is a shell's text and it goes in.
+      _ = makeCheckTerminal(
+        shell, columns: 60, rows: 6, text: "Do you want to proceed?\r\n❯ 1. Yes\r\n  2. No\r\n Esc to cancel")
+      UsageModel.shared.receive(shell, agent: .claude, .context(ContextUsage(percent: 10)))
+      TerminalFileInput.written = []
+      files0.run(.insert, repo, ("src/renderer/tabs.ts", false), session: shell)
+      let byHand = files0.files(repo).notice
+      let byHandWritten = TerminalFileInput.written.count
+      files0.setNotice(repo, nil)
+      UsageModel.shared.receive(shell, agent: .claude, .agentExit)
+      files0.run(.insert, repo, ("src/renderer/tabs.ts", false), session: shell)
+      check(
+        "a terminal's agent started by hand counts: its choice menu refuses the insert, and after it exits the path goes in",
+        byHand == "没有插入路径：终端里有选择框，请先在终端中处理" && byHandWritten == 0 && TerminalFileInput.written.count == 1
+          && files0.files(repo).notice == nil,
+        "while running: notice \(byHand ?? "none"), written \(byHandWritten); after exit: written "
+          + "\(TerminalFileInput.written.count), notice \(files0.files(repo).notice ?? "none")")
+      files0.setNotice(repo, nil)
       files0.run(.insert, repo, ("src/renderer/tabs.ts", false), session: gui)
       check(
         "a GUI session's composer gets the @path text", chats.session(gui).draft.text == "@src/renderer/tabs.ts ",

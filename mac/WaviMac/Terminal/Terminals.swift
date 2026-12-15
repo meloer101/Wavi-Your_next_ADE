@@ -82,9 +82,12 @@ final class Terminals {
         switch event {
         case .exited:
           self?.ended(id)
+          // A paneless session's screen goes with its process (a restart makes a new one).
+          self?.mirrors[id] = nil
           UltracodeMarks.shared.agentEnded(id)
         case .failed:
           self?.ended(id)
+          self?.mirrors[id] = nil
           self?.onRefused?(id)
           UltracodeMarks.shared.agentEnded(id)
         case .spawned:

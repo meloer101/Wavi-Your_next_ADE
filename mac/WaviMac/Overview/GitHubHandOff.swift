@@ -79,7 +79,10 @@ enum HandOff {
       let status = guis.status
       Task {
         await driver.startEagerly(id, gui: false)
-        guard await SessionInput.whenAgentReady(id, status: status) else { return }
+        guard await SessionInput.whenAgentReady(id, status: status) else {
+          print("[new-session] the task did not reach the agent: the agent didn't start within 30 s")
+          return
+        }
         do {
           try await input.submit(id, text)
         } catch {

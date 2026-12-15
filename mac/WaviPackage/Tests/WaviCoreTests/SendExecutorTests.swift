@@ -304,6 +304,24 @@ private func unwrapped(_ data: String) -> String {
     #expect(term.data == ["\(start)first message\(end)", "\r", "\(start)second message\(end)", "\r"])
   }
 
+  @Test func cancellingTheCallerAbortsItsQueuedSend() async throws {
+    let clock = FakeClock()
+    let term = FakeTerminal(clock)
+    let queue = SendQueue()
+    let io = term.io
+    let waiting = Task { @MainActor in
+      try await queue.send(
+        "s", [.waitForText(needles: ["never"], timeoutMs: 60_000), .write("late")], io: io, clock: clock)
+    }
+    clock.onSleep = { now in if now >= 100 { waiting.cancel() } }
+    let result = await waiting.result
+    #expect(throws: SendError.aborted(step: 0)) { try result.get() }
+    #expect(!term.data.contains("late"))
+    // The queue goes on with the next send.
+    try await queue.send("s", [.write("next")], io: io, clock: clock)
+    #expect(term.data == ["next"])
+  }
+
   @Test func aTimedOutSendDoesNotStopTheQueue() async throws {
     let clock = FakeClock()
     let term = FakeTerminal(clock)

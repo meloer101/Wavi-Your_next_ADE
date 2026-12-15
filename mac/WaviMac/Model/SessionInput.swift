@@ -22,6 +22,13 @@ struct SessionInput {
   /// One serial queue per session (`createSendQueue`).
   static let queue = SendQueue()
 
+  /// `agentIn`: the session's agent; for a plain terminal, the one its hooks report (Claude Code or Codex started in it
+  /// by hand), until it exits. Nil for a terminal with no agent running.
+  static func agentIn(_ id: String, kind: AgentKind) -> AgentKind? {
+    guard kind == .shell else { return kind }
+    return UsageModel.shared.reportingAgent(id).map(AgentKind.agent)
+  }
+
   /// Rejects, before anything is typed, while a dialog or a menu is on the session's screen (PRD §6.7).
   private func refuseOverMenu(_ id: String, _ kind: AgentKind) throws {
     if let reason = terminals.sendRefusal(id, kind) { throw SendRefused(reason: reason) }
@@ -71,14 +78,14 @@ struct SessionInput {
   }
 
   /// `insertPaths`: files' paths into the input line the way the session's agent reads them (TerminalAttachments);
-  /// not Enter. False when nothing went in.
-  @discardableResult
-  func insertPaths(_ id: String, _ paths: [String]) async -> Bool {
-    guard let session = store.session(id), let io = terminals.sendIO(id) else { return false }
+  /// not Enter. Throws SendRefused when they did not go in (no usable path, the terminal not running).
+  func insertPaths(_ id: String, _ paths: [String]) async throws {
+    guard let session = store.session(id) else { throw SendRefused(reason: String(ui: "会话不存在")) }
+    let io = try running(id)
     let data = TerminalAttachments.input(
       paths, style: TerminalAttachments.Style(session.kind), bracketed: terminals.sendBracketedPaste(id))
-    guard !data.isEmpty else { return false }
-    return (try? await Self.queue.send(id, [.write(data)], io: io)) != nil
+    guard !data.isEmpty else { throw SendRefused(reason: String(ui: "没有放进输入行")) }
+    try await Self.queue.send(id, [.write(data)], io: io)
   }
 
   /// `submitInputLine`: Enter on what is already in the input line once `needle` shows there (the phone's photos sent
@@ -139,8 +146,10 @@ extension Terminals {
     return SendIO(write: { terminal.write($0) }, readScreen: { [weak self] in self?.sendScreen(id) ?? "" })
   }
 
-  /// Why nothing may be typed into the session now (a dialog or a menu on its screen), or nil.
-  func sendRefusal(_ id: String, _ kind: AgentKind?) -> String? {
-    SendProtocol.refusal(kind, screen: sendScreen(id, scrollback: 0))?.text(AppLang.lang)
+  /// Why nothing may be typed into the session now (a dialog, or a menu over its agent's input line: the agent started
+  /// by hand in a plain terminal counts, `agentIn`), or nil.
+  func sendRefusal(_ id: String, _ kind: AgentKind) -> String? {
+    let agent = SessionInput.agentIn(id, kind: kind)
+    return SendProtocol.refusal(agent, screen: sendScreen(id, scrollback: 0))?.text(AppLang.lang)
   }
 }

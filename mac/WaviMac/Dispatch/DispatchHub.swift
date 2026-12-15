@@ -1092,7 +1092,14 @@ final class DispatchHub {
       guard let state = state(id), state.phase == .ready,
         Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now())
       else { return .noChannel }
-      return (try? await driver.input.submit(id, text)) != nil ? .delivered : .failed
+      do {
+        try await driver.input.submit(id, text)
+        return .delivered
+      } catch {
+        // reports.ts `deliverTo`: the caller holds it for 送进去, which shows the reason when it fails again.
+        FileHandle.standardError.write(Data("[dispatch] not typed into \(id): \(error)\n".utf8))
+        return .failed
+      }
     case .claudeInbox, .codexQueue, .piExtension:
       var fields: [(String, OrderedJSON)] = [("sessionId", .string(id)), ("agent", .string(agent.rawValue))]
       if let thread = session.agentSessionId { fields.append(("agentSessionId", .string(thread))) }

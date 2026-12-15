@@ -144,6 +144,8 @@ enum CompactCommand {
       return nil
     }
     guard let terminals = TerminalFileInput.terminals else { return String(ui: "没有放进输入行") }
+    // A plain terminal's agent is the one started in it by hand (`agentIn`); with none there is nothing to compact.
+    guard let kind = SessionInput.agentIn(session, kind: record.kind) else { return nil }
     if let reason = terminals.sendRefusal(session, record.kind) { return reason }
     note(session, command)
     #if DEBUG
@@ -151,7 +153,7 @@ enum CompactCommand {
     #endif
     guard let io = terminals.sendIO(session) else { return String(ui: "没有放进输入行") }
     // The plan up to its wait for the echo: what comes after is Enter, which the user presses after reading.
-    let steps = SendProtocol.planSend(command, record.kind).prefix {
+    let steps = SendProtocol.planSend(command, kind).prefix {
       if case .waitForText = $0 { return false }
       return true
     }
