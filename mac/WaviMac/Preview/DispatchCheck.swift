@@ -2,9 +2,12 @@
 // path — the real `wavi` (the TS CLI, through the profile's `<profile>/bin/wavi` wrapper that DispatchService writes)
 // asks this app over its request folders, the confirm bar answers, children start in new worktrees, reports come back
 // — then quits (0 when every check passed). The profile's workspace.json has one project (a git repository on `main`)
-// with a Claude Code terminal session `s-lead` (the one shown) and a Claude Code GUI session `s-gui`. The login shell's
-// PATH has a fake `claude` (a TUI stand-in that writes its argv to `.fake-argv` in its folder, and
-// src/main/gui/fixtures/fake-claude.mjs for `-p`). HOME must be inside the check's folder, next to the repository, so
+// with a Claude Code terminal session `s-lead` (the one shown), a Claude Code GUI session `s-gui` and a Claude Code
+// terminal session `s-user` (the user's own, adopted by a leader in the P13 steps). The login shell's
+// PATH has a fake `claude` (a TUI stand-in that writes its argv to `.fake-argv` in its folder and prints
+// `Claude Code v9.9.9` as its screen, and
+// src/main/gui/fixtures/fake-claude.mjs for `-p`) and a fake `cursor-agent` (the same stand-in: fake-claude's dispatch
+// turn runs `wavi run cursor`). HOME must be inside the check's folder, next to the repository, so
 // worktrees go there. Each `wavi` runs as one session would, with the env DispatchService gives that session's launch
 // (WAVI_DIR, WAVI_TOKEN, WAVI_BIN) and, for the terminal leader, a Claude inbox socket the check listens on. Then
 // `wavi task add / update / ls / show` and `wavi run --task` against the 任务 board (tasks.json in the profile), one card
@@ -251,6 +254,9 @@
       }
       await tasks(
         store, terminals, hub, childId: childId, wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
+      // P13's leaders need 设置 · 自动化 · leader 会话, off by default (settings.ts): on, as the user turns it on.
+      await SettingsFile.shared.update(
+        .object(JSONObject([("dispatch", .object(JSONObject([("leader", .bool(true))])))])))
       await DispatchLeaderCheck.run(
         store, terminals, chats, guis, hub, shots: shots, notes: { notes },
         wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
