@@ -5,6 +5,7 @@
 // TerminalPanel) keep calling `exit` and shut the daemon down themselves.
 #if DEBUG
   import Foundation
+  import WaviKit
 
   @MainActor
   enum CheckExit {
@@ -14,6 +15,18 @@
     static func quit(_ code: Int32) async -> Never {
       await terminals?.endAll()
       exit(code)
+    }
+
+    /// Runs a check whose expected text is its Figma frames' Chinese in 中文 (设置 · 外观 · 界面语言), whatever the Mac's
+    /// language, and puts the setting back after.
+    static func inChinese<T>(_ body: () async -> T) async -> T {
+      let defaults = UserDefaults.standard
+      let saved = defaults.object(forKey: AppLang.key)
+      defaults.set("zh", forKey: AppLang.key)
+      for _ in 0..<30 where AppLang.lang != .zh { try? await Task.sleep(for: .milliseconds(100)) }
+      let result = await body()
+      defaults.set(saved, forKey: AppLang.key)
+      return result
     }
   }
 #endif

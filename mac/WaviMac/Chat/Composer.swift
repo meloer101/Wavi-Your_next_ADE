@@ -106,7 +106,7 @@ struct ComposerView: View {
         Spacer(minLength: 0)
         ContextRing(used: session.contextUsed)
           .padding(.trailing, 8)
-        SendButton(busy: session.busy, empty: session.draft.isEmpty) {
+        SendButton(busy: session.busy, empty: session.draft.isEmpty || session.switching) {
           if session.busy { session.stop() } else { session.send(from: anchor.firstLine) }
         }
       }
