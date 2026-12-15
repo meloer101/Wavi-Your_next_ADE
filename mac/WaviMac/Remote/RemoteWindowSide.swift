@@ -208,8 +208,10 @@ final class RemoteWindowSide {
       ships[path] = RemoteWindow.runningExit(
         step, prOpen: prOpen(path), agent: GitButtons.agentLabel(agent?.kind) ?? "", lang: lang)
     }
+    let runs = facts?.workflows ?? [:]
     let items = SessionGroups.sideItems(
-      subagents: facts?.subagents ?? [:], teams: facts?.teams ?? [:], lang: lang)
+      subagents: facts?.subagents ?? [:], runs: runs, teams: facts?.teams ?? [:],
+      unread: Set(runs.keys.filter { status?.live($0).glyph == .done }), lang: lang)
     let list = RemoteWindow.sessions(
       projects: projects, worktrees: worktrees, sessions: sessions, ships: ships, endings: endings, items: items,
       usage: RemoteWindow.usage(usage.usage, accounts: usage.accounts, now: Date().timeIntervalSince1970 * 1000))

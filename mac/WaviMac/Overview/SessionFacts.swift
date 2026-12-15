@@ -15,6 +15,8 @@ final class SessionFacts {
   private(set) var teams: [String: TeamState] = [:]
   private(set) var todos: [String: [TodoItem]] = [:]
   private(set) var subagents: [String: [SubagentInfo]] = [:]
+  /// Claude's workflow runs, by session (Figma 74D: they hang under it in the sidebar and count as members).
+  private(set) var workflows: [String: [WorkflowRun]] = [:]
   private(set) var crons: [String: [SessionCron]] = [:]
   /// Subagents whose asks are pending, by session; absent when none.
   private(set) var asking: [String: [String]] = [:]
@@ -34,6 +36,9 @@ final class SessionFacts {
     case .subagents(let items):
       let next = items.isEmpty ? nil : items
       if subagents[id] != next { subagents[id] = next }
+    case .workflows(let runs):
+      let next = runs.isEmpty ? nil : runs
+      if workflows[id] != next { workflows[id] = next }
     case .crons(let items):
       let next = items.isEmpty ? nil : items
       if crons[id] != next { crons[id] = next }
@@ -60,6 +65,7 @@ final class SessionFacts {
     if teams[id] != nil { teams[id] = nil }
     if todos[id] != nil { todos[id] = nil }
     if subagents[id] != nil { subagents[id] = nil }
+    if workflows[id] != nil { workflows[id] = nil }
     if crons[id] != nil { crons[id] = nil }
     if asking[id] != nil { asking[id] = nil }
     if models[id] != nil { models[id] = nil }
