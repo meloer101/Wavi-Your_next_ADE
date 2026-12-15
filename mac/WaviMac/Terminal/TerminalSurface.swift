@@ -1378,6 +1378,9 @@ final class TerminalPreviewHost: NSView {
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+  /// The font the preview draws with (the appearance check).
+  var font: NSFont { engine.font }
+
   func show(_ appearance: TerminalAppearance) {
     guard appearance != shown else { return }
     shown = appearance

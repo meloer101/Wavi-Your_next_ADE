@@ -193,6 +193,29 @@
         return false
       }
       let defaults = UserDefaults.standard
+      // The default English font is the JetBrains Mono the app bundles (Fonts/), whatever is installed: the terminal,
+      // the preview and the menu's first item.
+      func file(_ font: NSFont?) -> String {
+        guard let font else { return "none" }
+        return (CTFontCopyAttribute(font as CTFont, kCTFontURLAttribute) as? URL)?.path ?? "none"
+      }
+      let resources = Bundle.main.resourceURL?.path ?? "?"
+      let preview = TerminalPreviewHost()
+      preview.show(TerminalAppearance.stored())
+      let installed = ["/Library/Fonts", NSHomeDirectory() + "/Library/Fonts"].flatMap { dir in
+        ((try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []).filter {
+          $0.hasPrefix("JetBrainsMono-") || $0.hasPrefix("JetBrainsMono[")
+        }
+      }
+      let menu = await FontLists.load().latin
+      let drawn = [terminalProbe(shell)?.font, preview.font]
+      check(
+        "the default English font is the bundled JetBrains Mono: the terminal and the preview draw it from the app's "
+          + "Fonts, and it is the menu's first item, once",
+        drawn.allSatisfy { $0?.familyName == "JetBrains Mono" && file($0).hasPrefix(resources) }
+          && menu.first == "JetBrains Mono Variable" && !menu.contains("JetBrains Mono"),
+        "terminal \(drawn[0]?.familyName ?? "nil") \(file(drawn[0])), preview \(drawn[1]?.familyName ?? "nil") "
+          + "\(file(drawn[1])); menu starts \(menu.prefix(3)); plain JetBrains Mono files installed: \(installed)")
       let before = (size: terminalFontSize(shell), columns: terminalColumns(shell), rows: terminalRows(shell))
 
       defaults.set(16.0, forKey: "appearance.fontSize")

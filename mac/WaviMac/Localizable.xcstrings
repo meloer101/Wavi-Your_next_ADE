@@ -2004,6 +2004,24 @@
         }
       }
     },
+    "Ultracode 开着：每个任务都编排多个 agent 并行做" : {
+      "comment" : "Session toolbar: the terminal's Ultracode mark (Figma 147N, SessionHeader.tsx ultracode)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultracode is on: every task is split across several agents working in parallel"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ultracode 开着：每个任务都编排多个 agent 并行做"
+          }
+        }
+      }
+    },
     "Wavi 关着时也运行" : {
       "comment" : "Settings · Automation (Figma 139D)",
       "localizations" : {

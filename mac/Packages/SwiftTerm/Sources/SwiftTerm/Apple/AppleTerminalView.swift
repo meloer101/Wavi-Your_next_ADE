@@ -739,6 +739,17 @@ extension TerminalView {
         return selectionRange.lowerBound < endColumn && column < selectionRange.upperBound
     }
 
+    // Wavi: for each glyph of `run` (placed `columns` cells apart), the scale that brings a wide glyph's advance that
+    // is more than half a point wider than its cells down to their width; 1 for every glyph that fits and for every
+    // single-cell glyph (left as SwiftTerm draws it).
+    static func fittingScales(run: CTRun, count: Int, columns: Int, cellWidth: CGFloat) -> [CGFloat] {
+        guard columns >= 2 else { return [CGFloat](repeating: 1, count: count) }
+        var advances = [CGSize](repeating: .zero, count: count)
+        CTRunGetAdvances(run, CFRange(), &advances)
+        let room = CGFloat(columns) * cellWidth
+        return advances.map { $0.width > room + 0.5 ? room / $0.width : 1 }
+    }
+
     func drawRunAttributes(_ attributes: [NSAttributedString.Key : Any], glyphPositions positions: [CGPoint], in currentContext: CGContext) {
         currentContext.saveGState()
 
@@ -1158,7 +1169,31 @@ extension TerminalView {
                         context.setFillColor(cgColor)
                     }
 
-                    CTFontDrawGlyphs(runFont, runGlyphs, &positions, positions.count, context)
+                    // Wavi: a glyph wider than its cells (an emoji in 2 cells: Apple Color Emoji's advance is about
+                    // 1.45 em, 19 pt against 16 pt of cells at 13 pt) is drawn scaled down to fit them, about the
+                    // middle of the row, instead of spilling into the next cell; CJK glyphs fit and are untouched.
+                    let scales = TerminalView.fittingScales(
+                        run: run, count: runGlyphsCount, columns: prepared.segment.columnWidth,
+                        cellWidth: cellDimension.width)
+                    if scales.allSatisfy({ $0 == 1 }) {
+                        CTFontDrawGlyphs(runFont, runGlyphs, &positions, positions.count, context)
+                    } else {
+                        let middle = lineOrigin.y + cellDimension.height / 2
+                        for i in 0..<runGlyphsCount {
+                            var glyph = runGlyphs[i]
+                            var origin = positions[i]
+                            if scales[i] == 1 {
+                                CTFontDrawGlyphs(runFont, &glyph, &origin, 1, context)
+                                continue
+                            }
+                            context.saveGState()
+                            context.translateBy(x: origin.x, y: middle)
+                            context.scaleBy(x: scales[i], y: scales[i])
+                            var scaled = CGPoint(x: 0, y: origin.y - middle)
+                            CTFontDrawGlyphs(runFont, &glyph, &scaled, 1, context)
+                            context.restoreGState()
+                        }
+                    }
 
                     // Draw other attributes
                     drawRunAttributes(runAttributes, glyphPositions: positions, in: context)

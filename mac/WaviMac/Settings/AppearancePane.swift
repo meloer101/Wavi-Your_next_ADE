@@ -390,8 +390,10 @@ struct FontLists: Sendable {
       // PingFang SC, the default, first (fonts.ts `pinFirst`).
       let byName = { (a: String, b: String) in a.localizedCaseInsensitiveCompare(b) == .orderedAscending }
       let sorted = cjk.sorted(by: byName)
+      // The bundled family under the name the settings store, pinned first (fonts.ts `classifyFonts`).
+      let bundled = TerminalAppearance.bundledLatin
       return FontLists(
-        latin: latin.sorted(),
+        latin: [bundled.stored] + latin.subtracting([bundled.family, bundled.stored]).sorted(),
         cjk: sorted.contains("PingFang SC") ? ["PingFang SC"] + sorted.filter { $0 != "PingFang SC" } : sorted,
         all: manager.availableFontFamilies.filter { !$0.hasPrefix(".") }.sorted(by: byName))
     }.value
