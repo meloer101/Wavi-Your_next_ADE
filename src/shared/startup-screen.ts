@@ -5,8 +5,13 @@ import { detectBlockingDialog, type BlockingDialog } from './send-protocol'
 import type { AgentKind } from './types'
 
 const M = defineMessages({
-  zh: { confirmUpdate: '等你确认：更新提示', confirmTrust: '等你确认：信任此文件夹', answerPrompt: '等你回答：终端里的提示' },
-  en: { confirmUpdate: 'Confirm: update notice', confirmTrust: 'Confirm: trust this folder', answerPrompt: 'Answer: the prompt in the terminal' }
+  zh: { confirmUpdate: '等你确认：更新提示', confirmTrust: '等你确认：信任此文件夹', confirmHooks: '等你确认：审查 hooks', answerPrompt: '等你回答：终端里的提示' },
+  en: {
+    confirmUpdate: 'Confirm: update notice',
+    confirmTrust: 'Confirm: trust this folder',
+    confirmHooks: 'Confirm: review hooks',
+    answerPrompt: 'Answer: the prompt in the terminal'
+  }
 })
 
 export interface ScreenReading {
@@ -66,7 +71,10 @@ export function blockedReasonOf(reading: ScreenReading): BlockedReason | null {
 /** Sidebar / status text, in the style of `等你确认：…`. */
 export function blockedAction(reason: BlockedReason): string {
   const m = pick(M)
-  if (reason.kind === 'dialog') return reason.dialog === 'codex-update' ? m.confirmUpdate : m.confirmTrust
+  if (reason.kind === 'dialog') {
+    if (reason.dialog === 'codex-update') return m.confirmUpdate
+    return reason.dialog === 'codex-hooks' ? m.confirmHooks : m.confirmTrust
+  }
   return m.answerPrompt
 }
 

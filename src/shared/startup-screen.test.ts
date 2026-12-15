@@ -45,6 +45,9 @@ describe('readScreen', () => {
     expect(readScreen('claude', 'Yes, I trust this folder').dialog).toBe('claude-trust')
     expect(readScreen('codex', 'Do you trust the contents of this directory?').dialog).toBe('codex-trust')
     expect(readScreen('codex', 'Update available!\nSkip until next version').dialog).toBe('codex-update')
+    // Codex 0.167's folder trust and hooks review (strings of its binary).
+    expect(readScreen('codex', 'Trust this folder?\n› 1. Trust and continue\n  2. Open restricted').dialog).toBe('codex-trust')
+    expect(readScreen('codex', 'Hooks need review\n1 hook is new or changed.\n› 1. Trust all and continue\n  2. Continue without trusting (hooks won\'t run)').dialog).toBe('codex-hooks')
   })
 
   it('finds a shell startup question at the end of the screen only', () => {
@@ -75,6 +78,7 @@ describe('blocked reasons', () => {
   it('has a status line for each', () => {
     expect(blockedAction({ kind: 'dialog', dialog: 'claude-trust' })).toBe('等你确认：信任此文件夹')
     expect(blockedAction({ kind: 'dialog', dialog: 'codex-update' })).toBe('等你确认：更新提示')
+    expect(blockedAction({ kind: 'dialog', dialog: 'codex-hooks' })).toBe('等你确认：审查 hooks')
     expect(blockedAction({ kind: 'prompt' })).toBe('等你回答：终端里的提示')
   })
 })
