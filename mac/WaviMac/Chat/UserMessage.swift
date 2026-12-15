@@ -161,7 +161,7 @@ enum RewindMenu {
 }
 
 /// An NSMenu whose items run closures.
-final class ClosureMenu: NSMenu {
+class ClosureMenu: NSMenu {
   private var actions: [() -> Void] = []
 
   @discardableResult
