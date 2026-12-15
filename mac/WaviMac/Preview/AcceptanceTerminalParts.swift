@@ -273,6 +273,163 @@
           + "window read-back p50 / max \(Self.median(captureMs)) / \(Int(captureMs.max() ?? 0)) ms; "
           + "switch to the new terminal in the read-back p50 / max \(Self.median(shownMs)) / "
           + "\(Int(shownMs.max() ?? 0)) ms (\(shownMs.count) of 10)")
+      await switchCosts(terminals: ids)
+    }
+
+    /// The main thread may stall this long while a switch shows the new session (quiet machine).
+    static let switchStallBudgetMs = 50
+    /// The new session is complete in the window within this many display frames.
+    static let switchFramesBudget = 2
+
+    /// One switch, as the user sees it: from `setActive` to the read-back of the session area that stays the same
+    /// twice in a row (the new session drawn complete), the display frames between them and the longest main-thread
+    /// stall meanwhile.
+    struct SwitchCost {
+      var contentMs = 0.0
+      var frames = 0
+      var stallMs = 0
+      /// The first read-back that differs from before the switch.
+      var firstMs = 0.0
+      /// CPU time the main thread spent from the switch to the content, the check's read-backs left out: unlike the
+      /// times above, it hardly moves with the machine's load.
+      var cpuMs = 0.0
+    }
+
+    /// The calling thread's CPU time, in ms.
+    static func threadCPU() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6 }
+
+    func switchCost(to id: String) async -> SwitchCost? {
+      let area = (rect: layout.outer, window: window.frame.size)
+      guard area.rect.width > 0, let first = WindowSnapshot.image(of: window) else { return nil }
+      var last = await Self.fingerprint(first, area)
+      let stalls = StallMeter()
+      stalls.start()
+      let ticks = frames.ticks
+      let cpuBefore = Self.threadCPU()
+      var readBackCPU = 0.0
+      let switched = CACurrentMediaTime()
+      layout.setActive(id)
+      var changed = false
+      var cost: SwitchCost?
+      while CACurrentMediaTime() - switched < 2 {
+        try? await Task.sleep(for: .milliseconds(4))
+        let readBack = Self.threadCPU()
+        let snapshot = WindowSnapshot.image(of: window)
+        readBackCPU += Self.threadCPU() - readBack
+        guard let image = snapshot else { continue }
+        let now = CACurrentMediaTime()
+        let print = await Self.fingerprint(image, area)
+        if print != last {
+          let first = changed ? cost?.firstMs ?? 0 : (now - switched) * 1000
+          changed = true
+          cost = SwitchCost(
+            contentMs: (now - switched) * 1000, frames: frames.ticks - ticks, firstMs: first,
+            cpuMs: Self.threadCPU() - cpuBefore - readBackCPU)
+        } else if changed {
+          break
+        }
+        last = print
+      }
+      let stall = stalls.stop()
+      guard changed, var done = cost else { return nil }
+      done.stallMs = stall
+      return done
+    }
+
+    /// `switchcost`: the switch part's timing alone, on two fresh terminals (for profiling it).
+    func switchCostsAlone() async {
+      var ids: [String] = []
+      for n in 1...2 {
+        guard let id = await shell() else { return }
+        await run(id, "clear; i=1; while [ $i -le 300 ]; do echo \"SC\(n) 第${i}行 中文切换测试\"; i=$((i+1)); done")
+        ids.append(id)
+      }
+      await switchCosts(terminals: ids)
+    }
+
+    /// Switches between terminals and GUI sessions with long transcripts (300 items each), each way six times.
+    func switchCosts(terminals ids: [String]) async {
+      var guis: [String] = []
+      for n in 1...2 {
+        // Gemini CLI: a GUI agent (ACP) not installed here, so no agent starts and the chat holds what is put in it.
+        guard
+          let id = store.createGui(
+            NewSessionRequest(project: project, plan: .current, agent: .agent(.gemini), ui: .gui, task: nil))
+        else { break }
+        layout.setActive(id)
+        await Self.settle(1500)
+        let chat = chats.session(id)
+        var state = GuiState()
+        var changes: [GuiItemChange] = []
+        for i in 0..<100 {
+          changes.append(GuiItemChange(index: 3 * i, item: GuiChatCheck.user("u\(i)", "第 \(n) 个会话的第 \(i) 个问题：切换要快")))
+          changes.append(
+            GuiItemChange(
+              index: 3 * i + 1,
+              item: GuiChatCheck.text(
+                "t\(i)",
+                // The two transcripts look different at a glance (the switch is seen by the area's pixels changing).
+                n == 1
+                  ? "回答 \(i)：**加粗** 和 `code`，以及一段较长的文字，让每条消息有两三行高，像真实的 agent 回复那样。\n\n"
+                    + "```swift\nlet value = \(i)\nprint(value)\n```"
+                  : "## Answer \(i)\n\n- one\n- two\n- three\n\n> A quoted line that is long enough to wrap once."
+              )))
+          changes.append(
+            GuiItemChange(index: 3 * i + 2, item: GuiChatCheck.tool("c\(i)", "Bash", "ls -la src/\(i)", .ok)))
+        }
+        state.apply([.items(changes)])
+        GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+        guis.append(id)
+      }
+      guard guis.count == 2, ids.count >= 2 else {
+        check("switch: cost", false, "could not open two GUI sessions")
+        return
+      }
+      layout.setActive(ids[0])
+      await Self.settle(1500)
+      var costs: [String: [SwitchCost]] = [:]
+      let routes: [(String, String, String)] = [
+        ("terminal → terminal", ids[0], ids[1]), ("terminal → GUI", ids[1], guis[0]), ("GUI → GUI", guis[0], guis[1]),
+        ("GUI → terminal", guis[1], ids[0]),
+      ]
+      for _ in 0..<6 {
+        for (name, from, to) in routes {
+          if layout.active() != from {
+            layout.setActive(from)
+            await Self.settle(600)
+          }
+          if let cost = await switchCost(to: to) { costs[name, default: []].append(cost) }
+          await Self.settle(400)
+        }
+      }
+      var all: [SwitchCost] = []
+      var lines: [String] = []
+      for (name, _, _) in routes {
+        let list = costs[name] ?? []
+        all += list
+        let content = list.map(\.contentMs)
+        let firsts = list.map(\.firstMs)
+        let cpu = list.map(\.cpuMs)
+        let stalls = list.map { Double($0.stallMs) }
+        let frames = list.map { Double($0.frames) }
+        lines.append(
+          "\(name) (\(list.count)): main-thread CPU p50 \(Self.median(cpu)) / max \(Int(cpu.max() ?? 0)) ms, first change p50 \(Self.median(firsts)) / max \(Int(firsts.max() ?? 0)) ms, content p50 \(Self.median(content)) / p95 \(Self.percentile(content, 0.95)) / max "
+            + "\(Int(content.max() ?? 0)) ms, frames p50 \(Self.median(frames)) / max \(Int(frames.max() ?? 0)), stall p50 "
+            + "\(Self.median(stalls)) / p95 \(Self.percentile(stalls, 0.95)) / max \(Int(stalls.max() ?? 0)) ms")
+      }
+      let worstStall = all.map(\.stallMs).max() ?? 999
+      let frames = all.map { Double($0.frames) }
+      check(
+        "switch: terminal and GUI sessions (300-item transcripts) show complete within \(Self.switchFramesBudget) "
+          + "display frames (p50) and the main thread never stalls more than \(Self.switchStallBudgetMs) ms",
+        all.count == 24 && worstStall <= Self.switchStallBudgetMs
+          && Self.median(frames) <= Self.switchFramesBudget,
+        lines.joined(separator: "; ") + "; content = the session area's read-back stays the same twice in a row")
+      store.remove(guis)
+    }
+
+    static func percentile(_ values: [Double], _ q: Double) -> Int {
+      values.isEmpty ? 0 : Int(values.sorted()[min(values.count - 1, Int(q * Double(values.count)))].rounded())
     }
 
     /// A digest of the area's pixels, counted on a background thread.
@@ -308,6 +465,13 @@
     static func pixels(_ rect: CGRect, in window: NSWindow) -> (rect: CGRect, window: CGSize) {
       let top = window.frame.height - rect.maxY
       return (CGRect(x: rect.minX, y: top, width: rect.width, height: rect.height), window.frame.size)
+    }
+
+    /// The share of pixels in `rect` (window points, origin bottom-left) that differ from its most common colour, counted
+    /// here (the walk check's one-off samples).
+    static func ink(_ image: CGImage, _ rect: CGRect, in window: NSWindow) -> Double {
+      let area = pixels(rect, in: window)
+      return inkShare(image, area.rect, window: area.window)
     }
 
     /// The share of pixels in the area that differ from its most common colour, counted on a background thread.

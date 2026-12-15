@@ -231,6 +231,15 @@ struct MainWindow: View {
           dispatch.forget([id])
         }
         sessionTabs.confirms = { [dispatch] in dispatch.confirms }
+        // A session shown: the workspace notes it and the sidebar highlights its row, in the switch's own update.
+        let select = $selection
+        panes.shown = { [store, isMain] id in
+          guard !id.isEmpty else { return }
+          store.noteShown(id, main: isMain)
+          if store.shell.row(id) != nil, select.wrappedValue != .overview, select.wrappedValue != .session(id) {
+            select.wrappedValue = .session(id)
+          }
+        }
         guard isMain else { return }
         connectWindows()
         if store.isPreview, panes.current.isEmpty, let first = Self.firstSession(store, launch) {
@@ -315,9 +324,8 @@ struct MainWindow: View {
         // The find bar is the shown session's: another session shown closes it (TerminalSearch.tsx unmounts with its
         // terminal).
         if find.session != nil, find.session != id { find.dismiss() }
-        // A workspace's row stands for its worktree's tab shown last: it follows the tab.
-        store.noteShown(id, main: isMain)
-        if state.row(id) != nil, selection != .overview, selection != .session(id) { selection = .session(id) }
+        // A workspace's row stands for its worktree's tab shown last: it follows the tab (`panes.shown`, set in the
+        // switch's own update).
       }
       // A session shown opens the groups above it, so its row is not folded away (workspace.ts `expandGroups`).
       .onChange(of: selectedTab, initial: true) { _, id in

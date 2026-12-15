@@ -943,7 +943,9 @@ final class WorkspaceStore {
 
   private func set(_ next: WorkspaceFile, save: Bool = true) {
     file = next
-    shell = Self.shell(from: next)
+    // Published only when it changed: every view that draws the sidebar, tabs or board runs again when it is set.
+    let built = Self.shell(from: next)
+    if built != shell { shell = built }
     guard save, let disk else { return }
     // One save after another, in order.
     let previous = saving
