@@ -121,6 +121,7 @@ struct Sidebar: View {
                 SessionRow(row: row)
                   .padding(.leading, CGFloat(row.depth) * SideLineRow.indent)
               }
+              .walkFrame("row:\(row.id)")
               .sessionDragSource(row.id, layout: panes)
               .contextMenu { rowMenu(row.id, picks: picks) }
               .id(SidebarSelection.session(row.id))
@@ -250,6 +251,7 @@ struct Sidebar: View {
       } add: {
         newSession(in: group)
       }
+      .walkFrame("section:\(group.id)")
       .contextMenu { projectMenu(group) }
     case .status(let glyph):
       SectionHeader(title: glyph.word, count: section.rows.count, expanded: expanded, toggle: toggle)
@@ -334,7 +336,8 @@ struct Sidebar: View {
     guard flags.contains(.shift) || flags.contains(.command) else {
       picked = []
       anchor = id
-      select(.session(id))
+      // The keyboard follows the session into its terminal or composer (SplitArea), as the Electron app's does.
+      selection = .session(id)
       return
     }
     picked = Self.pick(
@@ -416,7 +419,10 @@ struct Sidebar: View {
     // A session in a collapsed section is not in the order: the arrows leave it selected.
     guard let index = rows.firstIndex(of: current) else { return }
     picked = []
-    selection = rows[min(max(index + offset, 0), rows.count - 1)]
+    let next = rows[min(max(index + offset, 0), rows.count - 1)]
+    // The sidebar keeps the keyboard, so the next arrow steps on (the session's views do not take it as they show).
+    if case .session(let id) = next { SessionFocus.sidebarKeeps = id }
+    selection = next
   }
 }
 

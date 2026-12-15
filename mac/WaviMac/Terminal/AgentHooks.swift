@@ -121,7 +121,7 @@ final class AgentHooks {
     let dispatchEnv = extra?.env ?? [:]
     let plain = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(options))
     guard let launcher else { return (plain.argv, plain.env.merging(dispatchEnv) { $1 }) }
-    let realCwd = URL(fileURLWithPath: cwd).resolvingSymlinksInPath().path
+    let realCwd = FileSystem.realOrSelf(cwd)
     if kind == .shell {
       let env = await launcher.prepareShell(
         sessionId: id, shell: PlainLaunch.loginShell, base: AppEnvironment.current(), cwd: realCwd)

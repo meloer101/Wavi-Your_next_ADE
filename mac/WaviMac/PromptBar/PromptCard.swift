@@ -403,8 +403,9 @@ final class OtherTextField: NSTextField {
 
 /// Takes the card's keys: a view behind the card that holds the keyboard while the card is shown, unless something
 /// else (the sidebar, a field) has it. A key it does not use goes on up the responder chain.
-/// An empty view carrying an identifier, so an AppKit walk of the window can tell which session's card is shown.
-private struct SessionMarker: NSViewRepresentable {
+/// An empty view carrying an identifier, so an AppKit walk of the window can tell which session's card (or chat
+/// screen, SessionDetail) is shown.
+struct SessionMarker: NSViewRepresentable {
   let id: String
 
   func makeNSView(context: Context) -> NSView {

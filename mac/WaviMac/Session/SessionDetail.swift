@@ -82,6 +82,8 @@ struct SessionDetail: View {
       .frame(maxWidth: .infinity)
     }
     .overlay { ImagePreviewView(state: $image) }
+    // Which session's chat is on screen, for an AppKit walk of the window (the walk check).
+    .background(SessionMarker(id: "session-detail \(sessionID)"))
     .onChange(of: sessionID) {
       image = nil
       behind = false

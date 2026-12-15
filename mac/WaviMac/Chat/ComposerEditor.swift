@@ -102,6 +102,8 @@ struct ComposerActions {
   var markdown = false
   /// Where the text view is, for the composer to ask where its first line is (the send motion).
   var anchor: ComposerAnchor?
+  /// The GUI session this composer writes to: it takes the keyboard when that session is shown (SessionFocus).
+  var session: String?
 }
 
 enum ComposerMenuKey {
@@ -198,6 +200,11 @@ final class ComposerTextView: NSTextView {
     case 53: .close
     default: nil
     }
+  }
+
+  override func viewDidMoveToWindow() {
+    super.viewDidMoveToWindow()
+    if window != nil, let session = actions.session { SessionFocus.chatAppeared(self, session: session) }
   }
 
   override func keyDown(with event: NSEvent) {
