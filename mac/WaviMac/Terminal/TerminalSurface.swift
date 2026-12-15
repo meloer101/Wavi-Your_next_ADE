@@ -210,6 +210,28 @@ func terminalScreen(_ id: String) -> String? {
   return EngineView.screen(id)
 }
 
+/// A terminal's live screen (its bottom rows, wherever its view is scrolled) and up to `scrollback` lines above it; nil
+/// when it has no view. What the send protocol reads (registry.ts `readScreen(200)`, `readViewport` with 0).
+@MainActor
+func terminalLiveText(_ id: String, scrollback: Int) -> String? {
+  #if DEBUG
+    if EngineView.existing(id) == nil, let view = checkTerminals[id] {
+      return view.getTerminal().liveText(scrollback: scrollback)
+    }
+  #endif
+  return EngineView.existing(id)?.getTerminal().liveText(scrollback: scrollback)
+}
+
+extension Terminal {
+  /// The live screen and up to `scrollback` lines above it, each row as the live status reads it (`screenText`).
+  func liveText(scrollback: Int) -> String {
+    var bottom = rows
+    while getLine(screenRow: bottom) != nil { bottom += 1 }
+    let top = max(bottom - rows - scrollback, -buffer.yDisp)
+    return (top..<bottom).map { getLine(screenRow: $0)?.screenText ?? "" }.joined(separator: "\n")
+  }
+}
+
 /// Whether a terminal has a view (its title and screen can be read): the status ticks fast until it has.
 @MainActor
 func hasTerminalView(_ id: String) -> Bool { EngineView.existing(id) != nil }

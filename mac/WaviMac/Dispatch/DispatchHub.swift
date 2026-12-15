@@ -340,7 +340,7 @@ final class DispatchHub {
     case .read(let id, let offset): return await read(caller, id, offset)
     case .send(let id, let text): return await send(caller, request, id, text)
     case .report(let text): return report(caller, text)
-    case .stop(let id): return stop(caller, id)
+    case .stop(let id): return await stop(caller, id)
     case .taskAdd, .taskUpdate, .taskLs, .taskShow:
       return await taskCommand(caller, request.command)
     case .schedule(let text, let when, let title, let agent):
@@ -927,7 +927,7 @@ final class DispatchHub {
     )
   }
 
-  private func stop(_ caller: Place, _ id: String) -> WaviResult {
+  private func stop(_ caller: Place, _ id: String) async -> WaviResult {
     let child: Place
     switch target(caller, id) {
     case .success(let own): child = own
@@ -942,8 +942,8 @@ final class DispatchHub {
     guard status == .running else { return .ok("It was not working on anything.") }
     if child.session.gui {
       _ = guis.session(id)?.interrupt()
-    } else if case .ready(let daemon) = terminals.phase {
-      daemon.terminal(id).write("\u{1b}")
+    } else {
+      await driver.input.interrupt(id)
     }
     return .ok("Interrupted its current turn. The session and its work stay.")
   }
@@ -1092,7 +1092,7 @@ final class DispatchHub {
       guard let state = state(id), state.phase == .ready,
         Dispatch.maySendNow(status: state.status, lastKeyAt: typing.lastKeyAt, draft: typing.draft, now: now())
       else { return .noChannel }
-      return await driver.typeIn(id, text) ? .delivered : .failed
+      return (try? await driver.input.submit(id, text)) != nil ? .delivered : .failed
     case .claudeInbox, .codexQueue, .piExtension:
       var fields: [(String, OrderedJSON)] = [("sessionId", .string(id)), ("agent", .string(agent.rawValue))]
       if let thread = session.agentSessionId { fields.append(("agentSessionId", .string(thread))) }
@@ -1110,9 +1110,10 @@ final class DispatchHub {
     persist()
   }
 
-  /// 送进去 under a session: what waits there, typed in (or into a GUI session's chat) as one message the user sent.
-  func sendHeld(_ id: String) async -> Bool {
-    guard let items = held.removeValue(forKey: id), !items.isEmpty else { return true }
+  /// 送进去 under a session: what waits there, typed in (or into a GUI session's chat) as one message the user sent
+  /// (reports.ts `sendHeld`). Why it did not go in (a dialog on screen refuses it, PRD §6.9), or nil.
+  func sendHeld(_ id: String) async -> String? {
+    guard let items = held.removeValue(forKey: id), !items.isEmpty else { return nil }
     persist()
     var reports: [ChildReport] = []
     var texts: [String] = []
@@ -1124,10 +1125,15 @@ final class DispatchHub {
     }
     let lead = reports.isEmpty ? [] : [Dispatch.reportText(reports, running: stillRunning(id, reports), lang: lang)]
     let text = (lead + texts).joined(separator: "\n\n")
-    let sent = store.session(id)?.gui == true ? await guiDeliver(id, text) == true : await driver.typeIn(id, text)
-    if !sent { held[id] = items + (held[id] ?? []) }
+    var problem: String?
+    do {
+      try await driver.input.submit(id, text)
+    } catch {
+      problem = (error as? SendRefused)?.reason ?? "\(error)"
+      held[id] = items + (held[id] ?? [])
+    }
     persist()
-    return sent
+    return problem
   }
 
   // MARK: - Texts `wavi` prints, and the few the user sees

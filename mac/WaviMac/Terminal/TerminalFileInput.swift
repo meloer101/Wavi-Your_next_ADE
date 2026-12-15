@@ -131,8 +131,8 @@ enum TerminalFileInput {
       }
       return
     }
-    let data = TerminalAttachments.input(
-      paths, style: TerminalAttachments.Style(record.kind), bracketed: terminalBracketedPaste(session))
+    let bracketed = terminals?.sendBracketedPaste(session) ?? false
+    let data = TerminalAttachments.input(paths, style: TerminalAttachments.Style(record.kind), bracketed: bracketed)
     write(session, data)
     focusTerminalView(session)
   }
@@ -145,15 +145,15 @@ enum TerminalFileInput {
     if record.gui == true {
       guard let chats else { return String(ui: "没有放进终端") }
       let chat = chats.session(session)
-      let text = TerminalAttachments.normalizeSendText(TerminalAttachments.pathText(path, dir: dir))
+      let text = SendProtocol.normalizeSendText(TerminalAttachments.pathText(path, dir: dir))
       let draft = chat.draft.text
       chat.draft.text =
         draft.isEmpty ? text : draft.last.map { $0.isWhitespace } == true ? draft + text : draft + " " + text
       return nil
     }
     defer { focusTerminalView(session) }
-    if let reason = AgentErrorSteps.refusal(record.kind, screen: terminalScreen(session) ?? "") { return reason }
-    let data = TerminalAttachments.pathInput(path, dir: dir, bracketed: terminalBracketedPaste(session))
+    if let reason = terminals?.sendRefusal(session, record.kind) { return reason }
+    let data = TerminalAttachments.pathInput(path, dir: dir, bracketed: terminals?.sendBracketedPaste(session) ?? false)
     if data.isEmpty { return nil }
     return write(session, data) ? nil : String(ui: "没有放进终端")
   }
@@ -175,7 +175,8 @@ enum TerminalFileInput {
     }
   }
 
-  /// Writes to a session's running process; false when it is not running.
+  /// Writes to a session's running process on its send queue, behind any send in flight (session-io.ts `insertPaths`,
+  /// `insertIntoTerminal`); false when it is not running.
   @discardableResult
   private static func write(_ session: String, _ data: String) -> Bool {
     guard !data.isEmpty else { return false }
@@ -183,10 +184,8 @@ enum TerminalFileInput {
       written.append((session, data))
       if dryRun { return true }
     #endif
-    guard case .ready(let daemon) = terminals?.phase else { return false }
-    let terminal = daemon.terminal(session)
-    guard case .running = terminal.state else { return false }
-    terminal.write(data)
+    guard let io = terminals?.sendIO(session) else { return false }
+    Task { try? await SessionInput.queue.send(session, [.write(data)], io: io) }
     // Something is in the input line now, as if typed (typing.ts `noteInserted`): Wavi's own sends hold off.
     TerminalInput.typing.noteInserted(session, now: TerminalInput.nowMs)
     TerminalInput.typed?(session, data)

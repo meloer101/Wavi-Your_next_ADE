@@ -138,7 +138,8 @@ struct HeldMessagesBar: View {
   var titles = true
   @Environment(DispatchHub.self) private var hub
   @State private var busy = false
-  @State private var failed = false
+  /// Why the last 送进去 did not go in.
+  @State private var failure: String?
 
   var body: some View {
     if let items = hub.held[session], !items.isEmpty {
@@ -153,8 +154,8 @@ struct HeldMessagesBar: View {
         Image(systemName: "tray")
           .frame(width: 16, height: 16)
         Group {
-          if failed {
-            Text("没能送进去，请稍后再试。")
+          if let failure {
+            Text(verbatim: failure)
           } else if !self.titles {
             if reports { Text("\(items.count) 份派活报告还没送进去") } else { Text("\(items.count) 条派活消息还没送进去") }
           } else if reports {
@@ -169,7 +170,7 @@ struct HeldMessagesBar: View {
         Button("送进去") {
           busy = true
           Task {
-            failed = !(await hub.sendHeld(session))
+            failure = await hub.sendHeld(session)
             busy = false
           }
         }

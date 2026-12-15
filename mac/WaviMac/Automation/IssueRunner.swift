@@ -236,7 +236,7 @@ final class IssueRunner {
     case .none:
       await awaiting(record)
     case .fix(_, let prompt):
-      moved = await driver.send(sessionId, prompt)
+      moved = (try? await driver.input.submit(sessionId, prompt)) != nil
       if moved { await report([("key", .string(record.key)), ("type", .string("fix-sent"))]) }
     case .awaiting(let acceptance):
       notifyAwaiting(record, acceptance)
@@ -254,7 +254,7 @@ final class IssueRunner {
     let prompt = IssueWatch.fixPrompt(
       number: record.number, title: record.title, command: acceptance.command, output: acceptance.output ?? "",
       lang: lang)
-    moved = await driver.send(sessionId, prompt)
+    moved = (try? await driver.input.submit(sessionId, prompt)) != nil
     if moved { await report([("key", .string(record.key)), ("type", .string("fix-sent"))]) }
   }
 }

@@ -6,6 +6,7 @@
 // (N4 P2, Figma 140A).
 import Foundation
 import Observation
+import SwiftTerm
 import SwiftUI
 import WaviCore
 import WaviKit
@@ -47,6 +48,9 @@ final class Terminals {
   private var held: Set<String> = []
   /// Started with no pane (`startHeadless`); `released`: let go for the pane that now shows it.
   @ObservationIgnored private var headless: Set<String> = []
+  /// The screens of the sessions started with no pane, kept by a terminal no view draws, so a send sees its echo
+  /// (creation.ts `startEagerly` mounts a hidden xterm for the same reason).
+  @ObservationIgnored private var mirrors: [String: HeadlessScreen] = [:]
   @ObservationIgnored private var released: Set<String> = []
   @ObservationIgnored private var connecting = false
   /// What runs once the daemon is connected again after it died (GuiSessions takes the new one).
@@ -133,6 +137,7 @@ final class Terminals {
     for id in gone where PanelTerminalId.isPanel(id) { dropTerminalView(id) }
     held = []
     headless = []
+    mirrors = [:]
     released = []
     TerminalTitles.changed = nil
     phase = .connecting
@@ -219,6 +224,7 @@ final class Terminals {
     UltracodeMarks.shared.closed(id)
     held.remove(id)
     headless.remove(id)
+    mirrors[id] = nil
     released.remove(id)
     dropTerminalView(id)
   }
@@ -250,6 +256,7 @@ final class Terminals {
   func forget(_ id: String) {
     held.remove(id)
     headless.remove(id)
+    mirrors[id] = nil
     released.remove(id)
     dropTerminalView(id)
   }
@@ -275,6 +282,7 @@ final class Terminals {
   func releaseHeadless(_ id: String) {
     guard headless.contains(id), case .ready(let daemon) = phase else { return }
     headless.remove(id)
+    mirrors[id] = nil
     daemon.terminal(id).detach()
     released.insert(id)
   }
@@ -285,9 +293,20 @@ final class Terminals {
     guard case .ready(let daemon) = phase else { return }
     let terminal = daemon.terminal(id)
     guard terminal.state == .idle else { return }
-    terminal.onOutput = { [weak terminal] text in terminal?.parsed(text.utf16.count) }
+    let mirror = HeadlessScreen(cols: request.cols, rows: request.rows)
+    mirrors[id] = mirror
+    terminal.onOutput = { [weak terminal] text in
+      mirror.feed(text)
+      terminal?.parsed(text.utf16.count)
+    }
     terminal.start(request, held: false)
     headless.insert(id)
+  }
+
+  /// A session with no pane: its live screen and up to `scrollback` lines above it (`terminalLiveText`), and whether
+  /// its program turned bracketed paste on; nil for any other session.
+  func headlessScreen(_ id: String, scrollback: Int) -> (text: String, bracketedPaste: Bool)? {
+    mirrors[id].map { ($0.terminal.liveText(scrollback: scrollback), $0.terminal.bracketedPasteMode) }
   }
 
   /// What a preview CLI row runs: the user's login shell in its project folder (a workspace's sessions are started
@@ -398,4 +417,19 @@ struct TerminalDropOutline: View {
       )
       .allowsHitTesting(false)
   }
+}
+
+/// A session's screen with no view: SwiftTerm's terminal fed the session's output and drawn nowhere. What the program
+/// asks of its terminal (device attributes, cursor position) gets no answer, as before it had one.
+@MainActor
+private final class HeadlessScreen: TerminalDelegate {
+  private(set) var terminal: Terminal!
+
+  init(cols: Int, rows: Int) {
+    terminal = Terminal(delegate: self, options: TerminalOptions(cols: cols, rows: rows))
+  }
+
+  func feed(_ text: String) { terminal.feed(text: text) }
+
+  nonisolated func send(source: Terminal, data: ArraySlice<UInt8>) {}
 }

@@ -1,5 +1,5 @@
-// Files into a running CLI session (PRD F19; port of src/renderer/terminal/attachments.ts and the input-line text of
-// src/shared/send-protocol.ts): dropped on the terminal, pasted (a pasted picture is saved to a file first) or picked
+// Files into a running CLI session (PRD F19; port of src/renderer/terminal/attachments.ts; the input-line text is
+// SendProtocol's): dropped on the terminal, pasted (a pasted picture is saved to a file first) or picked
 // with the session toolbar's paperclip, they go in as shell-escaped paths, the way a terminal does it. The agent turns
 // image paths into attachments itself (PRD §6.9):
 // - Claude: one paste of several space-separated paths makes each image an `[Image #N]`; separate pastes race its
@@ -11,9 +11,6 @@
 import Foundation
 
 public enum TerminalAttachments {
-  static let pasteStart = "\u{1b}[200~"
-  static let pasteEnd = "\u{1b}[201~"
-
   /// Backslash-escapes a path for a shell command line, as Terminal.app does for a dropped file (`shellEscapePath`):
   /// letters, digits, `_-./:@%+=,` and every character from U+0080 to U+FFFF stay; anything else (a space, quotes,
   /// shell syntax, and characters past U+FFFF such as emoji) gets a backslash.
@@ -63,53 +60,22 @@ public enum TerminalAttachments {
     let words = paths.filter(insertablePath).map(shellEscapePath)
     if words.isEmpty { return "" }
     switch style {
-    case .codex: return words.map { inputLineText($0, bracketed: bracketed) }.joined(separator: " ") + " "
+    case .codex: return words.map { SendProtocol.inputLineText($0, bracketed: bracketed) }.joined(separator: " ") + " "
     // Claude places its images asynchronously: a space typed after the paste would land before them.
-    case .claude: return inputLineText(words.joined(separator: " ") + " ", bracketed: bracketed)
-    case .other: return inputLineText(words.joined(separator: " "), bracketed: bracketed) + " "
+    case .claude: return SendProtocol.inputLineText(words.joined(separator: " ") + " ", bracketed: bracketed)
+    case .other: return SendProtocol.inputLineText(words.joined(separator: " "), bracketed: bracketed) + " "
     }
   }
 
   /// 插入路径到终端 (files/actions.ts `insertPath` through session-io.ts `insertIntoTerminal`): `@<path> `, a folder
   /// with a slash, as typed text; "" when nothing is left after normalizing.
   public static func pathInput(_ path: String, dir: Bool, bracketed: Bool) -> String {
-    let body = normalizeSendText(pathText(path, dir: dir))
-    return body.isEmpty ? "" : inputLineText(body, bracketed: bracketed)
+    let body = SendProtocol.normalizeSendText(pathText(path, dir: dir))
+    return body.isEmpty ? "" : SendProtocol.inputLineText(body, bracketed: bracketed)
   }
 
   /// The text 插入路径到终端 puts in a GUI session's composer (before the input-line wrapping).
   public static func pathText(_ path: String, dir: Bool) -> String { "@\(path)\(dir ? "/" : "") " }
-
-  /// `normalizeSendText`: CRLF and CR become LF; control characters other than tab and LF are dropped.
-  public static func normalizeSendText(_ text: String) -> String {
-    let lines = text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
-    var out = ""
-    for scalar in lines.unicodeScalars {
-      switch scalar.value {
-      case 0x00...0x08, 0x0B, 0x0C, 0x0E...0x1F, 0x7F: continue
-      default: out.unicodeScalars.append(scalar)
-      }
-    }
-    return out
-  }
-
-  /// `inputLineText`: inside bracketed-paste markers when the program turned them on; otherwise one line, runs of
-  /// newlines and tabs (completion) becoming one space, nothing submitted.
-  public static func inputLineText(_ text: String, bracketed: Bool) -> String {
-    if bracketed { return pasteStart + text + pasteEnd }
-    var out = ""
-    var inRun = false
-    for scalar in text.unicodeScalars {
-      if scalar == "\n" || scalar == "\t" {
-        if !inRun { out += " " }
-        inRun = true
-      } else {
-        out.unicodeScalars.append(scalar)
-        inRun = false
-      }
-    }
-    return out
-  }
 
   /// A file macOS hands over for one drag only (⌃⇧⌘4's floating thumbnail): `…/TemporaryItems/NSIRD_<app>_…/`, readable
   /// only by the app that took the drop, so it is copied before its path goes in (`isDragTempPath`).
