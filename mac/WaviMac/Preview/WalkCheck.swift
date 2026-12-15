@@ -1114,7 +1114,8 @@ extension View {
           await frames.next()
           meter.pause()
           if let image = WindowSnapshot.image(of: window), let rect = sessionRect(expected) {
-            inks.append(await AcceptanceRun.ink(image, AcceptanceRun.pixels(rect, in: window)))
+            let area = AcceptanceRun.pixels(rect, in: window)
+            inks.append(AcceptanceRun.inkShare(image, area.rect, window: area.window))
           } else {
             unmeasured += 1
           }
