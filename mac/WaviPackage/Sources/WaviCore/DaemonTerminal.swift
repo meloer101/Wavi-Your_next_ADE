@@ -137,7 +137,9 @@ public final class DaemonTerminal {
   /// for `launchPrepared`, since `spawnRequest` only names the session then.
   private var launchPending = false
   private var spawnOnLaunch = false
-  /// No launch is coming (its preparation gave up): an attach that misses ends here, with this run.
+  /// No launch is coming (its preparation gave up): an attach that misses ends here, with this run. Said before the
+  /// attach started (the pane's preparation can give up before its view has a size), the next attach that would wait
+  /// for the launch takes it.
   private var onNoLaunch: (() -> Void)?
   /// The stream position the attach screen was captured at; nil while the screen is still on its way.
   private var covered: Int? = 0
@@ -164,9 +166,10 @@ public final class DaemonTerminal {
   public func start(_ request: HostSpawnRequest, held: Bool, prepared: Bool = true) {
     guard state == .idle else { return }
     spawnRequest = request
-    launchPending = held && !prepared
+    let noLaunch = held && !prepared ? onNoLaunch : nil
+    launchPending = held && !prepared && noLaunch == nil
     spawnOnLaunch = false
-    onNoLaunch = nil
+    onNoLaunch = noLaunch
     // The daemon starts counting afresh on every attach or spawn.
     ackPending = 0
     screenUnits = 0
@@ -198,8 +201,13 @@ public final class DaemonTerminal {
 
   /// The launch of a session that attached before it was prepared will not come (its preparation gave up: a missing
   /// folder, a launch issue). An attach that missed goes back to idle and `ended` runs, now or when the miss comes; an
-  /// attach that hits keeps its process and `ended` never runs.
+  /// attach that hits keeps its process and `ended` never runs. Before the attach has started, it holds for the next
+  /// one that waits for a launch.
   public func launchFailed(_ ended: @escaping () -> Void) {
+    if state == .idle {
+      onNoLaunch = ended
+      return
+    }
     guard launchPending else { return }
     launchPending = false
     if spawnOnLaunch {
@@ -288,6 +296,8 @@ public final class DaemonTerminal {
       covered = attached.seq
       for (data, seq) in held { emit(Self.uncovered(data, seq: seq, covered: attached.seq)) }
       held.removeAll()
+      // A hit keeps its process: a launch that gave up has nothing to end.
+      onNoLaunch = nil
       if let exit = attached.exit {
         set(.exited(exit))
       } else {
