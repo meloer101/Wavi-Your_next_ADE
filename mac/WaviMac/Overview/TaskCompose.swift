@@ -312,6 +312,15 @@ enum LeaderModels {
 struct LeaderOptions: Equatable {
   var model: String?
   var effort: String?
+
+  /// The model and effort remembered for `agent`, each only while its menu still lists it (LeaderPickers.tsx
+  /// `optionsOf`); `models` are the model values the agent's menu lists.
+  static func remembered(_ agent: CliAgent, models: [String]) -> LeaderOptions {
+    LeaderOptions(
+      model: LeaderPicks.usedPick(LeaderModels.saved()[agent.rawValue], offered: models),
+      effort: LeaderPicks.usedPick(
+        LeaderModels.saved(LeaderModels.effortsKey)[agent.rawValue], offered: LeaderPicks.efforts(agent)))
+  }
 }
 
 /// A card's files (Figma 146F / 146G): a picture is a 64 pt thumbnail, any other file a chip with its name; `remove`
