@@ -20,20 +20,24 @@ enum PopUpImage: Equatable {
   case shell
   case symbol(String)
 
-  /// 16 pt, template, so the menu colours it like the text. Crush, Droid and Auggie have no mark: their initial.
+  /// 16 pt. An agent's logo keeps its asset's rendering (PRD v1.336): its brand colours where the icon pack has them,
+  /// also on a highlighted row, else a template the menu colours like the text. Crush, Droid and Auggie have no mark:
+  /// their initial, a template like the symbols.
   var image: NSImage? {
     let image: NSImage?
     switch self {
     case .agent(let agent):
-      image = NSImage(named: "Agents/\(agent.rawValue)") ?? Self.initial(agent.spec.label)
+      if let mark = NSImage(named: "Agents/\(agent.rawValue)") {
+        mark.size = NSSize(width: 16, height: 16)
+        return mark
+      }
+      image = Self.initial(agent.spec.label)
     case .shell:
       image = NSImage(systemSymbolName: "apple.terminal", accessibilityDescription: nil)
     case .symbol(let name):
       image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
     }
-    guard let image else { return nil }
-    if case .agent = self { image.size = NSSize(width: 16, height: 16) }
-    image.isTemplate = true
+    image?.isTemplate = true
     return image
   }
 

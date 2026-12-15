@@ -221,6 +221,11 @@
           pass: headers == ["已安装", "其他"] && agents == listed && marked == agents.count
             && note == "还有 11 家没装：在设置 · 智能体里看怎么装",
           detail: "headers \(headers), items \(agents), with a mark \(marked), last line \(note ?? "nil")"))
+      let colour = items.filter { $0.image?.isTemplate == false }.compactMap { $0.representedObject as? String }
+      results.append(
+        Result(
+          check: "the agent menu: marks the icon pack has in colour keep it, the rest follow the text (PRD v1.336)",
+          pass: colour == ["claude", "codex", "gemini", "qwen", "amp", "dsh"], detail: "in colour \(colour)"))
 
       func ui() -> String {
         guard let row = form.ui, let control = segments(sheet, "newSession.ui") else {

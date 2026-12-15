@@ -434,6 +434,7 @@
 
 - [x] App 图标（2026-12-13，PRD v1.319）：黑水晶里的浮世绘大浪，`scripts/app-icon/render.py appicon` 写出 `mac/WaviMac/Assets.xcassets/AppIcon.appiconset`，`mac/project.yml` 设 `ASSETCATALOG_COMPILER_APPICON_NAME`。已验证：Release 构建并装到 /Applications，`NSWorkspace.icon(forFile:)` 画出的 512 / 64 / 32 px 图标和渲染稿一致，没有被 macOS 26 套上灰色底板。未验证：Dock 里重开后的样子。
 - [ ] 设置里的「App 图标」选择器（黑水晶 / 透明水晶，PRD v1.319）：先出 Figma 稿给作者确认。
+- [x] 智能体标志恢复品牌色（2026-12-15，PRD v1.336）：图标包有彩色版的 11 个 agent 原样画彩色版，只有单色版的 6 个仍跟文字色；`mac/WaviMac/Assets.xcassets/Agents` 由 `src/main/remote/phone-assets.test.ts` 从 `src/shared/agent-icon-color-svg.ts` 写出（渲染方式 original，Kimi 另有深色版），`-WaviNewSessionCheck` 查 agent 菜单里哪些是彩色。手机、Electron、官网不变。
 
 ### N5 · 切换
 - [ ] 发版流程（archive、公证、Sparkle）· 追平清单全部通过 · 默认版本换成原生（先问作者）· 删掉 TS 桌面端代码（`site/` 保留）

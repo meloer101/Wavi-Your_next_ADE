@@ -1,12 +1,13 @@
 // What the iPhone app (ios/, PRD F22) takes from the desktop instead of keeping its own copy: status words, agent names
 // and marks, the icons it uses (Hugeicons, src/renderer/ui/glyphs.ts), the words of generated branch names and the
 // link's limits, and the words and icons of a chat's tool rows (the desktop's gui/model.ts). The native Mac app (mac/, PRD §6.21)
-// takes the agent marks the same way. This test writes them into ios/ and mac/ from the shared modules and fails when the
-// files there differ, so the Swift apps cannot drift;
+// takes the agent marks the same way, in their brand colours where the pack has them (PRD v1.336). This test writes
+// them into ios/ and mac/ from the shared modules and fails when the files there differ, so the Swift apps cannot drift;
 // `WAVI_WRITE_PHONE_ASSETS=1 npx vitest run src/main/remote/phone-assets.test.ts` writes them after a change here.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { AGENT_ICON_COLOR_SVG } from '../../shared/agent-icon-color-svg'
 import { AGENT_ICON_SVG } from '../../shared/agent-icon-svg'
 import { agentName, CLI_AGENTS } from '../../shared/agents'
 import { withLang, type Lang } from '../../shared/i18n'
@@ -207,6 +208,34 @@ function spellPath(d: string): string {
 
 const marks = () => imagesets(Object.fromEntries(Object.entries(AGENT_ICON_SVG).filter((e): e is [string, string] => e[1] !== undefined).map(([id, svg]) => [id, forCoreSvg(svg)])))
 
+/**
+ * The Mac app's marks (PRD v1.336): an agent the pack has in colour gets its colour file, drawn as it is (`original`);
+ * the rest are the phone's one-colour templates. A `currentColor` part of a colour file (Kimi's letter) follows the
+ * text: black, and white under the dark appearance.
+ */
+function macMarks(): Record<string, string> {
+  const files = marks()
+  for (const [id, svg] of Object.entries(AGENT_ICON_COLOR_SVG)) {
+    if (svg === undefined) continue
+    const spelled = forCoreSvg(svg)
+    const dark = spelled.includes('currentColor')
+    files[`${id}.imageset/${id}.svg`] = spelled.replaceAll('currentColor', '#000000') + '\n'
+    if (dark) files[`${id}.imageset/${id}-dark.svg`] = spelled.replaceAll('currentColor', '#FFFFFF') + '\n'
+    const darkImage = { appearances: [{ appearance: 'luminosity', value: 'dark' }], filename: `${id}-dark.svg`, idiom: 'universal' }
+    files[`${id}.imageset/Contents.json`] =
+      JSON.stringify(
+        {
+          images: [{ filename: `${id}.svg`, idiom: 'universal' }, ...(dark ? [darkImage] : [])],
+          info: { author: 'xcode', version: 1 },
+          properties: { 'preserves-vector-representation': true, 'template-rendering-intent': 'original' }
+        },
+        null,
+        2
+      ) + '\n'
+  }
+  return files
+}
+
 /** The desktop's glyphs at 24 pt (the desktop's stroke width), path data spelled for CoreSVG. */
 const iconSvg = (glyph: GlyphName) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${GLYPH_VIEW_BOX}" fill="none" stroke="currentColor" stroke-width="${GLYPH_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round">${glyphElements(glyph)
@@ -244,5 +273,5 @@ describe('the iPhone app’s copy of src/shared', () => {
 
   it('ios/Wavi/Assets.xcassets/Icons', () => sync(ICONS, icons()))
 
-  it('mac/WaviMac/Assets.xcassets/Agents', () => sync(MAC_MARKS, marks()))
+  it('mac/WaviMac/Assets.xcassets/Agents', () => sync(MAC_MARKS, macMarks()))
 })
