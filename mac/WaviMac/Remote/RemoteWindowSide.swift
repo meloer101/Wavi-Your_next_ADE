@@ -176,8 +176,6 @@ final class RemoteWindowSide {
   /// The list the window tells the phone server (bridge.ts `publish`), validated as main validates it.
   func sessions() -> RemoteWindowSessions? {
     guard store.loaded, !store.isPreview else { return nil }
-    // The file is not observed; its drawn state is, and changes with it.
-    _ = store.shell
     let file = store.file
     let facts = status?.facts
     let usage = UsageModel.shared

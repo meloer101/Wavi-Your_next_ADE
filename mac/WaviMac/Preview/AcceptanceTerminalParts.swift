@@ -6,6 +6,27 @@
   import WaviCore
   import WaviKit
 
+  /// How often the window's large views ran (Debug builds): the `switch` part checks that a session switch runs only
+  /// the views that show the session, never the whole window (ROADMAP P14).
+  @MainActor
+  enum SwitchCounts {
+    enum Part: Hashable {
+      /// MainWindow's `body`, and its init (the scene making the window again).
+      case window, windowInit
+      /// The detail column (the session screen) and the sidebar's list.
+      case detail, sidebar
+    }
+
+    private(set) static var counts: [Part: Int] = [:]
+
+    static func note(_ part: Part) { counts[part, default: 0] += 1 }
+
+    /// The runs since `before`.
+    static func since(_ before: [Part: Int]) -> [Part: Int] {
+      counts.reduce(into: [:]) { runs, entry in runs[entry.key] = entry.value - (before[entry.key] ?? 0) }
+    }
+  }
+
   extension AcceptanceRun {
     // MARK: cjk — Chinese takes 2 cells
 
@@ -282,8 +303,8 @@
     static let switchFramesBudget = 2
 
     /// One switch, as the user sees it: from `setActive` to the read-back of the session area that stays the same
-    /// twice in a row (the new session drawn complete), the display frames between them and the longest main-thread
-    /// stall meanwhile.
+    /// twice in a row (the new session drawn complete; a terminal's caret left out, see `caret`), the display frames
+    /// between them and the longest main-thread stall meanwhile.
     struct SwitchCost {
       var contentMs = 0.0
       var frames = 0
@@ -293,18 +314,39 @@
       /// CPU time the main thread spent from the switch to the content, the check's read-backs left out: unlike the
       /// times above, it hardly moves with the machine's load.
       var cpuMs = 0.0
+      /// How often the window's large views ran from the switch to the content (SwitchCounts).
+      var runs: [SwitchCounts.Part: Int] = [:]
     }
 
     /// The calling thread's CPU time, in ms.
     static func threadCPU() -> Double { Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)) / 1e6 }
 
+    /// The rect of a terminal's caret in the window (top-left origin, as `layout.outer`), nil for a chat. SwiftTerm's
+    /// caret fades in and out without ever holding still (an eased 0.7 s opacity animation), so with it no two
+    /// read-backs of a terminal are the same: the time to the content ran to the 2 s cap, and the CPU time with it.
+    func caret(_ id: String) -> CGRect? {
+      func find(_ view: NSView) -> NSView? {
+        for sub in view.subviews {
+          if String(describing: type(of: sub)) == "CaretView" { return sub }
+          if let found = find(sub) { return found }
+        }
+        return nil
+      }
+      guard let view = terminalView(id), view.window === window, let caret = find(view) else { return nil }
+      let rect = caret.convert(caret.bounds, to: nil)
+      return CGRect(x: rect.minX, y: window.frame.height - rect.maxY, width: rect.width, height: rect.height)
+    }
+
     func switchCost(to id: String) async -> SwitchCost? {
       let area = (rect: layout.outer, window: window.frame.size)
       guard area.rect.width > 0, let first = WindowSnapshot.image(of: window) else { return nil }
-      var last = await Self.fingerprint(first, area)
+      // The caret of the session switched from, and of the one switched to once it is in the window.
+      let from = layout.active().flatMap(caret)
+      var last = await Self.fingerprint(first, area, leaving: [from].compactMap { $0 })
       let stalls = StallMeter()
       stalls.start()
       let ticks = frames.ticks
+      let runs = SwitchCounts.counts
       let cpuBefore = Self.threadCPU()
       var readBackCPU = 0.0
       let switched = CACurrentMediaTime()
@@ -318,13 +360,13 @@
         readBackCPU += Self.threadCPU() - readBack
         guard let image = snapshot else { continue }
         let now = CACurrentMediaTime()
-        let print = await Self.fingerprint(image, area)
+        let print = await Self.fingerprint(image, area, leaving: [from, caret(id)].compactMap { $0 })
         if print != last {
           let first = changed ? cost?.firstMs ?? 0 : (now - switched) * 1000
           changed = true
           cost = SwitchCost(
             contentMs: (now - switched) * 1000, frames: frames.ticks - ticks, firstMs: first,
-            cpuMs: Self.threadCPU() - cpuBefore - readBackCPU)
+            cpuMs: Self.threadCPU() - cpuBefore - readBackCPU, runs: SwitchCounts.since(runs))
         } else if changed {
           break
         }
@@ -412,10 +454,13 @@
         let cpu = list.map(\.cpuMs)
         let stalls = list.map { Double($0.stallMs) }
         let frames = list.map { Double($0.frames) }
+        let runs = { (part: SwitchCounts.Part) in list.map { $0.runs[part] ?? 0 }.max() ?? 0 }
         lines.append(
           "\(name) (\(list.count)): main-thread CPU p50 \(Self.median(cpu)) / max \(Int(cpu.max() ?? 0)) ms, first change p50 \(Self.median(firsts)) / max \(Int(firsts.max() ?? 0)) ms, content p50 \(Self.median(content)) / p95 \(Self.percentile(content, 0.95)) / max "
             + "\(Int(content.max() ?? 0)) ms, frames p50 \(Self.median(frames)) / max \(Int(frames.max() ?? 0)), stall p50 "
-            + "\(Self.median(stalls)) / p95 \(Self.percentile(stalls, 0.95)) / max \(Int(stalls.max() ?? 0)) ms")
+            + "\(Self.median(stalls)) / p95 \(Self.percentile(stalls, 0.95)) / max \(Int(stalls.max() ?? 0)) ms, runs per "
+            + "switch (max): window body \(runs(.window)), window init \(runs(.windowInit)), detail column "
+            + "\(runs(.detail)), sidebar list \(runs(.sidebar))")
       }
       let worstStall = all.map(\.stallMs).max() ?? 999
       let frames = all.map { Double($0.frames) }
@@ -425,6 +470,12 @@
         all.count == 24 && worstStall <= Self.switchStallBudgetMs
           && Self.median(frames) <= Self.switchFramesBudget,
         lines.joined(separator: "; ") + "; content = the session area's read-back stays the same twice in a row")
+      // The window itself never runs again for a switch: only the views that show the session do (ROADMAP P14).
+      let windowRuns = all.map { ($0.runs[.window] ?? 0) + ($0.runs[.windowInit] ?? 0) }.max() ?? 0
+      check(
+        "switch: a session switch runs neither MainWindow's body nor its init (the views showing the session do)",
+        all.count == 24 && windowRuns == 0,
+        "most runs of either in one switch: \(windowRuns) (of \(all.count) switches)")
       store.remove(guis)
     }
 
@@ -432,8 +483,11 @@
       values.isEmpty ? 0 : Int(values.sorted()[min(values.count - 1, Int(q * Double(values.count)))].rounded())
     }
 
-    /// A digest of the area's pixels, counted on a background thread.
-    static func fingerprint(_ image: CGImage, _ area: (rect: CGRect, window: CGSize)) async -> Int {
+    /// A digest of the area's pixels, counted on a background thread; the `leaving` rects (in the window, as the area)
+    /// are left out.
+    static func fingerprint(
+      _ image: CGImage, _ area: (rect: CGRect, window: CGSize), leaving: [CGRect] = []
+    ) async -> Int {
       await Task.detached(priority: .userInitiated) {
         let scale = CGFloat(image.width) / area.window.width
         let rect = CGRect(
@@ -450,6 +504,19 @@
         else { return 0 }
         context.interpolationQuality = .low
         context.draw(crop, in: CGRect(x: 0, y: 0, width: side, height: side))
+        // The bitmap's rows run top to bottom, as the area's y: each rect cleared with 2 pixels round it (the scaling
+        // blends its edge into its neighbours).
+        let unit = (x: CGFloat(side) / area.rect.width, y: CGFloat(side) / area.rect.height)
+        for left in leaving {
+          let x0 = max(0, Int(((left.minX - area.rect.minX) * unit.x).rounded(.down)) - 2)
+          let x1 = min(side, Int(((left.maxX - area.rect.minX) * unit.x).rounded(.up)) + 2)
+          let y0 = max(0, Int(((left.minY - area.rect.minY) * unit.y).rounded(.down)) - 2)
+          let y1 = min(side, Int(((left.maxY - area.rect.minY) * unit.y).rounded(.up)) + 2)
+          guard x0 < x1, y0 < y1 else { continue }
+          for y in y0..<y1 {
+            for x in x0..<x1 { for byte in 0..<4 { data[(y * side + x) * 4 + byte] = 0 } }
+          }
+        }
         var hasher = Hasher()
         hasher.combine(data)
         return hasher.finalize()

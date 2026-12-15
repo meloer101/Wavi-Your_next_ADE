@@ -152,11 +152,11 @@ final class IssueRunner {
     }
   }
 
-  /// The workspace (its load and what the window draws of it; `file` is not observed) and the watch's records.
+  /// The workspace (its load and its file) and the watch's records.
   private func observe() {
     withObservationTracking {
       _ = store.loaded
-      _ = store.shell
+      _ = store.file
       _ = state()
     } onChange: { [weak self] in
       Task { @MainActor in self?.observe() }

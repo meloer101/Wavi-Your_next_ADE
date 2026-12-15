@@ -586,9 +586,9 @@ final class BrowserPages {
 /// MainWindow's answer to `showRequest`: the session first, then the right panel's 浏览器 view; and the way the pages
 /// find a session's worktree.
 struct BrowserRequests: ViewModifier {
-  @Binding var inspector: InspectorView?
-  @Binding var selectedTab: String
-  @Binding var selection: SidebarSelection?
+  /// Shows the session (when there is one and it is not shown), then opens the right panel on the view: a closure, not
+  /// bindings to the shown session, which would run this on every switch (ROADMAP P14).
+  let open: (_ session: String?, _ view: InspectorView?) -> Void
   @Environment(BrowserPages.self) private var pages
   @Environment(WorkspaceStore.self) private var store
 
@@ -599,11 +599,7 @@ struct BrowserRequests: ViewModifier {
       }
       .onChange(of: pages.showRequest) { _, request in
         guard let request else { return }
-        if let session = request.session, session != selectedTab {
-          selectedTab = session
-          selection = .session(session)
-        }
-        inspector = .browser
+        open(request.session, .browser)
       }
   }
 }

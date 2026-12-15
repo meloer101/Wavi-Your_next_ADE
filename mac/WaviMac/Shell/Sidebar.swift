@@ -17,7 +17,6 @@ enum SidebarSelection: Hashable {
 
 struct Sidebar: View {
   let groups: [ProjectGroupState]
-  @Binding var selection: SidebarSelection?
   @Binding var columns: NavigationSplitViewVisibility
   /// 总览 in a secondary window: the main window shows it (nil in the main window, which shows it itself).
   var overview: (() -> Void)?
@@ -43,6 +42,13 @@ struct Sidebar: View {
   /// The rows ↑ / ↓ step through: 总览, then every session the sidebar shows.
   private var order: [SidebarSelection] { [.overview] + sessions.visible.map { .session($0) } }
 
+  /// The window's selection (PaneLayout.selection). Not a binding, which runs the view holding it whenever its value
+  /// changes: the list reads it only in its actions, the rows in their own views (ROADMAP P14).
+  private var selection: SidebarSelection? {
+    get { panes?.selection }
+    nonmutating set { panes?.selection = newValue }
+  }
+
   /// The shown session, "" on the overview.
   private var current: String {
     if case .session(let id)? = selection { id } else { "" }
@@ -62,8 +68,16 @@ struct Sidebar: View {
     #endif
     ScrollViewReader { scroll in
       list
-        .onChange(of: selection) { _, row in
-          if let row { scroll.scrollTo(row) }
+        // Read in its own view: a switch runs that, not the list (ROADMAP P14).
+        .background {
+          Isolated {
+            Color.clear
+              .onChange(of: panes?.selection) { _, row in
+                guard case .session(let id)? = row else { return }
+                let keys = Self.listKeys(groups)
+                if let key = keys[id] { scroll.scrollTo(key) }
+              }
+          }
         }
     }
     .alert(
@@ -76,18 +90,19 @@ struct Sidebar: View {
       })
   }
 
+  /// The rows and what they show. A session switch does not run it: the rows read the selection themselves
+  /// (OverviewItem, SessionItem), so only their pills change (ROADMAP P14).
   private var list: some View {
+    #if DEBUG
+      let _ = SwitchCounts.note(.sidebar)
+    #endif
     let sections = sessions.sections(groups)
     let picks = shown(sections).filter(picked.contains)
-    let onScreen = windows?.shownAnywhere ?? []
+    let keys = Self.listKeys(groups)
     return List {
-      SidebarItem(selected: selection == .overview) {
+      OverviewItem(layout: panes, value: attention) {
         picked = []
         if let overview { overview() } else { select(.overview) }
-      } label: {
-        // Selected, the symbol takes the accent, as the settings sections do (138G2).
-        SidebarNavLabel(title: "总览", symbol: "square.grid.2x2", tinted: selection == .overview, value: attention)
-          .padding(.vertical, 8)
       }
       SidebarItem(selected: false, action: openProject) {
         SidebarNavLabel(title: "打开项目…", symbol: "folder", tinted: false)
@@ -106,14 +121,14 @@ struct Sidebar: View {
       ForEach(sections) { section in
         Section {
           if !sessions.collapsed.contains(section.id) {
-            ForEach(section.rows) { row in
+            ForEach(section.rows.map { KeyedRow(key: keys[$0.id] ?? $0.id, row: $0) }, id: \.key) { keyed in
+              let row = keyed.row
               // 138A2 leaves 4 more between two sections than the system does, whose header height is fixed; it goes
               // under the section's last line, a row's members and lines included.
               let gap: CGFloat = row.id == section.rows.last?.id && section.id != sections.last?.id ? 4 : 0
-              let selected = selection == .session(row.id) || picked.contains(row.id)
               let trailing = row.fold == nil && row.after.isEmpty
-              SidebarItem(
-                selected: selected, outlined: !selected && onScreen.contains(row.id), gapAbove: 2,
+              SessionItem(
+                id: row.id, picked: picked.contains(row.id), layout: panes, gapAbove: 2,
                 gapBelow: trailing ? gap : 0
               ) {
                 click(row.id)
@@ -124,7 +139,6 @@ struct Sidebar: View {
               .walkFrame("row:\(row.id)")
               .sessionDragSource(row.id, layout: panes)
               .contextMenu { rowMenu(row.id, picks: picks) }
-              .id(SidebarSelection.session(row.id))
               if let fold = row.fold {
                 SidebarItem(selected: false, gapAbove: 2, gapBelow: row.after.isEmpty ? gap : 0) {
                   store.toggleGroup(owner: row.id, tabs: row.tabs)
@@ -193,6 +207,28 @@ struct Sidebar: View {
         .sharedBackgroundVisibility(.hidden)
       }
     }
+  }
+
+  /// A row with the list's identity for it (`listKeys`).
+  private struct KeyedRow {
+    let key: String
+    let row: SessionRowState
+  }
+
+  /// Each row's identity in the list, by the row's session: its worktree's folder, which stays when another of the
+  /// worktree's tabs is shown and the row's session changes, so the list redraws the row in place instead of removing
+  /// it and inserting another (ROADMAP P14); the session itself for a row without a folder, or whose folder another row
+  /// has too. Scrolling to a row goes by it too.
+  private static func listKeys(_ groups: [ProjectGroupState]) -> [String: String] {
+    let rows = groups.flatMap(\.rows)
+    var folders: [String: Int] = [:]
+    for row in rows { if let path = row.worktreePath { folders[path, default: 0] += 1 } }
+    var keys: [String: String] = [:]
+    for row in rows {
+      let folder = row.worktreePath.flatMap { folders[$0] == 1 ? $0 : nil }
+      keys[row.id] = folder.map { "worktree:" + $0 } ?? row.id
+    }
+    return keys
   }
 
   /// 额度, 定时任务 and 设置 (141C), on the 总览 row's icon column (138A2: the symbol's 20 pt box at x 27 of the
@@ -495,6 +531,47 @@ private struct SidebarItem<Label: View>: View {
     .buttonStyle(.plain)
     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// A session's row: selected when the window shows it (or it is picked), outlined when another pane or window does.
+/// Each row reads that here, so a switch runs the rows' pills, not the list.
+private struct SessionItem<Label: View>: View {
+  let id: String
+  let picked: Bool
+  /// The window's panes, whose `selection` is the selected row.
+  let layout: PaneLayout?
+  var gapAbove: CGFloat = 0
+  var gapBelow: CGFloat = 0
+  let action: () -> Void
+  @ViewBuilder let label: Label
+  /// Every window's panes: which sessions are shown (PRD F20 · 多窗口).
+  @Environment(AppWindows.self) private var windows: AppWindows?
+
+  var body: some View {
+    let selected = picked || layout?.selection == .session(id)
+    SidebarItem(
+      selected: selected, outlined: !selected && windows?.shownAnywhere.contains(id) == true, gapAbove: gapAbove,
+      gapBelow: gapBelow, action: action
+    ) {
+      label
+    }
+  }
+}
+
+/// 总览, selected on the board: the symbol takes the accent then, as the settings sections do (138G2).
+private struct OverviewItem: View {
+  let layout: PaneLayout?
+  /// The sessions waiting on you.
+  let value: String?
+  let action: () -> Void
+
+  var body: some View {
+    let selected = layout?.selection == .overview
+    SidebarItem(selected: selected, action: action) {
+      SidebarNavLabel(title: "总览", symbol: "square.grid.2x2", tinted: selected, value: value)
+        .padding(.vertical, 8)
+    }
   }
 }
 

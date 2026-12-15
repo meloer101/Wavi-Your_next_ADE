@@ -246,10 +246,9 @@ struct SidebarSection: Identifiable {
 /// being looked at (in the window with the keyboard, PRD F20 · 多窗口 “看得见”). A clicked notification is the main
 /// window's to handle.
 struct SessionKeys: ViewModifier {
-  @Binding var selection: SidebarSelection?
-  @Binding var selectedTab: String
-  /// Every pane's session while the main area is split (PRD F20): all of them are on screen.
-  var panes: [String] = []
+  /// The window's panes: its shown session, its sidebar row, and while the main area is split (PRD F20) every pane's
+  /// session on screen.
+  let layout: PaneLayout
   /// Which window this is (AppWindows).
   var windowKey = AppWindows.main
   @Environment(AppWindows.self) private var windows: AppWindows?
@@ -277,6 +276,15 @@ struct SessionKeys: ViewModifier {
         .accessibilityHidden(true)
         // Behind an open ⌘K palette the session keys are off: ⌘W there must not close the session underneath.
         .disabled(overlays.palette)
+        // What the window shows, read in its own view: a switch runs that, not these keys (ROADMAP P14).
+        Isolated {
+          Color.clear
+            .onChange(of: viewing, initial: true) { _, viewing in
+              // Only what the window with the keyboard shows counts; a window in the back does not take that over.
+              guard viewing.focused || (windows?.keyWindow ?? AppWindows.main) == windowKey else { return }
+              status.setViewing(shown: viewing.shown, focused: viewing.focused)
+            }
+        }
       }
       .alert(
         Text(confirmTitle), isPresented: confirming,
@@ -292,15 +300,6 @@ struct SessionKeys: ViewModifier {
           Text(confirmMessage)
         }
       )
-      .onChange(
-        of: Viewing(shown: selection == .overview ? [] : panes.isEmpty ? [selectedTab] : Set(panes), focused: active),
-        initial: true
-      ) {
-        _, viewing in
-        // Only what the window with the keyboard shows counts; a window in the back does not take that over.
-        guard viewing.focused || (windows?.keyWindow ?? AppWindows.main) == windowKey else { return }
-        status.setViewing(shown: viewing.shown, focused: viewing.focused)
-      }
       // A badge set while the app was still launching does not show: set it again once the window is up.
       .onAppear {
         status.showBadge()
@@ -315,7 +314,10 @@ struct SessionKeys: ViewModifier {
       #if DEBUG
         .onAppear {
           StatusPreview.attach(
-            .init(status: status, tabs: tabs, selection: $selection, selectedTab: $selectedTab))
+            .init(
+              status: status, tabs: tabs,
+              selection: Binding(get: { [layout] in layout.selection }, set: { [layout] in layout.selection = $0 }),
+              selectedTab: Binding(get: { [layout] in layout.current }, set: { [layout] in layout.current = $0 })))
         }
       #endif
   }
@@ -323,6 +325,25 @@ struct SessionKeys: ViewModifier {
   private struct Viewing: Equatable {
     let shown: Set<String>
     let focused: Bool
+  }
+
+  /// The window's sidebar row and shown session, read in the keys' actions and the viewing view only: as bindings they
+  /// would run these keys on every switch (ROADMAP P14).
+  private var selection: SidebarSelection? {
+    get { layout.selection }
+    nonmutating set { layout.selection = newValue }
+  }
+
+  private var selectedTab: String {
+    get { layout.current }
+    nonmutating set { layout.current = newValue }
+  }
+
+  /// The sessions the window shows: none on the overview, every pane's while split, else the shown one.
+  private var viewing: Viewing {
+    let panes = layout.split?.sessions ?? []
+    return Viewing(
+      shown: selection == .overview ? [] : panes.isEmpty ? [selectedTab] : Set(panes), focused: active)
   }
 
   private var confirming: Binding<Bool> {

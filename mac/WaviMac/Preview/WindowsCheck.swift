@@ -316,6 +316,7 @@
       windows.keyFrame = { nil }
       // 142A: 侧栏状态聚合 is shown in a window of its own, 多会话标签页 in the main window.
       windows.main.setActive("tabs")
+      windows.main.selection = .session("tabs")
       windows.open(project: nil, session: "sidebar")
       windows.keyWindow = AppWindows.main
       let tabs = SessionTabs(state: { shell }, status: status)
@@ -364,7 +365,7 @@
 
     var body: some View {
       HStack(spacing: 0) {
-        Sidebar(groups: shell.groups, selection: .constant(.session("tabs")), columns: .constant(.all), openProject: {})
+        Sidebar(groups: shell.groups, columns: .constant(.all), openProject: {})
           .frame(width: 264)
           .padding(8)
         ZStack(alignment: .topLeading) {
