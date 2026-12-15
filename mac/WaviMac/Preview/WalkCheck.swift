@@ -547,7 +547,7 @@ extension View {
           await type("for i in 1 2 3 4 5 6 7 8 9 10 11 12; do echo \"walk screen line $i 中文 ASCII\"; done\r")
           _ = await wait(5) { self.screen(spec.id).contains("walk screen line 12") }
         }
-        await settle(spec.id)
+        settle(spec.id)
       }
     }
 
@@ -944,7 +944,7 @@ extension View {
               + (spec.marker.map { " (`\($0)`)" } ?? " (not blank)"),
             shown && held, "held by the daemon \(held), screen \(lastLines(spec.id, 6))")
         }
-        await settle(spec.id)
+        settle(spec.id)
       }
       step = "7 · switching"
       await switching(count: 40, label: "7")
@@ -1119,7 +1119,8 @@ extension View {
           await frames.next()
           meter.pause()
           if let image = WindowSnapshot.image(of: window), let rect = sessionRect(expected) {
-            inks.append(await AcceptanceRun.ink(image, AcceptanceRun.pixels(rect, in: window)))
+            let area = AcceptanceRun.pixels(rect, in: window)
+            inks.append(AcceptanceRun.inkShare(image, area.rect, window: area.window))
           } else {
             unmeasured += 1
           }
@@ -1192,7 +1193,7 @@ extension View {
         }
       }
       if unmeasured > 0 { record.failures["frames not measured"] = "\(unmeasured) of 3 frames not captured" }
-      await settle(expected)
+      settle(expected)
 
       // A terminal shown by a click or a shortcut takes typing.
       if !first, record.failures["shown"] == nil, specs.first(where: { $0.id == expected })?.kind == "shell",
@@ -1576,13 +1577,14 @@ extension View {
     }
 
     /// Notes a session's ink as it is now, settled.
-    private func settle(_ id: String) async {
+    private func settle(_ id: String) {
       guard !UserDefaults.standard.bool(forKey: "WaviWalkNoFrames"), let image = WindowSnapshot.image(of: window),
         let rect = sessionRect(id), layout.current == id
       else {
         return
       }
-      settledInk[id] = await AcceptanceRun.ink(image, AcceptanceRun.pixels(rect, in: window))
+      let area = AcceptanceRun.pixels(rect, in: window)
+      settledInk[id] = AcceptanceRun.inkShare(image, area.rect, window: area.window)
     }
 
     private func screen(_ id: String) -> String { terminalScreen(id) ?? "" }
