@@ -368,13 +368,24 @@ public enum RemoteWindow {
           RemoteMember(id: $0.id, kind: .session, title: text($0.id, $0.title, 500), status: $0.glyph, meta: nil)
         }
       }
+      let phases = (items[id] ?? []).filter { $0.kind == .phase }
       for item in group.items {
         guard let line = lines[item.id] else { continue }
-        let teammate = line.kind == .teammate
-        let meta = teammate ? line.right : line.model
+        let kind: RemoteMember.Kind =
+          line.kind == .workflow ? .workflow : line.kind == .teammate ? .teammate : .subagent
+        // A run's meta is the phase it is in; a subagent's and a teammate's is their model.
+        let meta: String? =
+          switch kind {
+          case .workflow:
+            phases.first {
+              $0.id.jsStarts(with: "phase:\(line.id.jsDropFirst("workflow:".utf16.count)):") && $0.glyph == .running
+            }?.title ?? line.right
+          case .teammate: line.right
+          default: line.model
+          }
         members.append(
           RemoteMember(
-            id: item.id, kind: teammate ? .teammate : .subagent, title: text(id, line.title, 500), status: item.status,
+            id: item.id, kind: kind, title: text(id, line.title, 500), status: item.status,
             meta: meta.flatMap { $0.isEmpty ? nil : text(id, $0, 200) }))
       }
       out[id] = RemoteGroup(

@@ -4,8 +4,8 @@
 // session-group.json holds their outputs (src/renderer/sidebar/session-group.vectors.test.ts).
 //
 // A session's members — the sessions it dispatched (`dispatchedBy`), its agent's own subagents, an agent team's
-// teammates — are folded into one row under it (`N 个成员`) unless its group is open. Claude's workflow runs are members
-// in the Electron sidebar too; the native sidebar does not draw them yet, so no lines are made for them here.
+// teammates, its workflow runs (`workflowItems`, Figma 74D) — are folded into one row under it (`N 个成员`) unless its
+// group is open.
 
 /// The part of a session a group needs. `status` is the glyph's status (a starting agent counts as running).
 public struct GroupSession: Hashable, Sendable {
@@ -20,7 +20,8 @@ public struct GroupSession: Hashable, Sendable {
   }
 }
 
-/// A member that is not a session: a subagent or a teammate. Team headings and pending confirms are not members.
+/// A member that is not a session: a subagent, a teammate or a workflow run. Team headings, a run's phases and pending
+/// confirms are not members.
 public struct GroupItem: Hashable, Sendable {
   public var id: String
   public var status: SessionStatus
@@ -56,7 +57,7 @@ public struct SessionGroup: Hashable, Sendable {
 /// waits for 开始 (Figma 83B), or Claude's agent team — its 队伍 · N 人 line and a line per teammate (Figma 82′F).
 public struct SideItem: Hashable, Sendable {
   public enum Kind: String, Hashable, Sendable {
-    case pending, team, teammate
+    case workflow, phase, pending, team, teammate
   }
 
   public var id: String
@@ -244,19 +245,72 @@ public enum SessionGroups {
   /// A session's members that are not sessions (`memberItems`): subagents and teammates.
   public static func memberItems(asking: [String], _ items: [SideItem]) -> [GroupItem] {
     items.compactMap { item in
-      if item.kind == .team || item.kind == .pending { return nil }
+      if item.kind == .phase || item.kind == .team || item.kind == .pending { return nil }
       let asks = item.attention ?? (item.kind == nil && asking.contains(item.id))
       return GroupItem(id: item.id, status: item.glyph ?? (asks ? .needsYou : .running))
     }
   }
 
-  /// Every session's lines (`sideItemsOf` without workflow runs): its team, then its subagents, then its confirms.
+  /// Figma 74D (`workflowItems`): a session's workflow runs under it — a row per run (state · name · the current phase's
+  /// done / all) and, unless folded, a row per phase. A run that ended stays while the session's turn is unread (the
+  /// user has not looked yet), then goes. Its agents are not listed one by one.
+  public static func workflowItems(_ runs: [WorkflowRun], unread: Bool, folded: Set<String>) -> [SideItem] {
+    var items: [SideItem] = []
+    for run in runs {
+      if !run.isLive && !unread { continue }
+      let views = Workflows.phaseViews(run, now: 0)
+      let at = run.isLive ? Workflows.currentPhase(views) : nil
+      let done = run.agents.filter { $0.state == .done }.count
+      items.append(
+        SideItem(
+          id: "workflow:\(run.key)", title: run.name, kind: .workflow, glyph: runGlyph(Workflows.outcome(run)),
+          right: at.map { "\($0.done) / \($0.total)" } ?? "\(done) / \(run.agents.count)"))
+      if folded.contains(run.key) { continue }
+      for (i, phase) in views.enumerated() {
+        items.append(
+          SideItem(
+            id: "phase:\(run.key):\(i)", title: phase.title, kind: .phase, glyph: phaseGlyph(phase.state),
+            right: phase.total > 0 ? "\(phase.done) / \(phase.total)" : "—"))
+      }
+    }
+    return items
+  }
+
+  /// A run's or phase's state as a session glyph (`RUN_GLYPH` / `PHASE_GLYPH`): status is never colour only.
+  static func runGlyph(_ outcome: WorkflowOutcome) -> SessionStatus {
+    switch outcome {
+    case .running: .running
+    case .paused: .idle
+    case .completed: .doneUnread
+    case .partlyFailed, .failed: .error
+    case .stopped: .exited
+    }
+  }
+
+  static func phaseGlyph(_ state: WorkflowPhaseView.State) -> SessionStatus {
+    switch state {
+    case .pending, .paused: .idle
+    case .running: .running
+    case .done: .doneUnread
+    case .error: .error
+    case .stopped: .exited
+    }
+  }
+
+  /// Every session's lines (`sideItemsOf`): its team, then its workflow runs, then its subagents, then its confirms.
+  /// `unread`: the sessions whose turn is done and unread (an ended run stays under them); `folded`: the runs whose
+  /// phases are folded (by run key).
   public static func sideItems(
-    subagents: [String: [SubagentInfo]], teams: [String: TeamState], pending: [String: [SideItem]] = [:], lang: Lang
+    subagents: [String: [SubagentInfo]], runs: [String: [WorkflowRun]] = [:], teams: [String: TeamState],
+    pending: [String: [SideItem]] = [:], unread: Set<String> = [], folded: Set<String> = [], lang: Lang
   ) -> [String: [SideItem]] {
     var out: [String: [SideItem]] = [:]
     for (id, list) in subagents where !list.isEmpty {
       out[id] = list.map { SideItem(id: $0.id, title: $0.title, model: $0.model) }
+    }
+    for (id, list) in runs {
+      let lines = workflowItems(list, unread: unread.contains(id), folded: folded)
+      if !lines.isEmpty { out[id] = lines + (out[id] ?? []) }
     }
     for (id, team) in teams {
       let lines = teamItems(team, lang: lang)

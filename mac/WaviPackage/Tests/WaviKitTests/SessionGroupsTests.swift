@@ -91,6 +91,35 @@ private struct VectorRow {
   let asking: [String]
 }
 
+/// The vectors' RUNS: a live run, an ended one under an unread session (b) and under a read one (e), a paused one with no
+/// agents yet.
+private let runs: [String: [WorkflowRun]] = [
+  "a": [
+    WorkflowRun(
+      key: "wf_a", name: "review-auth", status: .running,
+      phases: [WorkflowPhase(title: "审查"), WorkflowPhase(title: "核实"), WorkflowPhase(title: "汇总")],
+      agents: [
+        WorkflowAgent(label: "s1", phase: 0, state: .done), WorkflowAgent(label: "s2", phase: 0, state: .done),
+        WorkflowAgent(label: "v1", phase: 1, state: .running), WorkflowAgent(label: "v2", phase: 1, state: .queued),
+      ])
+  ],
+  "b": [
+    WorkflowRun(
+      key: "wf_b", name: "cleanup", status: .completed, phases: [WorkflowPhase(title: "清理")],
+      agents: [WorkflowAgent(label: "c1", phase: 0, state: .done), WorkflowAgent(label: "c2", phase: 0, state: .error)])
+  ],
+  "e": [
+    WorkflowRun(
+      key: "wf_e", name: "old", status: .completed, phases: [WorkflowPhase(title: "x")],
+      agents: [WorkflowAgent(label: "x1", phase: 0, state: .done)])
+  ],
+  "d": [
+    WorkflowRun(
+      key: "wf_d", name: "paused-run", status: .paused,
+      phases: [WorkflowPhase(title: "p1"), WorkflowPhase(title: "p2")], agents: [])
+  ],
+]
+
 private func rows(_ v: OrderedJSON?) -> [VectorRow] {
   (v?["rows"]?.array ?? []).map { r in
     VectorRow(
@@ -145,7 +174,12 @@ func linesAndNestingMatchTheTS(lang: Lang, key: String) {
     OrderedJSON.fields(pending.map { ($0.key, OrderedJSON.array($0.value.map(itemJSON))) as (String, OrderedJSON?) })
       .stringify()
       == OrderedJSON.text(out?["pending"]))
-  let items = SessionGroups.sideItems(subagents: subagents, teams: ["e": team], pending: pending, lang: lang)
+  let unread = Set(rows(v).filter { $0.status == .doneUnread }.map(\.id))
+  let items = SessionGroups.sideItems(
+    subagents: subagents, runs: runs, teams: ["e": team], pending: pending, unread: unread, lang: lang)
+  let folded = SessionGroups.sideItems(
+    subagents: subagents, runs: runs, teams: ["e": team], unread: unread, folded: ["wf_a"], lang: lang)["a"]
+  #expect(OrderedJSON.array((folded ?? []).map(itemJSON)).stringify() == OrderedJSON.text(out?["folded"]))
   for (id, list) in out?["items"]?.object?.entries ?? [] {
     #expect(OrderedJSON.array((items[id] ?? []).map(itemJSON)).stringify() == list.stringify(), "items of \(id)")
   }
