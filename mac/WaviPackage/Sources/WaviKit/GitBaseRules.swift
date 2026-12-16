@@ -38,6 +38,22 @@ public struct BaseOnRemote: Hashable, Sendable {
   public var name: String { "\(remote)/\(branch)" }
 }
 
+/// The remotes and the branches' upstreams from one read of the git config (`GitBaseRules.remoteConfigArgs`).
+public struct RemoteConfig: Hashable, Sendable {
+  public var remotes: [String]
+  public var upstreams: [String: BranchUpstream]
+
+  public init(remotes: [String], upstreams: [String: BranchUpstream]) {
+    self.remotes = remotes
+    self.upstreams = upstreams
+  }
+
+  /// A branch's upstream ('' parts when not set).
+  public func upstream(_ branch: String) -> BranchUpstream {
+    upstreams[branch] ?? BranchUpstream(remote: "", remoteRef: "")
+  }
+}
+
 public enum GitBaseRules {
   public static let fetchTimeoutMs = 60_000
   /// A fast-forward checks files out.
@@ -87,6 +103,55 @@ public enum GitBaseRules {
       return BaseOnRemote(remote: remote, branch: up.remoteRef.jsDropFirst(prefix.utf16.count))
     }
     return BaseOnRemote(remote: remote, branch: base)
+  }
+
+  /// One read of what `baseOnRemote` needs: every remote and every branch's upstream (`git config --get-regexp`; exit 1
+  /// with no output when nothing matches).
+  public static let remoteConfigArgs = [
+    "config", "--get-regexp", #"^(remote\..+\.(url|pushurl|fetch)|branch\..+\.(remote|merge))$"#,
+  ]
+
+  /// `remoteConfigArgs`' output (`<key> <value>` lines; section and variable names come lowercased, a remote's or a
+  /// branch's own name as written).
+  public static func parseRemoteConfig(_ out: String) -> RemoteConfig {
+    var remotes: [String] = []
+    var upstreams: [String: BranchUpstream] = [:]
+    for line in out.jsSplit("\n") {
+      let units = Array(line.utf16)
+      guard let space = units.firstIndex(of: 0x20) else { continue }
+      let key = JSText.string(units[..<space])
+      let value = JSText.string(units[(space + 1)...]).jsTrimmed
+      if key.jsStarts(with: "remote.") {
+        for suffix in [".url", ".pushurl", ".fetch"] where key.jsEnds(with: suffix) {
+          let name = key.jsSlice(7, key.utf16.count - suffix.utf16.count)
+          if !name.isEmpty && !remotes.contains(where: { $0.jsEquals(name) }) { remotes.append(name) }
+        }
+      } else if key.jsStarts(with: "branch.") {
+        for suffix in [".remote", ".merge"] where key.jsEnds(with: suffix) {
+          let name = key.jsSlice(7, key.utf16.count - suffix.utf16.count)
+          if name.isEmpty { continue }
+          var up = upstreams[name] ?? BranchUpstream(remote: "", remoteRef: "")
+          if suffix == ".remote" { up.remote = value } else { up.remoteRef = value }
+          upstreams[name] = up
+        }
+      }
+    }
+    return RemoteConfig(remotes: remotes, upstreams: upstreams)
+  }
+
+  /// The base on the remote it is pushed to and read from (`baseRemoteFor`): the base's own upstream remote, else
+  /// `origin`, else the only one; only a repository with several remotes, none of them origin or the base's, falls
+  /// back to the branch's own. Nil without a remote.
+  public static func baseOnRemote(_ config: RemoteConfig, branch: String?, base: String) -> BaseOnRemote? {
+    let baseUp = config.upstream(base)
+    func on(_ remote: String) -> BaseOnRemote { baseOnRemote(baseUp, base: base, remote: remote) }
+    if !baseUp.remote.isEmpty && baseUp.remote != "." && config.remotes.contains(where: { $0.jsEquals(baseUp.remote) })
+    {
+      return on(baseUp.remote)
+    }
+    if let picked = remoteFor(remotes: config.remotes, own: "", baseOwn: baseUp.remote) { return on(picked) }
+    guard let branch, !branch.isEmpty else { return nil }
+    return remoteFor(remotes: config.remotes, own: config.upstream(branch).remote, baseOwn: baseUp.remote).map(on)
   }
 
   // MARK: texts

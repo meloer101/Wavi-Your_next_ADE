@@ -63,3 +63,10 @@ private func strings(_ value: JSONValue?) -> [String: String] {
   #expect(GitRun.stderrHead(long) == String(repeating: "x", count: maxStderrHeadUnits) + "\n")
   #expect(GitRun.cutStderr(head: "a\n", tail: "z\n") == "a\n…\nz\n")
 }
+
+@Test func theGraphsFetchFollowsTagsAsGitDoes() {
+  #expect(
+    PinnedGit.fetchFollowingTags("--all", "--quiet")
+      == ["fetch", "--no-prune", "--no-prune-tags", "--no-recurse-submodules", "--all", "--quiet"])
+  #expect(PinnedGit.fetch("--all").contains("--no-tags"))
+}

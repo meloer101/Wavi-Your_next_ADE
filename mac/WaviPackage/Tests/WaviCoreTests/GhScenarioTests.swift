@@ -416,7 +416,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       #expect(lines.map { $0.replacingOccurrences(of: root, with: "<root>") } == strings(item["result"]), "\(label)")
       for (log, key) in [(ghLog, "gh"), (gitLog, "git"), (agentLog, "agent")] {
         let expected = NativeDivergence.expected(strings(item[key]))
-        let got = NativeDivergence.got(records(log, root: root), expected: expected)
+        let got = NativeDivergence.got(records(log, root: root))
         #expect(
           got == expected,
           "\(label) \(key): extra \(removing(expected, from: got)), missing \(removing(got, from: expected))")

@@ -187,3 +187,31 @@ private func strings(_ value: JSONValue?) -> [String] { value?.array?.compactMap
   #expect(
     GitGraph.remoteAheadCandidate(counterpart: counterpart, branch: "origin/master", local: "a1", remote: "b2") == nil)
 }
+
+/// One read of the remotes and the upstreams decides where the base lives, as the three reads did.
+@Test func baseOnRemoteFromOneConfigRead() {
+  let config = GitBaseRules.parseRemoteConfig(
+    """
+    remote.origin.url git@github.com:acme/widget.git
+    remote.origin.fetch +refs/heads/*:refs/remotes/origin/*
+    remote.Fork.url git@github.com:me/widget.git
+    branch.main.remote origin
+    branch.main.merge refs/heads/master
+    branch.release.1.0.remote Fork
+    branch.release.1.0.merge refs/heads/release/1.0
+    """)
+  #expect(config.remotes == ["origin", "Fork"])
+  #expect(config.upstream("release.1.0") == BranchUpstream(remote: "Fork", remoteRef: "refs/heads/release/1.0"))
+  #expect(config.upstream("none") == BranchUpstream(remote: "", remoteRef: ""))
+  #expect(
+    GitBaseRules.baseOnRemote(config, branch: nil, base: "main") == BaseOnRemote(remote: "origin", branch: "master"))
+  // No upstream of its own: origin, under its own name.
+  #expect(GitBaseRules.baseOnRemote(config, branch: "x", base: "dev") == BaseOnRemote(remote: "origin", branch: "dev"))
+  // Several remotes, none origin or the base's: the branch's own.
+  let noOrigin = GitBaseRules.parseRemoteConfig(
+    "remote.a.url u\nremote.b.url u\nbranch.feat.remote b\nbranch.feat.merge refs/heads/feat\n")
+  #expect(GitBaseRules.baseOnRemote(noOrigin, branch: nil, base: "main") == nil)
+  #expect(
+    GitBaseRules.baseOnRemote(noOrigin, branch: "feat", base: "main") == BaseOnRemote(remote: "b", branch: "main"))
+  #expect(GitBaseRules.parseRemoteConfig("") == RemoteConfig(remotes: [], upstreams: [:]))
+}
