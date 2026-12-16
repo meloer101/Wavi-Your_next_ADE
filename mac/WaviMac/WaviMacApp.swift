@@ -137,6 +137,7 @@ struct WaviMacApp: App {
     delegate.terminals = terminals
     delegate.store = store
     delegate.windows = windows
+    windows.forgetWindow = { [terminals] key in terminals.panel.forget(window: key) }
     TerminalFileInput.connect(store: store, terminals: terminals, chats: chats)
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()

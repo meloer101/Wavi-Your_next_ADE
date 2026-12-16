@@ -239,7 +239,9 @@
       try? await Task.sleep(for: .milliseconds(300))
 
       // A session dragged out of the main window and released over the secondary window, found under the pointer.
+      NSApp.activate()
       secondary.makeKeyAndOrderFront(nil)
+      _ = await wait(seconds: 2) { secondary.isKeyWindow }
       try? await Task.sleep(for: .milliseconds(300))
       let target = panes.frame
       let inContent = CGPoint(x: target.midX + target.width / 4, y: target.midY)
@@ -248,6 +250,9 @@
         return secondary.convertPoint(toScreen: content.convert(NSPoint(x: inContent.x, y: y), to: nil))
       }
       let outside = CGPoint(x: -40, y: -40)
+      // What is frontmost under the pointer (another app's window there leaves the drop to a new window).
+      let front = screen.map { NSWindow.windowNumber(at: $0, belowWindowWithWindowNumber: 0) } ?? 0
+      let frontNote = front == secondary.windowNumber ? "secondary" : "window \(front), key app \(NSApp.isActive)"
       main.dragMoved(m1, to: outside, screen: screen)
       let over = main.drag?.into?.key
       let hint = main.drag?.outside == true
@@ -259,9 +264,27 @@
         over == key && !hint && panes.split?.sessions.sorted() == [g1, m1].sorted() && panes.active() == m1
           && panes.selection == .session(m1) && main.active() == nil && main.selection == nil
           && windows.records.count == 1 && windows.keyWindow == key,
-        "over \(over ?? "nil"), hint \(hint), secondary \(text(panes.view)) "
+        "front \(frontNote), over \(over ?? "nil"), hint \(hint), secondary \(text(panes.view)) "
           + "\(String(describing: panes.selection)), main \(text(main.view)) \(String(describing: main.selection)), "
           + "\(windows.records.count) windows")
+
+      // The window drawing a panel shell closes (its red button): the other window showing it draws it again.
+      main.setActive(g2)
+      main.selection = .session(g2)
+      panels.set(g2, .terminal)
+      _ = await wait(seconds: 5) { terminalView(shellId)?.window === mainWindow }
+      panes.setActive(g1)
+      panels.set(g1, .terminal)
+      let drawnInSecondary = await wait(seconds: 5) { terminalView(shellId)?.window === secondary }
+      secondary.performClose(nil)
+      let closed = await wait(seconds: 5) { windows.record(key) == nil }
+      let backInMain = await wait(seconds: 5) { terminalView(shellId)?.window === mainWindow }
+      check(
+        "closing the window that draws a panel shell (its red button) gives the shell back to the other window showing "
+          + "it",
+        drawnInSecondary && closed && backInMain && terminals.panel.draws(shellId, window: AppWindows.main),
+        "drawn in secondary \(drawnInSecondary), closed \(closed), back in main \(backInMain)")
+      panels.set(g2, nil)
       return results
     }
 
@@ -432,6 +455,23 @@
         !windows.canOpen && atCap == PersistedWindow.maxWindows && !hintAtCap && menuAtCap == nil
           && main.active() == a3 && showing(a3) == AppWindows.main,
         "\(atCap) windows, hint \(hintAtCap), menu \(menuAtCap ?? "nil"), main \(text(main.view))")
+
+      // Released over another window off its panes: nothing moves, nothing comes forward.
+      if let other = extra.first, let otherPanes = windows.layout(other) {
+        otherPanes.outer = area
+        otherPanes.windowSize = area.size
+        otherPanes.load(PaneView(activeSessionId: a2))
+        windows.keyWindow = AppWindows.main
+        let before = (otherPanes.view, otherPanes.selection, main.view)
+        let moved = windows.moveInto(a3, window: other, at: CGPoint(x: -100, y: 400))
+        check(
+          "a session released over another window but off its panes stays where it was: that window's panes, sidebar "
+            + "and the keyboard do not change",
+          !moved && otherPanes.view == before.0 && otherPanes.selection == before.1 && main.view == before.2
+            && windows.keyWindow == AppWindows.main,
+          "moved \(moved), other \(text(otherPanes.view)), key \(windows.keyWindow), main \(text(main.view))")
+        otherPanes.load(.empty)
+      }
 
       // Released over another window (still at 8): into its pane under the pointer, on that pane's bottom half.
       if let other = extra.first, let otherPanes = windows.layout(other) {
