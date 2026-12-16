@@ -3,18 +3,21 @@
 //   { "version", "shortVersion", "length", "edSignature", "minimumSystemVersion", "bundleIdentifier", "feedUrl",
 //     "file" }
 //
-//   node scripts/mac-appcast.mjs verify --item <json> --archive <zip> --public-key <base64>
-//     Checks the zip's EdDSA signature against the app's SUPublicEDKey (a key that does not match the app's would
-//     publish an update no installed copy accepts).
+//   node scripts/mac-appcast.mjs verify --item <json> --archive <zip> --public-key <base64> [--tag mac-v<version>]
+//     Checks the item against the zip itself before it reaches a feed: the EdDSA signature against the app's
+//     SUPublicEDKey (another key would publish an update no installed copy accepts), the length, the file name, the
+//     app's CFBundleVersion / CFBundleShortVersionString / CFBundleIdentifier read out of the zip (unzip and plutil,
+//     so macOS), and the tag.
 //   node scripts/mac-appcast.mjs feed --item <json> --url <zip url> --out <feed.xml> [--previous <feed.xml>]
 //     [--notes-url <url>] [--keep 10] [--date <RFC 2822 date>]
 //     The previous feed with this release's item on top. An item of the same sparkle:version is replaced (two items
 //     for one version make Sparkle report a bad signature; Ghostty drops them the same way) and only the newest
 //     `keep` stay. The feed comes out unsigned: `sign_update` then embeds the signature (SURequireSignedFeed), so the
 //     previous feed's signature comment is not carried over.
+import { execFileSync } from 'node:child_process'
 import { createPublicKey, verify } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
@@ -106,6 +109,60 @@ export function edSignatureMatches(data, signature, publicKey) {
   return verify(null, data, key, Buffer.from(signature, 'base64'))
 }
 
+/**
+ * The Info.plist keys of the one app at the top of a zip.
+ * @param {string} archive
+ * @returns {{ CFBundleVersion: string, CFBundleShortVersionString: string, CFBundleIdentifier: string }}
+ */
+export function zipAppInfo(archive) {
+  const entries = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\n')
+  const plists = entries.filter((entry) => /^[^/]+\.app\/Contents\/Info\.plist$/.test(entry))
+  if (plists.length !== 1) throw new Error(`${archive}: ${plists.length} apps' Contents/Info.plist, expected one`)
+  const plist = execFileSync('unzip', ['-p', archive, /** @type {string} */ (plists[0])], { maxBuffer: 16 << 20 })
+  /** @param {string} key */
+  const value = (key) => {
+    try {
+      return execFileSync('plutil', ['-extract', key, 'raw', '-o', '-', '-'], { input: plist, encoding: 'utf8' }).trim()
+    } catch {
+      return ''
+    }
+  }
+  return {
+    CFBundleVersion: value('CFBundleVersion'),
+    CFBundleShortVersionString: value('CFBundleShortVersionString'),
+    CFBundleIdentifier: value('CFBundleIdentifier')
+  }
+}
+
+/**
+ * What in appcast-item.json does not match the zip it describes (empty when everything does).
+ * @param {{ item: { version: string, shortVersion: string, length: number, edSignature: string,
+ *   bundleIdentifier: string, file: string }, archive: string, publicKey: string, tag?: string }} release
+ */
+export function releaseMismatches({ item, archive, publicKey, tag }) {
+  const problems = []
+  const data = readFileSync(archive)
+  if (!edSignatureMatches(data, item.edSignature, publicKey)) {
+    problems.push('edSignature: not the signature of this zip by the public key')
+  }
+  if (item.length !== data.length) problems.push(`length: ${item.length}, the zip has ${data.length} bytes`)
+  if (item.file !== basename(archive)) problems.push(`file: ${item.file}, the zip is ${basename(archive)}`)
+  if (tag !== undefined && tag !== `mac-v${item.shortVersion}`) {
+    problems.push(`shortVersion: ${item.shortVersion}, the tag is ${tag}`)
+  }
+  const info = zipAppInfo(archive)
+  if (item.version !== info.CFBundleVersion) {
+    problems.push(`version: ${item.version}, the app's CFBundleVersion is ${info.CFBundleVersion}`)
+  }
+  if (item.shortVersion !== info.CFBundleShortVersionString) {
+    problems.push(`shortVersion: ${item.shortVersion}, the app's CFBundleShortVersionString is ${info.CFBundleShortVersionString}`)
+  }
+  if (item.bundleIdentifier !== info.CFBundleIdentifier) {
+    problems.push(`bundleIdentifier: ${item.bundleIdentifier}, the app's CFBundleIdentifier is ${info.CFBundleIdentifier}`)
+  }
+  return problems
+}
+
 function main() {
   const [command, ...args] = process.argv.slice(2)
   const { values } = parseArgs({
@@ -114,6 +171,7 @@ function main() {
       item: { type: 'string' },
       archive: { type: 'string' },
       'public-key': { type: 'string' },
+      tag: { type: 'string' },
       url: { type: 'string' },
       out: { type: 'string' },
       previous: { type: 'string' },
@@ -125,11 +183,20 @@ function main() {
   if (!values.item) throw new Error('--item <appcast-item.json> is required')
   const release = JSON.parse(readFileSync(values.item, 'utf8'))
   if (command === 'verify') {
-    if (!values.archive || !values['public-key']) throw new Error('usage: verify --item --archive --public-key')
-    if (!edSignatureMatches(readFileSync(values.archive), release.edSignature, values['public-key'])) {
-      throw new Error(`${values.archive}: its EdDSA signature does not match the public key`)
+    if (!values.archive || !values['public-key']) throw new Error('usage: verify --item --archive --public-key [--tag]')
+    const problems = releaseMismatches({
+      item: release,
+      archive: values.archive,
+      publicKey: values['public-key'],
+      tag: values.tag
+    })
+    if (problems.length > 0) {
+      throw new Error(`${values.item} does not match ${values.archive}:\n  ${problems.join('\n  ')}`)
     }
-    console.log(`${values.archive}: EdDSA signature matches the public key`)
+    console.log(
+      `${values.archive}: signature, length, file name, version ${release.shortVersion} (${release.version}), ` +
+        `bundle id ${release.bundleIdentifier}${values.tag ? ` and tag ${values.tag}` : ''} match`
+    )
   } else if (command === 'feed') {
     if (!values.url || !values.out) throw new Error('usage: feed --item --url --out')
     const item = appcastItem({
@@ -154,4 +221,11 @@ function main() {
 }
 
 // Run as a script, not imported by its test (the checkout's path is not ASCII, so compare paths, not URLs).
-if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) main()
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  try {
+    main()
+  } catch (error) {
+    console.error(`mac-appcast: ${error instanceof Error ? error.message : error}`)
+    process.exit(1)
+  }
+}

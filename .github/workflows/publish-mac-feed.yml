@@ -28,7 +28,10 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       TAG: ${{ github.event.release.tag_name }}
     steps:
+      # The tagged commit: the public key the zip must match is the one built into that release, not today's.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,47 +45,81 @@ jobs:
           if [ "$PRERELEASE" != true ]; then echo "::error::$TAG is published as a full release; publish it as a pre-release"; exit 1; fi
           if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then echo "::error::repository secret SPARKLE_ED_PRIVATE_KEY is not set"; exit 1; fi
 
+      # Through the public download links (what Sparkle and people fetch), not the API.
       - name: Every file of the release downloads
         run: |
-          mkdir -p feed
-          gh release download "$TAG" --dir feed --pattern appcast-item.json --pattern '*.zip' --pattern '*.dmg'
-          gh release view "$TAG" --json assets --jq '.assets[].url' | while read -r url; do
-            curl -fsSL --retry 4 -o /dev/null -w "%{http_code} $url\n" "$url"
-          done
+          mkdir -p feed/assets
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.assets[] | [.name, .browser_download_url] | @tsv' > feed/assets.tsv
+          [ -s feed/assets.tsv ] || { echo "::error::$TAG has no files"; exit 1; }
+          while IFS=$'\t' read -r name url; do
+            curl -fsSL --retry 4 -o "feed/assets/$name" -w "%{http_code} %{size_download} bytes $url\n" "$url"
+          done < feed/assets.tsv
+          [ -f feed/assets/appcast-item.json ] || { echo "::error::$TAG has no appcast-item.json"; exit 1; }
+          zips="$(cut -f1 feed/assets.tsv | grep '\.zip$' | grep -v -- '-dSYMs\.zip$' || true)"
+          [ "$(printf '%s' "$zips" | grep -c .)" = 1 ] || { echo "::error::$TAG should have one update zip, has: $zips"; exit 1; }
+          echo "ARCHIVE=feed/assets/$zips" >> "$GITHUB_ENV"
 
-      - name: The archive is signed with the app's key
+      - name: The item matches the zip and the tag's key
         run: |
           key="$(sed -n 's/^ *WAVI_SPARKLE_PUBLIC_KEY: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' mac/project.yml)"
-          file="$(node -p "require('./feed/appcast-item.json').file")"
-          node scripts/mac-appcast.mjs verify --item feed/appcast-item.json --archive "feed/$file" --public-key "$key"
+          [ -n "$key" ] || { echo "::error::WAVI_SPARKLE_PUBLIC_KEY is empty in mac/project.yml at $TAG"; exit 1; }
+          node scripts/mac-appcast.mjs verify --item feed/assets/appcast-item.json --archive "$ARCHIVE" \
+            --public-key "$key" --tag "$TAG"
+
+      # The published feed, unless there is none yet: a release or feed that is not there (404) is the first publish;
+      # any other failure stops the job rather than replacing the feed with this release alone.
+      - name: Read the published feed
+        run: |
+          name="$(node -p "require('path').basename(new URL(require('./feed/assets/appcast-item.json').feedUrl).pathname)")"
+          echo "FEED_NAME=$name" >> "$GITHUB_ENV"
+          set +e
+          assets="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/mac-appcast" --jq '.assets[].name' 2> feed/appcast-release.err)"
+          status=$?
+          set -e
+          if [ "$status" -ne 0 ]; then
+            if grep -q 'HTTP 404' feed/appcast-release.err; then
+              echo "no mac-appcast release yet: the first publish"
+              echo "APPCAST_RELEASE=missing" >> "$GITHUB_ENV"
+            else
+              cat feed/appcast-release.err
+              echo "::error::could not read the mac-appcast release"
+              exit 1
+            fi
+          else
+            echo "APPCAST_RELEASE=present" >> "$GITHUB_ENV"
+            if grep -qxF "$name" <<<"$assets"; then
+              gh release download mac-appcast --pattern "$name" --output feed/previous.xml
+              grep -q '<sparkle:version>' feed/previous.xml || { echo "::error::the published $name has no items"; exit 1; }
+            else
+              echo "mac-appcast has no $name yet: the first publish of this feed"
+            fi
+          fi
 
       - name: Build and sign the feed
         env:
           SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
           NOTES_URL: ${{ github.event.release.html_url }}
         run: |
-          name="$(node -p "require('path').basename(new URL(require('./feed/appcast-item.json').feedUrl).pathname)")"
-          echo "FEED_NAME=$name" >> "$GITHUB_ENV"
-          gh release download mac-appcast --pattern "$name" --output feed/previous.xml 2>/dev/null || echo "no published feed yet"
           previous=()
-          [ -f feed/previous.xml ] && previous=(--previous feed/previous.xml)
-          file="$(node -p "require('./feed/appcast-item.json').file")"
-          node scripts/mac-appcast.mjs feed --item feed/appcast-item.json \
-            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" \
-            --notes-url "$NOTES_URL" --out "feed/$name" ${previous[@]+"${previous[@]}"}
+          if [ -f feed/previous.xml ]; then previous=(--previous feed/previous.xml); fi
+          node scripts/mac-appcast.mjs feed --item feed/assets/appcast-item.json \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$ARCHIVE")" \
+            --notes-url "$NOTES_URL" --out "feed/$FEED_NAME" ${previous[@]+"${previous[@]}"}
           tools="$(mac/release.sh --sparkle-tools)"
-          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$tools/sign_update" --ed-key-file - "feed/$name"
-          grep -q 'sparkle-signatures' "feed/$name"
-          cat "feed/$name"
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$tools/sign_update" --ed-key-file - "feed/$FEED_NAME"
+          grep -q 'sparkle-signatures' "feed/$FEED_NAME"
+          cat "feed/$FEED_NAME"
 
-      # A prerelease, so it is never `latest`; its tag points at the default branch and never changes.
+      # A prerelease, so it is never `latest`; its tag points at the default branch and never changes. Read back
+      # through the API: the public link can still serve a cached older feed.
       - name: Upload the feed to the mac-appcast prerelease
         run: |
-          if ! gh release view mac-appcast >/dev/null 2>&1; then
+          if [ "$APPCAST_RELEASE" = missing ]; then
             gh release create mac-appcast --prerelease --title "Wavi Preview feed" \
               --notes "The update feed of Wavi Preview (https://wavi.autos/appcast/$FEED_NAME). Not a release: nothing to download here."
           fi
           gh release upload mac-appcast "feed/$FEED_NAME" --clobber
-          version="$(node -p "require('./feed/appcast-item.json').version")"
-          curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/mac-appcast/$FEED_NAME" |
-            grep -q "<sparkle:version>$version</sparkle:version>"
+          mkdir -p feed/readback
+          gh release download mac-appcast --pattern "$FEED_NAME" --dir feed/readback
+          cmp "feed/readback/$FEED_NAME" "feed/$FEED_NAME"
+          echo "mac-appcast/$FEED_NAME is the feed built above"
