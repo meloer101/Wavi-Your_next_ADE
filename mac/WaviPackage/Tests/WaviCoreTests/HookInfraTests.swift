@@ -145,7 +145,7 @@ final class OrderedScheduler: HookScheduler {
         profileDir: (base as NSString).appendingPathComponent(name),
         hooksDir: (script as NSString).deletingLastPathComponent, relay: nil,
         environment: ["GEMINI_CLI_SYSTEM_DEFAULTS_PATH": adminFile, "QWEN_CODE_SYSTEM_DEFAULTS_PATH": adminFile],
-        home: base, socketAnswers: { _ in true }, scheduler: OrderedScheduler())
+        home: base, socketAnswers: { _ in true }, claudeFunctionProbe: { _ in "" }, scheduler: OrderedScheduler())
       guard case .ready(let hooks) = await launcher.prepareAgent(.agent(agent), sessionId: "s", cwd: nil) else {
         Issue.record("\(name) not ready")
         continue

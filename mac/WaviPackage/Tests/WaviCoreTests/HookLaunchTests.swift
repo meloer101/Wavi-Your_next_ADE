@@ -116,7 +116,8 @@ private final class LaunchFixture {
   let launcher: HookLauncher
   let endpoint = HookEndpointInfo(socketPath: "/tmp/wavi-test-hooks.sock", token: "tok", permissionRelayMs: 125_000)
 
-  init(socket: Bool = true, codexHashes: JSONObject? = allHashes()) throws {
+  /// `claudeFunction`: what the login shell prints for the `claude` function probe.
+  init(socket: Bool = true, codexHashes: JSONObject? = allHashes(), claudeFunction: String = "") throws {
     root =
       FileManager.default.temporaryDirectory.appendingPathComponent("wavi-hooks-\(UUID().uuidString.prefix(8))").path
     profile = (root as NSString).appendingPathComponent("profile")
@@ -138,7 +139,7 @@ private final class LaunchFixture {
           throw CodexProbeError(.notInstalled, "codex was not found on PATH in a login shell")
         }
         return codexHashes
-      })
+      }, claudeFunctionProbe: { _ in claudeFunction })
   }
 
   func ready(_ kind: AgentKind, _ session: String) async throws -> AgentLaunchHooks {
@@ -178,6 +179,49 @@ private final class LaunchFixture {
     let argv = try AgentLaunch.argv(
       .claude, realCwd: f.project, options: hooks.applied(to: AgentLaunchOptions(model: "opus")))
     #expect(argv == ["claude", "--settings", settings, "--model", "opus"])
+  }
+
+  @Test func aClaudeFunctionWithItsOwnSettingsGetsOneFileWithBoth() async throws {
+    // The function's `--settings` comes after the call's arguments: it would win, so the launch skips the function.
+    let userFile = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-user-\(UUID().uuidString.prefix(8)).json").path
+    defer { try? FileManager.default.removeItem(atPath: userFile) }
+    try #"{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]},"permissions":{"allow":["Read"]},"statusLine":{"type":"command","command":"their-line"}}"#
+      .write(toFile: userFile, atomically: true, encoding: .utf8)
+    let probe = "rc noise\n__WAVI_CLAUDE_FUNCTION__\nclaude () {\n\tcommand claude \"$@\" --settings \(userFile)\n}\n__WAVI_CLAUDE_FUNCTION_END__\n"
+    let f = try LaunchFixture(claudeFunction: probe)
+    let hooks = try await f.ready(.agent(.claude), "s1")
+    let path = try #require(hooks.settingsPath)
+    #expect(path.hasPrefix((f.profile as NSString).appendingPathComponent("daemon/claude-settings-")) && path.hasSuffix(".json"))
+    #expect(hooks.skipShellFunction && hooks.env["TR_USER_STATUSLINE"] == "their-line")
+    #expect(f.mode(path) == 0o600)
+    let merged = try #require(OrderedJSON.parse(try String(contentsOfFile: path, encoding: .utf8)))
+    #expect(merged["model"]?.string == "opus")
+    let stop = merged["hooks"]?["Stop"]?.array ?? []
+    #expect(stop.count == 2 && stop.first?["hooks"]?.array?.first?["command"]?.string == "say done")
+    #expect(merged["hooks"]?["SessionStart"] != nil)
+    #expect(merged["permissions"]?["allow"]?.array?.compactMap(\.string) == ["Read", "Bash(wavi:*)"])
+    #expect(merged["statusLine"]?["command"]?.string?.contains("tr-statusline.sh") == true)
+    let args = try AgentLaunch.shellArgs(
+      .agent(.claude), realCwd: f.project, shell: "/bin/zsh", options: hooks.applied(to: AgentLaunchOptions()))
+    #expect(args.last?.contains("then command 'claude' '--settings' '\(path)'") == true)
+
+    // Its `--settings` before the arguments: our file is last anyway, the function runs.
+    let before = try LaunchFixture(
+      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\nclaude() { command claude --settings '{\"model\":\"sonnet\"}' \"$@\"; }\n__WAVI_CLAUDE_FUNCTION_END__")
+    let inline = try await before.ready(.agent(.claude), "s2")
+    #expect(!inline.skipShellFunction)
+    let inlinePath = try #require(inline.settingsPath)
+    let inlineMerged = try #require(OrderedJSON.parse(try String(contentsOfFile: inlinePath, encoding: .utf8)))
+    #expect(inlineMerged["model"]?.string == "sonnet" && inlineMerged["hooks"]?["Stop"] != nil)
+    #expect(inline.env["TR_USER_STATUSLINE"] == "my-line")
+
+    // No function, or one whose settings cannot be read: the plain hooks file, as before.
+    let plain = try await LaunchFixture().ready(.agent(.claude), "s3")
+    #expect(plain.settingsPath?.hasSuffix("daemon/claude-settings.json") == true && !plain.skipShellFunction)
+    let unreadable = try await LaunchFixture(
+      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\nclaude() { command claude --settings $SOMEWHERE/x.json \"$@\"; }\n__WAVI_CLAUDE_FUNCTION_END__"
+    ).ready(.agent(.claude), "s4")
+    #expect(unreadable.settingsPath?.hasSuffix("daemon/claude-settings.json") == true)
   }
 
   @Test func codexGetsTheHookOverridesAndTheTrustPinAsDashC() async throws {
