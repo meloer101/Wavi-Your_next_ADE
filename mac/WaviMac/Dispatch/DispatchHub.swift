@@ -1134,7 +1134,8 @@ final class DispatchHub {
     let text = (lead + texts).joined(separator: "\n\n")
     var problem: String?
     do {
-      try await driver.input.submit(id, text)
+      // The user's 送进去: the turn it starts is theirs (PRD F21 v1.198).
+      try await driver.input.submit(id, text, user: true)
     } catch {
       problem = (error as? SendRefused)?.reason ?? "\(error)"
       held[id] = items + (held[id] ?? [])

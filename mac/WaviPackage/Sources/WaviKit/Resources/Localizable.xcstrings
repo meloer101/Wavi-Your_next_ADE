@@ -8069,6 +8069,139 @@
           }
         }
       }
+    },
+    "终端不是 agent" : {
+      "comment" : "batch-actions: why 发送消息 skips a plain terminal",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminal, not an agent"
+          }
+        }
+      }
+    },
+    "已退出" : {
+      "comment" : "batch-actions: why 发送消息 skips an exited session",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exited"
+          }
+        }
+      }
+    },
+    "发送给 %lld 个…" : {
+      "comment" : "batch-actions: the bar's 发送消息 button once the box is open",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to %lld…"
+          }
+        }
+      }
+    },
+    "发送给 0 个" : {
+      "comment" : "batch-actions: the send button with nobody to send to",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to 0"
+          }
+        }
+      }
+    },
+    "跳过 %lld 个：%@" : {
+      "comment" : "batch-actions: who 发送消息 skips, by reason",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skipping %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "发给：%@" : {
+      "comment" : "batch-actions: 发送消息's recipients",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To: %@"
+          }
+        }
+      }
+    },
+    "每个会话各算一轮，用你自己的额度。" : {
+      "comment" : "batch-actions: the send confirmation",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Each session counts as a turn, on your own usage."
+          }
+        }
+      }
+    },
+    "发送给 %lld 个" : {
+      "comment" : "batch-actions: the send confirmation's button",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send to %lld"
+          }
+        }
+      }
+    },
+    "已发送给 %lld 个" : {
+      "comment" : "batch-actions: the result of 发送消息",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sent to %lld"
+          }
+        }
+      }
+    },
+    "%@，%lld 个没发出去：%@" : {
+      "comment" : "batch-actions: the result of 发送消息 when some failed",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@; %2$lld not sent: %3$@"
+          }
+        }
+      }
+    },
+    "把这段话发给 %lld 个会话并按回车？" : {
+      "comment" : "batch-actions: the send confirmation's title",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Send this to %lld session and press Return?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Send this to %lld sessions and press Return?"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

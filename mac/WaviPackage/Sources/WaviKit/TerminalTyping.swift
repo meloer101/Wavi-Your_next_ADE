@@ -11,6 +11,8 @@ public struct TerminalTyping: Sendable {
   }
 
   private var entries: [String: Entry] = [:]
+  /// When the user last submitted a line in each terminal: a leader's turn they started is theirs (PRD F21 v1.198).
+  private var submits: [String: Double] = [:]
   /// The last character of each terminal's input, for an Enter that comes in the next chunk.
   private var lastChar: [String: Unicode.Scalar] = [:]
 
@@ -28,9 +30,18 @@ public struct TerminalTyping: Sendable {
     let before = entries[id]?.draft ?? false
     let draft = cleared ? false : Self.hasText(after) ? true : last != nil ? false : before
     entries[id] = Entry(at: now, draft: draft)
+    // A line sent: Enter after text (an Enter alone answers a menu or does nothing).
+    if let last, before || Self.hasText(Array(scalars[..<last])) { submits[id] = now }
   }
 
-  /// Wavi put text into the input line without Enter (插入路径, attachments): a draft like the user's.
+  /// The user sent a line to this session from outside its terminal (the phone, 总览's batch send, a button): their
+  /// turn, not a report's (PRD F21 v1.198). Only `lastSubmitIn`; a leader's `wavi tell` is answered in its terminal.
+  public mutating func noteUserLine(_ id: String, now: Double) { submits[id] = now }
+
+  /// When the user last submitted a line to this terminal, or nil.
+  public func lastSubmitIn(_ id: String) -> Double? { submits[id] }
+
+  /// Wavi put text into the input line without Enter (插入路径, a slash command, attachments): a draft like the user's.
   public mutating func noteInserted(_ id: String, now: Double) { entries[id] = Entry(at: now, draft: true) }
 
   public func typingIn(_ id: String) -> (lastKeyAt: Double?, draft: Bool) {
@@ -41,6 +52,7 @@ public struct TerminalTyping: Sendable {
   public mutating func forget(_ id: String) {
     entries[id] = nil
     lastChar[id] = nil
+    submits[id] = nil
   }
 
   /// `NOT_TYPING`: nothing but mouse reports (SGR `ESC [ < … M|m`, X10 `ESC [ M` and three bytes) and focus in / out.

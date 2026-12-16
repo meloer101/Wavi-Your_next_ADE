@@ -1,0 +1,775 @@
+{
+ "plan": [
+  {
+   "candidates": [],
+   "zh": {
+    "targets": [],
+    "skipped": [],
+    "label": "发送给 0 个",
+    "skippedText": null,
+    "recipients": "发给：",
+    "confirmation": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "en": {
+    "targets": [],
+    "skipped": [],
+    "label": "Send to 0",
+    "skippedText": null,
+    "recipients": "To: ",
+    "confirmation": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "title": "登录页",
+     "status": "idle"
+    }
+   ],
+   "zh": {
+    "targets": [
+     "a"
+    ],
+    "skipped": [],
+    "label": "发送给 1 个…",
+    "skippedText": null,
+    "recipients": "发给：登录页",
+    "confirmation": [
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“go on”\n\n发给：登录页\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“two lines here”\n\n发给：登录页\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\n发给：登录页\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\n发给：登录页\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\n发给：登录页\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\n发给：登录页\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     }
+    ]
+   },
+   "en": {
+    "targets": [
+     "a"
+    ],
+    "skipped": [],
+    "label": "Send to 1…",
+    "skippedText": null,
+    "recipients": "To: 登录页",
+    "confirmation": [
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“go on”\n\nTo: 登录页\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“two lines here”\n\nTo: 登录页\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\nTo: 登录页\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\nTo: 登录页\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\nTo: 登录页\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\nTo: 登录页\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     }
+    ]
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a",
+     "kind": "claude",
+     "title": "登录页（feat/login）",
+     "status": "running"
+    },
+    {
+     "id": "b",
+     "kind": "codex",
+     "title": "登录页（fix/login）",
+     "status": "needs_you"
+    },
+    {
+     "id": "c",
+     "kind": "gemini",
+     "title": "Fix tests",
+     "status": "done_unread"
+    }
+   ],
+   "zh": {
+    "targets": [
+     "a",
+     "b",
+     "c"
+    ],
+    "skipped": [],
+    "label": "发送给 3 个…",
+    "skippedText": null,
+    "recipients": "发给：登录页（feat/login）、登录页（fix/login）、Fix tests",
+    "confirmation": [
+     {
+      "message": "把这段话发给 3 个会话并按回车？",
+      "detail": "“go on”\n\n发给：登录页（feat/login）、登录页（fix/login）、Fix tests\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 3 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 3 个会话并按回车？",
+      "detail": "“two lines here”\n\n发给：登录页（feat/login）、登录页（fix/login）、Fix tests\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 3 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 3 个会话并按回车？",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\n发给：登录页（feat/login）、登录页（fix/login）、Fix tests\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 3 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 3 个会话并按回车？",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\n发给：登录页（feat/login）、登录页（fix/login）、Fix tests\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 3 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 3 个会话并按回车？",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\n发给：登录页（feat/login）、登录页（fix/login）、Fix tests\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 3 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 3 个会话并按回车？",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\n发给：登录页（feat/login）、登录页（fix/login）、Fix tests\n每个会话各算一轮，用你自己的额度。",
+      "confirmLabel": "发送给 3 个",
+      "cancelLabel": "取消"
+     }
+    ]
+   },
+   "en": {
+    "targets": [
+     "a",
+     "b",
+     "c"
+    ],
+    "skipped": [],
+    "label": "Send to 3…",
+    "skippedText": null,
+    "recipients": "To: 登录页（feat/login）, 登录页（fix/login）, Fix tests",
+    "confirmation": [
+     {
+      "message": "Send this to 3 sessions and press Return?",
+      "detail": "“go on”\n\nTo: 登录页（feat/login）, 登录页（fix/login）, Fix tests\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 3",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 3 sessions and press Return?",
+      "detail": "“two lines here”\n\nTo: 登录页（feat/login）, 登录页（fix/login）, Fix tests\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 3",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 3 sessions and press Return?",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\nTo: 登录页（feat/login）, 登录页（fix/login）, Fix tests\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 3",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 3 sessions and press Return?",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\nTo: 登录页（feat/login）, 登录页（fix/login）, Fix tests\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 3",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 3 sessions and press Return?",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\nTo: 登录页（feat/login）, 登录页（fix/login）, Fix tests\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 3",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 3 sessions and press Return?",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\nTo: 登录页（feat/login）, 登录页（fix/login）, Fix tests\nEach session counts as a turn, on your own usage.",
+      "confirmLabel": "Send to 3",
+      "cancelLabel": "Cancel"
+     }
+    ]
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a",
+     "kind": "shell",
+     "title": "终端",
+     "status": "idle"
+    },
+    {
+     "id": "b",
+     "kind": "opencode",
+     "title": "refactor",
+     "status": "error"
+    },
+    {
+     "id": "c",
+     "kind": "qwen",
+     "title": "修复登录",
+     "status": "exited"
+    }
+   ],
+   "zh": {
+    "targets": [
+     "b"
+    ],
+    "skipped": [
+     {
+      "id": "a",
+      "reason": "终端不是 agent"
+     },
+     {
+      "id": "c",
+      "reason": "已退出"
+     }
+    ],
+    "label": "发送给 1 个…",
+    "skippedText": "跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+    "recipients": "发给：refactor",
+    "confirmation": [
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“go on”\n\n发给：refactor\n每个会话各算一轮，用你自己的额度。\n跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“two lines here”\n\n发给：refactor\n每个会话各算一轮，用你自己的额度。\n跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\n发给：refactor\n每个会话各算一轮，用你自己的额度。\n跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\n发给：refactor\n每个会话各算一轮，用你自己的额度。\n跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\n发给：refactor\n每个会话各算一轮，用你自己的额度。\n跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\n发给：refactor\n每个会话各算一轮，用你自己的额度。\n跳过 2 个：终端不是 agent（终端）；已退出（修复登录）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     }
+    ]
+   },
+   "en": {
+    "targets": [
+     "b"
+    ],
+    "skipped": [
+     {
+      "id": "a",
+      "reason": "Terminal, not an agent"
+     },
+     {
+      "id": "c",
+      "reason": "Exited"
+     }
+    ],
+    "label": "Send to 1…",
+    "skippedText": "Skipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+    "recipients": "To: refactor",
+    "confirmation": [
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“go on”\n\nTo: refactor\nEach session counts as a turn, on your own usage.\nSkipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“two lines here”\n\nTo: refactor\nEach session counts as a turn, on your own usage.\nSkipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\nTo: refactor\nEach session counts as a turn, on your own usage.\nSkipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\nTo: refactor\nEach session counts as a turn, on your own usage.\nSkipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\nTo: refactor\nEach session counts as a turn, on your own usage.\nSkipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\nTo: refactor\nEach session counts as a turn, on your own usage.\nSkipping 2: Terminal, not an agent (终端); Exited (修复登录)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     }
+    ]
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a",
+     "kind": "kimi",
+     "title": "one",
+     "status": "idle",
+     "phase": "exited"
+    },
+    {
+     "id": "b",
+     "kind": "shell",
+     "title": "zsh",
+     "status": "running"
+    },
+    {
+     "id": "c",
+     "kind": "shell",
+     "title": "zsh 2",
+     "status": "idle"
+    },
+    {
+     "id": "d",
+     "kind": "cursor",
+     "title": "two",
+     "status": "idle",
+     "phase": "not-started"
+    }
+   ],
+   "zh": {
+    "targets": [
+     "d"
+    ],
+    "skipped": [
+     {
+      "id": "a",
+      "reason": "已退出"
+     },
+     {
+      "id": "b",
+      "reason": "终端不是 agent"
+     },
+     {
+      "id": "c",
+      "reason": "终端不是 agent"
+     }
+    ],
+    "label": "发送给 1 个…",
+    "skippedText": "跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+    "recipients": "发给：two",
+    "confirmation": [
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“go on”\n\n发给：two\n每个会话各算一轮，用你自己的额度。\n跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“two lines here”\n\n发给：two\n每个会话各算一轮，用你自己的额度。\n跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\n发给：two\n每个会话各算一轮，用你自己的额度。\n跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\n发给：two\n每个会话各算一轮，用你自己的额度。\n跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\n发给：two\n每个会话各算一轮，用你自己的额度。\n跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 1 个会话并按回车？",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\n发给：two\n每个会话各算一轮，用你自己的额度。\n跳过 3 个：已退出（one）；终端不是 agent（zsh、zsh 2）",
+      "confirmLabel": "发送给 1 个",
+      "cancelLabel": "取消"
+     }
+    ]
+   },
+   "en": {
+    "targets": [
+     "d"
+    ],
+    "skipped": [
+     {
+      "id": "a",
+      "reason": "Exited"
+     },
+     {
+      "id": "b",
+      "reason": "Terminal, not an agent"
+     },
+     {
+      "id": "c",
+      "reason": "Terminal, not an agent"
+     }
+    ],
+    "label": "Send to 1…",
+    "skippedText": "Skipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+    "recipients": "To: two",
+    "confirmation": [
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“go on”\n\nTo: two\nEach session counts as a turn, on your own usage.\nSkipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“two lines here”\n\nTo: two\nEach session counts as a turn, on your own usage.\nSkipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\nTo: two\nEach session counts as a turn, on your own usage.\nSkipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\nTo: two\nEach session counts as a turn, on your own usage.\nSkipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\nTo: two\nEach session counts as a turn, on your own usage.\nSkipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 1 session and press Return?",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\nTo: two\nEach session counts as a turn, on your own usage.\nSkipping 3: Exited (one); Terminal, not an agent (zsh, zsh 2)",
+      "confirmLabel": "Send to 1",
+      "cancelLabel": "Cancel"
+     }
+    ]
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a",
+     "kind": "shell",
+     "title": "only a terminal",
+     "status": "idle"
+    }
+   ],
+   "zh": {
+    "targets": [],
+    "skipped": [
+     {
+      "id": "a",
+      "reason": "终端不是 agent"
+     }
+    ],
+    "label": "发送给 0 个",
+    "skippedText": "跳过 1 个：终端不是 agent（only a terminal）",
+    "recipients": "发给：",
+    "confirmation": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   "en": {
+    "targets": [],
+    "skipped": [
+     {
+      "id": "a",
+      "reason": "Terminal, not an agent"
+     }
+    ],
+    "label": "Send to 0",
+    "skippedText": "Skipping 1: Terminal, not an agent (only a terminal)",
+    "recipients": "To: ",
+    "confirmation": [
+     null,
+     null,
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  },
+  {
+   "candidates": [
+    {
+     "id": "a",
+     "kind": "pi",
+     "title": "p",
+     "status": "running",
+     "phase": "starting"
+    },
+    {
+     "id": "b",
+     "kind": "droid",
+     "title": "d",
+     "status": "idle",
+     "phase": "ready"
+    },
+    {
+     "id": "c",
+     "kind": "amp",
+     "title": "a",
+     "status": "exited",
+     "phase": "ready"
+    }
+   ],
+   "zh": {
+    "targets": [
+     "a",
+     "b"
+    ],
+    "skipped": [
+     {
+      "id": "c",
+      "reason": "已退出"
+     }
+    ],
+    "label": "发送给 2 个…",
+    "skippedText": "跳过 1 个：已退出（a）",
+    "recipients": "发给：p、d",
+    "confirmation": [
+     {
+      "message": "把这段话发给 2 个会话并按回车？",
+      "detail": "“go on”\n\n发给：p、d\n每个会话各算一轮，用你自己的额度。\n跳过 1 个：已退出（a）",
+      "confirmLabel": "发送给 2 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 2 个会话并按回车？",
+      "detail": "“two lines here”\n\n发给：p、d\n每个会话各算一轮，用你自己的额度。\n跳过 1 个：已退出（a）",
+      "confirmLabel": "发送给 2 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 2 个会话并按回车？",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\n发给：p、d\n每个会话各算一轮，用你自己的额度。\n跳过 1 个：已退出（a）",
+      "confirmLabel": "发送给 2 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 2 个会话并按回车？",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\n发给：p、d\n每个会话各算一轮，用你自己的额度。\n跳过 1 个：已退出（a）",
+      "confirmLabel": "发送给 2 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 2 个会话并按回车？",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\n发给：p、d\n每个会话各算一轮，用你自己的额度。\n跳过 1 个：已退出（a）",
+      "confirmLabel": "发送给 2 个",
+      "cancelLabel": "取消"
+     },
+     {
+      "message": "把这段话发给 2 个会话并按回车？",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\n发给：p、d\n每个会话各算一轮，用你自己的额度。\n跳过 1 个：已退出（a）",
+      "confirmLabel": "发送给 2 个",
+      "cancelLabel": "取消"
+     }
+    ]
+   },
+   "en": {
+    "targets": [
+     "a",
+     "b"
+    ],
+    "skipped": [
+     {
+      "id": "c",
+      "reason": "Exited"
+     }
+    ],
+    "label": "Send to 2…",
+    "skippedText": "Skipping 1: Exited (a)",
+    "recipients": "To: p, d",
+    "confirmation": [
+     {
+      "message": "Send this to 2 sessions and press Return?",
+      "detail": "“go on”\n\nTo: p, d\nEach session counts as a turn, on your own usage.\nSkipping 1: Exited (a)",
+      "confirmLabel": "Send to 2",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 2 sessions and press Return?",
+      "detail": "“two lines here”\n\nTo: p, d\nEach session counts as a turn, on your own usage.\nSkipping 1: Exited (a)",
+      "confirmLabel": "Send to 2",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 2 sessions and press Return?",
+      "detail": "“xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…”\n\nTo: p, d\nEach session counts as a turn, on your own usage.\nSkipping 1: Exited (a)",
+      "confirmLabel": "Send to 2",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 2 sessions and press Return?",
+      "detail": "“中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文…”\n\nTo: p, d\nEach session counts as a turn, on your own usage.\nSkipping 1: Exited (a)",
+      "confirmLabel": "Send to 2",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 2 sessions and press Return?",
+      "detail": "“😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀…”\n\nTo: p, d\nEach session counts as a turn, on your own usage.\nSkipping 1: Exited (a)",
+      "confirmLabel": "Send to 2",
+      "cancelLabel": "Cancel"
+     },
+     {
+      "message": "Send this to 2 sessions and press Return?",
+      "detail": "“aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa”\n\nTo: p, d\nEach session counts as a turn, on your own usage.\nSkipping 1: Exited (a)",
+      "confirmLabel": "Send to 2",
+      "cancelLabel": "Cancel"
+     }
+    ]
+   }
+  }
+ ],
+ "texts": [
+  "go on",
+  "  two\n\nlines\there  ",
+  "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文中文",
+  "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "result": [
+  {
+   "done": 3,
+   "failures": [],
+   "zh": "已发送给 3 个",
+   "en": "Sent to 3"
+  },
+  {
+   "done": 0,
+   "failures": [],
+   "zh": "已发送给 0 个",
+   "en": "Sent to 0"
+  },
+  {
+   "done": 2,
+   "failures": [
+    {
+     "title": "修复登录",
+     "message": "终端里有确认框"
+    }
+   ],
+   "zh": "已发送给 2 个，1 个没发出去：修复登录（终端里有确认框）",
+   "en": "Sent to 2; 1 not sent: 修复登录 (终端里有确认框)"
+  },
+  {
+   "done": 1,
+   "failures": [
+    {
+     "title": "a",
+     "message": "x"
+    },
+    {
+     "title": "b",
+     "message": "y"
+    }
+   ],
+   "zh": "已发送给 1 个，2 个没发出去：a（x）；b（y）",
+   "en": "Sent to 1; 2 not sent: a (x); b (y)"
+  }
+ ],
+ "maxText": 20000
+}

@@ -157,7 +157,12 @@ enum CompactCommand {
       if case .waitForText = $0 { return false }
       return true
     }
-    Task { try? await SessionInput.queue.send(session, Array(steps), io: io) }
+    Task {
+      // In the input line now, not sent: a draft like the user's (typing.ts `noteInserted`).
+      if (try? await SessionInput.queue.send(session, Array(steps), io: io)) != nil {
+        SessionInput.noteInserted(session)
+      }
+    }
     focusTerminalView(session)
     return nil
   }

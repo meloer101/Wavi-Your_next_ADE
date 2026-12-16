@@ -155,6 +155,8 @@
         "Space keeps the board and the card (the session overlay is not built)",
         onBoard() && model.selected == "sidebar", "board shown \(onBoard()), selected \(model.selected ?? "nil")")
 
+      await batchSend(window, model, check)
+
       await key(44, "/")
       let focused = await filterField() != nil
       check(
@@ -233,6 +235,72 @@
         picked == "auth-tests" && enteredByKey ? await composerSession("auth-tests") : false,
         "selected \(picked ?? "nil"), board left \(enteredByKey)")
       return results
+    }
+
+    /// 进度's batch 发送消息… (BatchBar.tsx): three agents and a terminal picked; 发送消息… opens the box, which takes the
+    /// keyboard; 发送给 3 个… asks first, quoting the text and naming who gets it and who is skipped; once confirmed each
+    /// agent gets the text (a delivery the check takes; one fails) and the bar keeps the result. Dropping the picks clears
+    /// it. SwiftUI draws its buttons' titles itself, so the bar's two buttons are pressed through the state they set
+    /// (`composing`, `asking`); the box and the confirmation are AppKit's and are read and pressed as they are.
+    private static func batchSend(
+      _ window: NSWindow, _ model: OverviewModel, _ check: (String, Bool, String) -> Void
+    ) async {
+      func settle() async { try? await Task.sleep(for: .milliseconds(400)) }
+      var delivered: [(String, String)] = []
+      OverviewBatchSend.deliverForCheck = { id, text in
+        delivered.append((id, text))
+        if id == "tabs" { throw SendRefused(reason: "终端里有确认框") }
+      }
+      defer { OverviewBatchSend.deliverForCheck = nil }
+      model.picked = ["storage", "cookie", "tabs", "sidebar"]
+      await settle()
+      model.batch.composing = true
+      await settle()
+      // The box takes the keyboard: what is typed lands in it.
+      let editor = window.firstResponder as? NSTextView
+      let boxFocused = editor.map { !$0.isFieldEditor } == true
+      editor?.insertText("  run the\n tests  ", replacementRange: NSRange(location: NSNotFound, length: 0))
+      await settle()
+      check(
+        "发送消息… opens the box under the bar with the keyboard in it",
+        model.batch.composing && boxFocused && model.batch.text == "  run the\n tests  ",
+        "composing \(model.batch.composing), focused \(boxFocused), text \(quoted(model.batch.text))")
+      model.batch.asking = true
+      var sheet: NSWindow?
+      for _ in 0..<20 where sheet == nil {
+        await settle()
+        sheet = window.attachedSheet ?? NSApp.windows.first { $0.isVisible && $0.isSheet }
+      }
+      let sheetTexts = sheet.map { all(NSTextField.self, in: $0.contentView).map(\.stringValue) } ?? []
+      let detail =
+        "“run the tests”\n\n发给：移除 localStorage 读写、Cookie 会话迁移、Worktree 多会话标签页\n每个会话各算一轮，用你自己的额度。\n"
+        + "跳过 1 个：终端不是 agent（侧栏状态聚合）"
+      let confirm = sheet.flatMap { all(NSButton.self, in: $0.contentView).first { $0.title == "发送给 3 个" } }
+      check(
+        "发送给 3 个… asks first, quoting the text and naming who gets it and who is skipped; nothing is sent yet",
+        confirm != nil && sheetTexts.contains("把这段话发给 3 个会话并按回车？") && sheetTexts.contains(detail)
+          && delivered.isEmpty,
+        "sheet \(sheet != nil), texts \(sheetTexts), buttons "
+          + "\(sheet.map { all(NSButton.self, in: $0.contentView).map(\.title) } ?? []), delivered \(delivered.count)")
+      confirm?.performClick(nil)
+      for _ in 0..<20 where model.batch.result == nil { await settle() }
+      let result = model.batch.result ?? ""
+      check(
+        "once confirmed each agent gets the text (the terminal does not); the bar says who did not get it, the box stays",
+        delivered.map(\.0) == ["storage", "cookie", "tabs"] && delivered.allSatisfy { $0.1 == "  run the\n tests  " }
+          && result == "已发送给 2 个，1 个没发出去：Worktree 多会话标签页（终端里有确认框）" && model.batch.composing,
+        "delivered \(delivered.map(\.0)), result \(quoted(result)), box open \(model.batch.composing)")
+      model.picked = []
+      await settle()
+      check(
+        "dropping the picks closes the box and clears the result",
+        !model.batch.composing && model.batch.text.isEmpty && model.batch.result == nil,
+        "composing \(model.batch.composing), text \(quoted(model.batch.text))")
+    }
+
+    private static func all<T: NSView>(_ type: T.Type, in view: NSView?) -> [T] {
+      guard let view else { return [] }
+      return ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { all(type, in: $0) }
     }
 
     private static func composer(in view: NSView?) -> ComposerTextView? {

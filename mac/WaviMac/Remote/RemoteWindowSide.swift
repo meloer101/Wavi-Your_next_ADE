@@ -312,10 +312,11 @@ final class RemoteWindowSide {
     do {
       // Photos that did not go in stop the send: the text alone would go out and the photo be lost.
       if !paths.isEmpty { try await input.insertPaths(id, paths) }
+      // The user speaks from the phone: a leader's turn this starts is theirs (PRD F21 v1.198).
       if text.jsTrimmed.isEmpty {
-        try await input.submitInputLine(id, needle: "[Image #")
+        try await input.submitInputLine(id, needle: "[Image #", user: true)
       } else {
-        try await input.submit(id, text)
+        try await input.submit(id, text, user: true)
       }
     } catch {
       return .failed((error as? SendRefused)?.reason ?? "\(error)")

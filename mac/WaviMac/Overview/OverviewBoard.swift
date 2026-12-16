@@ -203,7 +203,7 @@ struct OverviewBoard: View {
       }
       .padding(.horizontal, BoardTileStyle.margin)
       .padding(.top, 12)
-      .padding(.bottom, model.picked.isEmpty ? 16 : 64)
+      .padding(.bottom, model.picked.isEmpty ? 16 : model.batch.composing ? 156 : 64)
       .frame(minWidth: viewport.width, minHeight: viewport.height, alignment: .topLeading)
     }
     .scrollIndicators(.automatic)
@@ -328,32 +328,76 @@ struct OverviewBoard: View {
   private func batchBar(_ columns: [BoardColumnState]) -> some View {
     let ids = columns.flatMap { $0.tiles.map(\.id) }.filter { model.picked.contains($0) }
     let running = ids.filter { id in status.state(id).map { StatusRules.isActive($0.status) } ?? false }
-    return HStack(spacing: 12) {
-      Text("已选 \(model.picked.count) 个").font(.system(size: 13, weight: .medium))
-      Button("停止 \(running.count) 个") {
-        for id in running { stop(id) }
+    let batch = model.batch
+    let lang = AppLang.lang
+    let send = BatchActions.sendPlan(
+      OverviewBatchSend.candidates(ids, tiles: tiles, store: store, status: status), lang: lang)
+    return VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 12) {
+        Text("已选 \(model.picked.count) 个").font(.system(size: 13, weight: .medium))
+        if !batch.composing {
+          Button("发送消息…") { batch.composing = true }
+            .disabled(send.targets.isEmpty || batch.sending)
+            .help(Text(verbatim: BatchActions.recipientsLine(send, lang: lang)))
+          Button("停止 \(running.count) 个") {
+            for id in running { stop(id) }
+          }
+          .disabled(running.isEmpty)
+          .help(running.isEmpty ? Text("选中的会话都没在运行") : Text("向每个 agent 发送一次 Esc"))
+          Button("关闭 \(ids.count) 个") { confirmClose = true }
+            .disabled(ids.isEmpty)
+        }
+        if batch.sending {
+          Text("正在发送…").font(.system(size: 12)).foregroundStyle(.secondary)
+        } else if let result = batch.result {
+          Text(verbatim: result)
+            .font(.system(size: 12))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .help(Text(verbatim: result))
+            .accessibilityIdentifier("batch-result")
+        }
+        if batch.composing { Spacer(minLength: 0) }
+        Button {
+          model.picked = []
+        } label: {
+          Image(systemName: "xmark")
+        }
+        .buttonStyle(.borderless)
+        .help(Text("取消选择 · Esc"))
+        .accessibilityLabel(Text("取消选择"))
       }
-      .disabled(running.isEmpty)
-      .help(running.isEmpty ? Text("选中的会话都没在运行") : Text("向每个 agent 发送一次 Esc"))
-      Button("关闭 \(ids.count) 个") { confirmClose = true }
-        .disabled(ids.isEmpty)
-      Button {
-        model.picked = []
-      } label: {
-        Image(systemName: "xmark")
+      .frame(height: 24)
+      if batch.composing {
+        BatchSendBox(batch: batch, plan: send) {
+          batch.composing = false
+          boardFocused = true
+        }
       }
-      .buttonStyle(.borderless)
-      .help(Text("取消选择 · Esc"))
-      .accessibilityLabel(Text("取消选择"))
     }
     .controlSize(.small)
     .padding(.horizontal, 12)
-    .frame(height: 40)
+    .padding(.vertical, 8)
+    .frame(width: batch.composing ? 560 : nil)
     .background(.bar, in: .rect(cornerRadius: 12))
     .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(BoardTileStyle.stroke, lineWidth: 1))
     .padding(.bottom, 16)
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("批量操作"))
+    .background {
+      // 发送给 N 个… asks first, quoting the text and naming every recipient (batchConfirmation).
+      let confirm = BatchActions.sendConfirmation(send, text: batch.text, lang: lang)
+      Color.clear.confirmationDialog(
+        Text(verbatim: confirm?.message ?? ""), isPresented: Bindable(batch).asking, titleVisibility: .visible
+      ) {
+        if let confirm {
+          Button(confirm.confirmLabel) { sendBatch(send) }
+          Button(confirm.cancelLabel ?? String(ui: "取消"), role: .cancel) {}
+        }
+      } message: {
+        Text(verbatim: confirm?.detail ?? "")
+      }
+    }
     .confirmationDialog(Text("关闭 \(ids.count) 个会话？"), isPresented: $confirmClose) {
       Button("关闭 \(ids.count) 个会话", role: .destructive) {
         _ = sessionTabs.close(ids, selected: selectedTab)
@@ -361,6 +405,19 @@ struct OverviewBoard: View {
       }
     } message: {
       Text("worktree 和分支都留着。")
+    }
+  }
+
+  /// 发送给 N 个… once confirmed: each target gets the text as the user's own line; the keyboard goes back to the board.
+  private func sendBatch(_ plan: BatchActions.Plan) {
+    let (store, terminals, guis, status) = (store, terminals, guis, status)
+    let batch = model.batch
+    Task {
+      await batch.send(plan) { id, text in
+        try await OverviewBatchSend.deliver(
+          id, text, store: store, terminals: terminals, guis: guis, status: status)
+      }
+      boardFocused = true
     }
   }
 

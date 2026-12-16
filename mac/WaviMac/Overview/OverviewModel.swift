@@ -70,8 +70,12 @@ final class OverviewModel {
     self.layout = on ? layout.adding(OverlayLayout.pickerSlot) : layout.removing(OverlayLayout.pickerSlot)
   }
   /// 进度's batch (⌘ / ⇧ click): the cards picked, and the one the last plain or ⌘ click was on.
-  var picked: Set<String> = []
+  var picked: Set<String> = [] {
+    didSet { if picked.isEmpty { batch.reset() } }
+  }
   var pickAnchor: String?
+  /// 发送消息… for the picked cards.
+  let batch = OverviewBatchSend()
   let tasks = TaskBoardModel.shared
   let github = GitHubBoardModel(preview: AppProfile.preview)
 

@@ -40,25 +40,37 @@ struct SessionInput {
   }
 
   /// `submitPrompt`: types `text` into the session's agent and presses Enter once the agent shows it; a GUI session's
-  /// agent gets it as a message. Throws SendRefused with what to show.
-  func submit(_ id: String, _ text: String) async throws {
+  /// agent gets it as a message. Throws SendRefused with what to show. `user`: the user's click sent it (a button,
+  /// 送进去, the phone, 总览's batch), so the turn it starts is theirs, like a line typed in its terminal
+  /// (`noteUserLine`, PRD F21 v1.198); Wavi's own sends (reports, 定时任务, auto-resume, auto-fix) leave it out.
+  func submit(_ id: String, _ text: String, user: Bool = false) async throws {
     guard let session = store.session(id) else { throw SendRefused(reason: String(ui: "会话不存在")) }
     if session.gui == true {
       let body = SendProtocol.normalizeSendText(text).jsTrimmed
       guard !body.isEmpty else { return }
+      if user { Self.noteUserLine(id) }
       if guis.session(id) == nil { await guis.open(id) }
       guard let gui = guis.session(id) else { throw SendRefused(reason: String(ui: "会话还没有启动")) }
       if case .failed(let reason) = await gui.send(body, attachments: []) { throw SendRefused(reason: reason) }
       return
     }
     try refuseOverMenu(id, session.kind)
-    try await Self.type(id, text, kind: session.kind, io: try running(id))
+    try await Self.type(id, text, kind: session.kind, io: try running(id), user: user)
   }
 
+  /// A line the user sent from outside the terminal: the turn it starts is theirs (typing.ts `noteUserLine`).
+  static func noteUserLine(_ id: String) { TerminalInput.typing.noteUserLine(id, now: TerminalInput.nowMs) }
+
+  /// Wavi put text into the input line without Enter: a draft like the user's, which Wavi's own sends wait for
+  /// (typing.ts `noteInserted`).
+  static func noteInserted(_ id: String) { TerminalInput.typing.noteInserted(id, now: TerminalInput.nowMs) }
+
   /// The plan for `text` run on the session's queue; a missing echo becomes SendRefused (Enter was not pressed).
-  static func type(_ id: String, _ text: String, kind: AgentKind, io: SendIO) async throws {
+  static func type(_ id: String, _ text: String, kind: AgentKind, io: SendIO, user: Bool = false) async throws {
     let steps = SendProtocol.planSend(text, kind)
     guard !steps.isEmpty else { return }
+    // Before the send: the turn it starts can reach the window before the send returns.
+    if user { noteUserLine(id) }
     do {
       try await queue.send(id, steps, io: io)
     } catch SendError.timedOut {
@@ -75,24 +87,35 @@ struct SessionInput {
     try refuseOverMenu(id, session.kind)
     let data = SendProtocol.inputLineText(body, bracketed: terminals.sendBracketedPaste(id))
     try await Self.queue.send(id, [.write(data)], io: try running(id))
+    Self.noteInserted(id)
   }
 
-  /// `insertPaths`: files' paths into the input line the way the session's agent reads them (TerminalAttachments);
-  /// not Enter. Throws SendRefused when they did not go in (no usable path, the terminal not running).
+  /// `insertPaths`: files' paths into the input line the way the session's agent reads them (TerminalAttachments;
+  /// a plain terminal's by the agent started in it by hand, `agentIn`); not Enter. Throws SendRefused when they did not
+  /// go in (no usable path, the terminal not running).
   func insertPaths(_ id: String, _ paths: [String]) async throws {
     guard let session = store.session(id) else { throw SendRefused(reason: String(ui: "会话不存在")) }
     let io = try running(id)
     let data = TerminalAttachments.input(
-      paths, style: TerminalAttachments.Style(session.kind), bracketed: terminals.sendBracketedPaste(id))
+      paths, style: Self.attachmentStyle(id, kind: session.kind), bracketed: terminals.sendBracketedPaste(id))
     guard !data.isEmpty else { throw SendRefused(reason: String(ui: "没有放进输入行")) }
     try await Self.queue.send(id, [.write(data)], io: io)
+    Self.noteInserted(id)
+  }
+
+  /// How the session's agent takes file paths: a plain terminal's by the agent started in it by hand, if one runs
+  /// (session-io.ts `claudeOrCodex(agentIn(id))`).
+  static func attachmentStyle(_ id: String, kind: AgentKind) -> TerminalAttachments.Style {
+    TerminalAttachments.Style(agentIn(id, kind: kind))
   }
 
   /// `submitInputLine`: Enter on what is already in the input line once `needle` shows there (the phone's photos sent
   /// without text: their paths became `[Image #N]`). Throws SendRefused while a menu is open or when it never shows.
-  func submitInputLine(_ id: String, needle: String) async throws {
+  /// `user`: as for `submit`.
+  func submitInputLine(_ id: String, needle: String, user: Bool = false) async throws {
     guard let session = store.session(id) else { throw SendRefused(reason: String(ui: "会话不存在")) }
     try refuseOverMenu(id, session.kind)
+    if user { Self.noteUserLine(id) }
     do {
       try await Self.queue.send(
         id, [.waitForText(needles: [needle], timeoutMs: 5000), .delay(ms: 150), .write(SendProtocol.submitKey)],

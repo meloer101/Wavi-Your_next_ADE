@@ -20,9 +20,11 @@ struct UsageMeter: View {
 
   private var model: UsageModel { .shared }
 
-  /// The face for the shown session, or nil when there is nothing to show (the meter is left out).
+  /// The face for the shown session, or nil when there is nothing to show (the meter is left out). A plain terminal's
+  /// vendor is the agent started in it by hand, while it runs (SessionHeader.tsx `shellAgent`, `agentIn`).
   static func face(session: String, kind: AgentKind?, now: Double) -> MeterFace? {
     let model = UsageModel.shared
+    let kind = kind.flatMap { SessionInput.agentIn(session, kind: $0) }
     if let usage = model.sessionUsage(session, kind: kind), let top = UsageDisplay.topWindow(usage, now: now) {
       return .window(top, vendor: usage.vendor)
     }
@@ -116,7 +118,9 @@ struct UsagePopover: View {
   var body: some View {
     TimelineView(.periodic(from: .now, by: 15)) { timeline in
       let now = timeline.date.timeIntervalSince1970 * 1000
-      let current: CliAgent? = if case .agent(let agent)? = kind, agent.isUsageVendor { agent } else { nil }
+      // A plain terminal's vendor is the agent started in it by hand (`agentIn`).
+      let shown = kind.flatMap { SessionInput.agentIn(session, kind: $0) }
+      let current: CliAgent? = if case .agent(let agent)? = shown, agent.isUsageVendor { agent } else { nil }
       let vendors = UsageDisplay.orderVendors(Array(model.usage.values), current: current, now: now)
       VStack(alignment: .leading, spacing: 0) {
         if let context = model.contexts[session] {

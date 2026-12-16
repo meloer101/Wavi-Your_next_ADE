@@ -268,6 +268,7 @@
         "watch starts a CLI session nothing showed yet", cliReady,
         "watch \(watched.text.prefix(200)), phase \(guis.status?.state(cliId)?.phase?.rawValue ?? "none")")
       let typedLog = NodePath.join(realRepo, ".fake-typed")
+      let sentAt = TerminalInput.nowMs
       let cliSent = await phone.request(
         "send",
         [
@@ -281,6 +282,33 @@
       check(
         "send types the photo's path and the text into the terminal, then Enter", cliSent.ok && typed,
         "answer \(cliSent.text), typed \(read(typedLog).suffix(300))")
+      // The user speaks from the phone: the turn it starts is theirs (session-io.ts `noteUserLine`, PRD F21 v1.198).
+      let userLine = TerminalInput.typing.lastSubmitIn(cliId)
+      check(
+        "a line sent from the phone counts as the user's own (lastSubmitIn)", userLine.map { $0 >= sentAt } == true,
+        "last submit \(userLine.map { "\($0 - sentAt) ms after the send" } ?? "none")")
+      // Text Wavi puts into the input line without Enter is a draft like the user's (`noteInserted`): Wavi's own sends
+      // and the phone's 会话设置 wait for it. ⌃U clears it again (the fake clears its line too).
+      let input = SessionInput(store: store, terminals: terminals, guis: guis)
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs - 5_000)
+      let insertedOk = (try? await input.insert(cliId, "a draft from Wavi")) != nil
+      let drawn = await waitFor(5) { terminalScreen(cliId)?.contains("❯ a draft from Wavi") == true }
+      let draftAfterInsert = TerminalInput.typing.typingIn(cliId).draft
+      if let io = terminals.sendIO(cliId) { try? await SessionInput.queue.send(cliId, [.write("\u{15}")], io: io) }
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs - 5_000)
+      check(
+        "text Wavi inserts into the input line counts as a draft there",
+        insertedOk && drawn && draftAfterInsert,
+        "inserted \(insertedOk), on screen \(drawn), draft \(draftAfterInsert)")
+      let compactRefused = CompactCommand.insert(session: cliId)
+      let compactDrawn = await waitFor(5) { terminalScreen(cliId)?.contains("❯ /compact") == true }
+      let compactDraft = await waitFor(2) { TerminalInput.typing.typingIn(cliId).draft }
+      if let io = terminals.sendIO(cliId) { try? await SessionInput.queue.send(cliId, [.write("\u{15}")], io: io) }
+      TerminalInput.typing.noteInput(cliId, "\u{15}", now: TerminalInput.nowMs - 5_000)
+      check(
+        "/compact typed into the input line counts as a draft there",
+        compactRefused == nil && compactDrawn && compactDraft,
+        "refused \(compactRefused ?? "no"), on screen \(compactDrawn), draft \(compactDraft)")
       // A photo whose path cannot go into the input line stops the send: the phone is told why, the text is not typed.
       photoPaths = { _ in ["relative/photo.png"] }
       let typedBefore = read(typedLog).count
@@ -611,6 +639,7 @@
           if (mode === 'model' && c === 's') { note = 'Set model to ' + MODELS[cursor] + ' for this session only'; mode = 'input'; continue }
           if (mode === 'effort' && c === 's') { note = 'Set effort level to ' + EFFORTS[effort][0] + ' for this session only'; mode = 'input'; continue }
           if (mode !== 'input') continue
+          if (c === '\x15') { line = ''; continue }
           if (c === '\r') {
             // As Claude Code: a command's trailing blanks do not count (the send protocol types "/exit ").
             const cmd = line.trim()

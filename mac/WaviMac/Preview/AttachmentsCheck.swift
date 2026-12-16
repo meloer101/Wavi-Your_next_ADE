@@ -195,6 +195,21 @@
         "a shell without bracketed paste gets one plain line",
         TerminalFileInput.written.last?.data == words.joined(separator: " ") + " ",
         TerminalFileInput.written.last?.data.debugDescription ?? "nothing")
+      // A plain terminal running Codex started by hand (its hooks report it, session-io.ts `agentIn`): the paths go in
+      // the way Codex reads them, one paste each; once it exits, the shell's one paste again.
+      _ = makeCheckTerminal(shell, columns: 80, rows: 6, text: "\u{1b}[?2004h> ")
+      UsageModel.shared.receive(shell, agent: .codex, .context(ContextUsage(percent: 10)))
+      TerminalFileInput.written = []
+      TerminalFileInput.add(shell, picked)
+      let byHandCodex = TerminalFileInput.written.last?.data
+      UsageModel.shared.receive(shell, agent: .codex, .agentExit)
+      TerminalFileInput.add(shell, picked)
+      let afterExit = TerminalFileInput.written.last?.data
+      check(
+        "a terminal's Codex started by hand gets Codex's paste per path; after it exits, the shell's one paste",
+        byHandCodex == words.map { start + $0 + end }.joined(separator: " ") + " "
+          && afterExit == start + words.joined(separator: " ") + end + " ",
+        "while running \(byHandCodex.debugDescription), after exit \(afterExit.debugDescription)")
       TerminalFileInput.add(gui, picked)
       let attached = chats.session(gui).draft.attachments.map(\.path)
       check("a GUI session's composer takes them as attachments", attached == picked, "\(attached)")
