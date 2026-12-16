@@ -703,6 +703,9 @@ struct MainWindow: View {
           .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
       }
     }
+    // The terminals keep their size while this animation changes the column's width, and take the final one at its
+    // end (TerminalWidthAnimation).
+    .transaction(value: inspector != nil) { TerminalWidthAnimation.begin(&$0) }
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
     .toolbar {
       SessionToolbar(

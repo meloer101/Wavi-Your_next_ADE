@@ -10,6 +10,8 @@
 // - cjk8: eight sessions print 3000 coloured Chinese lines each at once: every line arrives, in order and intact, and
 //   the main thread's longest stall stays under budget.
 // - tui: vim, less, top and htop (when installed) draw, follow a window resize and quit back to the shell's screen.
+// - panel: the right panel opened and closed over vim: one buffer resize and one PTY size per animation, the final
+//   one, and vim redrawn at it.
 // - output: 10 MB of mixed output: time to the end, no line lost at the end, longest main-thread stall.
 // - latency: typing in a 2×2 split, idle, with three panes streaming and with four (SplitCheck's measurement, the
 //   fake agent e2e/cjk-agent.mjs): key-down to the display update that shows the answer.
@@ -41,7 +43,8 @@
     }
 
     static let parts = [
-      "cjk", "switch", "cjk8", "tui", "output", "latency", "typing", "ultracode", "switchcost", "git", "footprint",
+      "cjk", "switch", "cjk8", "tui", "panel", "output", "latency", "typing", "ultracode", "switchcost", "git",
+      "footprint",
     ]
 
     static func scheduleIfRequested(
@@ -187,6 +190,7 @@
       case "switch": await switching()
       case "cjk8": await eightSessions()
       case "tui": await tuis()
+      case "panel": await panelOverTui()
       case "output": await bigOutput()
       case "latency": await splitLatency()
       case "typing": await typingWhileStreaming()

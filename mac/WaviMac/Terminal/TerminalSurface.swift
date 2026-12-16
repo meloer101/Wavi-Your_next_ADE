@@ -41,6 +41,11 @@ struct TerminalSurface: NSViewRepresentable {
 
   func updateNSView(_ container: NSView, context: Context) {}
 
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView container: NSView, context: Context) -> CGSize? {
+    (container as? Container)?.proposed(proposal)
+    return nil
+  }
+
   static func dismantleNSView(_ container: NSView, coordinator: ()) {
     for case let engine as EngineView in container.subviews {
       engine.removeFromSuperview()
@@ -65,6 +70,11 @@ struct FrozenTerminal: NSViewRepresentable {
 
   func updateNSView(_ container: NSView, context: Context) {}
 
+  func sizeThatFits(_ proposal: ProposedViewSize, nsView container: NSView, context: Context) -> CGSize? {
+    (container as? Container)?.proposed(proposal)
+    return nil
+  }
+
   static func dismantleNSView(_ container: NSView, coordinator: ()) {
     for case let engine as EngineView in container.subviews { engine.removeFromSuperview() }
   }
@@ -73,8 +83,16 @@ struct FrozenTerminal: NSViewRepresentable {
 /// Holds the engine at its top edge, as tall as the rows that fit: SwiftTerm lays rows out from the bottom, so the
 /// part of a row left over would otherwise show above the first line. The engine reaches past the trailing edge by
 /// its scroller, which the container clips: SwiftTerm 1.11.2 always shows a legacy scroller and has no setting for it,
-/// and 138B has none (the wheel and the trackpad still scroll).
+/// and 138B has none (the wheel and the trackpad still scroll). While the window animates the column's width itself
+/// (TerminalWidthAnimation), the engine keeps its size.
 private final class Container: NSView {
+  /// Its terminal has been fitted to it once: until then it is fitted at once, even while the column's width animates
+  /// (a session shown as the right panel opens or closes).
+  private var placed = false
+  /// The size SwiftUI last laid it out at (`sizeThatFits`): while the column's width animates, the size of the last
+  /// frame, where its frames so far are steps on the way.
+  private var laidOut: NSSize?
+
   override init(frame: NSRect) {
     super.init(frame: frame)
     clipsToBounds = true
@@ -83,16 +101,94 @@ private final class Container: NSView {
   required init?(coder: NSCoder) { fatalError("not used") }
 
   override func resizeSubviews(withOldSize oldSize: NSSize) {
+    // The user resizing the window reflows every step, as always.
+    if placed, !inLiveResize, TerminalWidthAnimation.holds(self) {
+      for case let engine as TerminalView in subviews {
+        engine.setFrameOrigin(NSPoint(x: 0, y: bounds.height - engine.frame.height))
+      }
+      return
+    }
+    fit()
+  }
+
+  fileprivate func proposed(_ proposal: ProposedViewSize) {
+    guard let width = proposal.width, let height = proposal.height, width.isFinite, height.isFinite else { return }
+    laidOut = NSSize(width: width, height: height)
+  }
+
+  /// Fits the terminal to `size` (the container's own by default), its top edge at the container's.
+  fileprivate func fit(to size: NSSize? = nil) {
+    let size = size ?? bounds.size
     for case let engine as TerminalView in subviews {
       // Not laid out yet (a new container is zero; SwiftUI sizes it later): the engine keeps its size. Shrunk to it,
       // SwiftTerm cuts the screen to 2 × 1, and a full-screen program's rows are gone for good: the PTY's size comes
       // back unchanged, so the program gets no SIGWINCH and never redraws them (xterm-surface.ts `fit` skips a
       // container with no layout).
-      guard engine.fits(in: bounds.size) else { continue }
-      let height = engine.wholeRows(of: bounds.height)
+      guard engine.fits(in: size) else { continue }
+      placed = true
+      let height = engine.wholeRows(of: size.height)
       engine.frame = NSRect(
-        x: 0, y: bounds.height - height, width: bounds.width + EngineView.scrollerWidth, height: height)
+        x: 0, y: bounds.height - height, width: size.width + EngineView.scrollerWidth, height: height)
     }
+  }
+
+  /// The width animation has as good as arrived: the terminal takes the size of its last frame.
+  fileprivate func fitLaidOut() { fit(to: laidOut) }
+}
+
+/// The window's own animation of the session column's width (the right panel opening or closing, MainWindow): while it
+/// runs, every terminal on screen keeps its columns and rows, cut off by the narrowing column or with room beside it in
+/// the widening one, and takes the final size once, when the panel is seen to have arrived: one buffer resize and one
+/// size (one SIGWINCH) for its program, where every frame used to resize both, 10–48 ms on the main thread each
+/// (ROADMAP P14). The old size is kept rather than the final one taken at the start: the screen shows what the program
+/// drew for the size it has all through the motion (taken at the start, a full-screen program's rows would show cut to
+/// the new width until it redrew), and the resize comes after the frames instead of holding up the first one. The
+/// user's own resizing (the window's live resize, a split divider, the panel's edge) is not an animation of the
+/// window's and reflows every step.
+@MainActor
+enum TerminalWidthAnimation {
+  /// The animation running now, 0 for none; one started while another runs (the panel toggled again) takes over.
+  private static var running = 0
+  private static var started = 0
+  /// The containers that kept their terminal's size while it ran.
+  private static var held: [WeakContainer] = []
+
+  private struct WeakContainer {
+    weak var container: Container?
+  }
+
+  /// From the transaction that animates the width: the terminals keep their size until its animations are over.
+  static func begin(_ transaction: inout Transaction) {
+    guard transaction.animation != nil, !transaction.disablesAnimations else { return }
+    started += 1
+    let run = started
+    running = run
+    transaction.addAnimationCompletion(criteria: .logicallyComplete) { arrived(run) }
+    transaction.addAnimationCompletion(criteria: .removed) { end(run) }
+    // A completion that never came would keep them for good.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { end(run) }
+  }
+
+  /// Whether `container` keeps its terminal's size now; one that did is fitted when the animation ends.
+  fileprivate static func holds(_ container: Container) -> Bool {
+    guard running != 0 else { return false }
+    if !held.contains(where: { $0.container === container }) { held.append(WeakContainer(container: container)) }
+    return true
+  }
+
+  /// Logically complete (a spring's last frames, about another 0.25 s, move the column by a point or two): each
+  /// terminal takes the size of the last frame now, where the panel is seen to have arrived, and keeps it to the end.
+  private static func arrived(_ run: Int) {
+    guard running == run else { return }
+    for container in held.compactMap(\.container) { container.fitLaidOut() }
+  }
+
+  private static func end(_ run: Int) {
+    guard running == run else { return }
+    running = 0
+    let containers = held.compactMap(\.container)
+    held = []
+    for container in containers { container.fit() }
   }
 }
 
@@ -424,6 +520,17 @@ enum TerminalInput {
   @MainActor
   func terminalDrawCount(_ id: String) -> Int? { EngineView.existing(id)?.drawCount }
 
+  /// How many times a terminal's grid (its buffer) changed size with its view and how many sizes it sent its PTY, and
+  /// when the grid last changed (the acceptance check's panel part).
+  struct TerminalResizes {
+    var buffer = 0
+    var pty = 0
+    var last: CFTimeInterval = 0
+  }
+
+  @MainActor
+  func terminalResizes(_ id: String) -> TerminalResizes? { EngineView.existing(id)?.resizes }
+
   /// Told the terminal id each time a terminal's screen changed (the split check's input latency).
   @MainActor
   enum TerminalChanges {
@@ -623,8 +730,21 @@ private final class EngineView: TerminalView {
     }
   }
 
+  #if DEBUG
+    var resizes = TerminalResizes()
+  #endif
+
   override func setFrameSize(_ newSize: NSSize) {
+    #if DEBUG
+      let grid = (getTerminal().cols, getTerminal().rows)
+    #endif
     super.setFrameSize(newSize)
+    #if DEBUG
+      if grid != (getTerminal().cols, getTerminal().rows) {
+        resizes.buffer += 1
+        resizes.last = CACurrentMediaTime()
+      }
+    #endif
     startIfSized(newSize)
   }
 
@@ -1349,6 +1469,9 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
   }
 
   func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
+    #if DEBUG
+      resizes.pty += 1
+    #endif
     session.resize(cols: newCols, rows: newRows)
   }
 
