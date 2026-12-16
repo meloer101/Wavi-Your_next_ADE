@@ -13246,6 +13246,42 @@
         }
       }
     },
+    "没能拉取远程分支，worktree 按本地已有的 %@ 建立：%@" : {
+      "comment" : "Launch-issue bar note: the new worktree's fetch failed (the base it started from, the classified reason)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't fetch the remote branches; the worktree starts from the local %1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能拉取远程分支，worktree 按本地已有的 %@ 建立：%@"
+          }
+        }
+      }
+    },
+    "没有记下这个 worktree 的基线 %@：%@" : {
+      "comment" : "Launch-issue bar note: branch.<name>.base was not written (the base, what git printed)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save this worktree's base %1$@: %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有记下这个 worktree 的基线 %@：%@"
+          }
+        }
+      }
+    },
     "没能创建 worktree：%@" : {
       "comment" : "New session: the session line when its worktree could not be created; the argument is why",
       "localizations" : {

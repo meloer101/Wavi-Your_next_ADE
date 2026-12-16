@@ -13,7 +13,8 @@
 // 准备 names it (RepoScriptsService.hasSetupScript). The right panel's + 新建会话 (`Overlays.newSessionWorktree` on the
 // new worktree) opens the sheet on that worktree: 当前目录 there, and 创建 adds the session to it; the preset is cleared
 // when the sheet closes. Launch issues (launch-issues.ts, SessionErrorBar.tsx): a worktree git refuses (its branch made
-// behind the sheet's back) shows the bar with Electron's line and no action, and nothing starts; an agent session the
+// behind the sheet's back) shows the bar with Electron's line and no action, and nothing starts; a worktree made though
+// its fetch failed (an origin that is not there) starts its session and says so on the bar with 知道了; an agent session the
 // daemon refuses to start (a spawn with no size) shows 终端无法启动 with 重新启动, which spawns it. What the sidebar does
 // not draw still reaches the views (ROADMAP P14): a worktree recorded with no session, archived and brought back, shows
 // in the Worktree view without and with its record; a schedule's name changed in the workspace shows on the session's
@@ -344,6 +345,35 @@
           && store.spawnRequest(failed) == nil && failed != inWorktree,
         "branch \(taken), issue \(String(describing: terminals.issues.issues[failed])), bar \(barText ?? "none"), "
           + "spawned \(store.spawnRequest(failed) != nil)")
+
+      // (6′) A worktree made though its fetch failed (an origin that is not there): the bar says so with 知道了, no
+      // 重新启动, and the session starts all the same; 知道了 takes the bar away.
+      _ = git(repo.rootPath, ["remote", "add", "origin", checkRoot + "/missing-origin.git"])
+      guard let noted = await open(window), let fetching = NewSessionCheck.form else {
+        check("⌘N opens 新建会话 for the worktree whose fetch fails", false, "no sheet")
+        return results
+      }
+      _ = await wait(seconds: 15) { fetching.git != nil }
+      choose(segments(noted, "newSession.workdir"), 0)
+      pick(popUp(noted, "newSession.agent"), AgentKind.shell.rawValue)
+      await settle()
+      press(noted, code: 36, "\r", [.command])
+      _ = await wait(seconds: 5) { window.attachedSheet == nil }
+      let offline = store.activeSession ?? ""
+      let notePrefix = "没能拉取远程分支，worktree 按本地已有的 main 建立："
+      let noteText = await wait(seconds: 30) { LaunchIssueBar.drawn[offline]?.summary.hasPrefix(notePrefix) == true }
+      let started = await wait(seconds: 20) { store.spawnRequest(offline) != nil }
+      let madePath = store.worktree(of: offline)?.path ?? ""
+      check(
+        "a worktree whose fetch failed is made, its bar says so with no 重新启动, and the session starts",
+        noteText && started && LaunchIssueBar.drawn[offline]?.restart == nil && terminals.issues.issues[offline] == nil
+          && offline != failed && FileManager.default.fileExists(atPath: madePath),
+        "bar \(LaunchIssueBar.drawn[offline]?.summary ?? "none"), started \(started), worktree \(madePath), "
+          + "issue \(String(describing: terminals.issues.issues[offline]))")
+      terminals.issues.dismissNote(offline)
+      let gone = await wait(seconds: 5) { LaunchIssueBar.drawn[offline] == nil }
+      check("知道了 takes the note's bar away", gone, "bar \(LaunchIssueBar.drawn[offline]?.summary ?? "none")")
+      _ = git(repo.rootPath, ["remote", "remove", "origin"])
 
       // (7) The daemon refuses to start an agent session: 终端无法启动 with 重新启动, which starts it.
       let agent = CliAgent.allCases.first { !store.agents.agents.contains($0) && $0 != .claude && $0 != .codex }
