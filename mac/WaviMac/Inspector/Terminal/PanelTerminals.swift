@@ -73,6 +73,14 @@ final class PanelTerminals {
     if next != hosts { hosts = next }
   }
 
+  /// A window went (its views may go without `onDisappear`): the shells it showed are drawn where they were shown
+  /// before.
+  func forget(window: String) {
+    var next = hosts
+    next.forget(window: window)
+    if next != hosts { hosts = next }
+  }
+
   /// A window's 终端 view went: the shell it showed is drawn where it was shown before, if anywhere.
   func unhost(_ id: String?, window: String) {
     guard let id else { return }

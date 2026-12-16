@@ -53,6 +53,9 @@ final class AppWindows {
   @ObservationIgnored var keyFrame: () -> WindowBounds? = {
     (NSApp.keyWindow ?? NSApp.mainWindow).map { WindowGeometry.electron($0.frame) }
   }
+  /// A secondary window went: what else keeps windows by key forgets it (the right panel's shells, set by
+  /// WaviMacApp; the browser's pages are forgotten in `close`).
+  @ObservationIgnored var forgetWindow: (String) -> Void = { _ in }
   /// The window under a point of the screen (AppKit's coordinates) other than `from`, and that point in its content
   /// (SwiftUI's global space of the window, from its top-left): where a session dragged out of `from` is released. The
   /// windows on screen by default (`noteWindow`); the checks set it.
@@ -143,15 +146,17 @@ final class AppWindows {
   }
 
   /// A session dragged out of another window and released over window `key` at `point` (its content's space): dropped
-  /// there as a drop inside that window is, into its pane under the pointer (off its panes or refused: nothing); a
-  /// window showing no session shows it. The window comes forward with the keyboard and its sidebar on the session.
-  /// Whether it moved.
+  /// there as a drop inside that window is, into its pane under the pointer (off its panes, refused or placed nowhere:
+  /// nothing changes); a window showing no session shows it. The window comes forward with the keyboard and its sidebar
+  /// on the session. Whether it moved.
   @discardableResult
   func moveInto(_ id: String, window key: String, at point: CGPoint) -> Bool {
     guard let target = layout(key) else { return false }
     if let active = target.active() {
-      guard let drop = target.dropAt(point, dragged: id, active: active).drop, drop.refused == nil else { return false }
-      target.setActive(target.drop(id, on: drop.id, zone: drop.zone, active: active) ?? id)
+      guard let drop = target.dropAt(point, dragged: id, active: active).drop, drop.refused == nil,
+        target.drop(id, on: drop.id, zone: drop.zone, active: active) == id
+      else { return false }
+      target.setActive(id)
     } else {
       claim(id, for: key)
       target.load(PaneView(activeSessionId: id))
@@ -255,6 +260,7 @@ final class AppWindows {
     secondary[key] = nil
     onScreen[key] = nil
     BrowserPages.shared.forget(window: key)
+    forgetWindow(key)
     if keyWindow == key { keyWindow = Self.main }
     persist()
   }
