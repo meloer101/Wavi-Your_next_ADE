@@ -81,7 +81,7 @@ build="$(git rev-list --count HEAD)"
 run="$PWD/DerivedData/release/$version-$(date +%Y%m%d-%H%M%S)"
 work="$run/work"
 mkdir -p "$work"
-[ -n "${GITHUB_OUTPUT:-}" ] && echo "dir=$run" >>"$GITHUB_OUTPUT"
+if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "dir=$run" >>"$GITHUB_OUTPUT"; fi
 tools="$(sparkle_tools)"
 
 key_file=''
@@ -298,7 +298,8 @@ cat >"$run/appcast-item.json" <<EOF
   "file": "$(basename "$zip")"
 }
 EOF
-node ../scripts/mac-appcast.mjs verify --item "$run/appcast-item.json" --archive "$zip" --public-key "$public_key"
+node ../scripts/mac-appcast.mjs verify --item "$run/appcast-item.json" --archive "$zip" --public-key "$public_key" \
+  --tag "mac-v$version"
 
 step "dSYMs"
 ditto -c -k --keepParent "$archive/dSYMs" "$run/$asset-dSYMs.zip"

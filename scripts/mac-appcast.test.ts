@@ -1,10 +1,10 @@
 import { execFileSync } from 'node:child_process'
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { appcastItem, buildAppcast, edSignatureMatches, feedItems } from './mac-appcast.mjs'
+import { appcastItem, buildAppcast, edSignatureMatches, feedItems, releaseMismatches } from './mac-appcast.mjs'
 
 const release = (version: string, shortVersion = `0.1.${version}`) => ({
   version,
@@ -138,20 +138,106 @@ describe('mac-appcast', () => {
       expect(feed).toContain('<sparkle:bundleIdentifier>app.wavi.mac.dev</sparkle:bundleIdentifier>')
     })
 
-    it('verifies the archive against the public key and fails on another key', () => {
+    // ditto, unzip and plutil: macOS.
+    it.skipIf(process.platform !== 'darwin')('verifies an archive and names every mismatch', () => {
       dir = mkdtempSync(join(tmpdir(), 'mac-appcast-'))
-      const { publicKey, privateKey } = generateKeyPairSync('ed25519')
-      const raw = (key: typeof publicKey) =>
-        Buffer.from(key.export({ format: 'jwk' }).x as string, 'base64url').toString('base64')
-      const archive = join(dir, 'Wavi-Preview-0.1.11.zip')
-      writeFileSync(archive, 'zip bytes')
-      const { url: _url, date: _date, ...item } = release('11')
-      const edSignature = sign(null, readFileSync(archive), privateKey).toString('base64')
-      writeFileSync(join(dir, 'item.json'), JSON.stringify({ ...item, edSignature }))
-      expect(run('verify', '--item', join(dir, 'item.json'), '--archive', archive, '--public-key', raw(publicKey)))
-        .toContain('matches')
-      expect(() => run('verify', '--item', join(dir, 'item.json'), '--archive', archive,
-        '--public-key', raw(generateKeyPairSync('ed25519').publicKey))).toThrow(/does not match/)
+      const fixture = releaseFixture(dir)
+      const args = ['verify', '--item', fixture.itemPath, '--archive', fixture.archive, '--public-key', fixture.publicKey]
+      expect(run(...args, '--tag', 'mac-v0.1.0')).toContain('match')
+      writeFileSync(fixture.itemPath, JSON.stringify({ ...fixture.item, version: '2330', length: 1 }))
+      expect(() => run(...args)).toThrow(/version: 2330[\s\S]*length: 1|length: 1[\s\S]*version: 2330/)
+    })
+  })
+
+  // The zip is made the way mac/release.sh makes it (ditto), and read the way the feed workflow reads it.
+  describe.skipIf(process.platform !== 'darwin')('the item against its zip', () => {
+    let dir = ''
+    afterEach(() => rmSync(dir, { recursive: true, force: true }))
+    const mismatches = (change: (fixture: ReturnType<typeof releaseFixture>) => Record<string, unknown>) => {
+      dir = mkdtempSync(join(tmpdir(), 'mac-appcast-'))
+      const fixture = releaseFixture(dir)
+      const { item, archive, publicKey, tag } = { ...fixture, tag: 'mac-v0.1.0', ...change(fixture) }
+      return releaseMismatches({ item, archive, publicKey, tag }) as string[]
+    }
+
+    it('finds nothing when the item describes the zip', () => {
+      expect(mismatches(() => ({}))).toEqual([])
+    })
+
+    it('finds a signature by another key', () => {
+      const other = generateKeyPairSync('ed25519').publicKey.export({ format: 'jwk' }).x as string
+      expect(mismatches(() => ({ publicKey: Buffer.from(other, 'base64url').toString('base64') }))).toEqual([
+        'edSignature: not the signature of this zip by the public key'
+      ])
+    })
+
+    it('finds a wrong length', () => {
+      expect(mismatches((f) => ({ item: { ...f.item, length: f.item.length + 1 } }))).toEqual([
+        expect.stringMatching(/^length: \d+, the zip has \d+ bytes$/)
+      ])
+    })
+
+    it("finds a build number that is not the app's", () => {
+      expect(mismatches((f) => ({ item: { ...f.item, version: '2330' } }))).toEqual([
+        "version: 2330, the app's CFBundleVersion is 2331"
+      ])
+    })
+
+    it("finds a bundle id that is not the app's", () => {
+      expect(mismatches((f) => ({ item: { ...f.item, bundleIdentifier: 'app.wavi.mac.dryrun' } }))).toEqual([
+        "bundleIdentifier: app.wavi.mac.dryrun, the app's CFBundleIdentifier is app.wavi.mac.dev"
+      ])
+    })
+
+    it("finds a file name that is not the asset's", () => {
+      expect(mismatches((f) => ({ item: { ...f.item, file: 'Wavi-Preview-0.1.1.zip' } }))).toEqual([
+        'file: Wavi-Preview-0.1.1.zip, the zip is Wavi-Preview-0.1.0.zip'
+      ])
+    })
+
+    it('finds a version that is not the tag', () => {
+      expect(mismatches(() => ({ tag: 'mac-v0.1.1' }))).toEqual(['shortVersion: 0.1.0, the tag is mac-v0.1.1'])
+    })
+
+    it("finds a version that is not the app's", () => {
+      expect(mismatches((f) => ({ item: { ...f.item, shortVersion: '0.1.1' }, tag: 'mac-v0.1.1' }))).toEqual([
+        "shortVersion: 0.1.1, the app's CFBundleShortVersionString is 0.1.0"
+      ])
     })
   })
 })
+
+/** A signed zip of "Wavi Preview.app" (build 2331, 0.1.0, app.wavi.mac.dev) and the item that describes it. */
+function releaseFixture(dir: string) {
+  const contents = join(dir, 'Wavi Preview.app', 'Contents')
+  mkdirSync(contents, { recursive: true })
+  writeFileSync(
+    join(contents, 'Info.plist'),
+    [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">',
+      '<plist version="1.0"><dict>',
+      '<key>CFBundleIdentifier</key><string>app.wavi.mac.dev</string>',
+      '<key>CFBundleShortVersionString</key><string>0.1.0</string>',
+      '<key>CFBundleVersion</key><string>2331</string>',
+      '</dict></plist>'
+    ].join('\n')
+  )
+  const archive = join(dir, 'Wavi-Preview-0.1.0.zip')
+  execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', join(dir, 'Wavi Preview.app'), archive])
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519')
+  const item = {
+    version: '2331',
+    shortVersion: '0.1.0',
+    length: statSync(archive).size,
+    edSignature: sign(null, readFileSync(archive), privateKey).toString('base64'),
+    minimumSystemVersion: '26.0',
+    bundleIdentifier: 'app.wavi.mac.dev',
+    feedUrl: 'https://wavi.autos/appcast/preview.xml',
+    file: 'Wavi-Preview-0.1.0.zip'
+  }
+  const itemPath = join(dir, 'appcast-item.json')
+  writeFileSync(itemPath, JSON.stringify(item))
+  const raw = Buffer.from(publicKey.export({ format: 'jwk' }).x as string, 'base64url').toString('base64')
+  return { archive, item, itemPath, publicKey: raw }
+}
