@@ -33,6 +33,11 @@ packages:
   # sources in Packages/ServeSim, compiled into the app (no Node.js); its Package.swift lists what is kept.
   ServeSim:
     path: Packages/ServeSim
+  # Updates (PRD §6.21, MIT, THIRD_PARTY_NOTICES.md): Sparkle 2's binary package, the standard update window and
+  # 检查更新… (Shell/Updater.swift). mac/release.sh signs the archives and the feed.
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.11.0
 targets:
   WaviMac:
     type: application
@@ -51,6 +56,8 @@ targets:
         product: SwiftTerm
       - package: ServeSim
         product: ServeSim
+      - package: Sparkle
+        product: Sparkle
       # The pty daemon, built first and copied into Contents/MacOS by the script below (not linked).
       - package: WaviPackage
         product: WaviDaemon
@@ -68,29 +75,55 @@ targets:
         # running from the old file keeps its pages (writing into a running, signed executable gets it killed, exit
         # 137), and a new spawn finds either the old file or the whole new one. The staged name then stays as a second
         # link to the embedded file, so both outputs exist and an unchanged daemon is not copied again; the next copy
-        # first removes that link, never writing into the file a daemon may run from.
+        # first removes that link, never writing into the file a daemon may run from. Signed like the app: its
+        # entitlements (the daemon is what spawns the shells) and OTHER_CODE_SIGN_FLAGS (Release: a secure timestamp,
+        # which notarization requires).
         script: |
           set -e
           new="$SCRIPT_OUTPUT_FILE_1"
           rm -f "$new"
           cp "$SCRIPT_INPUT_FILE_0" "$new"
           if [ "$CODE_SIGNING_ALLOWED" = YES ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
-            codesign --force --options runtime --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$new"
+            codesign --force --options runtime --entitlements "$SRCROOT/$CODE_SIGN_ENTITLEMENTS" $OTHER_CODE_SIGN_FLAGS \
+              --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$new"
           fi
           mv -f "$new" "$SCRIPT_OUTPUT_FILE_0"
           ln "$SCRIPT_OUTPUT_FILE_0" "$new"
     info:
       path: WaviMac/Info.plist
       properties:
-        CFBundleDisplayName: Wavi
-        # XcodeGen writes a literal 1 otherwise, so the build number above never reached the app.
+        CFBundleName: $(WAVI_APP_NAME)
+        CFBundleDisplayName: $(WAVI_APP_NAME)
+        # XcodeGen writes a literal 1 and 1.0 otherwise, so the build number and version above never reached the app.
+        CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [zh-Hans, en]
         CFBundleDevelopmentRegion: en
+        # What programs in Wavi's terminals ask for (WaviMac.entitlements); English in InfoPlist.xcstrings.
+        NSAppleEventsUsageDescription: 在 Wavi 中运行的程序请求控制其他应用。
+        NSMicrophoneUsageDescription: 在 Wavi 中运行的程序请求使用麦克风。
+        NSCameraUsageDescription: 在 Wavi 中运行的程序请求使用摄像头。
+        # Sparkle (Shell/Updater.swift): no feed or no key (Debug, a local Release build) leaves the updater off.
+        # Checks once a day from the first launch, without Sparkle's question on the second; installing waits for the
+        # user. The archive, the feed and its bundle id are checked against the key before anything is unpacked.
+        SUFeedURL: $(WAVI_FEED_URL)
+        SUPublicEDKey: $(WAVI_SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
+        SUVerifyUpdateBeforeExtraction: true
+        SURequireSignedFeed: true
+        SURequireFeedBundleIdentifier: true
     settings:
       base:
-        # Development id until the switch (N5) decides the final one; the Electron app is app.wavi.
-        PRODUCT_BUNDLE_IDENTIFIER: app.wavi.mac.dev
+        # Development id until the switch (N5) decides the final one; the Electron app is dev.wavi.app. Set through
+        # WAVI_BUNDLE_ID so `mac/release.sh --dry-run` can give its build another id without touching the packages'.
+        PRODUCT_BUNDLE_IDENTIFIER: $(WAVI_BUNDLE_ID)
+        WAVI_BUNDLE_ID: app.wavi.mac.dev
+        CODE_SIGN_ENTITLEMENTS: WaviMac/WaviMac.entitlements
+        WAVI_APP_NAME: Wavi
+        WAVI_FEED_URL: ""
+        # The EdDSA public key `generate_keys` prints (CONTRIBUTING.md, 原生版发版). Empty until the author makes the
+        # key: mac/release.sh refuses to package a release without it.
+        WAVI_SPARKLE_PUBLIC_KEY: ""
         # The app icon (black crystal, PRD v1.319): Assets.xcassets/AppIcon.appiconset, written by
         # scripts/app-icon/render.py appicon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -101,7 +134,14 @@ targets:
         # Debug builds (checks, development) get their own id, so their UserDefaults and default profile are never the
         # installed Release app's (npm run app:install:mac).
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: app.wavi.mac.debug
+          WAVI_BUNDLE_ID: app.wavi.mac.debug
+        # Until the switch (N5) the Release build is the test build next to the Electron Wavi.app (PRD §6.21): its own
+        # name and its own feed (mac/release.sh packages it as "Wavi Preview.app").
+        Release:
+          WAVI_APP_NAME: Wavi Preview
+          WAVI_FEED_URL: https://wavi.autos/appcast/preview.xml
+          ENABLE_HARDENED_RUNTIME: YES
+          OTHER_CODE_SIGN_FLAGS: --timestamp
 schemes:
   WaviMac:
     build:

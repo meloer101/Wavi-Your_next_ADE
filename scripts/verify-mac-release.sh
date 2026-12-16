@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Checks a Developer ID release in release/<version>/ the way Gatekeeper will see a download: every .app, dmg and
 # zip is signed with one Developer ID team, has the hardened runtime, carries a stapled notarization ticket and is
-# accepted by spctl as "Notarized Developer ID". Exits non-zero on the first failure. Used by release.yml; runs
-# locally on a downloaded or freshly built release too.
+# accepted by spctl as "Notarized Developer ID". Exits non-zero on the first failure. Used by release.yml (Electron:
+# the apps in mac*/) and release-mac.yml (native: the app at the top of mac/release.sh's folder; its dSYMs zip holds
+# no app and is skipped); runs locally on a downloaded or freshly built release too.
 #
-# Usage: scripts/verify-mac-release.sh [release/<version>]
+# Usage: scripts/verify-mac-release.sh [release/<version> | mac/DerivedData/release/<version>-<time>]
 # Every check ends in `|| fail`, so it still stops when called where `set -e` is off (the dmg subshell below).
 set -euo pipefail
 
@@ -37,6 +38,16 @@ check_app() {
       codesign -dv "$file" 2>&1 | grep -q 'flags=.*runtime' || fail "$file: hardened runtime is off"
     fi
   done < <(find "$app/Contents/Resources" "$app/Contents/MacOS" -type f -print0)
+  # The native app's Sparkle.framework, whose helpers (Autoupdate, Updater.app, XPC services) are signed one by one.
+  if [ -d "$app/Contents/Frameworks/Sparkle.framework" ]; then
+    while IFS= read -r -d '' file; do
+      if file -b "$file" | grep -q 'Mach-O'; then
+        codesign --verify --strict "$file" || fail "$file: bad signature"
+        check_signer "$file"
+        codesign -dv "$file" 2>&1 | grep -q 'flags=.*runtime' || fail "$file: hardened runtime is off"
+      fi
+    done < <(find "$app/Contents/Frameworks/Sparkle.framework/Versions" -type f -print0)
+  fi
   xcrun stapler validate "$app" || fail "$app: no stapled notarization ticket"
   assessment="$(spctl -a -vvv -t exec "$app" 2>&1)" || true
   echo "$assessment"
@@ -44,9 +55,10 @@ check_app() {
 }
 
 shopt -s nullglob
-apps=("$dir"/mac*/*.app)
+apps=("$dir"/mac*/*.app "$dir"/*.app)
 dmgs=("$dir"/*.dmg)
-zips=("$dir"/*.zip)
+zips=()
+for zip in "$dir"/*.zip; do [[ "$zip" == *-dSYMs.zip ]] || zips+=("$zip"); done
 [ ${#apps[@]} -gt 0 ] || fail "no .app under $dir"
 
 for app in "${apps[@]}"; do check_app "$app"; done
@@ -69,7 +81,7 @@ for dmg in "${dmgs[@]}"; do
   [ "$status" -eq 0 ] || fail "$dmg: the app inside does not pass"
 done
 
-for zip in "${zips[@]}"; do
+for zip in ${zips[@]+"${zips[@]}"}; do
   echo "== $zip"
   out="$(mktemp -d)"
   ditto -x -k "$zip" "$out"

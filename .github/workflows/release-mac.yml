@@ -1,0 +1,141 @@
+name: Release (native)
+
+# Push a tag like mac-v0.1.0 or mac-v0.1.0-rc.1 (CONTRIBUTING.md, 原生版发版; PRD §6.21). Until the switch (N5) the
+# native app ships as "Wavi Preview": mac/release.sh builds it universal, signs it with the Developer ID certificate,
+# notarizes and staples the app and the dmg, and signs the Sparkle zip with the EdDSA key. The files go to a DRAFT
+# GitHub prerelease. A prerelease is never `latest`, so the Electron app's update check (/releases/latest) and the
+# website's releases/latest/download links never see it, and `mac-v*` does not start release.yml (`v*`).
+# Publishing the draft runs publish-mac-feed.yml, which puts the version in the feed the app reads.
+#
+# Repository secrets: the five of release.yml (CSC_LINK, CSC_KEY_PASSWORD, APPLE_API_KEY, APPLE_API_KEY_ID,
+# APPLE_API_ISSUER) and SPARKLE_ED_PRIVATE_KEY (the file `generate_keys -x` writes). Without all six, or while
+# mac/project.yml's WAVI_SPARKLE_PUBLIC_KEY is empty, the job stops before building.
+on:
+  push:
+    tags: ['mac-v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-mac-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: macos-26
+    # Two notarizations (the app, then the dmg) and a universal archive.
+    timeout-minutes: 120
+    steps:
+      # The whole history: the build number is the commit count (mac/release.sh).
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '26'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: command -v xcodegen || brew install xcodegen
+
+      - name: Version from the tag
+        id: version
+        run: |
+          version="${GITHUB_REF_NAME#mac-v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::tag $GITHUB_REF_NAME is not mac-v<x.y.z> or mac-v<x.y.z-suffix>"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Signing secrets and the update key are set
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          missing=0
+          for name in CSC_LINK CSC_KEY_PASSWORD APPLE_API_KEY APPLE_API_KEY_ID APPLE_API_ISSUER SPARKLE_ED_PRIVATE_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::repository secret $name is not set (CONTRIBUTING.md, 原生版发版)"; missing=1; fi
+          done
+          key="$(sed -n 's/^ *WAVI_SPARKLE_PUBLIC_KEY: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' mac/project.yml)"
+          if [ -z "$key" ]; then
+            echo "::error::WAVI_SPARKLE_PUBLIC_KEY in mac/project.yml is empty: an app without it could never be updated (CONTRIBUTING.md, 原生版发版)"
+            missing=1
+          fi
+          exit "$missing"
+
+      # The native app's checks (ci.yml's `mac` job) on the tagged commit.
+      - run: mac/check.sh
+
+      # The certificate goes into a keychain of this job only, which codesign may use without a prompt.
+      - name: Import the Developer ID certificate
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/release.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          printf '%s' "$CSC_LINK" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$CSC_KEY_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$keychain"
+
+      - name: Write the notarization key
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+        run: |
+          key="$RUNNER_TEMP/notarytool/AuthKey.p8"
+          mkdir -p "$(dirname "$key")"
+          printf '%s\n' "$APPLE_API_KEY" > "$key"
+          chmod 600 "$key"
+          echo "NOTARY_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # WORKAROUND (actions/runner-images#14924), as in release.yml: stapler's HTTP/3 connection is dropped on hosted
+      # macOS runners; blocking UDP 443 makes it use TCP. Remove once that issue is closed.
+      - name: Block UDP 443 so stapler uses TCP
+        run: |
+          echo "block return out quick proto udp from any to any port 443" | sudo pfctl -f -
+          sudo pfctl -E
+
+      - name: Build, sign, notarize, package
+        id: build
+        env:
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: mac/release.sh "${{ steps.version.outputs.version }}"
+
+      - name: Verify signatures, notarization and Gatekeeper
+        run: scripts/verify-mac-release.sh "${{ steps.build.outputs.dir }}"
+
+      - name: Create or update the draft prerelease
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIR: ${{ steps.build.outputs.dir }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          asset="Wavi-Preview-$VERSION"
+          files=("$DIR/$asset.dmg" "$DIR/$asset.zip" "$DIR/$asset-dSYMs.zip" "$DIR/appcast-item.json")
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${files[@]}" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "${files[@]}" --draft --prerelease --verify-tag \
+              --title "Wavi Preview $VERSION" \
+              --notes "Wavi Preview $VERSION: the native app's test build (macOS 26, Apple silicon and Intel). It installs next to Wavi as Wavi Preview and updates itself. Publishing this draft puts it in the update feed."
+          fi
+
+      - name: Remove the keychain and the notarization key
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/release.keychain-db" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/notarytool"

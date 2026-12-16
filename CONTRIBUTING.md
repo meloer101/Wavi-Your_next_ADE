@@ -60,6 +60,41 @@
 - PTY 守护进程依赖 Electron 的 `runAsNode` fuse 保持开启（electron-builder 默认不动它）。
 - logo 的唯一来源是 `src/renderer/ui/wavi-logo.ts`：`WAVI_WRITE_LOGO=1 npx vitest run src/renderer/ui/wavi-logo.test.ts` 写出 `build/icon.svg`、`build/icon-ios.svg`、`src/renderer/public/boot-logo.js` 和官网的 `logo.svg` / `wordmark.svg`；`npm run icon` 再由它们生成 `build/icon.icns`、`build/icon.png`、iPhone 的 AppIcon 和官网 favicon。
 
+## 维护者：原生版发版
+
+N5 之前原生版以 **Wavi Preview** 发成 GitHub **prerelease**（PRD §6.21）：和 Electron 的 Wavi.app 并存，不会成为 latest，Electron 版的更新检查和官网下载链接都看不到它。推 `mac-v*` tag 后 `.github/workflows/release-mac.yml` 跑 `mac/check.sh` 和 `mac/release.sh`（universal 包，Developer ID 签名，app 和 dmg 各公证、staple 一次，Sparkle 用的 zip 用 EdDSA 签名），附件挂到草稿 prerelease；发布草稿后 `.github/workflows/publish-mac-feed.yml` 更新 feed（固定 prerelease `mac-appcast` 的 `preview.xml`，`https://wavi.autos/appcast/preview.xml` 重定向到它），已装的 Wavi Preview 这时才会收到更新。
+
+**第一次发版之前（作者做，只做一次）**：
+1. 生成更新密钥。下面的命令会把私钥存进登录钥匙串，并打印公钥：
+   ```bash
+   "$(mac/release.sh --sparkle-tools)/generate_keys"
+   ```
+   把公钥填进 `mac/project.yml` 的 `WAVI_SPARKLE_PUBLIC_KEY` 并提交。它为空时流水线不出包。
+2. 导出私钥，存进仓库 secret `SPARKLE_ED_PRIVATE_KEY`（Settings → Secrets and variables → Actions），再存一份到密码管理器，然后删掉导出的文件：
+   ```bash
+   "$(mac/release.sh --sparkle-tools)/generate_keys" -x sparkle-private-key.txt
+   ```
+   私钥丢了，只能靠同一个 Developer ID 证书轮换密钥，所以证书和私钥两样都要保住。
+3. 在 developer.apple.com 确认开发者协议没有过期（过期时公证返回 403）。
+
+签名和公证用上面“签名和公证”里的 5 个 secrets，加 `SPARKLE_ED_PRIVATE_KEY` 共 6 个；缺一个，流水线在构建前停下。
+
+**每次发版**：
+1. 本机演练，不需要任何 secret：
+   ```bash
+   mac/release.sh --dry-run
+   ```
+   它做完 archive、导出和打包，检查两种架构、Info.plist、每个 Mach-O 的签名、dmg 内容、zip 里的符号链接，再用 sparkle-cli 和 127.0.0.1 上的 feed 把一个旧一号 build 的副本升到这一版。钥匙串里有 Developer ID 证书时用它签名，否则 ad hoc；不公证、不安装、不启动 app；临时 EdDSA 密钥（`wavi-dryrun`）导出后立即从钥匙串删掉。输出在 `mac/DerivedData/release/`。
+2. 推 tag（版本只写在 tag 里，build 号是提交数）：
+   ```bash
+   git tag mac-v0.1.0-rc.1
+   git push origin mac-v0.1.0-rc.1
+   ```
+3. 等 Actions → Release (native) 跑完：草稿 prerelease 的附件是 `Wavi-Preview-<版本>.dmg`、`.zip`、`-dSYMs.zip` 和 `appcast-item.json`。
+4. 发布草稿时保持 “Set as a pre-release” 勾选（发成正式版时 feed 流水线会拒绝）。Actions → Publish the native feed 跑完后，`https://wavi.autos/appcast/preview.xml` 里就有这一版。
+
+同一个 tag 重跑会替换草稿的附件。`npm run app:install:mac` 装的是本机版 `/Applications/Wavi Preview.app`，没有公钥、不自动更新。
+
 ## English
 
-Read docs/PRD.md (what the product should become), docs/ROADMAP.md (what is done) and CLAUDE.md first. Branch from `main`, run `npm run check` before pushing, use Conventional Commits, and include dark + light screenshots for UI changes. Only adapt code from MIT / Apache-2.0 / BSD sources and record it in THIRD_PARTY_NOTICES.md. Maintainers release by bumping `package.json`, moving the `[Unreleased]` CHANGELOG entries under `[x.y.z]`, and pushing a matching `v*` tag; the workflow drafts a GitHub Release to publish by hand (details above).
+Read docs/PRD.md (what the product should become), docs/ROADMAP.md (what is done) and CLAUDE.md first. Branch from `main`, run `npm run check` before pushing, use Conventional Commits, and include dark + light screenshots for UI changes. Only adapt code from MIT / Apache-2.0 / BSD sources and record it in THIRD_PARTY_NOTICES.md. Maintainers release by bumping `package.json`, moving the `[Unreleased]` CHANGELOG entries under `[x.y.z]`, and pushing a matching `v*` tag; the workflow drafts a GitHub Release to publish by hand (details above). The native app ships as Wavi Preview from a `mac-v*` tag: a draft GitHub prerelease, then its Sparkle feed once the draft is published (details above).

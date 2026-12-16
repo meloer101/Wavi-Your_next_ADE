@@ -17218,6 +17218,23 @@
         }
       }
     },
+    "检查更新…" : {
+      "comment" : "App menu, under About (PRD §6.21)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check for Updates…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
+          }
+        }
+      }
+    },
     "退出并结束所有会话…" : {
       "comment" : "Quit (Figma 140C / 140D)",
       "localizations" : {

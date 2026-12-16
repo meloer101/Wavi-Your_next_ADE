@@ -439,7 +439,8 @@
 - [x] 智能体标志恢复品牌色（2026-12-15，PRD v1.336）：图标包有彩色版的 11 个 agent 原样画彩色版，只有单色版的 6 个仍跟文字色；`mac/WaviMac/Assets.xcassets/Agents` 由 `src/main/remote/phone-assets.test.ts` 从 `src/shared/agent-icon-color-svg.ts` 写出（渲染方式 original，Kimi 另有深色版），`-WaviNewSessionCheck` 查 agent 菜单里哪些是彩色。手机、Electron、官网不变。
 
 ### N5 · 切换
-- [ ] 发版流程（archive、公证、Sparkle）· 追平清单全部通过 · 默认版本换成原生（先问作者）· 删掉 TS 桌面端代码（`site/` 保留）
+- [ ] 发版流程（PRD v1.337）：代码已就位——`mac/release.sh`（universal archive、Developer ID 导出、公证和 staple、dmg、Sparkle zip、EdDSA 签名）、`release-mac.yml`（`mac-v*` tag → 草稿 prerelease）、`publish-mac-feed.yml`（发布草稿 → `mac-appcast` 的 `preview.xml`）、Sparkle 2.11.0 和「检查更新…」、`Wavi Preview` 身份、`wavi.autos/appcast/preview.xml` 重定向。本机 `mac/release.sh --dry-run` 通过（2026-12-16，build 2331，本机 Developer ID 签名、不公证）：7 个 Mach-O 都是 arm64 + x86_64、Developer ID、hardened runtime、安全时间戳；dmg 里只有 app 和 Applications 链接；zip 保留符号链接；sparkle-cli 从 127.0.0.1 上签过名的 feed 把 build 2330 的副本升到 2331。还差：作者生成 EdDSA 密钥（公钥写进 `mac/project.yml` 的 `WAVI_SPARKLE_PUBLIC_KEY`，私钥存 secret `SPARKLE_ED_PRIVATE_KEY`）、确认 Apple 开发者协议有效、推 `mac-v0.1.0-rc.1` 和 `rc.2` 两个真 tag 验证签名、公证、Gatekeeper 和 N→N+1 更新；真 tag 通过后勾选。
+- [ ] 追平清单全部通过 · 默认版本换成原生（先问作者；N5 时的 bundle id、macOS 26 以下的 Electron 用户两个决定，PRD §6.21）· 删掉 TS 桌面端代码（`site/` 保留）
 
 ## 暂停：外部验证（原定 2026-10-19 → 2026-11-16，延后到 M5 / M6 之后，PRD §1.5 v1.55）
 

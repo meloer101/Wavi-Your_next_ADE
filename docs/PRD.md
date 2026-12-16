@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.336 · 2026-12-15 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
+> 版本 v1.337 · 2026-12-16 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.337 | 2026-12-16 | **原生版的发版流程和自动更新**（§6.21、§7，ROADMAP N5「发版流程」；作者 2026-12-16 三个决定都选推荐）：① N5 之前原生版叫「Wavi Preview」（`Wavi Preview.app`，bundle id 仍是 `app.wavi.mac.dev`），和 Electron 的 Wavi.app 并存，`npm run app:install:mac` 也装到 `/Applications/Wavi Preview.app`；② 更新 feed 是 `https://wavi.autos/appcast/preview.xml`，重定向到固定 prerelease `mac-appcast` 的附件，CI 不往 main 提交；③ 更新界面用 Sparkle 的标准窗口，应用菜单「关于」下面加「检查更新…」。原生版推 `mac-v*` tag，发成 GitHub prerelease（不会成为 latest，Electron 的更新检查和官网下载链接看不到它）。N5 时的 bundle id、macOS 26 以下的 Electron 用户怎么办，N5 前再定。 |
 | v1.336 | 2026-12-15 | **原生版的智能体标志恢复各自的品牌色**（F2 / F4 / F23 / §6.21；原生版撤回 v1.292 的「标志用文字色」，回到 v1.70 的规则，Figma 27D `447:20820`；作者 2026-12-15：「我希望Agent的icon恢复它们原来各自的色彩，而不是都是灰色的」）：图标包（`@lobehub/icons-static-svg` 1.99.0）有彩色版（`-color`）的标志原样画彩色版：Claude、Codex、Gemini、Qwen、Copilot、Kimi、Amp、Kiro、Antigravity、CodeBuddy、DeepSeek Harness；其中 Kimi 的 K 在包里就是文字色（浅色黑、深色白），Codex 的彩色版自带白色圆角底（深色下也是白底，同 27D）。包里只有单色版的仍用文字色（浅色黑、深色白）：OpenCode、Pi、Cursor、Grok、Goose、Cline；Crush、Droid、Auggie 仍是首字母，终端仍是 SF Symbol。所有画标志的地方一起变：侧栏、会话头标签、输入框和它的 agent 菜单、新建会话的 agent 菜单、设置 · 智能体 / 指令 / 自动化、总览和任务看板、派活条和派活树、分屏、Worktree 视图、Git 提交卡、会话头额度 chip；菜单的高亮行里彩色标志仍是彩色。Antigravity 在 v1.70 画的是单色版，这次也换成彩色版。手机（`ios/`，含 Live Activity）、Electron 版（冻结）和官网不变。 |
 | v1.335 | 2026-12-14 | **原生版 iOS 模拟器不再需要 Node.js**（F17、§6.21，ROADMAP N4「iOS 模拟器去掉对 Node 的依赖」）：serve-sim 的 Swift 抓帧和输入编进 app、在进程内跑，去掉 app 自带的 serve-sim JS（−5.4 MB）、node 查找和「需要 Node.js 20」的提示；HID 客户端建不起来时显示「没能连接到模拟器 · 重新连接」。Electron 版不变（仍用 serve-sim 的 CLI）。 |
 | v1.334 | 2026-12-14 | **恢复原生重写，Electron 版再次冻结**（§6.21；作者 2026-12-14「恢复推进Swift吧」，两个问题都选推荐）：新功能只做在 Swift 版，Electron 版只修 bug；/Applications/Wavi.app 先保持 Electron 版，Swift 版修好 12-13 的崩溃（SwiftUI `HVStack.updateCache` 里的内存错误 7 次、`NSView setFrameTransform` 中止 2 次、约束更新异常 1 次，崩溃报告在 `~/Library/Logs/DiagnosticReports/Retired/WaviMac-2026-12-13-*.ips`）、测试版连续 3 天没有崩溃报告后再换。Electron 的 CSS 玻璃方案（v1.332 后的选型）不再做，Swift 版用系统的 Liquid Glass。12-13 之后只在 Electron 里做的决定（v1.321–v1.333）在 Swift 版里逐条对照补上。 |
@@ -1350,6 +1351,11 @@ F16 合入链路 v2 用。下面是代码按什么判断；测试的输入是写
 - **暂停（v1.320，2026-12-13）**：原生版装成日用 app 后连续崩溃（SwiftUI 布局里的内存损坏，原因未确认）、日用功能多处不可用，作者决定暂停原生重写、回到 Electron 版，把 Electron 版换成 macOS 26 外观（§5、Figma 138 / 138′）。`mac/` 留着，不再推进；本节其余内容是暂停时的状态。
 - **Electron 版**：2026-12-09 起冻结，2026-12-13（v1.320）解冻，2026-12-14（v1.334）再次冻结，只修 bug。
 - **恢复（v1.334，2026-12-14）**：原生重写继续，先修崩溃（ROADMAP R0），安装版在测试版 3 天无崩溃后换回原生。
+- **发版和更新（v1.337，2026-12-16）**：推 `mac-v<版本>` tag（如 `mac-v0.1.0-rc.1`），`release-mac.yml` 跑 `mac/release.sh`：universal 的 Release archive，按 Developer ID 导出（hardened runtime，entitlements 同 Electron 版：apple-events、麦克风、摄像头，app 和 WaviDaemon 都带），app 和 dmg 各公证、staple 一次，给 Sparkle 的 zip 用 EdDSA 签名，一起挂到 GitHub **草稿 prerelease**。作者发布草稿后，`publish-mac-feed.yml` 先确认附件都能下载、zip 的签名对得上 app 里的公钥，再在已发布的 feed 上加这一版（同一 build 号的旧条目删掉，留最近 10 条）、签名，传到固定 prerelease `mac-appcast` 的 `preview.xml`；`https://wavi.autos/appcast/preview.xml`（`site/vercel.json`）重定向到它。build 号是提交数，显示版本取 tag。
+  - **N5 之前的身份**：叫 **Wavi Preview**（`Wavi Preview.app`，菜单和 Dock 显示 Wavi Preview），bundle id `app.wavi.mac.dev`，和 Electron 的 Wavi.app（`dev.wavi.app`）并存。prerelease 不会成为 latest，所以 Electron 版的更新检查（`/releases/latest`）和官网的 `releases/latest/download/Wavi-<arch>.dmg` 看不到原生版；原生版只读自己的 feed，也收不到 Electron 版。Debug 版和没有公钥的本机 Release 版不启动更新。
+  - **更新界面**：Sparkle 2.11.0 的标准窗口；「检查更新…」在应用菜单「关于」下面（检查进行中时不可点）。第一次启动起每天自动检查一次（不在第二次启动时问用户），发现新版本时弹 Sparkle 窗口，不自动安装。feed 和更新包都要过 EdDSA 校验（`SURequireSignedFeed`、`SUVerifyUpdateBeforeExtraction`、`SURequireFeedBundleIdentifier`）。侧栏里的「更新」入口以后另做，先出 Figma。
+  - **密钥**：EdDSA 私钥由作者用 Sparkle 的 `generate_keys` 生成，存仓库 secret `SPARKLE_ED_PRIVATE_KEY` 并在密码管理器备份；公钥写进 `mac/project.yml` 的 `WAVI_SPARKLE_PUBLIC_KEY`，为空时流水线不出包（步骤见 CONTRIBUTING「原生版发版」）。私钥丢了只能靠同一个 Developer ID 证书轮换密钥，证书和私钥两样都要保住。
+  - **N5 前再定**：N5 时 bundle id 用不用 Electron 的 `dev.wavi.app`（推荐用：系统授权和 Dock 固定可沿用，未验证）；macOS 26 以下的 Electron 用户（Electron 版最低 macOS 13）怎么办（推荐 N5 前发一个只在 macOS 26 及以上提示原生新版的 Electron 修复版，官网给旧系统最后一个 Electron 版）。Sparkle 2.11 按 bundle id 找新包，Preview 换成正式版的 id 后不能自动升级，N5 时 preview feed 放一条只提示的条目指向下载页。
 
 ### 6.22 实测结论 · 系统授权框和 agent 的凭据（2026-12-15；Claude Code 2.1.347、Codex 0.167.0、Pi 1.8.0、Grok / Cursor Agent `agent-host` 2.0.21）
 
@@ -1364,7 +1370,7 @@ F16 合入链路 v2 用。下面是代码按什么判断；测试的输入是写
 
 - 许可证：**MIT**（与主要借鉴来源兼容）。仓库公开，包含 README（中英文）、CONTRIBUTING，以及第三方许可证清单 `THIRD_PARTY_NOTICES.md`。
 - CI（GitHub Actions）：typecheck · ESLint · Vitest · Playwright（`_electron`）冒烟测试 · electron-builder 打包。
-- 发布：推 `v*` tag 后流水线构建 arm64 和 x64 的 dmg + zip，生成 GitHub Release 草稿；应用每 24 h 检查一次新版本并提示。目前是 ad-hoc 签名，Developer ID 签名、公证和自动更新需要作者的 Apple Developer 账号。发版步骤见 [CONTRIBUTING](../CONTRIBUTING.md)。
+- 发布：推 `v*` tag 后流水线构建 arm64 和 x64 的 dmg + zip，生成 GitHub Release 草稿（原生版推 `mac-v*` tag，见 §6.21）；应用每 24 h 检查一次新版本并提示。目前是 ad-hoc 签名，Developer ID 签名、公证和自动更新需要作者的 Apple Developer 账号。发版步骤见 [CONTRIBUTING](../CONTRIBUTING.md)。
 - 本机自用安装：`npm run app:install` 构建一个“链接版” Wavi.app 放进「应用程序」——只有 Electron 和几行入口，运行本仓库的 `out/`（入口通过 `TR_SOURCE_ROOT` 告诉主进程）。它像正式版一样常驻 Dock、重启后还在；更新只需 `npm run build` 或开着 `npm run build:watch`：renderer 变了自动重新载入（有守护进程时，否则先问），main / preload 变了提示重启（会话由守护进程接回）。链接版保留开发菜单、不检查新版本；挪动或删除仓库后失效，改版本号后重跑一次。`npm run dev` 用单独的 “Wavi Dev” 配置，不会抢正式配置的单实例锁和守护进程。
 - 隐私：默认不收集任何遥测数据；崩溃上报为可选项，需用户主动开启。
 - 版本：遵循 SemVer，维护 CHANGELOG。

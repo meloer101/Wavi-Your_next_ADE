@@ -17,6 +17,11 @@
       "missing": [{ "type": "cookie", "key": "lang" }],
       "destination": "/zh/",
       "permanent": false
+    },
+    {
+      "source": "/appcast/preview.xml",
+      "destination": "https://github.com/meloer101/Wavi-Your_next_ADE/releases/download/mac-appcast/preview.xml",
+      "permanent": false
     }
   ]
 }

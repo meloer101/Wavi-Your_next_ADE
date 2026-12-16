@@ -1,8 +1,10 @@
 #!/bin/bash
-# Builds the native app in Release and installs it as /Applications/Wavi.app (`npm run app:install:mac`, which builds
-# `out/` first: the app's `wavi` CLI runs this checkout's out/main/wavi-cli.js). Signed with the keychain's Developer
-# ID Application identity (ad hoc when there is none); not notarized, so it is for this Mac only. The app it replaces
-# goes to the Trash. A running Wavi keeps its old code until it is quit and opened again.
+# Builds the native app in Release and installs it as "/Applications/Wavi Preview.app" (`npm run app:install:mac`,
+# which builds `out/` first: the app's `wavi` CLI runs this checkout's out/main/wavi-cli.js), next to the Electron
+# Wavi.app until the switch (PRD §6.21). Signed with the keychain's Developer ID Application identity (ad hoc when
+# there is none); not notarized and without the update key, so it is for this Mac only and does not update itself
+# (mac/release.sh makes the release). The copy it replaces goes to the Trash. A running Wavi Preview keeps its old
+# code until it is quit and opened again.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -15,15 +17,15 @@ xcodebuild build -quiet -project WaviMac.xcodeproj -scheme WaviMac -configuratio
 built=DerivedData/Build/Products/Release/WaviMac.app
 codesign --verify --deep --strict "$built"
 
-target=/Applications/Wavi.app
-staged=/Applications/.Wavi.app.installing
+target="/Applications/Wavi Preview.app"
+staged="/Applications/.Wavi Preview.app.installing"
 rm -rf "$staged"
 ditto "$built" "$staged"
 if [ -e "$target" ]; then
-  trashed="$HOME/.Trash/Wavi $(date +%Y-%m-%d\ %H.%M.%S).app"
+  trashed="$HOME/.Trash/Wavi Preview $(date +%Y-%m-%d\ %H.%M.%S).app"
   mv "$target" "$trashed"
   echo "previous app: $trashed"
 fi
 mv "$staged" "$target"
 echo "installed $target ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$target/Contents/Info.plist"), signed: ${identity:-ad hoc})"
-if pgrep -f "^$target/Contents/MacOS/WaviMac$" >/dev/null; then echo "Wavi is running: quit it and open it again for the new build."; fi
+if pgrep -f "^$target/Contents/MacOS/WaviMac$" >/dev/null; then echo "Wavi Preview is running: quit it and open it again for the new build."; fi

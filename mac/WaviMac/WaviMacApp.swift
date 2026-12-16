@@ -217,6 +217,7 @@ struct WaviMacApp: App {
     .windowToolbarStyle(.unified)
     .commands {
       QuitCommands(delegate: delegate)
+      UpdateCommands()
       WindowMenus(overlays: overlays)
       OpenProjectCommands()
       SplitCommands()

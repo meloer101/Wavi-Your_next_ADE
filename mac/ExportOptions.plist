@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  `xcodebuild -exportArchive` for mac/release.sh: Developer ID, signed with the "Developer ID Application" certificate
+  in the keychain (CI imports it from CSC_LINK), no provisioning profile (the app has no restricted entitlement).
+-->
+<plist version="1.0">
+  <dict>
+    <key>method</key>
+    <string>developer-id</string>
+    <key>destination</key>
+    <string>export</string>
+    <key>signingStyle</key>
+    <string>manual</string>
+    <key>signingCertificate</key>
+    <string>Developer ID Application</string>
+    <key>teamID</key>
+    <string>U9XR52C9HW</string>
+  </dict>
+</plist>
