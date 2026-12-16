@@ -2,8 +2,11 @@
 // PRD F20 · 多窗口) on the window model itself (AppWindows, each window's PaneLayout), no window on screen needed, then
 // quits (0 when every check passed):
 // - on screen (the app in front, the screen unlocked): a secondary window has its own right panel and overview, ⇧⌘B
-//   pressed in each window and its 看板 command act on that window only, and a session dragged out of the main window
-//   and released over the secondary window (found under the pointer on screen) moves into that window's pane;
+//   pressed in each window and its 看板 command act on that window only, each window's open panel is its own anchor
+//   for the git result line, a link clicked in the secondary window's terminal opens in that window's own panel, a
+//   panel shell shown in both windows is drawn in the window that showed it last and goes back to the other when that
+//   one closes its panel, and a session dragged out of the main window and released over the secondary window (found
+//   under the pointer on screen) moves into that window's pane;
 // - a project opens in a window of its own on its first session no window shows; asked again, that window comes back;
 // - each window has its own split and sidebar fold; a session put in one window's pane leaves the other window, and
 //   picking a session another window shows brings that window forward;
@@ -32,13 +35,13 @@
 
     static func scheduleIfRequested(
       _ store: WorkspaceStore, _ windows: AppWindows, _ services: WorktreeServices, _ gitButtons: GitButtons,
-      _ automation: Automation, _ defaults: UserDefaults = .standard
+      _ automation: Automation, _ terminals: Terminals, _ defaults: UserDefaults = .standard
     ) {
       guard let path = defaults.string(forKey: "WaviWindowsCheck") else { return }
       let shots = defaults.string(forKey: "WaviWindowsShots")
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          var results = await onScreen(store, windows, gitButtons)
+          var results = await onScreen(store, windows, terminals)
           results += await live(store, windows)
           if let shots { shoot(shots, services, gitButtons, automation) }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
@@ -87,7 +90,7 @@
     /// The windows on screen (ROADMAP N6 G2): a secondary window's own right panel and overview, the keys acting on the
     /// window they are pressed in, and a drag released over another window. Needs the app in front and the screen
     /// unlocked; the secondary window it opens is closed again.
-    private static func onScreen(_ store: WorkspaceStore, _ windows: AppWindows, _ gitButtons: GitButtons) async
+    private static func onScreen(_ store: WorkspaceStore, _ windows: AppWindows, _ terminals: Terminals) async
       -> [Result]
     {
       var results: [Result] = []
@@ -118,6 +121,7 @@
       }
       let m1 = shell(home)
       let g1 = shell(away)
+      let g2 = shell(away)
       let panels = InspectorPanels.shared
       let main = windows.main
       main.setActive(m1)
@@ -148,7 +152,7 @@
 
       // ⇧⌘B in the secondary window: its panel opens there, the main window's stays as it was.
       await press(secondary, code: 11, "b", [.command, .shift])
-      let drawn = await wait(seconds: 3) { gitButtons.panelView?.window === secondary }
+      let drawn = await wait(seconds: 3) { GitAnchors.panel(in: secondary) != nil }
       check(
         "⇧⌘B in a secondary window opens that window's right panel (drawn in it) on its session; the main window's "
           + "panel stays as it was",
@@ -158,12 +162,18 @@
 
       // ⇧⌘B in the main window: its own panel, the secondary window's stays open.
       await press(mainWindow, code: 11, "b", [.command, .shift])
-      let mainDrawn = await wait(seconds: 3) { gitButtons.panelView?.window === mainWindow }
+      let mainDrawn = await wait(seconds: 3) { GitAnchors.panel(in: mainWindow) != nil }
       check(
         "⇧⌘B in the main window opens the main window's panel; the secondary window's stays open",
         panels.view(m1) != nil && mainDrawn && panels.view(g1) != nil,
         "main \(panels.view(m1).map(\.rawValue) ?? "closed"), drawn in it \(mainDrawn), secondary "
           + "\(panels.view(g1).map(\.rawValue) ?? "closed")")
+      let anchors = (GitAnchors.panel(in: secondary), GitAnchors.panel(in: mainWindow))
+      check(
+        "with both panels open, each window keeps its own panel as the git result line's anchor",
+        anchors.0?.window === secondary && anchors.1?.window === mainWindow && anchors.0 !== anchors.1,
+        "secondary's in \(anchors.0?.window?.identifier?.rawValue ?? "none"), main's in "
+          + "\(anchors.1?.window?.identifier?.rawValue ?? "none")")
 
       // ⇧⌘B again in the secondary window closes only its panel.
       await press(secondary, code: 11, "b", [.command, .shift])
@@ -189,6 +199,44 @@
         boardHere && mainKept && panes.selection == .session(g1) && main.selection == .session(m1),
         "secondary \(boardHere ? "overview" : "\(String(describing: panes.selection))") then "
           + "\(String(describing: panes.selection)), main \(String(describing: main.selection))")
+
+      // A link clicked in the secondary window's terminal: its own panel's 浏览器 view.
+      TerminalLinkActions.open(.url("http://127.0.0.1:9/walk"), terminal: g1, external: false)
+      let linked = await wait(seconds: 3) { panels.view(g1) == .browser && GitAnchors.panel(in: secondary) != nil }
+      let worktree = store.worktree(of: g1)?.path ?? ""
+      check(
+        "a link clicked in a secondary window's terminal opens in that window's own panel (浏览器), not the system "
+          + "browser; the main window's panel stays closed",
+        TerminalLinkActions.destination(.url("http://127.0.0.1:9/walk"), terminal: g1, external: false)
+          == .browser("http://127.0.0.1:9/walk") && linked && panels.view(m1) == nil
+          && BrowserPages.shared.draws(worktree, window: key),
+        "secondary \(panels.view(g1).map(\.rawValue) ?? "closed"), main \(panels.view(m1).map(\.rawValue) ?? "closed")")
+      panels.set(g1, nil)
+
+      // One panel shell in both windows: g2 (same worktree as g1) in the main window, both panels on 终端.
+      main.setActive(g2)
+      main.selection = .session(g2)
+      panels.set(g1, .terminal)
+      let shellUp = await wait(seconds: 10) {
+        terminals.panel.worktrees.values.contains { $0.active.map { terminalView($0)?.window === secondary } == true }
+      }
+      let shellId = terminals.panel.worktrees.values.compactMap(\.active).first ?? ""
+      panels.set(g2, .terminal)
+      let movedMain = await wait(seconds: 5) { terminalView(shellId)?.window === mainWindow }
+      let drawsMain = terminals.panel.draws(shellId, window: AppWindows.main)
+      let secondaryEmpty = !terminals.panel.draws(shellId, window: key)
+      panels.set(g2, nil)
+      let back = await wait(seconds: 5) { terminalView(shellId)?.window === secondary }
+      check(
+        "a panel shell shown in both windows is drawn in the window that showed it last (the other's area empty), and "
+          + "goes back to the other window when that one closes its panel",
+        shellUp && movedMain && drawsMain && secondaryEmpty && back
+          && terminals.panel.draws(shellId, window: key),
+        "shell \(shellId), in secondary first \(shellUp), then main \(movedMain), back \(back)")
+      panels.set(g1, nil)
+      main.setActive(m1)
+      main.selection = .session(m1)
+      try? await Task.sleep(for: .milliseconds(300))
 
       // A session dragged out of the main window and released over the secondary window, found under the pointer.
       secondary.makeKeyAndOrderFront(nil)

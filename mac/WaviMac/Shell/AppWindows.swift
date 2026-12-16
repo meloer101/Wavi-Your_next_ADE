@@ -426,6 +426,40 @@ final class AppWindows {
   }
 }
 
+/// What windows show a native view that can be drawn in one window at a time (a worktree's browser page, a shell of
+/// the right panel's 终端 view), by the view's id: the window that showed it last draws it, the others an empty area
+/// until it is theirs again (the window drawing it stops showing it, or they show it again).
+struct WindowHosts: Equatable {
+  /// The windows showing each view, the one that showed it last at the end.
+  private var shown: [String: [String]] = [:]
+
+  /// Whether the window draws the view: it showed it last (any window while none shows it).
+  func draws(_ id: String, window: String) -> Bool {
+    shown[id]?.last.map { $0 == window } ?? true
+  }
+
+  /// The window shows the view: it draws it from now on.
+  mutating func host(_ id: String, window: String) {
+    guard shown[id]?.last != window else { return }
+    var list = shown[id] ?? []
+    list.removeAll { $0 == window }
+    list.append(window)
+    shown[id] = list
+  }
+
+  /// The window no longer shows the view: the window that showed it before, if any, draws it.
+  mutating func unhost(_ id: String, window: String) {
+    guard var list = shown[id], list.contains(window) else { return }
+    list.removeAll { $0 == window }
+    shown[id] = list.isEmpty ? nil : list
+  }
+
+  /// A window went: it shows nothing.
+  mutating func forget(window: String) {
+    for id in Array(shown.keys) { unhost(id, window: window) }
+  }
+}
+
 /// An NSWindow held weakly (AppWindows' windows on screen).
 private struct WeakWindow {
   weak var window: NSWindow?

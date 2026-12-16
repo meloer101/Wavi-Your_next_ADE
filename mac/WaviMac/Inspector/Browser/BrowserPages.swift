@@ -66,33 +66,26 @@ final class BrowserPages {
   private(set) var annotations: [String: [BrowserAnnotate.Annotation]] = [:]
   /// The worktrees whose view is in 标注 (the panel's title row draws its button on).
   private(set) var annotating: Set<String> = []
-  /// The windows whose 浏览器 view shows each worktree, the one that showed it last at the end: it draws the page.
-  private(set) var hosts: [String: [String]] = [:]
+  /// The windows whose 浏览器 view shows each worktree's page; the one that showed it last draws it.
+  private(set) var hosts = WindowHosts()
 
   /// A window's 浏览器 view shows the worktree: its page moves there.
-  func host(_ worktree: String, window: String) {
-    var list = hosts[worktree] ?? []
-    guard list.last != window else { return }
-    list.removeAll { $0 == window }
-    list.append(window)
-    hosts[worktree] = list
-  }
+  func host(_ worktree: String, window: String) { change { $0.host(worktree, window: window) } }
 
   /// A window's 浏览器 view no longer shows the worktree: the window that showed it before, if any, has the page.
-  func unhost(_ worktree: String, window: String) {
-    guard var list = hosts[worktree], list.contains(window) else { return }
-    list.removeAll { $0 == window }
-    hosts[worktree] = list.isEmpty ? nil : list
-  }
+  func unhost(_ worktree: String, window: String) { change { $0.unhost(worktree, window: window) } }
 
   /// A window went: it shows no page.
-  func forget(window: String) {
-    for worktree in Array(hosts.keys) { unhost(worktree, window: window) }
-  }
+  func forget(window: String) { change { $0.forget(window: window) } }
 
-  /// Whether the window draws the worktree's page: it showed it last (any window while none shows it).
-  func draws(_ worktree: String, window: String) -> Bool {
-    hosts[worktree]?.last.map { $0 == window } ?? true
+  /// Whether the window draws the worktree's page.
+  func draws(_ worktree: String, window: String) -> Bool { hosts.draws(worktree, window: window) }
+
+  /// `hosts` changed only when the change changes it, so the views drawing pages are not run again for nothing.
+  private func change(_ apply: (inout WindowHosts) -> Void) {
+    var next = hosts
+    apply(&next)
+    if next != hosts { hosts = next }
   }
 
   func setAnnotating(_ worktree: String, _ on: Bool) {
