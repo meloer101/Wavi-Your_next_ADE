@@ -762,8 +762,16 @@ private final class EngineView: TerminalView {
     applyColors()
   }
 
+  /// The colours last painted. A session switch takes the view out of the window and puts it back, which changes its
+  /// effective appearance but not its colours: painting the same colours again clears SwiftTerm's cached attributes and
+  /// draws the whole screen a second time (ROADMAP P14).
+  private var painted: SystemColors?
+
   private func applyColors() {
-    paintSystemColors()
+    let colors = systemColors()
+    guard colors != painted else { return }
+    painted = colors
+    paintSystemColors(colors)
     showMarked()
   }
 
@@ -1412,14 +1420,25 @@ extension TerminalView {
   #endif
 }
 
+/// A terminal's colours from the system palette of an appearance (`paintSystemColors`).
+private struct SystemColors: Equatable {
+  let background: NSColor
+  let foreground: NSColor
+  /// The 16 ANSI colours, as the terminal takes them.
+  let ansi: [SwiftTerm.Color]
+  /// What else tells two palettes apart, as the terminal takes them: the background, the foreground and the caret's
+  /// colour (the accent colour as it resolves now; the caret itself is given the dynamic colour).
+  let rest: [SwiftTerm.Color]
+
+  static func == (a: SystemColors, b: SystemColors) -> Bool { a.ansi == b.ansi && a.rest == b.rest }
+}
+
 extension TerminalView {
   /// Foreground, background, caret and the 16 ANSI colours from the system palette of the current appearance.
-  fileprivate func paintSystemColors() {
+  fileprivate func systemColors() -> SystemColors {
+    var colors: SystemColors?
     effectiveAppearance.performAsCurrentDrawingAppearance {
       let background = NSColor.sessionColumn.usingColorSpace(.sRGB) ?? .white
-      nativeBackgroundColor = background
-      nativeForegroundColor = Self.blend(.labelColor, over: background)
-      caretColor = .controlAccentColor
       let dim = Self.blend(.secondaryLabelColor, over: background)
       let ansi: [NSColor] = [
         Self.blend(.labelColor, over: background), .systemRed, .systemGreen, .systemOrange, .systemBlue,
@@ -1427,8 +1446,21 @@ extension TerminalView {
         dim, .systemRed, .systemGreen, .systemYellow, .systemBlue, .systemPink, .systemTeal,
         Self.blend(.tertiaryLabelColor, over: background),
       ]
-      installColors(ansi.map(Self.terminalColor))
+      let foreground = Self.blend(.labelColor, over: background)
+      colors = SystemColors(
+        background: background, foreground: foreground, ansi: ansi.map(Self.terminalColor),
+        rest: [background, foreground, .controlAccentColor].map(Self.terminalColor))
     }
+    return colors!
+  }
+
+  /// Paints the colours of the current appearance (`systemColors`, or `colors` when they were just read).
+  fileprivate func paintSystemColors(_ colors: SystemColors? = nil) {
+    let colors = colors ?? systemColors()
+    nativeBackgroundColor = colors.background
+    nativeForegroundColor = colors.foreground
+    caretColor = .controlAccentColor
+    installColors(colors.ansi)
     needsDisplay = true
   }
 

@@ -90,13 +90,23 @@ struct SessionDetail: View {
     }
     .scrollPosition($position)
     .defaultScrollAnchor(.bottom, for: .sizeChanges)
-    .onScrollGeometryChange(for: Bool.self) { geo in
-      geo.contentSize.height - geo.contentOffset.y - geo.containerSize.height <= 48 + geo.contentInsets.bottom
-    } action: { _, bottom in
-      atBottom = bottom
-      if bottom {
+    .onScrollGeometryChange(for: Foot.self) { geo in
+      Foot(
+        atBottom: geo.contentSize.height - geo.contentOffset.y - geo.containerSize.height
+          <= 48 + geo.contentInsets.bottom,
+        fits: geo.contentSize.height + geo.contentInsets.top + geo.contentInsets.bottom <= geo.containerSize.height,
+        height: geo.contentSize.height)
+    } action: { old, foot in
+      atBottom = foot.atBottom
+      if foot.atBottom {
         behind = false
         scrolledAway = false
+      } else if old.fits, foot.height > old.height, !scrolledAway {
+        // A transcript that fit grew past the view (many items at once: a long session read back after the chat
+        // appeared), which the size-change anchor does not follow: it goes to its latest message now, as a chat opens
+        // a long conversation, instead of staying at its top until it is shown again and then scrolling in that
+        // switch's own update (ROADMAP P14). Scrolled away by hand, it stays.
+        position.scrollTo(edge: .bottom)
       }
     }
     .onScrollPhaseChange { _, phase in if phase == .interacting { scrolledAway = true } }
@@ -180,6 +190,14 @@ struct SessionDetail: View {
     .accessibilityHidden(!shown)
     .disabled(!shown && NSApp.isFullKeyboardAccessEnabled)
   }
+}
+
+/// Where a chat's transcript is scrolled (SessionDetail): at its foot, whether it fits the view (nothing to scroll), and
+/// how tall it is.
+private struct Foot: Equatable {
+  var atBottom: Bool
+  var fits: Bool
+  var height: CGFloat
 }
 
 extension EnvironmentValues {

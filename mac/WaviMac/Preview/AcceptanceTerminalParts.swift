@@ -2,6 +2,7 @@
 #if DEBUG
   import AppKit
   import QuartzCore
+  import SwiftTerm
   import SwiftUI
   import WaviCore
   import WaviKit
@@ -321,6 +322,8 @@
     /// between them and the longest main-thread stall meanwhile.
     struct SwitchCost {
       var contentMs = 0.0
+      /// Display frames (the display link's callbacks) from the switch to the read-back that showed the content; not
+      /// the ones that came while the check went on to compare that read-back on another thread.
       var frames = 0
       var stallMs = 0
       /// The first read-back that differs from before the switch.
@@ -330,6 +333,12 @@
       var cpuMs = 0.0
       /// How often the window's large views ran from the switch to the content (SwitchCounts).
       var runs: [SwitchCounts.Part: Int] = [:]
+      /// The session switched to is a terminal, and how often it drew its screen from the switch to 400 ms after it.
+      var toTerminal = false
+      var draws = 0
+      /// The app was active and the window key as the switch began: in the background (another app in front, which a
+      /// launch from `open` often leaves) the main thread runs slower, about a third in Debug builds on this Mac.
+      var front = false
     }
 
     /// The calling thread's CPU time, in ms.
@@ -359,10 +368,10 @@
       var last = await Self.fingerprint(first, area, leaving: [from].compactMap { $0 })
       let stalls = StallMeter()
       stalls.start()
-      let ticks = frames.ticks
       let runs = SwitchCounts.counts
       let cpuBefore = Self.threadCPU()
       var readBackCPU = 0.0
+      let front = NSApp.isActive && window.isKeyWindow
       let switched = CACurrentMediaTime()
       layout.setActive(id)
       var changed = false
@@ -374,13 +383,15 @@
         readBackCPU += Self.threadCPU() - readBack
         guard let image = snapshot else { continue }
         let now = CACurrentMediaTime()
+        // The frames up to this read-back: the ones that come while the read-back is compared are not the switch's.
+        let seen = frames.times.count(where: { $0 > switched && $0 <= now })
         let print = await Self.fingerprint(image, area, leaving: [from, caret(id)].compactMap { $0 })
         if print != last {
           let first = changed ? cost?.firstMs ?? 0 : (now - switched) * 1000
           changed = true
           cost = SwitchCost(
-            contentMs: (now - switched) * 1000, frames: frames.ticks - ticks, firstMs: first,
-            cpuMs: Self.threadCPU() - cpuBefore - readBackCPU, runs: SwitchCounts.since(runs))
+            contentMs: (now - switched) * 1000, frames: seen, firstMs: first,
+            cpuMs: Self.threadCPU() - cpuBefore - readBackCPU, runs: SwitchCounts.since(runs), front: front)
         } else if changed {
           break
         }
@@ -451,16 +462,24 @@
         ("terminal → terminal", ids[0], ids[1]), ("terminal → GUI", ids[1], guis[0]), ("GUI → GUI", guis[0], guis[1]),
         ("GUI → terminal", guis[1], ids[0]),
       ]
-      for _ in 0..<6 {
-        for (name, from, to) in routes {
+      // For profiling (`switchcost`): one direction only, more rounds (AcceptanceCheck's header).
+      let only = UserDefaults.standard.string(forKey: "WaviSwitchRoute").flatMap { Int($0) }
+      let rounds = UserDefaults.standard.string(forKey: "WaviSwitchRounds").flatMap { Int($0) } ?? 6
+      for _ in 0..<rounds {
+        for (index, (name, from, to)) in routes.enumerated() where only == nil || only == index {
           if layout.active() != from {
             layout.setActive(from)
             await Self.settle(600)
           }
-          if let cost = await switchCost(to: to) { costs[name, default: []].append(cost) }
+          let drawn = (terminalView(to) as? TerminalView)?.drawCount ?? 0
+          var cost = await switchCost(to: to)
           await Self.settle(400)
+          cost?.toTerminal = terminalView(to) != nil
+          cost?.draws = ((terminalView(to) as? TerminalView)?.drawCount ?? 0) - drawn
+          if let cost { costs[name, default: []].append(cost) }
         }
       }
+      let expected = rounds * (only == nil ? routes.count : 1)
       var all: [SwitchCost] = []
       var lines: [String] = []
       for (name, _, _) in routes {
@@ -473,22 +492,34 @@
         let frames = list.map { Double($0.frames) }
         let runs = { (part: SwitchCounts.Part) in list.map { $0.runs[part] ?? 0 }.max() ?? 0 }
         let sum = { (part: SwitchCounts.Part) in list.map { $0.runs[part] ?? 0 }.reduce(0, +) }
+        let screens = list.map(\.draws).reduce(0, +)
         lines.append(
           "\(name) (\(list.count)): main-thread CPU p50 \(Self.median(cpu)) / max \(Int(cpu.max() ?? 0)) ms, first change p50 \(Self.median(firsts)) / max \(Int(firsts.max() ?? 0)) ms, content p50 \(Self.median(content)) / p95 \(Self.percentile(content, 0.95)) / max "
             + "\(Int(content.max() ?? 0)) ms, frames p50 \(Self.median(frames)) / max \(Int(frames.max() ?? 0)), stall p50 "
             + "\(Self.median(stalls)) / p95 \(Self.percentile(stalls, 0.95)) / max \(Int(stalls.max() ?? 0)) ms, runs per "
             + "switch (max): window body \(runs(.window)), window init \(runs(.windowInit)), detail column "
             + "\(runs(.detail)), sidebar list \(runs(.sidebar)), toolbar \(runs(.toolbar)); in all: composers made "
-            + "\(sum(.composerMade)), chats drawn \(sum(.chat)), transcripts drawn \(sum(.transcript))")
+            + "\(sum(.composerMade)), chats drawn \(sum(.chat)), transcripts drawn \(sum(.transcript)), terminal "
+            + "screens drawn \(screens)")
       }
       let worstStall = all.map(\.stallMs).max() ?? 999
       let frames = all.map { Double($0.frames) }
+      let front = all.count(where: \.front)
       check(
         "switch: terminal and GUI sessions (300-item transcripts) show complete within \(Self.switchFramesBudget) "
           + "display frames (p50) and the main thread never stalls more than \(Self.switchStallBudgetMs) ms",
-        all.count == 24 && worstStall <= Self.switchStallBudgetMs
+        all.count == expected && worstStall <= Self.switchStallBudgetMs
           && Self.median(frames) <= Self.switchFramesBudget,
-        lines.joined(separator: "; ") + "; content = the session area's read-back stays the same twice in a row")
+        lines.joined(separator: "; ") + "; content = the session area's read-back stays the same twice in a row; the "
+          + "app was in front for \(front) of \(all.count) switches")
+      // A terminal coming back into the window draws its screen once: taken out of the window and put back, its colours
+      // are the same and are not painted again (painting them drops SwiftTerm's cached attributes and draws the whole
+      // screen a second time; ROADMAP P14).
+      let toTerminal = all.filter { $0.toTerminal }
+      check(
+        "switch: a terminal shown again draws its screen once",
+        !toTerminal.isEmpty && toTerminal.allSatisfy { $0.draws == 1 },
+        "screens drawn by each switch to a terminal, to 400 ms after it: \(toTerminal.map(\.draws))")
       // The window itself never runs again for a switch, nor the toolbar's content: only the views that show the
       // session do (ROADMAP P14).
       let windowRuns = all.map { ($0.runs[.window] ?? 0) + ($0.runs[.windowInit] ?? 0) }.max() ?? 0
@@ -496,7 +527,7 @@
       check(
         "switch: a session switch runs neither MainWindow's body nor its init, nor the toolbar's content (the views "
           + "showing the session do)",
-        all.count == 24 && windowRuns == 0 && toolbarRuns == 0,
+        all.count == expected && windowRuns == 0 && toolbarRuns == 0,
         "most runs in one switch: window body and init \(windowRuns), toolbar \(toolbarRuns) (of \(all.count) switches)"
       )
       await keptChatsStayStill(guis[0], states[guis[0]] ?? GuiState(), other: ids[1])
@@ -512,7 +543,7 @@
       check(
         "switch: a chat shown again is the one kept off screen: no switch makes its composer or draws its transcript "
           + "again",
-        all.count == 24 && made == 0 && redrawn == 0,
+        all.count == expected && made == 0 && redrawn == 0,
         "in \(all.count) switches: composers made \(made), transcripts drawn \(redrawn); with the \(guis.count) chats "
           + "kept off screen and once they are let go: the app's footprint \(withKept.footprint / 1_048_576) → "
           + "\(withoutKept.footprint / 1_048_576) MB, its heap in use \(withKept.heap / 1_048_576) → "

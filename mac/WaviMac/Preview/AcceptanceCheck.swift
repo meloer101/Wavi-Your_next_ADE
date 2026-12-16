@@ -18,7 +18,9 @@
 // - ultracode: a terminal printing a Claude prompt box with and without `ultracode` on its border: the toolbar's mark
 //   (Figma 147N) follows it, a screen with no box keeps it; the mark drawn off screen in both appearances
 //   (`ultracode-light.png`, `ultracode-dark.png` in `<profile>/acceptance`).
-// - switchcost: the switch part's terminal / GUI timing alone (two fresh terminals), for profiling it.
+// - switchcost: the switch part's terminal / GUI timing alone (two fresh terminals), for profiling it;
+//   `-WaviSwitchRoute 0…3` runs only one of its four directions (terminal → terminal, terminal → GUI, GUI → GUI,
+//   GUI → terminal; the switch back is not measured) and `-WaviSwitchRounds <n>` that many rounds (6), for `sample`.
 // - typing: 20 keys/s for 5 s into a pane that streams (the fake agent at 40 lines/s, then a flood): screen updates,
 //   draws and daemon messages per second against the same 5 s without keys, and the longest main-thread stall.
 // - git: a 5001-commit repository (the git-panel-perf.spec.ts fixture, built with git fast-import): the Git 图谱's first
@@ -582,7 +584,7 @@
     }
 
     /// When the last display frames came (the link's callback), oldest first.
-    private var times: [CFTimeInterval] = []
+    private(set) var times: [CFTimeInterval] = []
 
     /// When the first display frame at or after `time` came: one already delivered, else the next (now, when the
     /// fallback ended the wait). A task waiting for the frame resumes later than the frame while the main thread lays
