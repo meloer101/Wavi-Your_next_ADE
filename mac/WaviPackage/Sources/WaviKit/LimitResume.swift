@@ -120,7 +120,8 @@ public enum LimitResume {
     case .agent(.claude):
       return session.status == .error && failure?.reason == "rate_limit"
     case .agent(.codex):
-      guard session.status == .idle || session.status == .doneUnread, let started = session.turnStartedAt else {
+      // 出错 when its screen showed the error that ended the turn (TurnErrorScreen).
+      guard [.idle, .doneUnread, .error].contains(session.status), let started = session.turnStartedAt else {
         return false
       }
       return (session.finishedAt ?? 0) < started

@@ -21,7 +21,8 @@ private func probed(_ body: String) -> String {
         "# Defined via `source`\nfunction claude --wraps='claude --settings x' --description 'alias claude=claude --settings x'\n  command claude --settings x $argv\nend"
       )) == ClaudeFunctionSettings(value: "x", afterArguments: false))
   #expect(
-    ClaudeFunctionSettings.find(probeOutput: probed(#"claude() { command claude "$@" --settings "{\"model\":\"opus\"}"; }"#))
+    ClaudeFunctionSettings.find(
+      probeOutput: probed(#"claude() { command claude "$@" --settings "{\"model\":\"opus\"}"; }"#))
       == ClaudeFunctionSettings(value: #"{"model":"opus"}"#, afterArguments: true))
   // No function, or one without the flag.
   #expect(ClaudeFunctionSettings.find(probeOutput: probed("")) == nil)

@@ -183,15 +183,21 @@ private final class LaunchFixture {
 
   @Test func aClaudeFunctionWithItsOwnSettingsGetsOneFileWithBoth() async throws {
     // The function's `--settings` comes after the call's arguments: it would win, so the launch skips the function.
-    let userFile = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-user-\(UUID().uuidString.prefix(8)).json").path
+    let userFile = FileManager.default.temporaryDirectory
+      .appendingPathComponent("wavi-user-\(UUID().uuidString.prefix(8)).json").path
     defer { try? FileManager.default.removeItem(atPath: userFile) }
-    try #"{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]},"permissions":{"allow":["Read"]},"statusLine":{"type":"command","command":"their-line"}}"#
-      .write(toFile: userFile, atomically: true, encoding: .utf8)
-    let probe = "rc noise\n__WAVI_CLAUDE_FUNCTION__\nclaude () {\n\tcommand claude \"$@\" --settings \(userFile)\n}\n__WAVI_CLAUDE_FUNCTION_END__\n"
+    let userSettings =
+      #"{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]},"#
+      + #""permissions":{"allow":["Read"]},"statusLine":{"type":"command","command":"their-line"}}"#
+    try userSettings.write(toFile: userFile, atomically: true, encoding: .utf8)
+    let probe =
+      "rc noise\n__WAVI_CLAUDE_FUNCTION__\nclaude () {\n\tcommand claude \"$@\" --settings \(userFile)\n}\n"
+      + "__WAVI_CLAUDE_FUNCTION_END__\n"
     let f = try LaunchFixture(claudeFunction: probe)
     let hooks = try await f.ready(.agent(.claude), "s1")
     let path = try #require(hooks.settingsPath)
-    #expect(path.hasPrefix((f.profile as NSString).appendingPathComponent("daemon/claude-settings-")) && path.hasSuffix(".json"))
+    let daemonDir = (f.profile as NSString).appendingPathComponent("daemon")
+    #expect(path.hasPrefix(daemonDir + "/claude-settings-") && path.hasSuffix(".json"))
     #expect(hooks.skipShellFunction && hooks.env["TR_USER_STATUSLINE"] == "their-line")
     #expect(f.mode(path) == 0o600)
     let merged = try #require(OrderedJSON.parse(try String(contentsOfFile: path, encoding: .utf8)))
@@ -207,7 +213,8 @@ private final class LaunchFixture {
 
     // Its `--settings` before the arguments: our file is last anyway, the function runs.
     let before = try LaunchFixture(
-      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\nclaude() { command claude --settings '{\"model\":\"sonnet\"}' \"$@\"; }\n__WAVI_CLAUDE_FUNCTION_END__")
+      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\n"
+        + "claude() { command claude --settings '{\"model\":\"sonnet\"}' \"$@\"; }\n__WAVI_CLAUDE_FUNCTION_END__")
     let inline = try await before.ready(.agent(.claude), "s2")
     #expect(!inline.skipShellFunction)
     let inlinePath = try #require(inline.settingsPath)
@@ -219,7 +226,8 @@ private final class LaunchFixture {
     let plain = try await LaunchFixture().ready(.agent(.claude), "s3")
     #expect(plain.settingsPath?.hasSuffix("daemon/claude-settings.json") == true && !plain.skipShellFunction)
     let unreadable = try await LaunchFixture(
-      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\nclaude() { command claude --settings $SOMEWHERE/x.json \"$@\"; }\n__WAVI_CLAUDE_FUNCTION_END__"
+      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\nclaude() { command claude --settings $SOMEWHERE/x.json \"$@\"; }\n"
+        + "__WAVI_CLAUDE_FUNCTION_END__"
     ).ready(.agent(.claude), "s4")
     #expect(unreadable.settingsPath?.hasSuffix("daemon/claude-settings.json") == true)
   }
@@ -330,4 +338,20 @@ private final class LaunchFixture {
     handler(RelayedHook(sessionId: "nobody", event: "Stop", agent: "claude", payload: .null)) { answer = ($0, $1) }
     #expect(answer?.0 == 404 && answer?.1 == "")
   }
+}
+
+@Test func theLaunchMarkerKeyIsMadeOnceAndKeptPrivate() throws {
+  let profile = FileManager.default.temporaryDirectory
+    .appendingPathComponent("wavi-key-\(UUID().uuidString.prefix(8))").path
+  defer { try? FileManager.default.removeItem(atPath: profile) }
+  let key = try #require(LaunchMarkerKey.load(profileDir: profile))
+  #expect(key.count == 32)
+  #expect(LaunchMarkerKey.load(profileDir: profile) == key)
+  let path = (profile as NSString).appendingPathComponent(LaunchMarkerKey.fileName)
+  let mode = (try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue
+  #expect(mode == 0o600)
+  // A file that is not a key is replaced.
+  try "junk".write(toFile: path, atomically: true, encoding: .utf8)
+  let replaced = try #require(LaunchMarkerKey.load(profileDir: profile))
+  #expect(replaced != key && LaunchMarkerKey.load(profileDir: profile) == replaced)
 }

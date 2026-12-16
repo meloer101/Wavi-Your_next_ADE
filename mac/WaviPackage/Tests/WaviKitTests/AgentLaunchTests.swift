@@ -304,8 +304,9 @@ func theLaunchScriptSignsItsMarkerAndKeepsTheTokenFromTheAgent(_ shell: String) 
 @Test func fishTakesTheTokenWithItsOwnSyntax() throws {
   var options = AgentLaunchOptions()
   options.tokenMarker = true
-  let script = try AgentLaunch.shellArgs(.agent(.claude), realCwd: "/tmp", shell: "/opt/homebrew/bin/fish", options: options)
-    .last!
+  let args = try AgentLaunch.shellArgs(
+    .agent(.claude), realCwd: "/tmp", shell: "/opt/homebrew/bin/fish", options: options)
+  let script = args.last!
   #expect(script.hasPrefix("set -g __wavi_marker_token $WAVI_MARKER_TOKEN; set -e WAVI_MARKER_TOKEN; "))
   #expect(script.contains(#"printf '\033]7771;%s;exit;%s\007' $__wavi_marker_token $status"#))
   #expect(script.contains(#"printf '\033]7771;%s;missing\007' $__wavi_marker_token; end"#))

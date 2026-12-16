@@ -57,7 +57,7 @@
       status.post = { _ in }
       status.setBadge = { _ in }
       status.readScreen = { screens[$0] ?? "" }
-      let hooks = AgentHooks()
+      let hooks = AgentHooks(keepsStatus: false)
       hooks.status = status
       let signals = SessionSignals(hooks: hooks, issues: LaunchIssues())
       signals.write = { written.append(($0, $1)) }

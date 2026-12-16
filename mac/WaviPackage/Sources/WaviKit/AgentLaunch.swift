@@ -435,8 +435,10 @@ public enum AgentLaunch {
     let token = "__wavi_marker_token"
     let takeToken =
       !options.tokenMarker
-      ? "" : fish ? "set -g \(token) $\(markerTokenVariable); set -e \(markerTokenVariable); "
-      : "\(token)=$\(markerTokenVariable); unset \(markerTokenVariable); "
+      ? ""
+      : fish
+        ? "set -g \(token) $\(markerTokenVariable); set -e \(markerTokenVariable); "
+        : "\(token)=$\(markerTokenVariable); unset \(markerTokenVariable); "
     let before = takeToken + setup
     // A level's variables (Goose `GOOSE_MODE`, Pi's `WAVI_PI_PERMISSION`) through `env`, for this launch only.
     let vars = (try permissionLaunch(agent, options).env ?? []).map { "\($0.name)=\($0.value)" }

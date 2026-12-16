@@ -19,9 +19,19 @@ import WaviKit
 
 @MainActor
 final class AgentHooks {
-  /// The window's live status; nil until the window is up.
+  /// The window's live status; nil until the window is up. It keeps each session's status in the profile, so the next
+  /// run of the app shows an agent it reattaches as it was (`keepsStatus`).
   var status: StatusStore? {
-    didSet { status?.hooksHealth.server = serverHealth }
+    didSet {
+      status?.hooksHealth.server = serverHealth
+      if keepsStatus { status?.keep(in: (AppProfile.dir as NSString).appendingPathComponent("session-status.json")) }
+    }
+  }
+  /// False for a check's own hooks and store, which must not write the profile's status.
+  private let keepsStatus: Bool
+
+  init(keepsStatus: Bool = true) {
+    self.keepsStatus = keepsStatus
   }
   /// The hook socket's health, kept for a status store that comes later.
   private var serverHealth = HooksHealth.healthy {
