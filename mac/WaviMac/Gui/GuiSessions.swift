@@ -527,7 +527,12 @@ final class GuiEntry: ChatBackend {
     self.owner = owner
   }
 
-  func send(_ text: String, attachments: [String]) { owner?.send(self, text, attachments) }
+  /// The composer's send (the user's message, or a git button's on their click): the turn it starts is theirs
+  /// (`noteUserLine`, PRD F21 v1.198), so a report-woken leader's turn the user took over still notifies.
+  func send(_ text: String, attachments: [String]) {
+    SessionInput.noteUserLine(id)
+    owner?.send(self, text, attachments)
+  }
   func stop() { _ = session?.interrupt() }
   func choose(model: String) { owner?.set(self, .model, model) }
   func choose(effort: String) { owner?.set(self, .thoughtLevel, effort) }

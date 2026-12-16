@@ -342,10 +342,10 @@ struct OverviewBoard: View {
           Button("停止 \(running.count) 个") {
             for id in running { stop(id) }
           }
-          .disabled(running.isEmpty)
+          .disabled(running.isEmpty || batch.sending)
           .help(running.isEmpty ? Text("选中的会话都没在运行") : Text("向每个 agent 发送一次 Esc"))
           Button("关闭 \(ids.count) 个") { confirmClose = true }
-            .disabled(ids.isEmpty)
+            .disabled(ids.isEmpty || batch.sending)
         }
         if batch.sending {
           Text("正在发送…").font(.system(size: 12)).foregroundStyle(.secondary)

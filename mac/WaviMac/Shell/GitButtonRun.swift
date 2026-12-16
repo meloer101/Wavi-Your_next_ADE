@@ -541,8 +541,7 @@ enum AgentInput {
       guard let backend = gitButtons.chats.session(session).backend else {
         throw GitStepError(String(ui: "会话还没有启动"))
       }
-      // The user's click: the turn it starts is theirs (session-io.ts `submitPrompt` with `user`).
-      SessionInput.noteUserLine(session)
+      // The user's click: the turn it starts is theirs (GuiEntry.send notes it).
       backend.send(text, attachments: [])
       note(session, text)
       return
