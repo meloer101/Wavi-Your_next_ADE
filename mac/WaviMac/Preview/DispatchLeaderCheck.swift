@@ -2,7 +2,8 @@
 // steps on the same profile (whose settings.json has 设置 · 自动化 · leader 会话 on): a leader made through the
 // new-session sheet's form (作为 leader: main checkout, CLI only, its flags on the launch), its row and header, `wavi
 // tell` on its row until the user answers, `wavi adopt` of the user's session through the confirm bar and the adopted
-// child's header, a snapshot child whose worktree goes when it is closed, a GUI leader's dispatch drawn in its chat
+// child's header, the finished turns read on the user's behalf (the adopted child's, a report-woken leader turn; a held
+// report's turn reopened; the user's own turn announced), a snapshot child whose worktree goes when it is closed, a GUI leader's dispatch drawn in its chat
 // (the graph, the notice, a report card, the members strip) and `wavi schedule` / `schedules` / `unschedule` round trips
 // through the 定时任务 service. `-WaviDispatchShots <dir>` then draws Figma 148B–I off screen, light and dark.
 #if DEBUG
@@ -142,6 +143,8 @@
         under && hub.confirms.isEmpty && status.waviAsk(leader) == nil,
         "dispatchedBy \(store.session("s-user")?.dispatchedBy ?? "none")")
 
+      await quietTurns(hub, status, leader: leader, child: "s-user", wavi: wavi, check: check)
+
       // 4. A snapshot child: its worktree is removed when its last session closes.
       try? "# demo\nWIP\n".write(toFile: main.path + "/README.md", atomically: true, encoding: .utf8)
       let snapRun = await wavi(leader, false, false, ["run", "claude", "Read the draft", "--base", "snapshot"])
@@ -176,6 +179,81 @@
       // 148F–I before the leader closes: 148I's bar is what waits under it.
       shots.figmaParts(hub: hub, heldUnder: leader)
       await closing(store, terminals, guis, hub, status, leader: leader, wavi: wavi, check: check)
+    }
+
+    /// Finished turns read on the user's behalf (status/bridge.ts `finishReported`, PRD F21 回报 · 不打扰人 and v1.198):
+    /// the adopted child's turn ends read, with no notification, while its report goes to the leader; a report that
+    /// cannot go in (the leader's Claude has told Wavi no inbox yet) waits for 送进去 and the turn is the user's to read
+    /// after all (`reopenFinish`); once the report goes in, the leader's turn it wakes ends quietly; a turn the user
+    /// started there with a line of their own after the report is announced as usual. Turns are scripted as hook events
+    /// on the real status store; nothing is shown, so nothing is read by looking. The leader's inbox is forgotten again
+    /// at the end.
+    private static func quietTurns(
+      _ hub: DispatchHub, _ status: StatusStore, leader: String, child: String, wavi: Wavi, check: Check
+    ) async {
+      var posted: [StatusNotification] = []
+      let post = status.post
+      status.post = { posted.append($0) }
+      defer { status.post = post }
+      func notified(_ id: String) -> Bool { posted.contains { $0.tag == id } }
+      func turn(_ id: String) {
+        status.setViewing(shown: [], focused: false)
+        status.handle(id, .promptSubmit(prompt: "go"))
+        status.handle(id, .stop(message: "done", workflows: nil))
+      }
+      func reports() -> Int { (hub.held[leader] ?? []).filter { if case .report = $0 { true } else { false } }.count }
+      let heldBefore = reports()
+      // The adopted session was never shown: its agent starts now, as far as its status goes. The leader's turn the
+      // user's line in step 2 started ends first: a turn that began before a report went in stays the user's.
+      status.signal(child, .launch)
+      status.handle(leader, .stop(message: "kept", workflows: nil))
+
+      turn(child)
+      let quiet = status.state(child)?.status
+      let quietNoted = notified(child)
+      let held = await wait(seconds: 15) { reports() > heldBefore }
+      _ = await wait(seconds: 5) { notified(child) }
+      check(
+        "a dispatched child's finished turn goes to its dispatcher: read, no notification; held for 送进去, it is the "
+          + "user's to read after all, with the notification",
+        quiet == .idle && !quietNoted && held && status.state(child)?.status == .doneUnread && notified(child),
+        "on finishing \(quiet.map { "\($0)" } ?? "none"), noted \(quietNoted); held \(held), then "
+          + "\(status.state(child).map { "\($0.status)" } ?? "none"), noted \(notified(child))")
+
+      // The leader's Claude tells Wavi its inbox (any `wavi` it runs): reports go in from now on.
+      _ = await wavi(leader, false, true, ["ls"])
+      posted = []
+      turn(child)
+      let delivered = await wait(seconds: 15) {
+        hub.reportQueue(leader).pending.isEmpty && reports() == heldBefore + 1
+      }
+      // The delivery returns after the queue empties.
+      try? await Task.sleep(for: .seconds(1))
+      turn(leader)
+      let woken = status.state(leader)?.status
+      try? await Task.sleep(for: .seconds(StatusRules.doneCoalesce + 1))
+      check(
+        "the leader's turn a delivered report woke ends quietly: read, no notification; the child's did too",
+        delivered && woken == .idle && !notified(leader) && status.state(child)?.status == .idle && !notified(child),
+        "delivered \(delivered) (held \(reports() - heldBefore)), leader \(woken.map { "\($0)" } ?? "none") noted "
+          + "\(notified(leader)), child \(status.state(child).map { "\($0.status)" } ?? "none") noted \(notified(child))"
+      )
+
+      posted = []
+      turn(child)
+      _ = await wait(seconds: 15) { hub.reportQueue(leader).pending.isEmpty }
+      try? await Task.sleep(for: .seconds(1))
+      // The user answers in the leader's terminal after the report went in: that turn is theirs.
+      TerminalInput.typing.noteInput(leader, "yes, go on\r", now: TerminalInput.nowMs)
+      turn(leader)
+      let mine = status.state(leader)?.status
+      let announced = await wait(seconds: Int(StatusRules.doneCoalesce) + 3) { notified(leader) }
+      check(
+        "a leader's turn the user started with a line of their own after the report is announced as usual",
+        mine == .doneUnread && announced,
+        "leader \(mine.map { "\($0)" } ?? "none"), noted \(announced)")
+      // The steps after this one expect the leader without an inbox (what Wavi tells it waits under it).
+      hub.service?.broker.forgetInbox(leader)
     }
 
     /// A GUI dispatcher's dispatch in its chat (e2e gui-dispatch): fake-claude's "dispatch" turn runs two `wavi run`.

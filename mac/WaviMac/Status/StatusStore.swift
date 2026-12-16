@@ -95,6 +95,12 @@ final class StatusStore {
   @ObservationIgnored var noticeTitle: (String) -> String = { $0 }
   /// The events that name a session (its first prompt, the agent's own title), for WorkspaceStore.applyTitle.
   @ObservationIgnored var onTitle: ((String, AgentEvent) -> Void)?
+  /// Whether a turn that just finished was read on the user's behalf (controller.ts `finishReported`, PRD F21 回报 ·
+  /// 不打扰人): a dispatched child's, whose report goes to its dispatcher, or a leader's that a report woke. Such a turn
+  /// ends idle, with no notification; `next` is the state it ends in.
+  @ObservationIgnored var finishReported: ((_ id: String, _ next: SessionState) -> Bool)?
+  /// Finished turns read on the dispatcher's behalf (`finishReported`), until their status moves on.
+  @ObservationIgnored private var quieted: Set<String> = []
   /// Every change of a session's state, with the signal that made it: dispatch's reports (DispatchHub, PRD F21).
   @ObservationIgnored var onChange: ((String, SessionState, SessionState, Signal) -> Void)?
   /// More listeners of the same changes (自动化's runners), told after `onChange`.
@@ -143,6 +149,7 @@ final class StatusStore {
     lives[id] = nil
     fallbacks[id] = nil
     pendingDone.removeAll { $0 == id }
+    quieted.remove(id)
     hooksHealth.reset(id)
     facts.forget(id)
     updateBadge()
@@ -199,8 +206,14 @@ final class StatusStore {
 
   private func apply(_ id: String, _ signal: Signal) {
     guard let previous = states[id] else { return }
-    let next = SessionStateMachine.reduce(previous, signal, now: now(), lang: lang)
+    var next = SessionStateMachine.reduce(previous, signal, now: now(), lang: lang)
     guard next != previous else { return }
+    if next.status == .doneUnread, previous.status != .doneUnread, finishReported?(id, next) == true {
+      next.status = .idle
+      quieted.insert(id)
+    } else if next.status != previous.status {
+      quieted.remove(id)
+    }
     states[id] = next
     if SessionStateMachine.ticksFast(next) { needsFastTicks?() }
     if next.hooksSilent != previous.hooksSilent { hooksHealth.setSilent(id, next.hooksSilent) }
@@ -209,13 +222,30 @@ final class StatusStore {
     publish(id, next)
     guard next.status != previous.status else { return }
     updateBadge()
-    switch StatusRules.notice(from: previous.status, to: next.status, lookedAt: lookedAt(id)) {
+    announce(id, from: previous.status, to: next.status)
+  }
+
+  /// The notification a status change gets, now or with the other finished turns.
+  private func announce(_ id: String, from previous: WaviKit.SessionStatus, to next: WaviKit.SessionStatus) {
+    switch StatusRules.notice(from: previous, to: next, lookedAt: lookedAt(id)) {
     case .none: break
     case .now: notify(id)
     case .coalesce:
       if !pendingDone.contains(id) { pendingDone.append(id) }
       if pendingDone.count == 1 { later(StatusRules.doneCoalesce) { [weak self] in self?.flushDone() } }
     }
+  }
+
+  /// The finished turn of `id` was read on its dispatcher's behalf (`finishReported`), but its report could not go in
+  /// (PRD F21: it waits for 送进去): it is the user's to read after all, with the usual notification
+  /// (controller.ts `reopenFinish`).
+  func reopenFinish(_ id: String) {
+    guard quieted.remove(id) != nil, var state = states[id], state.status == .idle else { return }
+    state.status = .doneUnread
+    states[id] = state
+    publish(id, state)
+    updateBadge()
+    if asks[id] == nil { announce(id, from: .idle, to: .doneUnread) }
   }
 
   func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
