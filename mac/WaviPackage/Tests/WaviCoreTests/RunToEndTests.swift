@@ -168,7 +168,7 @@ private func inRebase(_ worktree: String) async throws -> Bool {
     ])
     let result = try await cancelWhileHeld(dir) { try? await create.createWorktree(request) }
 
-    guard case .created(let path) = result else {
+    guard case .created(let path, _) = result else {
       Issue.record("not created: \(String(describing: result))")
       return
     }

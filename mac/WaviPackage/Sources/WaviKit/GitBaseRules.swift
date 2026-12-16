@@ -19,6 +19,25 @@ public struct BranchUpstream: Hashable, Sendable {
   }
 }
 
+/// The base on the remote it is pushed to and read from (`baseRemoteFor`): that remote and the branch there.
+public struct BaseOnRemote: Hashable, Sendable {
+  public var remote: String
+  /// The branch's name on `remote`: `master` for a local main that tracks origin/master.
+  public var branch: String
+
+  public init(remote: String, branch: String) {
+    self.remote = remote
+    self.branch = branch
+  }
+
+  /// `refs/heads/<branch>`: what a fetch of it names on the remote.
+  public var remoteRef: String { "refs/heads/\(branch)" }
+  /// `refs/remotes/<remote>/<branch>`: where it is fetched to, and what is compared against.
+  public var tracking: String { "refs/remotes/\(remote)/\(branch)" }
+  /// `<remote>/<branch>`, as the steps name it.
+  public var name: String { "\(remote)/\(branch)" }
+}
+
 public enum GitBaseRules {
   public static let fetchTimeoutMs = 60_000
   /// A fast-forward checks files out.
@@ -58,6 +77,16 @@ public enum GitBaseRules {
       return nil
     }
     return "\(remote)/\(up.remoteRef.jsDropFirst("refs/heads/".utf16.count))"
+  }
+
+  /// The base on `remote`: the branch its upstream names when that upstream is on `remote` (local main tracking
+  /// origin/master), else the base's own name.
+  public static func baseOnRemote(_ up: BranchUpstream, base: String, remote: String) -> BaseOnRemote {
+    let prefix = "refs/heads/"
+    if up.remote.jsEquals(remote), up.remoteRef.jsStarts(with: prefix), up.remoteRef.utf16.count > prefix.utf16.count {
+      return BaseOnRemote(remote: remote, branch: up.remoteRef.jsDropFirst(prefix.utf16.count))
+    }
+    return BaseOnRemote(remote: remote, branch: base)
   }
 
   // MARK: texts

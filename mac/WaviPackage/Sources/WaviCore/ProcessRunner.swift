@@ -98,7 +98,10 @@ private final class RunningChild: @unchecked Sendable {
   private var reaped = false
   private var stdout = ""
   private var stdoutUnits = 0
+  /// The tail of stderr; all of it until it grows past its head and tail together.
   private var stderr = ""
+  /// The first lines of a stderr that grew past its head and tail together (nil until then).
+  private var stderrHead: String?
   private var overflow = false
   private var finished = false
   private var exitCode: Int32?
@@ -322,10 +325,25 @@ private final class RunningChild: @unchecked Sendable {
         }
       }
     } else {
-      stderr = (stderr + errDecoder.decode(bytes)).jsSliceFromEnd(maxStderrUnits)
+      keepStderr(errDecoder.decode(bytes))
     }
     lock.unlock()
     if stopNow { stop() }
+  }
+
+  /// Adds to stderr, keeping its head and its last `maxStderrUnits` once it is longer than both. Called locked.
+  private func keepStderr(_ text: String) {
+    stderr += text
+    if stderrHead == nil, stderr.utf16.count > maxStderrHeadUnits + maxStderrUnits {
+      stderrHead = GitRun.stderrHead(stderr)
+    }
+    if stderrHead != nil { stderr = stderr.jsSliceFromEnd(maxStderrUnits) }
+  }
+
+  /// What stderr left: all of it, or its head and its tail.
+  private var keptStderr: String {
+    guard let stderrHead else { return stderr }
+    return GitRun.cutStderr(head: stderrHead, tail: stderr)
   }
 
   private func finishIfDone() {
@@ -335,8 +353,8 @@ private final class RunningChild: @unchecked Sendable {
     timer?.cancel()
     writer?.cancel()
     stdout += outDecoder.end()
-    let ran = Ran(
-      code: overflow ? -1 : code, stdout: stdout, stderr: (stderr + errDecoder.end()).jsSliceFromEnd(maxStderrUnits))
+    keepStderr(errDecoder.end())
+    let ran = Ran(code: overflow ? -1 : code, stdout: stdout, stderr: keptStderr)
     let done = self.done
     lock.unlock()
     done?(ran)
@@ -346,7 +364,7 @@ private final class RunningChild: @unchecked Sendable {
   private func fail(_ message: String) {
     lock.lock()
     finished = true
-    let ran = Ran(code: -1, stdout: "", stderr: stderr + message)
+    let ran = Ran(code: -1, stdout: "", stderr: keptStderr + message)
     let done = self.done
     lock.unlock()
     done?(ran)

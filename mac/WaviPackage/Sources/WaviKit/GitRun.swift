@@ -6,8 +6,11 @@
 public let gitTimeoutMs = 15_000
 /// stdout past this many UTF-16 units stops the command (code -1), unless the caller keeps only a tail.
 public let maxStdoutUnits = 8 * 1024 * 1024
-/// stderr keeps only its last this many UTF-16 units.
+/// stderr keeps only its last this many UTF-16 units, besides its head (`maxStderrHeadUnits`).
 public let maxStderrUnits = 8 * 1024
+/// A stderr longer than its head and tail together keeps its first lines up to this many UTF-16 units too: a long
+/// server message (GitHub's list of secrets) starts with the line that names the failure.
+public let maxStderrHeadUnits = 2 * 1024
 /// Where Homebrew and the system keep git and gh: an app started from Finder gets a minimal PATH.
 public let extraPath = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
 /// For commands that only read while an agent may be writing: never take the index lock (status would refresh it).
@@ -24,6 +27,16 @@ public enum GitRun {
     let start = -lines < 0 ? Swift.max(0, all.count - lines) : Swift.min(-lines, all.count)
     return all[start...].joined(separator: " ").jsSlice(0, max)
   }
+
+  /// The head a long stderr keeps: its whole lines within `maxStderrHeadUnits` (the first units of one longer line).
+  public static func stderrHead(_ text: String) -> String {
+    let head = text.jsSlice(0, maxStderrHeadUnits)
+    guard let newline = head.utf16.lastIndex(of: 0x0A) else { return head + "\n" }
+    return JSText.string(head.utf16[...newline])
+  }
+
+  /// A stderr cut in the middle: its head, a line saying something was left out, its tail.
+  public static func cutStderr(head: String, tail: String) -> String { head + "…\n" + tail }
 
   /// `PATH` of `environment` (empty entries dropped) with `extraPath` after it: `appPath` of run.ts.
   public static func appPath(_ environment: [String: String]) -> String {

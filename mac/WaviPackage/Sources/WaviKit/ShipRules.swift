@@ -301,9 +301,15 @@ public enum ShipRules {
     return (ref, remote, remoteRef)
   }
 
-  /// The refspec that fetches a pushed branch: into its remote-tracking ref when there is one, else only FETCH_HEAD.
-  public static func pushedRefspec(remoteRef: String, tracking: String?) -> String {
-    tracking.map { "+\(remoteRef):\($0)" } ?? remoteRef
+  /// The remote-tracking ref of a pushed branch (`remoteRef` on `remote`): `refs/remotes/<remote>/<branch there>`.
+  public static func pushedTracking(remote: String, remoteRef: String) -> String {
+    "refs/remotes/\(remote)/\(remoteRef.jsStarts(with: "refs/heads/") ? remoteRef.jsDropFirst(11) : remoteRef)"
+  }
+
+  /// The refspec that fetches a pushed branch: into its remote-tracking ref, also in a single-branch or shallow clone
+  /// whose fetch config maps none (so its ahead / behind can be counted after Wavi's next fetch of it).
+  public static func pushedRefspec(remoteRef: String, remote: String) -> String {
+    "+\(remoteRef):\(pushedTracking(remote: remote, remoteRef: remoteRef))"
   }
 
   /// git's answer to a fetch of a branch the remote does not have (`/couldn't find remote ref/i`).

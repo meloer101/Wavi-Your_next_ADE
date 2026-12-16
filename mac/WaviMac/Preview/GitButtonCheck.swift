@@ -1,7 +1,7 @@
 // `-WaviGitButtonCheck <out.json>` (Debug builds only): the toolbar's git button (PRD F16, Figma 139H / 139I / 139O)
 // on a throwaway repository with a bare origin and a fake gh (`-WaviGhPath`). Worktree a (feat-a, two uncommitted
-// files, sessions s-a shell and s-ac claude) runs 提交 → 撤销 → 提交 → 审阅 → 推送 → 创建 PR → 合并 through
-// GitButtons, as a click does (the first 提交 while a read of the worktree is under way); worktree x (feat-x) is a
+// files, sessions s-a shell and s-ac claude) runs 提交 → 撤销 → 提交 → 审阅 → 推送 → 创建 PR → 合并 → 同步 (origin/main
+// moved, the main checkout dirty) through GitButtons, as a click does (the first 提交 while a read of the worktree is under way); worktree x (feat-x) is a
 // rebase stopped on a conflict. Confirmations are answered yes and 审阅's text is noted, not sent (no agent starts).
 // Writes the results as JSON and quits.
 import Foundation
@@ -166,6 +166,25 @@ import WaviKit
         "合并 squashes feat-a into main",
         mainFiles.contains("a1.txt") && buttons.result(a)?.text == "已合并到 main",
         "\(merged) · \(String(describing: buttons.result(a)))")
+
+      // 同步 when origin/main moved and the local main cannot follow (its checkout has an uncommitted change): the
+      // step aligns with origin/main and its done line says so, not main.
+      _ = await git(a.root, ["push", "-q", "origin", "main"])
+      let side = a.root + "-upstream"
+      _ = await git(a.root, ["worktree", "add", "-q", "--detach", side, "refs/remotes/origin/main"])
+      try? "upstream\n".write(toFile: side + "/shared.txt", atomically: true, encoding: .utf8)
+      _ = await git(side, ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qam", "upstream"])
+      let upstream = await git(side, ["rev-parse", "HEAD"])
+      _ = await git(side, ["push", "-q", "origin", "HEAD:refs/heads/main"])
+      _ = await git(a.root, ["worktree", "remove", "--force", side])
+      try? "dirty\n".write(toFile: a.root + "/shared.txt", atomically: true, encoding: .utf8)
+      await buttons.run(.update, a)
+      let synced = await git(a.path, ["merge-base", upstream, "HEAD"]) == upstream
+      check(
+        "同步 names origin/main when the local main could not catch up",
+        buttons.result(a)?.text == "已从 origin/main 更新" && synced,
+        "\(String(describing: buttons.result(a))) · feat-a has the upstream commit: \(synced)")
+      _ = await git(a.root, ["checkout", "--", "shared.txt"])
 
       // 139I: a stopped rebase puts 解决冲突 first, the conflict group on top.
       let conflict = await state(x)

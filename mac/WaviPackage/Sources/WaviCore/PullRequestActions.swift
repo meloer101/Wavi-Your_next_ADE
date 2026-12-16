@@ -14,10 +14,13 @@ extension PullRequestService {
   /// `lastLines(ran.stderr || ran.stdout)`.
   func lastPrinted(_ ran: Ran) -> String { GitRun.lastLines(ran.stderr.isEmpty ? ran.stdout : ran.stderr) }
 
-  /// `refs/remotes/<remote>/<base>` when the remote has it, else the local base.
-  func baseRef(_ cwd: String, remote: String, base: String) async -> String {
-    await runner.refExists(cwd, "refs/remotes/\(remote)/\(base)")
-      ? "refs/remotes/\(remote)/\(base)" : "refs/heads/\(base)"
+  /// What a PR's commits are counted against: the base on its own remote (not the fork the branch is published to;
+  /// origin/master for a main that tracks it) when that ref exists, else the local base.
+  func baseRef(_ cwd: String, branch: String, base: String) async -> String {
+    if let on = await remotes.baseOnRemote(cwd, branch: branch, base: base), await runner.refExists(cwd, on.tracking) {
+      return on.tracking
+    }
+    return "refs/heads/\(base)"
   }
 
   func subjects(_ cwd: String, baseRef: String, branch: String) async -> [String] {
@@ -56,7 +59,7 @@ extension PullRequestService {
     // The remote the preflight named (remoteFor), so 创建 PR is not offered and then refused.
     guard let remote = await remotes.remoteFor(cwd, branch: branch, base: base) else { return blocked(text.noRemote) }
     guard let place = await prRepoFor(cwd, remote: remote) else { return blocked(text.notGitHub(remote)) }
-    let baseRef = await baseRef(cwd, remote: remote, base: base)
+    let baseRef = await baseRef(cwd, branch: branch, base: base)
     guard let ahead = await countCommits(cwd, "\(baseRef)..refs/heads/\(branch)") else {
       return blocked(text.noBase(base))
     }
@@ -229,10 +232,10 @@ extension PullRequestService {
     let cwd = info.cwd
     guard let branch = info.branch else { return .refused(message: text.detachedPr) }
     guard let base = info.base, base != branch else { return .refused(message: text.isBasePr) }
-    guard let remote = await remotes.remoteFor(cwd, branch: branch, base: base) else {
+    guard await remotes.remoteFor(cwd, branch: branch, base: base) != nil else {
       return .refused(message: text.noRemote)
     }
-    let baseRef = await baseRef(cwd, remote: remote, base: base)
+    let baseRef = await baseRef(cwd, branch: branch, base: base)
     async let log = subjects(cwd, baseRef: baseRef, branch: branch)
     async let template = prTemplate(cwd)
     let (lines, found) = await (log, template)

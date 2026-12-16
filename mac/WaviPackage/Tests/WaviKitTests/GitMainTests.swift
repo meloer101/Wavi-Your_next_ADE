@@ -144,3 +144,46 @@ private func strings(_ value: JSONValue?) -> [String] { value?.array?.compactMap
       "\(name)")
   }
 }
+
+/// The base on its remote (no TS counterpart: ROADMAP N6 G1): the branch its upstream names there, else its own name.
+@Test func baseOnRemoteNamesTheBranchThere() {
+  let renamed = GitBaseRules.baseOnRemote(
+    BranchUpstream(remote: "origin", remoteRef: "refs/heads/master"), base: "main", remote: "origin")
+  #expect(renamed == BaseOnRemote(remote: "origin", branch: "master"))
+  #expect(renamed.tracking == "refs/remotes/origin/master")
+  #expect(renamed.remoteRef == "refs/heads/master")
+  #expect(renamed.name == "origin/master")
+  // An upstream on another remote, none, or not a branch: the base's own name on the remote picked.
+  for up in [
+    BranchUpstream(remote: "fork", remoteRef: "refs/heads/master"), BranchUpstream(remote: "", remoteRef: ""),
+    BranchUpstream(remote: "origin", remoteRef: "refs/heads/"), BranchUpstream(remote: "origin", remoteRef: "HEAD"),
+  ] {
+    #expect(
+      GitBaseRules.baseOnRemote(up, base: "main", remote: "origin") == BaseOnRemote(remote: "origin", branch: "main"))
+  }
+  #expect(
+    GitBaseRules.baseOnRemote(
+      BranchUpstream(remote: "origin", remoteRef: "refs/heads/release/1"), base: "rel", remote: "origin"
+    ).tracking
+      == "refs/remotes/origin/release/1")
+}
+
+/// A pushed branch is fetched into its remote-tracking ref also when git keeps none (single-branch clone).
+@Test func aPushedBranchIsFetchedIntoItsTrackingRef() {
+  #expect(ShipRules.pushedTracking(remote: "origin", remoteRef: "refs/heads/feat/x") == "refs/remotes/origin/feat/x")
+  #expect(
+    ShipRules.pushedRefspec(remoteRef: "refs/heads/feat", remote: "fork") == "+refs/heads/feat:refs/remotes/fork/feat")
+}
+
+/// What 已提交 asks git about: the counterpart on the base's remote, unless it is missing, the same commit, or the
+/// branch checked out is that remote branch itself.
+@Test func remoteAheadCandidateIsTheBaseOnItsRemote() {
+  let counterpart = "refs/remotes/origin/master"
+  #expect(
+    GitGraph.remoteAheadCandidate(counterpart: counterpart, branch: "feat", local: "a1", remote: "b2") == counterpart)
+  #expect(GitGraph.remoteAheadCandidate(counterpart: counterpart, branch: "feat", local: "a1", remote: "a1") == nil)
+  #expect(GitGraph.remoteAheadCandidate(counterpart: counterpart, branch: "feat", local: nil, remote: "b2") == nil)
+  #expect(GitGraph.remoteAheadCandidate(counterpart: counterpart, branch: "feat", local: "a1", remote: "") == nil)
+  #expect(
+    GitGraph.remoteAheadCandidate(counterpart: counterpart, branch: "origin/master", local: "a1", remote: "b2") == nil)
+}

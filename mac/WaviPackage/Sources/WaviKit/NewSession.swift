@@ -78,8 +78,18 @@ public enum WorktreeCreateRefusal: String, Hashable, Sendable {
 }
 
 public enum WorktreeCreateResult: Hashable, Sendable {
-  case created(path: String)
+  /// `notes`: what went wrong without stopping the worktree (empty when nothing did).
+  case created(path: String, notes: [WorktreeCreateNote])
   case refused(reason: WorktreeCreateRefusal, message: String?)
+}
+
+/// Something creating a worktree could not do that still left it usable.
+public enum WorktreeCreateNote: Hashable, Sendable {
+  /// The fetch before branching failed (offline, a login git cannot ask for): the branch started from the local refs.
+  case fetchFailed(GitFailure)
+  /// `branch.<name>.base` was not written (what git printed): the Worktree view and the merge fall back on the main
+  /// branch.
+  case baseNotSaved(String)
 }
 
 public enum BranchNameProblem: String, Hashable, Sendable {

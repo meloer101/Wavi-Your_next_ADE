@@ -77,10 +77,40 @@ private func sh(_ cwd: String, _ args: String...) async throws -> String {
     #expect(ran.stdout.hasSuffix("99999\n100000\n"))
   }
 
-  @Test func keepsTheLastStderrUnitsOnly() async {
-    let ran = await shell("i=0; while [ $i -lt 3000 ]; do echo 'error line' >&2; i=$((i+1)); done; echo end >&2")
-    #expect(ran.stderr.utf16.count == maxStderrUnits)
+  @Test func keepsTheHeadAndTailOfALongStderr() async {
+    let ran = await shell(
+      "echo first >&2; i=0; while [ $i -lt 3000 ]; do echo 'error line' >&2; i=$((i+1)); done; echo end >&2")
+    let head = GitRun.stderrHead("first\n" + String(repeating: "error line\n", count: 3000))
+    #expect(ran.stderr.hasPrefix("first\nerror line\n"))
+    #expect(ran.stderr.hasPrefix(head + "…\n"))
+    #expect(ran.stderr.utf16.count == head.utf16.count + 2 + maxStderrUnits)
     #expect(ran.stderr.hasSuffix("error line\nend\n"))
+  }
+
+  @Test func keepsAShortStderrWhole() async {
+    // Past the tail's size but within head and tail together: nothing is cut.
+    let ran = await shell("i=0; while [ $i -lt 850 ]; do echo 'error line' >&2; i=$((i+1)); done")
+    #expect(ran.stderr == String(repeating: "error line\n", count: 850))
+  }
+
+  /// GitHub's push protection lists every secret it found: past 8 KiB the line naming the rule used to be cut, and
+  /// the rejection that is left read as a protected base (改为创建 PR).
+  @Test func aLongPushProtectionListStillClassifiesAsPushProtection() async {
+    let script = """
+      echo 'remote: error: GH013: Repository rule violations found for refs/heads/main.' >&2
+      echo 'remote: - GITHUB PUSH PROTECTION' >&2
+      echo 'remote:     - Push cannot contain secrets' >&2
+      i=0; while [ $i -lt 400 ]; do echo "remote:       commit: 0123456789abcdef path: config/key$i.txt:1" >&2; i=$((i+1)); done
+      echo ' ! [remote rejected] main -> main (push declined due to repository rule violations)' >&2
+      echo "error: failed to push some refs to 'github.com:o/r.git'" >&2
+      exit 1
+      """
+    let ran = await shell(script)
+    #expect(ran.stderr.utf16.count > maxStderrUnits)
+    let failure = GitFailures.classify(.push, ran.stderr, base: "main", lang: .zh)
+    #expect(failure.kind == .protectedBranch)
+    #expect(failure.message == "main 被推送保护拒绝：提交里有密钥")
+    #expect(failure.next == nil)
   }
 
   @Test func decodesUTF8CutBetweenReads() async {
