@@ -24,14 +24,16 @@ enum SidebarPanelStyle {
   /// chevron at 25 % (Time, Disclosure): the system's secondary and tertiary colours come out darker in the glass.
   static let secondary = NSColor.dynamic(light: .black.withAlphaComponent(0.5), dark: .white.withAlphaComponent(0.55))
   static let tertiary = NSColor.dynamic(light: .black.withAlphaComponent(0.25), dark: .white.withAlphaComponent(0.25))
-  /// The glass's 1 px rim, lit from the top left (138A2 renders it at 94 on the top and left edges, 83 on the bottom and
-  /// right in dark; a black 8 % line in light).
-  static let rimLit = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.28))
-  static let rimShade = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.23))
-  /// The glass's inner edge: just inside the rim it is darker, fading out over 8 pt (138A2: 9 → 15 in dark, 242 → 248
-  /// in light).
-  static let edge = NSColor.dynamic(light: .black.withAlphaComponent(0.025), dark: .black.withAlphaComponent(0.4))
-  static let edgeWidth = 8
+  /// The glass's rim, lit from the top left: in light a black 8 % line 1 pt wide (138A2). In dark Figma's GLASS effect
+  /// draws it as a hairline over the system glass's own lit edge, not as a 1 pt white line (the desktop app's render of
+  /// 138A2; the MCP render, which has no GLASS effect, drew a solid 1 pt line and made the panel read as a slab).
+  static let rimLit = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.22))
+  static let rimShade = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.12))
+  static func rimWidth(dark: Bool) -> CGFloat { dark ? 0.5 : 1 }
+  /// The glass's inner edge: just inside the rim it is darker, fading out (138A2 light: 242 → 248 over 8 pt; dark: a
+  /// softer, wider fall-off over 12 pt in the desktop render).
+  static let edge = NSColor.dynamic(light: .black.withAlphaComponent(0.025), dark: .black.withAlphaComponent(0.25))
+  static func edgeWidth(dark: Bool) -> Int { dark ? 12 : 8 }
 }
 
 extension NSColor {
@@ -53,7 +55,11 @@ extension NSColor {
 
 /// The sidebar column's background: the fill, the inner stroke, and the hook that gives the glass its shadow.
 struct SidebarPanel: View {
+  @Environment(\.colorScheme) private var scheme
+
   var body: some View {
+    let dark = scheme == .dark
+    let edgeWidth = SidebarPanelStyle.edgeWidth(dark: dark)
     let shape = RoundedRectangle(cornerRadius: SidebarPanelStyle.radius)
     let rim = LinearGradient(
       colors: [Color(nsColor: SidebarPanelStyle.rimLit), Color(nsColor: SidebarPanelStyle.rimShade)],
@@ -61,13 +67,13 @@ struct SidebarPanel: View {
     shape.fill(Color(nsColor: SidebarPanelStyle.fill))
       .overlay {
         // The inner edge as concentric 1 pt rings, not a blurred stroke: no offscreen pass for a view as tall as the window.
-        ForEach(0..<SidebarPanelStyle.edgeWidth, id: \.self) { ring in
-          let fade = 1 - Double(ring) / Double(SidebarPanelStyle.edgeWidth)
+        ForEach(0..<edgeWidth, id: \.self) { ring in
+          let fade = 1 - Double(ring) / Double(edgeWidth)
           shape.inset(by: CGFloat(ring + 1))
             .strokeBorder(Color(nsColor: SidebarPanelStyle.edge).opacity(fade * fade), lineWidth: 1)
         }
       }
-      .overlay(shape.strokeBorder(rim, lineWidth: 1))
+      .overlay(shape.strokeBorder(rim, lineWidth: SidebarPanelStyle.rimWidth(dark: dark)))
       .background(PanelShadow())
       .allowsHitTesting(false)
       .accessibilityHidden(true)
@@ -75,7 +81,8 @@ struct SidebarPanel: View {
 }
 
 /// Finds the glass view the sidebar column sits in (the system's floating sidebar) and sets its layer shadow: y 2, light
-/// blur 12 at black 10 %, dark blur 16 at black 45 % (Figma blur is twice Core Animation's shadow radius).
+/// blur 12 at black 10 %; dark blur 20 at black 15 %, as faint as the desktop render of 138A2 shows it (its 45 % drop
+/// shadow sits under the GLASS effect there) (Figma blur is twice Core Animation's shadow radius).
 private struct PanelShadow: NSViewRepresentable {
   func makeNSView(context: Context) -> PanelShadowView { PanelShadowView() }
   func updateNSView(_ view: PanelShadowView, context: Context) { view.apply() }
@@ -110,8 +117,8 @@ final class PanelShadowView: NSView {
     let dark = glass.effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     layer.masksToBounds = false
     layer.shadowColor = NSColor.black.cgColor
-    layer.shadowOpacity = dark ? 0.45 : 0.10
-    layer.shadowRadius = dark ? 8 : 6
+    layer.shadowOpacity = dark ? 0.15 : 0.10
+    layer.shadowRadius = dark ? 10 : 6
     // Down 2 pt: the layer's y runs up unless the view is flipped.
     layer.shadowOffset = CGSize(width: 0, height: glass.isFlipped ? 2 : -2)
     layer.shadowPath = CGPath(
