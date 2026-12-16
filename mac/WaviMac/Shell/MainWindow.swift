@@ -77,7 +77,8 @@ struct MainWindow: View {
     _sessionTabs = State(
       initialValue: SessionTabs(
         state: { [windows] in main ? store.shell : store.shell.only(project: windows.record(key)?.projectId) },
-        status: status, grouping: windows.grouping, onClose: { DispatchHub.close($0, store: store) }))
+        status: status, grouping: windows.grouping, shownRow: { store.shownRow($0) },
+        expanded: { store.sidebar.expandedGroups }, onClose: { DispatchHub.close($0, store: store) }))
   }
 
   /// The session the preview shows first; none with `-WaviWelcome` (the welcome page, Figma 139L / 139N).
@@ -122,6 +123,11 @@ struct MainWindow: View {
 
   /// What the window lists: every project in the main window, its project in a secondary one.
   private var state: ShellState { isMain ? store.shell : store.shell.only(project: windows.record(key)?.projectId) }
+
+  /// The same without the shown tabs, what the sidebar's list is built from: a session switch does not change it.
+  private var sidebarState: ShellState {
+    isMain ? store.sidebar : store.sidebar.only(project: windows.record(key)?.projectId)
+  }
 
   /// How AppWindows opens the secondary windows and brings the main one forward (SwiftUI's openWindow).
   private func connectWindows() {
@@ -380,7 +386,7 @@ struct MainWindow: View {
       // with a 148 pt sidebar.
       Isolated {
         Sidebar(
-          groups: state.groups, columns: $columns, overview: isMain ? nil : { windows.askMain(.overview) },
+          groups: sidebarState.groups, columns: $columns, overview: isMain ? nil : { windows.askMain(.overview) },
           openProject: { opener.pick() })
       }
       .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)

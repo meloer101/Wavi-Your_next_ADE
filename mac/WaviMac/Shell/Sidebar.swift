@@ -57,14 +57,9 @@ struct Sidebar: View {
   /// The picks the sidebar still shows (a folded or closed row drops out).
   private var picks: [String] { sessions.visible.filter(picked.contains) }
 
-  /// The rows `sections` shows, top to bottom.
-  private func shown(_ sections: [SidebarSection]) -> [String] {
-    sections.filter { !sessions.collapsed.contains($0.id) }.flatMap { $0.rows.map(\.id) }
-  }
-
   var body: some View {
     #if DEBUG
-      let _ = ModelCheck.noteSidebar(sessions.open(groups))
+      let _ = ModelCheck.noteSidebar(sessions.open(groups), shown: store.shownRow)
     #endif
     ScrollViewReader { scroll in
       list
@@ -90,14 +85,14 @@ struct Sidebar: View {
       })
   }
 
-  /// The rows and what they show. A session switch does not run it: the rows read the selection themselves
-  /// (OverviewItem, SessionItem), so only their pills change (ROADMAP P14).
+  /// The rows and what they show. A session switch does not run it: the rows read the selection and their worktree's
+  /// shown tab themselves (OverviewItem, SessionItem, ShownRow), so only their pills and the rows whose worktree shows
+  /// another tab change (ROADMAP P14).
   private var list: some View {
     #if DEBUG
       let _ = SwitchCounts.note(.sidebar)
     #endif
     let sections = sessions.sections(groups)
-    let picks = shown(sections).filter(picked.contains)
     let keys = Self.listKeys(groups)
     return List {
       OverviewItem(layout: panes, value: attention) {
@@ -129,42 +124,44 @@ struct Sidebar: View {
               let trailing = row.fold == nil && row.after.isEmpty
               // The session and the lines under it are one row of the list: the sidebar list makes each of its rows
               // at least 40 high, which spread the 32 pt lines (Figma 142D: 30 + 2) 40 apart.
-              VStack(alignment: .leading, spacing: 0) {
-                SessionItem(
-                  id: row.id, picked: picked.contains(row.id), layout: panes, gapAbove: 2,
-                  gapBelow: trailing ? gap : 0
-                ) {
-                  click(row.id)
-                } label: {
-                  SessionRow(row: row)
-                    .padding(.leading, CGFloat(row.depth) * SideLineRow.indent)
-                }
-                .walkFrame("row:\(row.id)")
-                .sessionDragSource(row.id, layout: panes)
-                .contextMenu { rowMenu(row.id, picks: picks) }
-                if let fold = row.fold {
-                  SidebarItem(selected: false, gapAbove: 2, gapBelow: row.after.isEmpty ? gap : 0) {
-                    store.toggleGroup(owner: row.id, tabs: row.tabs)
-                  } label: {
-                    MembersFoldRow(fold: fold)
-                  }
-                  .accessibilityAddTraits(.isButton)
-                }
-                ForEach(row.after, id: \.id) { line in
-                  SidebarItem(
-                    selected: false, gapAbove: 2, gapBelow: line.id == row.after.last?.id ? gap : 0, trailing: 2
+              ShownRow(row: row, store: store) { shown in
+                VStack(alignment: .leading, spacing: 0) {
+                  SessionItem(
+                    id: shown.id, picked: picked.contains(shown.id), layout: panes, gapAbove: 2,
+                    gapBelow: trailing ? gap : 0
                   ) {
-                    // Figma 74D: a workflow run's row folds its phases; any other line selects its session.
-                    if line.kind == .workflow {
-                      sessions.toggleRun(line.id)
-                    } else {
-                      picked = []
-                      select(.session(line.sessionId))
-                    }
+                    click(shown.id)
                   } label: {
-                    SideLineRow(line: line)
+                    SessionRow(row: shown)
+                      .padding(.leading, CGFloat(shown.depth) * SideLineRow.indent)
                   }
-                  .walkFrame("line:\(line.id)")
+                  .walkFrame("row:\(shown.id)")
+                  .sessionDragSource(shown.id, layout: panes)
+                  .contextMenu { rowMenu(shown.id) }
+                  if let fold = shown.fold {
+                    SidebarItem(selected: false, gapAbove: 2, gapBelow: shown.after.isEmpty ? gap : 0) {
+                      store.toggleGroup(owner: shown.id, tabs: shown.tabs)
+                    } label: {
+                      MembersFoldRow(fold: fold)
+                    }
+                    .accessibilityAddTraits(.isButton)
+                  }
+                  ForEach(shown.after, id: \.id) { line in
+                    SidebarItem(
+                      selected: false, gapAbove: 2, gapBelow: line.id == shown.after.last?.id ? gap : 0, trailing: 2
+                    ) {
+                      // Figma 74D: a workflow run's row folds its phases; any other line selects its session.
+                      if line.kind == .workflow {
+                        sessions.toggleRun(line.id)
+                      } else {
+                        picked = []
+                        select(.session(shownSession(line.sessionId)))
+                      }
+                    } label: {
+                      SideLineRow(line: line)
+                    }
+                    .walkFrame("line:\(line.id)")
+                  }
                 }
               }
               .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
@@ -222,16 +219,22 @@ struct Sidebar: View {
     }
   }
 
+  /// The session a line hangs under, as its row's worktree shows it now: a line names its row by the sidebar model's
+  /// row, the worktree's first tab.
+  private func shownSession(_ rowId: String) -> String {
+    groups.lazy.flatMap(\.rows).first { $0.id == rowId }.map { store.shownRow($0).id } ?? rowId
+  }
+
   /// A row with the list's identity for it (`listKeys`).
   private struct KeyedRow {
     let key: String
     let row: SessionRowState
   }
 
-  /// Each row's identity in the list, by the row's session: its worktree's folder, which stays when another of the
-  /// worktree's tabs is shown and the row's session changes, so the list redraws the row in place instead of removing
-  /// it and inserting another (ROADMAP P14); the session itself for a row without a folder, or whose folder another row
-  /// has too. Scrolling to a row goes by it too.
+  /// Each row's identity in the list, by the row's session and its worktree's other tabs: its worktree's folder, which
+  /// stays when another of the worktree's tabs is shown, so the list redraws the row in place instead of removing it
+  /// and inserting another (ROADMAP P14); the session itself for a row without a folder, or whose folder another row
+  /// has too. Scrolling to a row goes by it too, from any of its tabs.
   private static func listKeys(_ groups: [ProjectGroupState]) -> [String: String] {
     let rows = groups.flatMap(\.rows)
     var folders: [String: Int] = [:]
@@ -239,7 +242,8 @@ struct Sidebar: View {
     var keys: [String: String] = [:]
     for row in rows {
       let folder = row.worktreePath.flatMap { folders[$0] == 1 ? $0 : nil }
-      keys[row.id] = folder.map { "worktree:" + $0 } ?? row.id
+      let key = folder.map { "worktree:" + $0 } ?? row.id
+      for id in [row.id] + row.members.map(\.id) where keys[id] == nil { keys[id] = key }
     }
     return keys
   }
@@ -291,7 +295,7 @@ struct Sidebar: View {
     let expanded = !sessions.collapsed.contains(section.id)
     let toggle = {
       if expanded { sessions.collapsed.insert(section.id) } else { sessions.collapsed.remove(section.id) }
-      picked.subtract(section.rows.map(\.id))
+      picked.subtract(section.rows.flatMap { [$0.id] + $0.members.map(\.id) })
     }
     switch section.kind {
     case .project(let group):
@@ -357,7 +361,9 @@ struct Sidebar: View {
   /// A row's context menu (141E; session-actions.ts `openSessionContextMenu`); on one of several picked rows, closing
   /// them all (141F, `openPickedSessionsMenu`).
   @ViewBuilder
-  private func rowMenu(_ id: String, picks: [String]) -> some View {
+  private func rowMenu(_ id: String) -> some View {
+    // The picks only while this row is one of several: working them out reads every row's shown tab.
+    let picks = picked.count > 1 && picked.contains(id) ? self.picks : []
     if picks.count > 1, picks.contains(id) {
       Button("关闭 \(picks.count) 个会话") { close(picks) }
     } else {
@@ -547,6 +553,24 @@ private struct SidebarItem<Label: View>: View {
     .buttonStyle(.plain)
     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     .accessibilityAddTraits(selected ? .isSelected : [])
+  }
+}
+
+/// A sidebar model's row as its worktree shows it (WorkspaceStore.shownRow), with what the list worked out for it (its
+/// nesting, the title drawn, the fold and lines): reading the shown tab here, a switch that shows another tab of a
+/// worktree runs this row, not the list (ROADMAP P14).
+private struct ShownRow<Content: View>: View {
+  let row: SessionRowState
+  let store: WorkspaceStore
+  @ViewBuilder let content: (SessionRowState) -> Content
+
+  var body: some View {
+    var shown = store.shownRow(row)
+    shown.depth = row.depth
+    shown.shownTitle = row.shownTitle
+    shown.fold = row.fold
+    shown.after = row.after
+    return content(shown)
   }
 }
 

@@ -101,7 +101,7 @@ enum AgentMarkKind: Equatable {
   }
 }
 
-struct SessionRowState: Identifiable, Equatable {
+struct SessionRowState: Identifiable, Equatable, Sendable {
   let id: String
   let title: String
   let agent: AgentMarkKind
@@ -121,12 +121,24 @@ struct SessionRowState: Identifiable, Equatable {
   var scheduled = false
   /// Its project's leader (PRD F21 v1.198): the second line reads `leader · <branch>` (Figma 148C).
   var leader = false
+  /// In the store's sidebar model (`WorkspaceStore.sidebar`): the worktree the row stands for and each of its tabs as
+  /// a row of its own, in tab order. The model's row is its first tab and does not change when another tab is shown;
+  /// the sidebar draws the member its worktree shows (`WorkspaceStore.shownRow`), so a switch reruns that row only
+  /// (ROADMAP P14). Nil and empty in `shell`, whose rows are the shown tabs already, and in the preview.
+  var worktreeId: String?
+  var members: [SessionRowState] = []
   // What SessionTabs works out as it draws (sidebar/model.ts `withChildrenNested`): the nesting, the title drawn, the
   // members' fold row and the lines under the row.
   var depth = 0
   var shownTitle: String?
   var fold: FoldRow?
   var after: [SideRow] = []
+
+  /// The row as its worktree shows tab `id`: that member, the first one when `id` is none of them; itself when it has
+  /// no members.
+  func member(_ id: String?) -> SessionRowState {
+    members.first { $0.id == id } ?? members.first ?? self
+  }
 }
 
 struct ProjectGroupState: Identifiable, Equatable {
@@ -234,5 +246,16 @@ struct ShellState: Equatable {
 
   func group(of id: String?) -> ProjectGroupState? {
     groups.first { $0.rows.contains { $0.id == id } }
+  }
+
+  /// A sidebar model with each row as its worktree shows it (`shown`: the worktree's saved tab), what `shell` is.
+  func showing(_ shown: (String) -> String?) -> ShellState {
+    var state = self
+    state.groups = groups.map { group in
+      ProjectGroupState(
+        id: group.id, name: group.name, folder: group.folder,
+        rows: group.rows.map { $0.member($0.worktreeId.flatMap(shown)) })
+    }
+    return state
   }
 }

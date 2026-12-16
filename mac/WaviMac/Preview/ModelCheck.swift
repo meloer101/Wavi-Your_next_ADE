@@ -23,12 +23,22 @@
       let detail: String
     }
 
-    /// The sidebar as last drawn: each project's name and its rows' session ids.
-    private(set) static var sidebar: [(name: String, rows: [String])] = []
+    /// The sidebar as last drawn: each project's name and its rows' session ids, each row as its worktree shows it now
+    /// (read when asked, so drawing the list does not read the shown tabs).
+    static var sidebar: [(name: String, rows: [String])] {
+      drawn.map { group in (group.name, group.rows.map { shown($0).id }) }
+    }
+    private static var drawn: [ProjectGroupState] = []
+    private static var shown: @MainActor (SessionRowState) -> SessionRowState = { $0 }
 
-    static func noteSidebar(_ groups: [ProjectGroupState]) -> Int {
-      sidebar = groups.map { ($0.name, $0.rows.map(\.id)) }
-      return sidebar.count
+    static func noteSidebar(
+      _ groups: [ProjectGroupState], shown: @escaping @MainActor (SessionRowState) -> SessionRowState
+    )
+      -> Int
+    {
+      drawn = groups
+      self.shown = shown
+      return groups.count
     }
 
     static func scheduleIfRequested(

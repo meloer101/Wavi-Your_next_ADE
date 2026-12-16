@@ -530,6 +530,15 @@
         all.count == expected && windowRuns == 0 && toolbarRuns == 0,
         "most runs in one switch: window body and init \(windowRuns), toolbar \(toolbarRuns) (of \(all.count) switches)"
       )
+      // Grouped by project, the sidebar's list does not run for a switch either: each row reads its own worktree's
+      // shown tab, so a switch to another tab runs that row only (ROADMAP P14).
+      let sidebarRuns = all.map { $0.runs[.sidebar] ?? 0 }.max() ?? 0
+      check(
+        "switch: grouped by project, a session switch does not run the sidebar's list (the rows whose worktree shows "
+          + "another tab run)",
+        all.count == expected && !store.savedSidebar.groupByStatus && sidebarRuns == 0,
+        "most runs of the sidebar list in one switch: \(sidebarRuns) (of \(all.count) switches), grouped by "
+          + (store.savedSidebar.groupByStatus ? "status" : "project"))
       await keptChatsStayStill(guis[0], states[guis[0]] ?? GuiState(), other: ids[1])
       await keptChatsTakeNoKeys(guis: guis, terminal: ids[0])
       // A chat shown again is the view it was (SplitArea keeps the last ones off screen): no switch makes a composer or
