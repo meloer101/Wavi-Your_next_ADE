@@ -964,11 +964,13 @@
       }
     }
 
-    // MARK: panel — the right panel over a full-screen program
+    // MARK: panel — the right panel and the sidebar over a full-screen program
 
-    /// Opening and closing the right panel animates the session column's width (MainWindow, 0.3 s): each animation
-    /// resizes the terminal's buffer once and sends its PTY one size, the final one (vim counts the SIGWINCHes it
-    /// handled with `VimResized`), and vim redraws at that size (its `&columns &lines`, its first row wrapped there).
+    /// Opening and closing the right panel (MainWindow, 0.3 s) and hiding and showing the sidebar (the split view's
+    /// column animation) animate the session column's width: each animation resizes the terminal's buffer once and
+    /// sends its PTY one size, the final one, after the animation's frames (vim counts the SIGWINCHes it handled with
+    /// `VimResized`), and vim redraws at that size (its `&columns &lines`, its first row wrapped there). A window live
+    /// resize that starts during either animation is the user's and the terminal follows it.
     func panelOverTui() async {
       guard let id = await shell() else { return }
       let line = { (n: Int) in String(format: "line %04d ", n) + String(repeating: "abcdefghij", count: 30) }
@@ -980,48 +982,145 @@
       }
       daemon.terminal(id).write("\u{1b}:let g:n = 0 | autocmd VimResized * let g:n += 1\r")
       await Self.settle(500)
-      var pass = drawn
-      var steps: [String] = []
-      let toggles: [(name: String, view: InspectorView?)] = [("open", .files), ("close", nil)]
-      for (name, view) in toggles {
-        let before = terminalResizes(id) ?? TerminalResizes()
-        let cols = terminalProbe(id)?.cols ?? 0
-        let started = CACurrentMediaTime()
-        InspectorPanels.shared.set(id, view)
-        // The animation and a spring's tail, then vim's answer to the size it got.
-        await Self.settle(1500)
-        let after = terminalResizes(id) ?? TerminalResizes()
-        guard let probe = terminalProbe(id) else {
-          pass = false
-          break
+      let open = { InspectorPanels.shared.set(id, .files) }
+      let close = { InspectorPanels.shared.set(id, nil) }
+      // The window's own ⌃⌘S (WindowCommands), as the menu, the toolbar button and the detail's toggle run it.
+      let sidebar: () -> Void = { (SwitchCounts.published[ObjectIdentifier(self.layout)] ?? nil)?.toggleSidebar() }
+      typealias Step = (name: String, drag: Bool, run: () -> Void)
+      let groups: [(check: String, steps: [Step])] = [
+        (
+          "panel: opening and closing the right panel over vim resizes its buffer and PTY once each, after the "
+            + "animation, to the final size",
+          [("open", false, open), ("close", false, close)]
+        ),
+        (
+          "panel: hiding and showing the sidebar over vim resizes its buffer and PTY once each, after the animation, "
+            + "to the final size",
+          [("hide sidebar", false, sidebar), ("show sidebar", false, sidebar)]
+        ),
+        (
+          "panel: a window live resize that starts during the right panel's or the sidebar's animation resizes the "
+            + "terminal with the drag",
+          [
+            ("open, window dragged", true, open), ("close", false, close),
+            ("hide sidebar, window dragged", true, sidebar), ("show sidebar", false, sidebar),
+          ]
+        ),
+      ]
+      for group in groups {
+        var pass = drawn
+        var steps: [String] = []
+        for step in group.steps {
+          let result =
+            step.drag
+            ? await dragStep(id, step.name, line(1), step.run) : await widthStep(id, step.name, line(1), step.run)
+          // In the drag group the other steps only put the panel and the sidebar back.
+          if step.drag || !group.steps.contains(where: \.drag) { pass = pass && result.pass }
+          steps.append(result.detail)
         }
-        daemon.terminal(id).write("\u{1b}:echo g:n &columns &lines\r")
-        let answer = { self.screenLines(id)[safe: probe.rows - 1]?.trimmingCharacters(in: .whitespaces) ?? "" }
-        _ = await Self.wait(5) { answer().range(of: #"^\d+ \d+ \d+$"#, options: .regularExpression) != nil }
-        let vim = answer()
-        let wanted = "1 \(probe.cols) \(probe.rows)"
-        // The first two rows of the file's first line, wrapped at the new width. Only the grid's columns are read: the
-        // alternate screen keeps a narrowed row's cells past them (SwiftTerm trims rows only where it reflows).
-        let rows = screenLines(id).prefix(2).map { String($0.prefix(probe.cols)) }
-        let wrapped = Array(line(1))
-        let redrawn =
-          rows == [String(wrapped[..<probe.cols]), String(wrapped[probe.cols..<min(2 * probe.cols, wrapped.count)])]
-        daemon.terminal(id).write("\u{1b}:let g:n = 0\r")
-        await Self.settle(300)
-        let buffer = after.buffer - before.buffer
-        let pty = after.pty - before.pty
-        pass = pass && buffer == 1 && pty == 1 && probe.cols != cols && vim == wanted && redrawn
-        steps.append(
-          "\(name): \(cols) → \(probe.cols) columns, buffer resized \(buffer)×, PTY \(pty)×, the last "
-            + "\(Self.ms(after.last - started)) ms after the toggle; vim's `g:n &columns &lines` \"\(vim)\" (want "
-            + "\"\(wanted)\"), first rows \(redrawn ? "wrapped at the new width" : "not redrawn: \(rows)")"
-        )
+        check(group.check, pass, "drawn \(drawn); " + steps.joined(separator: "; "))
       }
       InspectorPanels.shared.set(id, nil)
       daemon.terminal(id).write("\u{1b}:q!\r")
-      check(
-        "panel: opening and closing the right panel over vim resizes its buffer and PTY once each, to the final size",
-        pass, "drawn \(drawn); " + steps.joined(separator: "; "))
+    }
+
+    /// The window's own animations of the column's width take 0.25–0.4 s; a resize at their start lands within a frame.
+    static let afterAnimationMs = 200
+
+    /// One animation of the column's width over vim (panelOverTui): `run` starts it.
+    private func widthStep(_ id: String, _ name: String, _ first: String, _ run: () -> Void) async -> (
+      pass: Bool, detail: String
+    ) {
+      let before = terminalResizes(id) ?? TerminalResizes()
+      let cols = terminalProbe(id)?.cols ?? 0
+      let started = CACurrentMediaTime()
+      run()
+      // The animation and a spring's tail, then vim's answer to the size it got.
+      await Self.settle(1500)
+      let after = terminalResizes(id) ?? TerminalResizes()
+      guard let size = await vimSize(id, first) else { return (false, "\(name): no terminal") }
+      let buffer = after.buffer - before.buffer
+      let pty = after.pty - before.pty
+      let last = Self.ms(after.last - started)
+      return (
+        buffer == 1 && pty == 1 && last >= Self.afterAnimationMs && size.cols != cols && size.vim == "1 \(size.wanted)"
+          && size.redrawn,
+        "\(name): \(cols) → \(size.cols) columns, buffer resized \(buffer)×, PTY \(pty)×, the last \(last) ms after the "
+          + "toggle (at least \(Self.afterAnimationMs)); vim's `g:n &columns &lines` \"\(size.vim)\" (want \"1 "
+          + "\(size.wanted)\"), first rows \(size.redrawn ? "wrapped at the new width" : "not redrawn: \(size.rows)")"
+      )
+    }
+
+    /// One animation of the column's width with a window live resize that starts 60 ms into it: the user's drag of the
+    /// window's bottom-right corner, posted as mouse events that AppKit's own resize tracking reads, 120 pt narrower in
+    /// 20 steps over 0.4 s. The terminal follows the drag (its buffer resizes while the window is in live resize, from
+    /// before the animation's end) and vim ends at the final size. The window gets its size back afterwards.
+    private func dragStep(_ id: String, _ name: String, _ first: String, _ run: () -> Void) async -> (
+      pass: Bool, detail: String
+    ) {
+      let frame = window.frame
+      let started = CACurrentMediaTime()
+      var last = terminalResizes(id)?.buffer ?? 0
+      run()
+      await Self.settle(60)
+      let corner = NSPoint(x: frame.width - 2, y: 2)
+      let post = { [window] (type: NSEvent.EventType, x: CGFloat) in
+        let event = NSEvent.mouseEvent(
+          with: type, location: NSPoint(x: x, y: corner.y), modifierFlags: [],
+          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+          eventNumber: 0, clickCount: 1, pressure: 1)
+        if let event { NSApp.postEvent(event, atStart: false) }
+      }
+      post(.leftMouseDown, corner.x)
+      // When the buffer resized while the window was in live resize, in ms after the toggle.
+      var followed: [Int] = []
+      for step in 1...20 {
+        await Self.settle(20)
+        post(.leftMouseDragged, corner.x - CGFloat(step * 6))
+        let now = terminalResizes(id)?.buffer ?? 0
+        if window.inLiveResize, now > last { followed.append(Self.ms(CACurrentMediaTime() - started)) }
+        last = now
+      }
+      post(.leftMouseUp, corner.x - 120)
+      await Self.settle(1500)
+      let dragged = frame.width - window.frame.width
+      let size = await vimSize(id, first)
+      window.setContentSize(Self.size)
+      await Self.settle(800)
+      daemon.terminal(id).write("\u{1b}:let g:n = 0\r")
+      await Self.settle(300)
+      guard let size else { return (false, "\(name): no terminal") }
+      let pass =
+        dragged >= 60 && followed.count >= 2 && (followed.first ?? .max) < Self.afterAnimationMs + 50
+        && size.vim.hasSuffix(" \(size.wanted)") && size.redrawn
+      return (
+        pass,
+        "\(name): the window \(Int(dragged)) pt narrower, the buffer resized during the drag at \(followed) ms after the "
+          + "toggle (at least 2, the first before \(Self.afterAnimationMs + 50)), \(size.cols) columns at the end; vim's "
+          + "`g:n &columns &lines` \"\(size.vim)\" (want \"… \(size.wanted)\"), first rows "
+          + (size.redrawn ? "wrapped at the new width" : "not redrawn: \(size.rows)")
+      )
+    }
+
+    /// vim's own idea of its size (`&columns &lines`, with the SIGWINCHes it handled, `g:n`) against the grid's, and
+    /// the file's first line wrapped at the grid's width in its first two rows.
+    private func vimSize(_ id: String, _ first: String) async -> (
+      cols: Int, wanted: String, vim: String, redrawn: Bool, rows: [String]
+    )? {
+      guard let probe = terminalProbe(id) else { return nil }
+      daemon.terminal(id).write("\u{1b}:echo g:n &columns &lines\r")
+      let answer = { self.screenLines(id)[safe: probe.rows - 1]?.trimmingCharacters(in: .whitespaces) ?? "" }
+      _ = await Self.wait(5) { answer().range(of: #"^\d+ \d+ \d+$"#, options: .regularExpression) != nil }
+      // Only the grid's columns are read: the alternate screen keeps a narrowed row's cells past them (SwiftTerm trims
+      // rows only where it reflows).
+      let rows = screenLines(id).prefix(2).map { String($0.prefix(probe.cols)) }
+      let wrapped = Array(first)
+      let redrawn =
+        rows == [String(wrapped[..<probe.cols]), String(wrapped[probe.cols..<min(2 * probe.cols, wrapped.count)])]
+      let vim = answer()
+      daemon.terminal(id).write("\u{1b}:let g:n = 0\r")
+      await Self.settle(300)
+      return (probe.cols, "\(probe.cols) \(probe.rows)", vim, redrawn, rows)
     }
 
     // MARK: output — 10 MB

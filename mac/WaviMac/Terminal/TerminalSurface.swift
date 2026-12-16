@@ -101,8 +101,9 @@ private final class Container: NSView {
   required init?(coder: NSCoder) { fatalError("not used") }
 
   override func resizeSubviews(withOldSize oldSize: NSSize) {
-    // The user resizing the window reflows every step, as always.
-    if placed, !inLiveResize, TerminalWidthAnimation.holds(self) {
+    // The user resizing the window reflows every step, as always. The window's live resize, not the view's: the split
+    // view's own animation of the sidebar column (TerminalWidthAnimation.beginSplit) puts its views in live resize too.
+    if placed, !resizingWindow, TerminalWidthAnimation.holds(self) {
       for case let engine as TerminalView in subviews {
         engine.setFrameOrigin(NSPoint(x: 0, y: bounds.height - engine.frame.height))
       }
@@ -110,6 +111,14 @@ private final class Container: NSView {
     }
     fit()
   }
+
+  override func viewDidEndLiveResize() {
+    super.viewDidEndLiveResize()
+    TerminalWidthAnimation.splitEnded(self)
+  }
+
+  /// The user is resizing the window: the terminal follows each step.
+  fileprivate var resizingWindow: Bool { window?.inLiveResize ?? false }
 
   fileprivate func proposed(_ proposal: ProposedViewSize) {
     guard let width = proposal.width, let height = proposal.height, width.isFinite, height.isFinite else { return }
@@ -132,23 +141,28 @@ private final class Container: NSView {
     }
   }
 
-  /// The width animation has as good as arrived: the terminal takes the size of its last frame.
-  fileprivate func fitLaidOut() { fit(to: laidOut) }
+  /// The width animation has as good as arrived: the terminal takes the size of its last frame, unless it follows the
+  /// user's drag of the window, which has its own size.
+  fileprivate func fitLaidOut() {
+    if !resizingWindow { fit(to: laidOut) }
+  }
 }
 
-/// The window's own animation of the session column's width (the right panel opening or closing, MainWindow): while it
-/// runs, every terminal on screen keeps its columns and rows, cut off by the narrowing column or with room beside it in
-/// the widening one, and takes the final size once, when the panel is seen to have arrived: one buffer resize and one
-/// size (one SIGWINCH) for its program, where every frame used to resize both, 10–48 ms on the main thread each
-/// (ROADMAP P14). The old size is kept rather than the final one taken at the start: the screen shows what the program
+/// The window's own animation of the session column's width (the right panel opening or closing, the sidebar hidden or
+/// shown, MainWindow): while it runs, every terminal on screen keeps its columns and rows, cut off by the narrowing
+/// column or with room beside it in the widening one, and takes the final size once, when the column is seen to have
+/// arrived: one buffer resize and one size (one SIGWINCH) for its program, where every frame used to resize both, 10–48
+/// ms on the main thread each (ROADMAP P14). The old size is kept rather than the final one taken at the start: the screen shows what the program
 /// drew for the size it has all through the motion (taken at the start, a full-screen program's rows would show cut to
 /// the new width until it redrew), and the resize comes after the frames instead of holding up the first one. The
 /// user's own resizing (the window's live resize, a split divider, the panel's edge) is not an animation of the
-/// window's and reflows every step.
+/// window's and reflows every step, even when it starts while the animation runs.
 @MainActor
 enum TerminalWidthAnimation {
   /// The animation running now, 0 for none; one started while another runs (the panel toggled again) takes over.
   private static var running = 0
+  /// The one running is the split view's (beginSplit): it ends when the split view ends its live resize.
+  private static var splitView = false
   private static var started = 0
   /// The containers that kept their terminal's size while it ran.
   private static var held: [WeakContainer] = []
@@ -159,14 +173,34 @@ enum TerminalWidthAnimation {
 
   /// From the transaction that animates the width: the terminals keep their size until its animations are over.
   static func begin(_ transaction: inout Transaction) {
-    guard transaction.animation != nil, !transaction.disablesAnimations else { return }
+    guard let run = start(transaction, splitView: false) else { return }
+    transaction.addAnimationCompletion(criteria: .logicallyComplete) { arrived(run) }
+    transaction.addAnimationCompletion(criteria: .removed) { end(run) }
+  }
+
+  /// From the transaction that hides or shows the sidebar: NavigationSplitView's NSSplitView animates the column's
+  /// width itself, after the transaction's own animations are over (none of SwiftUI's: its completions come about 50 ms
+  /// after the change, before the split view's first frame), with the column's views in live resize. The terminals
+  /// keep their size until the split view ends that live resize (`viewDidEndLiveResize`), after its last frame.
+  static func beginSplit(_ transaction: inout Transaction) {
+    _ = start(transaction, splitView: true)
+  }
+
+  private static func start(_ transaction: Transaction, splitView: Bool) -> Int? {
+    guard transaction.animation != nil, !transaction.disablesAnimations else { return nil }
     started += 1
     let run = started
     running = run
-    transaction.addAnimationCompletion(criteria: .logicallyComplete) { arrived(run) }
-    transaction.addAnimationCompletion(criteria: .removed) { end(run) }
-    // A completion that never came would keep them for good.
+    Self.splitView = splitView
+    // An end that never came would keep them for good.
     DispatchQueue.main.asyncAfter(deadline: .now() + 2) { end(run) }
+    return run
+  }
+
+  /// The split view's live resize of `container` ended: a split view animation that held it is over.
+  fileprivate static func splitEnded(_ container: Container) {
+    guard splitView, running != 0, held.contains(where: { $0.container === container }) else { return }
+    end(running)
   }
 
   /// Whether `container` keeps its terminal's size now; one that did is fitted when the animation ends.

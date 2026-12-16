@@ -422,6 +422,9 @@ struct MainWindow: View {
           }
         }
     }
+    // The terminals keep their size while hiding or showing the sidebar (⌃⌘S, the toolbar buttons) changes the detail
+    // column's width, and take the final one at its end (TerminalWidthAnimation).
+    .transaction(value: columns) { TerminalWidthAnimation.beginSplit(&$0) }
   }
 
   /// The detail column: the overview, the session screen, or what shows with no session.
