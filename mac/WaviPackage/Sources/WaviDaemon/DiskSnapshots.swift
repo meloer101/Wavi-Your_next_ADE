@@ -1,7 +1,8 @@
 // Keeps the cold-path disk snapshots (`<userData>/terminal-snapshots/<id>.json`) current while no app is attached, so
 // a reboot after hours of an agent running with the app closed still paints its latest screen (PRD §6.8). Ported from
 // src/pty-daemon/disk-snapshots.ts, with the file format of src/main/terminal-snapshot-file.ts. Detached sessions are
-// written after their output has been quiet a while; the ones the app streams at once when it goes and when the daemon
+// written after their output has been quiet a while, and at least every `maxWaitMs` while it is not (a logout may send
+// the daemon no SIGTERM it can act on); the ones the app streams at once when it goes and when the daemon
 // exits (`writeNow`), since the native app keeps no screen of its own to save (the Electron renderer saved on unload;
 // its writes and these use different temp files, so neither tears the other).
 import Darwin
@@ -13,28 +14,35 @@ private let maxSnapshotChars = 2 * 1024 * 1024
 /// The sizes `parseSize` accepts.
 private let snapshotSizes = 1...1000
 
-/// Fires once input has been quiet for a period, without re-arming a timer per input (src/shared/quiet-timer.ts).
+/// Fires once input has been quiet for a period, without re-arming a timer per input (src/shared/quiet-timer.ts), or,
+/// with `maxWaitMs`, once that long has passed since the first input it has not fired for, quiet or not.
 @MainActor
 final class QuietTimer {
   private let quietNs: UInt64
+  private let maxWaitNs: UInt64?
   private let fire: () -> Void
   private var last: UInt64 = 0
+  /// The first input since the timer last fired.
+  private var first: UInt64?
   private var timer: DispatchSourceTimer?
 
-  init(quietMs: Int, fire: @escaping () -> Void) {
+  init(quietMs: Int, maxWaitMs: Int? = nil, fire: @escaping () -> Void) {
     quietNs = UInt64(quietMs) * 1_000_000
+    maxWaitNs = maxWaitMs.map { UInt64($0) * 1_000_000 }
     self.fire = fire
   }
 
-  /// Input happened: `fire` runs once nothing more has happened for the quiet period.
+  /// Input happened: `fire` runs once nothing more has happened for the quiet period (or the longest wait is over).
   func touch() {
     last = DispatchTime.now().uptimeNanoseconds
-    if timer == nil { arm(quietNs) }
+    if first == nil { first = last }
+    if timer == nil { arm(min(quietNs, maxWaitNs ?? quietNs)) }
   }
 
   func cancel() {
     timer?.cancel()
     timer = nil
+    first = nil
   }
 
   private func arm(_ ns: UInt64) {
@@ -43,11 +51,14 @@ final class QuietTimer {
 
   private func check() {
     let now = DispatchTime.now().uptimeNanoseconds
-    if last + quietNs > now {
-      arm(last + quietNs - now)
+    var due = last + quietNs
+    if let maxWaitNs, let first { due = min(due, first + maxWaitNs) }
+    if due > now {
+      arm(due - now)
       return
     }
     timer = nil
+    first = nil
     fire()
   }
 }
@@ -62,6 +73,9 @@ struct DiskSnapshot {
 @MainActor
 final class DiskSnapshots {
   private let quietMs: Int
+  /// A screen that keeps changing (a spinner, a long build) is written at least this often anyway: with no app
+  /// running, a logout or restart that sends no SIGTERM loses at most this much (PRD §6.8).
+  private let maxWaitMs: Int
   /// The session's screen; nil when the host no longer has it.
   private let capture: (String) -> DiskSnapshot?
   /// A client streams the session: its renderer is the writer.
@@ -74,18 +88,21 @@ final class DiskSnapshots {
   private let writes = DispatchQueue(label: "app.wavi.daemon.snapshots")
 
   init(
-    quietMs: Int, capture: @escaping (String) -> DiskSnapshot?, isAttached: @escaping (String) -> Bool,
+    quietMs: Int, maxWaitMs: Int, capture: @escaping (String) -> DiskSnapshot?, isAttached: @escaping (String) -> Bool,
     save: @escaping @Sendable (String, DiskSnapshot) throws -> Void
   ) {
     self.quietMs = quietMs
+    self.maxWaitMs = maxWaitMs
     self.capture = capture
     self.isAttached = isAttached
     self.save = save
   }
 
-  /// Output (or an exit) of a detached session: write its screen once it has been quiet for `quietMs`.
+  /// Output (or an exit) of a detached session: write its screen once it has been quiet for `quietMs`, or `maxWaitMs`
+  /// after the first change not yet written.
   func touch(_ id: String) {
-    let timer = dirty[id] ?? QuietTimer(quietMs: quietMs) { [weak self] in self?.write(id, wait: false) }
+    let timer =
+      dirty[id] ?? QuietTimer(quietMs: quietMs, maxWaitMs: maxWaitMs) { [weak self] in self?.write(id, wait: false) }
     dirty[id] = timer
     timer.touch()
   }

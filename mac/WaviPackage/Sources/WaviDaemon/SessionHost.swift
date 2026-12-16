@@ -20,6 +20,10 @@ private final class PtySession {
   var exit: HostExit?
   /// That last screen, once taken from the mirror (which is then gone).
   var last: (seq: Int, screen: HostScreen)?
+  /// Where the output stands between reads: an attach inside an escape sequence must not show its rest as text.
+  var tail = EscapeTail()
+  /// The client attached inside a sequence too long to replay: the live output drops the rest of it.
+  var skipCut = false
 
   init(proc: PtyProcess, agent: String?, mirror: HeadlessMirror) {
     self.proc = proc
@@ -183,9 +187,19 @@ final class SessionHost {
     proc.onData = { [weak self, unowned session] data, count in
       session.seq += count
       session.mirror?.write(data, utf16Count: count)
+      let finish = session.tail.feed(data)
       guard session.attached else {
         self?.onDetachedOutput(id)
         return
+      }
+      var data = data
+      var count = count
+      if session.skipCut {
+        // The positions stay the stream's: the chunk's `seq` is still its end, so the client places what is left.
+        session.skipCut = !finish.closed
+        data = String(decoding: data.utf16.dropFirst(finish.finish), as: UTF16.self)
+        count -= finish.finish
+        if count == 0 { return }
       }
       session.batcher.append(data, utf16Count: count)
       if session.flow.onOutput(count) && !session.paused {
@@ -223,10 +237,11 @@ final class SessionHost {
   }
 
   private func attach(_ id: String) {
-    guard let session = sessions[id], let (seq, screen) = capture(session) else {
+    guard let session = sessions[id], let (seq, captured) = capture(session) else {
       emit(.attachMiss(id: id))
       return
     }
+    var screen = captured
     if let exit = session.exit {
       // The last screen of a process that ended while nobody watched; shown once, then the session is gone.
       remove(id, session)
@@ -237,11 +252,15 @@ final class SessionHost {
     session.batcher.dispose()
     session.attached = true
     resetFlow(session)
+    // Taken inside an escape sequence: the client replays its start, or the output drops its rest when it is too long.
+    screen.cut = session.tail.cut
+    session.skipCut = session.tail.inSequence && screen.cut == nil
     emit(.attached(HostAttached(id: id, pid: Int(session.proc.pid), seq: seq, screen: screen)))
   }
 
   private func detach(_ session: PtySession) {
     session.attached = false
+    session.skipCut = false
     session.batcher.dispose()
     resetFlow(session)
   }

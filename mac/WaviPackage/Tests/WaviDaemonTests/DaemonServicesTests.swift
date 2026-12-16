@@ -582,6 +582,23 @@ private func detachedSessionPrinted(_ client: Client, _ id: String) throws {
   #expect(file["data"]?.string?.contains("typed late") == true)
 }
 
+@Test func aDetachedScreenThatNeverGoesQuietIsStillWrittenOnTime() throws {
+  // A spinner or a long build: never quiet for the quiet period, written after the longest wait anyway, and again.
+  let daemon = try RunningDaemon(
+    environment: ["TR_PTYD_SNAPSHOT_QUIET_MS": "60000", "TR_PTYD_SNAPSHOT_MAX_WAIT_MS": "400"])
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  try client.request(spawn("busy", #"read x; i=0; while :; do i=$((i+1)); echo "tick $i"; sleep 0.05; done"#))
+  _ = try client.event(isSpawned)
+  try client.request(.detach(id: "busy"))
+  try client.request(.write(id: "busy", data: "go\r"))
+  let path = daemon.profile + "/terminal-snapshots/busy.json"
+  let first = try #require(waitForFile(path, seconds: 3))
+  #expect(first.contains("tick"))
+  usleep(1_000_000)
+  #expect((try? String(contentsOfFile: path, encoding: .utf8)).map { $0 != first } == true)
+}
+
 @Test func pendingScreensAreWrittenOnShutdown() throws {
   let daemon = try RunningDaemon(environment: ["TR_PTYD_SNAPSHOT_QUIET_MS": "60000"])
   let client = try daemon.connect()
