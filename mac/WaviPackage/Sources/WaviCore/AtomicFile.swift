@@ -2,7 +2,7 @@
 // a crash never leaves a truncated file. Reads give `nil` for a missing file and throw for anything else.
 import Foundation
 
-enum AtomicFile {
+public enum AtomicFile {
   /// `writeFileSync(tmp, text)` then `renameSync(tmp, path)`.
   static func write(_ text: String, to path: String) throws {
     let tmp = path + ".tmp"
@@ -13,7 +13,7 @@ enum AtomicFile {
   /// A file only this user may read: the folder made 0700 first, the text written to a temp file of its own
   /// (`<path>.<pid>.<random>.tmp`, created O_EXCL with mode 0600, so two writes never share one), then renamed into
   /// place; a failed write leaves no temp file.
-  static func writePrivate(_ text: String, to path: String) throws {
+  public static func writePrivate(_ text: String, to path: String) throws {
     try FileManager.default.createDirectory(
       atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true,
       attributes: [.posixPermissions: 0o700])

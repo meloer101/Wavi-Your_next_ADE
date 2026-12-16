@@ -350,8 +350,47 @@ private final class LaunchFixture {
   let path = (profile as NSString).appendingPathComponent(LaunchMarkerKey.fileName)
   let mode = (try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue
   #expect(mode == 0o600)
-  // A file that is not a key is replaced.
+  // A file that is not a key is never replaced (every live session's token comes from it): no key, the file as it was.
   try "junk".write(toFile: path, atomically: true, encoding: .utf8)
-  let replaced = try #require(LaunchMarkerKey.load(profileDir: profile))
-  #expect(replaced != key && LaunchMarkerKey.load(profileDir: profile) == replaced)
+  #expect(LaunchMarkerKey.load(profileDir: profile) == nil)
+  #expect(try String(contentsOfFile: path, encoding: .utf8) == "junk")
+}
+
+@MainActor
+@Test func launchRecordsOutliveTheRunAndStayPrivate() throws {
+  let profile = FileManager.default.temporaryDirectory
+    .appendingPathComponent("wavi-records-\(UUID().uuidString.prefix(8))").path
+  defer { try? FileManager.default.removeItem(atPath: profile) }
+  let records = LaunchRecords(profileDir: profile)
+  records.launched("a", .init(signed: true, settings: "/d/claude-settings-1.json"))
+  records.launched("b", .init(signed: false))
+  let next = LaunchRecords(profileDir: profile)
+  #expect(next.signed("a") && !next.signed("b") && !next.signed("never"))
+  #expect(next.settingsInUse == ["/d/claude-settings-1.json"])
+  next.forget("a")
+  #expect(LaunchRecords(profileDir: profile).records == ["b": .init(signed: false)])
+  let path = (profile as NSString).appendingPathComponent(LaunchRecords.fileName)
+  let mode = (try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue
+  #expect(mode == 0o600)
+}
+
+@Test func mergedSettingsNoOpenSessionReadsAreDeleted() throws {
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-sweep-\(UUID().uuidString.prefix(8))")
+    .path
+  try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  func file(_ name: String) -> String { (dir as NSString).appendingPathComponent(name) }
+  for name in [
+    "claude-settings.json", "claude-settings-aaa.json", "claude-settings-bbb.json", "claude-settings-new.json",
+  ] {
+    try "{}".write(toFile: file(name), atomically: true, encoding: .utf8)
+  }
+  let old = Date().addingTimeInterval(-3600)
+  for name in ["claude-settings-aaa.json", "claude-settings-bbb.json"] {
+    try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: file(name))
+  }
+  HookLauncher.sweepMergedSettings(dir: dir, keep: [file("claude-settings-aaa.json")])
+  let left = try FileManager.default.contentsOfDirectory(atPath: dir).sorted()
+  // Ours stays, the one in use stays, the one just written stays; the old unused copy goes.
+  #expect(left == ["claude-settings-aaa.json", "claude-settings-new.json", "claude-settings.json"])
 }

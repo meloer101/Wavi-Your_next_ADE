@@ -173,7 +173,9 @@
       var printed: [(String, String)] = []
       terminals.signals.printLine = { printed.append(($0, $1)) }
       let cwd = NSTemporaryDirectory()
-      func start(_ id: String, _ kind: AgentKind, _ script: String) {
+      // `signed`: launched as the app launches agents, with a token in the marker (AgentHooks.recordLaunch).
+      func start(_ id: String, _ kind: AgentKind, _ script: String, signed: Bool = true) {
+        terminals.hooks.recordLaunch(id, signed: signed)
         status.track(id, state: agentState(kind, now: status.now()), fallback: "")
         terminals.startHeadless(
           id,
@@ -215,6 +217,13 @@
         "spawned \(fakeSpawned), phase \(status.state("sig-fake")?.phase?.rawValue ?? "none"), "
           + "issue \(terminals.issues.issues["sig-fake"].map { "\($0)" } ?? "none")")
 
+      // A session launched without a token (by an earlier build, or with no key): its plain marker still counts.
+      start("sig-old", .agent(.opencode), #"sleep 0.5; printf '\033]7771;exit;0\007'; sleep 2"#, signed: false)
+      let oldExited = await wait(seconds: 10) { status.state("sig-old")?.phase == .exited }
+      check(
+        "a session launched without a token: its unsigned exit marker still gives 已退出",
+        oldExited, "phase \(status.state("sig-old")?.phase?.rawValue ?? "none")")
+
       start("sig-miss", .agent(.claude), #"printf '\033]7771;"# + signed("sig-miss") + #"missing\007'; sleep 2"#)
       let missing = await wait(seconds: 10) { terminals.issues.issues["sig-miss"] != nil }
       let issue = terminals.issues.issues["sig-miss"]
@@ -226,7 +235,7 @@
         "issue \(issue.map { "\($0)" } ?? "none"), hint \(hint) \(printed.map(\.1).joined().debugDescription), "
           + "phase \(status.state("sig-miss")?.phase?.rawValue ?? "none")")
 
-      for id in ["sig-oc", "sig-fake", "sig-miss"] {
+      for id in ["sig-oc", "sig-fake", "sig-old", "sig-miss"] {
         terminals.close(id)
         status.forget(id)
       }

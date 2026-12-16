@@ -66,12 +66,15 @@ final class SessionSignals {
     }
     let payloads = markers[id, default: OscScanner(code: AgentLaunch.markerOsc, maxPayload: Self.markerPayload)]
       .feed(text)
-    // Only the launch script knows the session's token: a marker without it is some other output's, and ignored.
-    let token = payloads.isEmpty ? nil : hooks.markerToken(id)
-    for payload in payloads {
-      let text = String(decoding: payload, as: UTF16.self)
-      let marker = token.map { AgentLaunch.parseMarker(text, token: $0) } ?? AgentLaunch.parseMarker(text)
-      if let marker { self.marker(id, agent, marker) }
+    // Only the launch script knows the session's token: from a session launched with one, a marker without it is some
+    // other output's, and ignored.
+    if !payloads.isEmpty {
+      let signed = hooks.launchedSigned(id)
+      let token = signed ? hooks.markerToken(id) : nil
+      for payload in payloads {
+        let text = String(decoding: payload, as: UTF16.self)
+        if let marker = AgentLaunch.marker(text, signedLaunch: signed, token: token) { self.marker(id, agent, marker) }
+      }
     }
     if screenChecks.insert(id).inserted {
       Task { @MainActor [weak self] in

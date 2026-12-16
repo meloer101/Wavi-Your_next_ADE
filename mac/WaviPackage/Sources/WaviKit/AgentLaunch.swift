@@ -129,6 +129,14 @@ public enum AgentLaunch {
     return mac.prefix(16).map { String(format: "%02x", $0) }.joined()
   }
 
+  /// A marker as the session's last launch would print it: with its token when that launch signed it (`token` nil, as
+  /// when the profile's key is unusable now: no marker of it counts), without one when it did not (a launch by an
+  /// earlier build or while there was no key).
+  public static func marker(_ payload: String, signedLaunch: Bool, token: String?) -> AgentMarker? {
+    guard signedLaunch else { return parseMarker(payload) }
+    return token.flatMap { parseMarker(payload, token: $0) }
+  }
+
   /// A marker payload with the session's token in front (`<token>;exit;<code>`); nil for any other payload.
   public static func parseMarker(_ payload: String, token: String) -> AgentMarker? {
     let prefix = token + ";"

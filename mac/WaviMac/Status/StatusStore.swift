@@ -227,7 +227,7 @@ final class StatusStore {
     }
     if let failed = failedTurn(id, previous, next, signal) { next = failed }
     guard next != previous else { return }
-    if next.status == .doneUnread, previous.status != .doneUnread, finishReported?(id, next) == true {
+    if !restored, next.status == .doneUnread, previous.status != .doneUnread, finishReported?(id, next) == true {
       next.status = .idle
       quieted.insert(id)
     } else if next.status != previous.status {
@@ -236,8 +236,11 @@ final class StatusStore {
     states[id] = next
     if SessionStateMachine.ticksFast(next) { needsFastTicks?() }
     if next.hooksSilent != previous.hooksSilent { hooksHealth.setSilent(id, next.hooksSilent) }
-    onChange?(id, previous, next, signal)
-    for listener in listeners { listener(id, previous, next) }
+    // What was put back happened in the run that saw it: no dispatcher report or runner hears of it again.
+    if !restored {
+      onChange?(id, previous, next, signal)
+      for listener in listeners { listener(id, previous, next) }
+    }
     publish(id, next)
     if previous.status != next.status || previous.currentAction != next.currentAction || previous.phase != next.phase
       || previous.asks != next.asks
@@ -309,7 +312,8 @@ final class StatusStore {
     do {
       let encoder = JSONEncoder()
       encoder.outputFormatting = .sortedKeys
-      try encoder.encode(out).write(to: URL(fileURLWithPath: statusFile), options: .atomic)
+      // Tool commands, paths and error text: this user's only.
+      try AtomicFile.writePrivate(String(decoding: try encoder.encode(out), as: UTF8.self), to: statusFile)
     } catch {
       print("[status] could not write \(statusFile):", error)
     }
