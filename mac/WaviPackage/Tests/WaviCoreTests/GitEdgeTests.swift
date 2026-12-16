@@ -187,9 +187,95 @@ private struct Repo {
       git push -q -u fork feat 2>/dev/null && git config branch.feat.base main
       """)
     let prs = repo.ship().prs
-    #expect(await prs.baseRef(repo.path("repo"), branch: "feat", base: "main") == "refs/remotes/upstream/main")
+    #expect(await prs.prBase(repo.path("repo"), branch: "feat", base: "main") == ("main", "refs/remotes/upstream/main"))
     #expect(await prs.countCommits(repo.path("repo"), "refs/remotes/upstream/main..refs/heads/feat") == 1)
     #expect(await prs.countCommits(repo.path("repo"), "refs/remotes/fork/main..refs/heads/feat") == 2)
+  }
+
+  /// 创建 PR for a main that tracks origin/master: the PR targets master (what the commits were counted against), not
+  /// the local name main, which the remote does not have.
+  @Test func aPrIntoABaseTrackingABranchOfAnotherNameTargetsThatBranch() async throws {
+    let repo = try Repo()
+    defer { repo.remove() }
+    let bin = repo.path("bin")
+    try await repo.sh(
+      """
+      mkdir -p bin hub/acme
+      cat > bin/gh <<'EOF'
+      #!/bin/sh
+      for a in "$@"; do printf '%s\\037' "$a" >> "$(dirname "$0")/gh.log"; done; printf '\\036' >> "$(dirname "$0")/gh.log"
+      case "$1 $2" in
+        "auth status") echo "github.com"; echo "  ✓ Logged in to github.com account acme (keyring)";;
+        "pr create") echo "https://github.com/acme/widget/pull/7";;
+        *) echo "[]";;
+      esac
+      EOF
+      printf '#!/bin/sh\\nwhile [ $# -gt 0 ]; do case "$1" in -o|-p) shift 2;; -*) shift;; *) break;; esac; done\\nshift\\ncd %s/hub && eval "$*"\\n' "$PWD" > bin/ssh
+      chmod +x bin/gh bin/ssh
+      git init -q --bare hub/acme/widget.git
+      git init -q seed && cd seed && git checkout -qb master && echo one > a.txt && git add a.txt && git commit -qm one
+      git push -q ../hub/acme/widget.git master && cd ..
+      git clone -q -b master hub/acme/widget.git repo && cd repo
+      git remote set-url origin git@github.com:acme/widget.git && git config core.sshCommand "$PWD/../bin/ssh"
+      git branch -qm master main && git checkout -qb feat && echo f > f.txt && git add f.txt && git commit -qm feat
+      git config branch.feat.base main
+      """)
+    let gh = GhClient(environment: repo.env, lang: .zh, loginPath: { "\(bin):/usr/bin:/bin" })
+    let prs = PullRequestService(
+      gh: gh, runner: repo.runner, lang: .zh, isProjectRoot: { _ in true }, confirm: { _ in true },
+      staggerMs: 600_000)
+    defer { Task { await prs.stop() } }
+    let created = await prs.createPullRequest(
+      .object([
+        "root": .string(repo.path("repo")), "worktree": .string(repo.path("repo")), "title": .string("feat"),
+        "pushApproved": .bool(true),
+      ]))
+    guard case .created(_, let number, _, _, _, _) = created else {
+      Issue.record("not created: \(created)")
+      return
+    }
+    #expect(number == 7)
+    let log = (try? String(contentsOfFile: "\(bin)/gh.log", encoding: .utf8)) ?? ""
+    let create = log.split(separator: "\u{1e}").first { $0.hasPrefix("pr\u{1f}create\u{1f}") } ?? ""
+    #expect(create.contains("--base=master\u{1f}"), "\(create)")
+  }
+
+  /// How many git processes an 已提交 refresh (`changes`) and the preflight's compare ref (`baseCompareRef`) start, and
+  /// how many of them read where a base lives on its remote: one read for the whole refresh, not three per candidate.
+  @Test func aRefreshReadsTheRemoteConfigOnce() async throws {
+    let repo = try Repo()
+    defer { repo.remove() }
+    try await repo.sh(
+      """
+      git init -q --bare remote.git
+      git clone -q remote.git repo 2>/dev/null
+      cd repo && echo one > a.txt && git add a.txt && git commit -qm one && git push -q -u origin main
+      git worktree add -q -b feat ../wt main && git config branch.feat.base main
+      cd ../wt && echo f > f.txt && git add f.txt && git commit -qm feat
+      mkdir -p ../shim && printf '#!/bin/sh\\nprintf "%%s\\\\n" "$*" >> %s/shim/git.log\\nexec /usr/bin/git "$@"\\n' "$(cd .. && pwd)" > ../shim/git
+      chmod +x ../shim/git
+      """)
+    var env = repo.env
+    env["PATH"] = repo.path("shim") + ":/usr/bin:/bin"
+    let graph = GitGraphService(runner: GitRunner(lang: .zh, environment: env))
+    let log = repo.path("shim/git.log")
+    func runs(_ work: () async throws -> Void) async throws -> (all: Int, lookups: Int) {
+      try? FileManager.default.removeItem(atPath: log)
+      try await work()
+      let lines = ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").split(separator: "\n")
+      let lookups = lines.filter {
+        $0 == "remote" || $0.hasPrefix("config --get branch.") || $0.hasPrefix("config --get-regexp")
+      }
+      return (lines.count, lookups.count)
+    }
+    let changes = try await runs { _ = try await graph.changes(repo.path("wt"), base: "main") }
+    let compare = try await runs { _ = await graph.baseCompareRef(repo.path("wt"), base: "main", branch: "feat") }
+    print(
+      "git processes: changes \(changes.all) (base lookups \(changes.lookups)), baseCompareRef \(compare.all) (base lookups \(compare.lookups))"
+    )
+    // Before: changes 15 processes with 3 base lookups, baseCompareRef 5 with 3.
+    #expect(changes.lookups == 1 && changes.all <= 13, "\(changes)")
+    #expect(compare.lookups == 1 && compare.all <= 3, "\(compare)")
   }
 
   // MARK: 4 · a local rebase merge that fails without a conflict
@@ -354,8 +440,8 @@ private struct Repo {
     #expect(why.contains("lock"))
   }
 
-  /// The user's fetch config does not change Wavi's fetches: fetch.pruneTags would delete a tag only this clone has,
-  /// remote.<name>.tagOpt=--no-tags would keep the graph's 拉取 from bringing the remote's tags.
+  /// The user's fetch config does not change Wavi's fetches: fetch.pruneTags would delete a tag only this clone has.
+  /// The graph's 拉取 still brings the remote's new tags (git's auto-follow) and goes through when a remote tag moved.
   @Test func theGraphAndNewWorktreeFetchesArePinned() async throws {
     let repo = try Repo()
     defer { repo.remove() }
@@ -363,15 +449,17 @@ private struct Repo {
       """
       git init -q --bare remote.git
       git clone -q remote.git seed 2>/dev/null
-      cd seed && echo one > a.txt && git add a.txt && git commit -qm one && git push -q origin main
+      cd seed && echo one > a.txt && git add a.txt && git commit -qm one && git tag moved && git push -q origin main moved
       cd .. && git clone -q remote.git repo
-      cd repo && git tag local-only && git config fetch.pruneTags true && git config remote.origin.tagOpt --no-tags
-      cd ../seed && git tag v1 && git push -q origin v1
+      cd repo && git tag local-only && git config fetch.pruneTags true
+      cd ../seed && echo two >> a.txt && git commit -qam two && git tag v1 && git tag -f moved >/dev/null
+      git push -q origin main v1 && git push -q -f origin moved
       """)
     let fetched = try await GitGraphService(runner: repo.runner).fetchAll(repo.path("repo"))
     #expect(fetched == "")
     let tags = try await repo.sh("git tag", in: "repo")
-    #expect(tags == "local-only\nv1\n")
+    #expect(tags == "local-only\nmoved\nv1\n")
+    #expect(try await repo.sh("git rev-parse origin/main", in: "repo") == repo.sh("git rev-parse main", in: "seed"))
 
     let service = WorktreeCreateService(
       runner: repo.runner, isProjectRoot: { _ in true }, hasSetupScript: { _ in false }, home: repo.path("home"),
@@ -382,6 +470,6 @@ private struct Repo {
         "folder": .string("x"), "prepare": .bool(false),
       ]))
     #expect(made == .created(path: "\(repo.path("home"))/.tr/worktrees/repo/x", notes: []))
-    #expect(try await repo.sh("git tag", in: "repo") == "local-only\nv1\n")
+    #expect(try await repo.sh("git tag", in: "repo") == "local-only\nmoved\nv1\n")
   }
 }

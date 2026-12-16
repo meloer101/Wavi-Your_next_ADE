@@ -28,27 +28,21 @@ public struct GitRemote: Sendable {
     return GitBaseRules.remoteFor(remotes: await remotes, own: await own, baseOwn: await baseOwn)
   }
 
-  /// The remote the base is pushed to and read from: the base's own upstream remote, else `origin`, else the only one;
-  /// only a repository with several remotes, none of them origin or the base's, falls back to the branch's own.
+  /// The remote the base is pushed to and read from (`GitBaseRules.baseOnRemote`).
   public func baseRemoteFor(_ cwd: String, branch: String?, base: String) async -> String? {
     await baseOnRemote(cwd, branch: branch, base: base)?.remote
   }
 
   /// The base on the remote `baseRemoteFor` picks: that remote and the branch there (the one the base's upstream names
   /// on it, so a local main that tracks origin/master is compared with, fetched from and protected as master); nil
-  /// without a remote.
+  /// without a remote. One git process (`remoteConfig`).
   public func baseOnRemote(_ cwd: String, branch: String?, base: String) async -> BaseOnRemote? {
-    async let remotes = remotesOf(cwd)
-    async let up = upstreamOf(cwd, branch: base)
-    let (all, baseUp) = await (remotes, up)
-    func on(_ remote: String) -> BaseOnRemote { GitBaseRules.baseOnRemote(baseUp, base: base, remote: remote) }
-    if !baseUp.remote.isEmpty && baseUp.remote != "." && all.contains(where: { $0.jsEquals(baseUp.remote) }) {
-      return on(baseUp.remote)
-    }
-    // The TS asks git again here (remoteFor reads the remotes and the base's upstream itself); kept for the same runs.
-    if let picked = await remoteFor(cwd, branch: nil, base: base) { return on(picked) }
-    guard let branch, !branch.isEmpty else { return nil }
-    return await remoteFor(cwd, branch: branch, base: base).map(on)
+    GitBaseRules.baseOnRemote(await remoteConfig(cwd), branch: branch, base: base)
+  }
+
+  /// Every remote and every branch's upstream, in one read; what `GitBaseRules.baseOnRemote` decides from.
+  public func remoteConfig(_ cwd: String) async -> RemoteConfig {
+    GitBaseRules.parseRemoteConfig(await runner.gitOut(cwd, GitBaseRules.remoteConfigArgs))
   }
 
   /// `<remote>/<name>` when the base's upstream is a branch of another name on `remote`; nil otherwise.

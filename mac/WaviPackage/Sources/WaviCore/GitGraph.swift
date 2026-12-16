@@ -135,14 +135,14 @@ public struct GitGraphService: Sendable {
     return try await readRefs(cwd).signature
   }
 
-  /// 拉取: `git fetch --all --prune --tags` with what the user's git config would change about it pinned
-  /// (`PinnedGit.fetch`; the graph draws tags, so they are asked for); '' when it went through, else what git printed
-  /// (or the not-a-repo text).
+  /// 拉取: `git fetch --all --prune` with what the user's git config would change about it pinned, tags followed as git
+  /// does (`PinnedGit.fetchFollowingTags`: the graph draws tags); '' when it went through, else what git printed (or the
+  /// not-a-repo text).
   public func fetchAll(_ root: String) async throws -> String {
     guard let cwd = try await topLevel(root) else { return GitGraph.notRepo(lang) }
     do {
       _ = try await git(
-        cwd, PinnedGit.fetch("--all", "--prune", "--tags", "--quiet"), timeoutMs: GitGraph.fetchTimeoutMs,
+        cwd, PinnedGit.fetchFollowingTags("--all", "--prune", "--quiet"), timeoutMs: GitGraph.fetchTimeoutMs,
         env: await runner.pushEnv(cwd))
       return ""
     } catch {
@@ -181,8 +181,8 @@ public struct GitGraphService: Sendable {
 
   /// The local branch `name` on the remote it is read from (`baseOnRemote`: origin/master for a main that tracks
   /// it, the base's remote for a branch published on a fork), as a remote-tracking ref; nil without a remote.
-  func counterpart(_ cwd: String, name: String, branch: String?) async -> String? {
-    await GitRemote(runner: runner).baseOnRemote(cwd, branch: branch, base: name)?.tracking
+  static func counterpart(_ config: RemoteConfig, name: String, branch: String?) -> String? {
+    GitBaseRules.baseOnRemote(config, branch: branch, base: name)?.tracking
   }
 
   /// What 已提交 compares a local base branch against: `refs/heads/<base>`, or the base on its remote
@@ -194,7 +194,8 @@ public struct GitGraphService: Sendable {
       return out.isEmpty ? nil : out
     }
     let local = "refs/heads/\(base)"
-    guard let counterpart = await counterpart(cwd, name: base, branch: branch) else { return local }
+    let config = await GitRemote(runner: runner).remoteConfig(cwd)
+    guard let counterpart = Self.counterpart(config, name: base, branch: branch) else { return local }
     async let localTip = tip(local)
     async let remoteTip = tip(counterpart)
     let (l, r) = await (localTip, remoteTip)
@@ -204,17 +205,20 @@ public struct GitGraphService: Sendable {
   /// The base 已提交 compares against: the first candidate that exists, is not this branch and shares history with
   /// HEAD (a local base behind its counterpart on its remote is replaced by the remote one).
   func pickBase(_ cwd: String, branch: String?, candidates: [String?], refs: [GitGraphRef]) async -> String? {
+    // Read once, when a local candidate first needs it.
+    var config: RemoteConfig?
     for candidate in candidates where GitGraph.isBaseCandidate(candidate, branch: branch) {
       let name = candidate!
       guard var ref = GitGraph.refFor(name, refs: refs) else { continue }
-      if let local = refs.first(where: { $0.kind == .local && $0.name.jsEquals(name) }),
-        let counterpart = await counterpart(cwd, name: name, branch: branch)
-      {
-        let upstream = refs.first { $0.kind == .remote && "refs/remotes/\($0.name)".jsEquals(counterpart) }
-        ref =
-          await remoteAhead(
-            cwd, name: name, counterpart: counterpart, branch: branch, local: local.hash, remote: upstream?.hash)
-          ?? ref
+      if let local = refs.first(where: { $0.kind == .local && $0.name.jsEquals(name) }) {
+        if config == nil { config = await GitRemote(runner: runner).remoteConfig(cwd) }
+        if let config, let counterpart = Self.counterpart(config, name: name, branch: branch) {
+          let upstream = refs.first { $0.kind == .remote && "refs/remotes/\($0.name)".jsEquals(counterpart) }
+          ref =
+            await remoteAhead(
+              cwd, name: name, counterpart: counterpart, branch: branch, local: local.hash, remote: upstream?.hash)
+            ?? ref
+        }
       }
       if await succeeds(cwd, ["merge-base", ref, "HEAD"]) { return ref }
     }

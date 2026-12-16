@@ -14,13 +14,14 @@ extension PullRequestService {
   /// `lastLines(ran.stderr || ran.stdout)`.
   func lastPrinted(_ ran: Ran) -> String { GitRun.lastLines(ran.stderr.isEmpty ? ran.stdout : ran.stderr) }
 
-  /// What a PR's commits are counted against: the base on its own remote (not the fork the branch is published to;
-  /// origin/master for a main that tracks it) when that ref exists, else the local base.
-  func baseRef(_ cwd: String, branch: String, base: String) async -> String {
-    if let on = await remotes.baseOnRemote(cwd, branch: branch, base: base), await runner.refExists(cwd, on.tracking) {
-      return on.tracking
+  /// A PR's base: the branch it targets on GitHub (the base's name on its own remote: master for a main that tracks
+  /// origin/master) and what its commits are counted against (that remote branch's tracking ref when it exists, else
+  /// the local base); the base's own remote, not the fork the branch is published to.
+  func prBase(_ cwd: String, branch: String, base: String) async -> (name: String, ref: String) {
+    guard let on = await remotes.baseOnRemote(cwd, branch: branch, base: base) else {
+      return (base, "refs/heads/\(base)")
     }
-    return "refs/heads/\(base)"
+    return (on.branch, await runner.refExists(cwd, on.tracking) ? on.tracking : "refs/heads/\(base)")
   }
 
   func subjects(_ cwd: String, baseRef: String, branch: String) async -> [String] {
@@ -59,7 +60,7 @@ extension PullRequestService {
     // The remote the preflight named (remoteFor), so 创建 PR is not offered and then refused.
     guard let remote = await remotes.remoteFor(cwd, branch: branch, base: base) else { return blocked(text.noRemote) }
     guard let place = await prRepoFor(cwd, remote: remote) else { return blocked(text.notGitHub(remote)) }
-    let baseRef = await baseRef(cwd, branch: branch, base: base)
+    let (baseThere, baseRef) = await prBase(cwd, branch: branch, base: base)
     guard let ahead = await countCommits(cwd, "\(baseRef)..refs/heads/\(branch)") else {
       return blocked(text.noBase(base))
     }
@@ -111,7 +112,7 @@ extension PullRequestService {
     let body = request.body ?? PullRequests.prBody(subjects, lang: lang)
     let created = await gh.run(
       PullRequestRules.prCreateArgs(
-        place.repo, head: head, base: base, title: PullRequests.prTitle(request.title, branch: branch), body: body,
+        place.repo, head: head, base: baseThere, title: PullRequests.prTitle(request.title, branch: branch), body: body,
         draft: request.draft),
       cwd: cwd, timeoutMs: PullRequestRules.createTimeoutMs)
     guard created.code == 0, let url = PullRequests.parseCreatedUrl(created.stdout) else {
@@ -235,7 +236,7 @@ extension PullRequestService {
     guard await remotes.remoteFor(cwd, branch: branch, base: base) != nil else {
       return .refused(message: text.noRemote)
     }
-    let baseRef = await baseRef(cwd, branch: branch, base: base)
+    let baseRef = await prBase(cwd, branch: branch, base: base).ref
     async let log = subjects(cwd, baseRef: baseRef, branch: branch)
     async let template = prTemplate(cwd)
     let (lines, found) = await (log, template)

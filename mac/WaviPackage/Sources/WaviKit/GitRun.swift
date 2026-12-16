@@ -105,6 +105,12 @@ public enum PinnedGit {
     ["fetch", "--no-prune", "--no-prune-tags", "--no-recurse-submodules", "--no-tags"] + args
   }
 
+  /// `fetch` with git's tag auto-follow as git has it (no `--no-tags`), for the Git graph, which draws tags. Not
+  /// `--tags`: that refuses a tag the remote moved ("would clobber existing tag") and fails the whole fetch.
+  public static func fetchFollowingTags(_ args: String...) -> [String] {
+    ["fetch", "--no-prune", "--no-prune-tags", "--no-recurse-submodules"] + args
+  }
+
   public static func push(_ args: String...) -> [String] { push(args) }
   public static func push(_ args: [String]) -> [String] {
     ["-c", "push.pushOption=", "push", "--no-follow-tags"] + args

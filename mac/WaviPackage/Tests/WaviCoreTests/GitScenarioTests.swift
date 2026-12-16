@@ -344,7 +344,7 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       let label = "\(scenario.testDescription) · \(fn) \(strings(item["args"]).joined(separator: " "))"
       #expect(lines.map { $0.replacingOccurrences(of: root, with: "<root>") } == strings(item["result"]), "\(label)")
       let expected = NativeDivergence.expected(strings(item["git"]))
-      let ran = NativeDivergence.got(git, expected: expected)
+      let ran = NativeDivergence.got(git)
       #expect(
         ran == expected, "\(label): extra \(removing(expected, from: ran)), missing \(removing(ran, from: expected))")
     }
@@ -377,6 +377,14 @@ private func quoted(_ text: String) -> String { "'" + text.replacingOccurrences(
         script += "  \(quoted("config --get branch.\(branch).\(key)"))) printf '%s\\n' \(quoted(value));;\n"
       }
     }
+    // The one read `baseOnRemote` makes (`GitBaseRules.remoteConfigArgs`), from the same remotes and upstreams.
+    var config = GitBaseRules.remotes(item["remotes"]?.string ?? "").map { "remote.\($0).url x" }
+    for (branch, up) in item["upstreams"]?.object ?? [:] {
+      for key in ["remote", "merge"] {
+        if let value = up[key]?.string { config.append("branch.\(branch).\(key) \(value)") }
+      }
+    }
+    script += "  'config --get-regexp '*) printf '%s' \(quoted(config.map { $0 + "\n" }.joined()));;\n"
     script += "esac\n"
     let git = dir + "/git"
     try script.write(toFile: git, atomically: true, encoding: .utf8)
