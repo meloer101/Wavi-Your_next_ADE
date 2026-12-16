@@ -986,13 +986,20 @@ final class WorkspaceStore {
     let before = stored
     let leaders = Set(before.leaderSessions.entries.map(\.value))
     stored = next
-    if !before.sameExceptShown(next) { revision &+= 1 }
+    // One comparison of the whole file: it walks every session.
+    let onlyShown = before.sameExceptShown(next)
+    if !onlyShown { revision &+= 1 }
     let gone = leaders.subtracting(next.leaderSessions.entries.map(\.value))
     if !gone.isEmpty { leadersGone(gone) }
     // Published only when they changed: every view that draws the sidebar, tabs or board runs again when they are
     // set. A session switch changes neither the sidebar model nor what it is built from, only the shown tabs.
-    let model = before.sameExceptShown(next) ? sidebar : Self.sidebar(from: next)
-    if model != sidebar { sidebar = model }
+    let model = onlyShown ? sidebar : Self.sidebar(from: next)
+    if model != sidebar {
+      sidebar = model
+      // A worktree gone from the sidebar leaves its shown tab behind.
+      let worktrees = Set(model.groups.flatMap(\.rows).compactMap(\.worktreeId))
+      shownTabs = shownTabs.filter { worktrees.contains($0.key) }
+    }
     for row in model.groups.flatMap(\.rows) {
       guard let worktree = row.worktreeId, let tab = shownTabs[worktree] else { continue }
       let shown = row.member(next.worktreeTabs[worktree]).id
