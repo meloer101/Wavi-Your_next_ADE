@@ -38,13 +38,18 @@ enum UserStatusLine {
       guard case .object(let line) = statusLine, line["type"] == .string("command"),
         case .string(let command)? = line["command"]
       else { return nil }
-      let trimmed = command.trimmingCharacters(in: jsWhitespace)
-      if trimmed.isEmpty || trimmed.utf16.count > maxCommand || trimmed.contains(ownRelay) || trimmed.contains("\0") {
-        return nil
-      }
-      return trimmed
+      return accept(command)
     }
     return nil
+  }
+
+  /// A statusLine command our relay may run: trimmed, not empty, not too long, not our own relay.
+  static func accept(_ command: String) -> String? {
+    let trimmed = command.trimmingCharacters(in: jsWhitespace)
+    if trimmed.isEmpty || trimmed.utf16.count > maxCommand || trimmed.contains(ownRelay) || trimmed.contains("\0") {
+      return nil
+    }
+    return trimmed
   }
 
   /// What JavaScript's `trim()` removes.

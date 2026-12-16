@@ -1,6 +1,7 @@
 // How a session's agent is started inside the user's login shell (PRD §6.2, §6.6–§6.9, §6.15): the port of
 // src/shared/agent-launch.ts. Pure: the caller supplies the shell and the real cwd. Replayed against
 // Vectors/agent-launch.json.
+import CryptoKit
 
 /// Wavi's permission levels, least to most access (PRD v1.205): 询问, 接受编辑, 自动, 完全访问.
 public enum GuiPermission: String, CaseIterable, Hashable, Sendable {
@@ -67,12 +68,17 @@ public struct AgentLaunchOptions: Hashable, Sendable {
   public var initialPrompt: String?
   /// Arguments added after the binary: an agent's per-launch adapter and the dispatch system prompt.
   public var extraArgs: [String]?
+  /// The launch script's marker carries the session's token from `AgentLaunch.markerTokenVariable`, which the
+  /// launch's environment holds and the script takes out before the agent starts (`AgentLaunch.markerToken`).
+  public var tokenMarker = false
+  /// Starts the CLI with `command`, past a shell function of the same name (ClaudeFunctionSettings).
+  public var skipShellFunction = false
 
   public init(
     claudeSettingsPath: String? = nil, codexConfig: [String]? = nil, resumeAgentSessionId: String? = nil,
     before: String? = nil, pathPrefix: String? = nil, model: String? = nil, effort: String? = nil,
     addDir: String? = nil, permission: GuiPermission? = nil, piGatePath: String? = nil,
-    initialPrompt: String? = nil, extraArgs: [String]? = nil
+    initialPrompt: String? = nil, extraArgs: [String]? = nil, tokenMarker: Bool = false
   ) {
     self.claudeSettingsPath = claudeSettingsPath
     self.codexConfig = codexConfig
@@ -86,6 +92,7 @@ public struct AgentLaunchOptions: Hashable, Sendable {
     self.piGatePath = piGatePath
     self.initialPrompt = initialPrompt
     self.extraArgs = extraArgs
+    self.tokenMarker = tokenMarker
   }
 }
 
@@ -110,6 +117,24 @@ public enum AgentLaunch {
 
   /// OSC number the launch script uses to tell the terminal what became of the agent process.
   public static let markerOsc = 7771
+
+  /// The variable that hands a launch its marker token (`tokenMarker`).
+  public static let markerTokenVariable = "WAVI_MARKER_TOKEN"
+
+  /// A session's marker token: the first 32 hex digits of HMAC-SHA256(key, session id). Output that is not the launch
+  /// script's (a file the agent prints, a program's own escapes) does not know it, so it cannot end a session's agent
+  /// on the card; derived rather than stored, a session reattached by the next run of the app is still recognised.
+  public static func markerToken(key: [UInt8], sessionId: String) -> String {
+    let mac = HMAC<SHA256>.authenticationCode(for: Array(sessionId.utf8), using: SymmetricKey(data: key))
+    return mac.prefix(16).map { String(format: "%02x", $0) }.joined()
+  }
+
+  /// A marker payload with the session's token in front (`<token>;exit;<code>`); nil for any other payload.
+  public static func parseMarker(_ payload: String, token: String) -> AgentMarker? {
+    let prefix = token + ";"
+    guard !token.isEmpty, payload.jsStarts(with: prefix) else { return nil }
+    return parseMarker(String(payload.dropFirst(prefix.count)))
+  }
 
   /// Stands for Wavi's Pi gate extension until a launch puts its path in.
   static let piGate = "{waviPiGate}"
@@ -401,15 +426,31 @@ public enum AgentLaunch {
         fish
         ? "set -gx PATH \(shellQuote(prefix)) $PATH; " : "PATH=\(shellQuote(prefix)):\"$PATH\"; export PATH; "
     }
-    let before = path + (options.before.flatMap { $0.isEmpty ? nil : "\($0); " } ?? "")
+    let setup = path + (options.before.flatMap { $0.isEmpty ? nil : "\($0); " } ?? "")
     guard case .agent(let agent) = kind else {
-      return before.isEmpty ? ["-l"] : ["-l", "-i", "-c", "\(before)exec \(shellQuote(shell)) -l"]
+      return setup.isEmpty ? ["-l"] : ["-l", "-i", "-c", "\(setup)exec \(shellQuote(shell)) -l"]
     }
+    // The token goes from the environment into a shell variable first thing: neither the setup script nor the agent
+    // inherits it.
+    let token = "__wavi_marker_token"
+    let takeToken =
+      !options.tokenMarker
+      ? ""
+      : fish
+        ? "set -g \(token) $\(markerTokenVariable); set -e \(markerTokenVariable); "
+        : "\(token)=$\(markerTokenVariable); unset \(markerTokenVariable); "
+    let before = takeToken + setup
     // A level's variables (Goose `GOOSE_MODE`, Pi's `WAVI_PI_PERMISSION`) through `env`, for this launch only.
     let vars = (try permissionLaunch(agent, options).env ?? []).map { "\($0.name)=\($0.value)" }
     let words = (vars.isEmpty ? [] : ["env"] + vars) + (try argv(agent, realCwd: realCwd, options: options))
-    let line = words.map(shellQuote).joined(separator: " ")
-    func marker(_ payload: String) -> String { "printf '\\033]\(markerOsc);\(payload)\\007'" }
+    // `env` already runs the binary itself, never a function.
+    let skip = options.skipShellFunction && vars.isEmpty ? "command " : ""
+    let line = skip + words.map(shellQuote).joined(separator: " ")
+    let tokenArg = !options.tokenMarker ? "" : fish ? " $\(token)" : " \"$\(token)\""
+    func marker(_ payload: String) -> String {
+      options.tokenMarker
+        ? "printf '\\033]\(markerOsc);%s;\(payload)\\007'\(tokenArg)" : "printf '\\033]\(markerOsc);\(payload)\\007'"
+    }
     let check = "command -v \(agent.cliBinary) >/dev/null 2>&1"
     let script =
       fish

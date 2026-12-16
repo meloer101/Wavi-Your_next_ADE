@@ -1,8 +1,8 @@
 // What the terminals say about their agents, for the live status (PRD §3.1, F10; port of the per-session sources and
 // the one timer of src/renderer/status/bridge.ts): each agent session's terminal title (OSC 0 / 2), the OSC 7501 reports
 // of the CLIs without hooks of their own (answering their `7501;?` query at once, before the terminal's DA1 reply), the
-// launch script's OSC 7771 marker (agent exited, CLI missing: its install hint goes into the terminal and the launch-
-// issue bar), a look at the screen 200 ms after output while the screen can change the state (a trust dialog), and the
+// launch script's OSC 7771 marker, signed with the session's token (agent exited, CLI missing: its install hint goes
+// into the terminal and the launch-issue bar), a look at the screen 200 ms after output while the screen can change the state (a trust dialog), and the
 // heal tick: every second while a turn runs or a screen is watched or an agent's terminal has no view yet, else every
 // 15 s. A plain terminal's output says nothing about status: only agent sessions are read.
 import Foundation
@@ -15,7 +15,7 @@ final class SessionSignals {
   static let slowTick: Duration = .seconds(15)
   /// Output is parsed by the view as it arrives: look at the screen a moment later.
   static let screenCheck: Duration = .milliseconds(200)
-  /// The marker's payload is `missing` or `exit;<code>`.
+  /// The marker's payload is `<token>;missing` or `<token>;exit;<code>`.
   static let markerPayload = 64
 
   private let hooks: AgentHooks
@@ -66,10 +66,12 @@ final class SessionSignals {
     }
     let payloads = markers[id, default: OscScanner(code: AgentLaunch.markerOsc, maxPayload: Self.markerPayload)]
       .feed(text)
+    // Only the launch script knows the session's token: a marker without it is some other output's, and ignored.
+    let token = payloads.isEmpty ? nil : hooks.markerToken(id)
     for payload in payloads {
-      if let marker = AgentLaunch.parseMarker(String(decoding: payload, as: UTF16.self)) {
-        self.marker(id, agent, marker)
-      }
+      let text = String(decoding: payload, as: UTF16.self)
+      let marker = token.map { AgentLaunch.parseMarker(text, token: $0) } ?? AgentLaunch.parseMarker(text)
+      if let marker { self.marker(id, agent, marker) }
     }
     if screenChecks.insert(id).inserted {
       Task { @MainActor [weak self] in

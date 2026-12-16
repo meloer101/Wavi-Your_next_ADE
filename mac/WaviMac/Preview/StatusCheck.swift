@@ -26,6 +26,8 @@
           let results = await CheckExit.inChinese {
             var results = rules()
             results += store()
+            results += kept()
+            results += screenErrors()
             results += await window()
             return results
           }
@@ -190,6 +192,161 @@
       check(
         "a closed session leaves the badge", store.badge == 1 && badges.count == before + 1,
         "badge \(store.badge), badge updates \(badges)")
+      return results
+    }
+
+    // MARK: Kept across a relaunch (ROADMAP N6 G3)
+
+    /// A store as the checks drive it: their clock, nothing posted to Notification Center.
+    private static func checkStore(_ clock: @escaping () -> Double, posted: @escaping (StatusNotification) -> Void)
+      -> StatusStore
+    {
+      let store = StatusStore()
+      store.lang = .zh
+      store.now = clock
+      store.post = posted
+      store.setBadge = { _ in }
+      store.later = { _, _ in }
+      return store
+    }
+
+    private static func kept() -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      let file = NSTemporaryDirectory() + "wavi-status-check-\(UUID().uuidString.prefix(8)).json"
+      defer { try? FileManager.default.removeItem(atPath: file) }
+      var clock = 2_000_000.0
+      var posted: [StatusNotification] = []
+      let ids = ["run", "done", "ask", "back", "gone", "fresh"]
+      func notStarted(_ kind: AgentKind = .agent(.claude)) -> SessionState {
+        SessionState(kind: kind, now: clock, options: .init(phase: .notStarted))
+      }
+      let bash: [String: JSONValue] = ["command": .string("pnpm lint")]
+
+      // The run before ⌘Q: one running a tool, one finished unread, one asking, one whose agent went back to the shell.
+      let first = checkStore({ clock }, posted: { posted.append($0) })
+      first.keep(in: file)
+      for id in ids { first.track(id, state: notStarted(), fallback: "") }
+      for id in ids { first.signal(id, .launch) }
+      for id in ids { first.handle(id, .sessionStart(agentSessionId: nil)) }
+      clock += 1000
+      for id in ["run", "gone", "fresh"] { first.handle(id, .toolStart(tool: "Bash", input: bash, agentId: nil)) }
+      first.handle("done", .promptSubmit(prompt: "go"))
+      first.handle("done", .stop(message: "测试都过了", workflows: nil))
+      first.handle("ask", .permissionRequest(tool: "Bash", input: bash, agentId: nil))
+      first.signal("back", .agentMarker(.exit(code: 0)))
+      first.saveNow()
+      let saved = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+
+      // The next run: every session tracked as saved (not started), a save before any reattach keeps the file whole.
+      clock += 60_000
+      posted = []
+      let next = checkStore({ clock }, posted: { posted.append($0) })
+      next.keep(in: file)
+      for id in ids { next.track(id, state: notStarted(), fallback: "") }
+      next.saveNow()
+      let untouched = (try? String(contentsOfFile: file, encoding: .utf8)) == saved
+      for id in ["run", "done", "ask", "back"] { next.signal(id, .reattached(exited: false)) }
+      next.signal("gone", .reattached(exited: true))
+      next.signal("fresh", .launch)
+      check(
+        "a reattached agent shows the status it had: 运行中 with its tool, 有新回复, 等你处理, back in the shell",
+        next.state("run")?.status == .running && next.live("run").action == "运行 pnpm lint"
+          && next.state("done")?.status == .doneUnread && next.live("done").glyph == first.live("done").glyph
+          && next.state("ask")?.status == .needsYou && next.live("ask").glyph == .waiting
+          && next.state("back")?.phase == .exited && next.live("back").glyph == .exited,
+        ids.map { "\($0) \(next.state($0)?.status.rawValue ?? "nil")/\(next.state($0)?.phase?.rawValue ?? "nil")" }
+          .joined(separator: ", "))
+      check(
+        "what the daemon saw end is 已退出 and a new launch starts over, whatever was saved",
+        next.state("gone")?.status == .exited && next.state("fresh")?.status == .idle
+          && next.state("fresh")?.phase == .starting,
+        "gone \(next.state("gone")?.status.rawValue ?? "nil"), fresh \(next.state("fresh")?.status.rawValue ?? "nil")")
+      check(
+        "putting a status back notifies nothing; the Dock badge counts it",
+        posted.isEmpty && next.badge == 2 && untouched && saved.contains("\"run\""),
+        "posted \(posted), badge \(next.badge), file kept before the reattach \(untouched)")
+      next.forget("done")
+      next.saveNow()
+      let after = (try? String(contentsOfFile: file, encoding: .utf8)) ?? ""
+      check(
+        "the file keeps only sessions still open whose agent is up",
+        after.contains("\"run\"") && !after.contains("\"done\"") && !after.contains("\"gone\"")
+          && !after.contains("\"fresh\""), after)
+      return results
+    }
+
+    // MARK: An API error read from the screen (ROADMAP N6 G3)
+
+    private static func screenErrors() -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      var clock = 3_000_000.0
+      var posted: [StatusNotification] = []
+      var screens: [String: String] = [:]
+      let store = checkStore({ clock }, posted: { posted.append($0) })
+      store.readScreen = { screens[$0] ?? "" }
+      func running(_ kind: AgentKind) -> SessionState {
+        var state = SessionState(
+          kind: kind, now: clock, options: .init(status: .running, lastActivityAt: clock, phase: .ready))
+        state.turnStartedAt = clock
+        return state
+      }
+      // The screens measured with a mock API answering 400 (Claude 2.1.348, Codex 0.167.0).
+      let rule = String(repeating: "─", count: 40)
+      let claudeError =
+        "❯ Reply with only the word OK.\n\n∷ API Error: 400 Mock failure for the lab\n\n"
+        + "\(rule)\n❯ \n\(rule)\n  lab"
+      let claudeFine = "❯ Reply with only the word OK.\n\n⏺ OK\n\n\(rule)\n❯ \n\(rule)"
+      let codexError =
+        "› Reply with only the word OK.\n\n\n■ {\"error\":{\"message\":\"Mock failure\"}}\n\n\n"
+        + "› Ask Codex to do anything\n\n  gpt"
+      let codexEsc =
+        "› go\n\n■ Conversation interrupted - tell the model what to do differently.\n\n› Ask Codex to do anything"
+      for (id, kind, screen) in [
+        ("claude-err", AgentKind.agent(.claude), claudeError), ("claude-ok", .agent(.claude), claudeFine),
+        ("codex-err", .agent(.codex), codexError), ("codex-esc", .agent(.codex), codexEsc),
+      ] {
+        store.track(id, state: running(kind), fallback: "")
+        screens[id] = screen
+      }
+      // No Stop: the idle title, then the self-heal's tick.
+      for id in ["claude-err", "claude-ok"] { store.signal(id, .title("✳ Claude Code")) }
+      for id in ["codex-err", "codex-esc"] { store.signal(id, .title("repo")) }
+      clock += 7_000
+      store.tick()
+      check(
+        "a turn that ended on an API error with no hook to say so is 出错 with the error as its line",
+        store.state("claude-err")?.status == .error
+          && store.live("claude-err").action == "API Error: 400 Mock failure for the lab"
+          && store.state("codex-err")?.status == .error && store.live("codex-err").action.hasPrefix("{\"error\"")
+          && posted.contains { $0.tag == "claude-err" } && posted.contains { $0.tag == "codex-err" },
+        "claude \(store.state("claude-err")?.status.rawValue ?? "nil") \(quoted(store.live("claude-err").action)), "
+          + "codex \(store.state("codex-err")?.status.rawValue ?? "nil") \(quoted(store.live("codex-err").action)), "
+          + "posted \(posted.map(\.tag))")
+      check(
+        "a normal end and Codex's Esc stay a normal end",
+        store.state("claude-ok")?.status != .error && store.state("codex-esc")?.status != .error,
+        "claude-ok \(store.state("claude-ok")?.status.rawValue ?? "nil"), "
+          + "codex-esc \(store.state("codex-esc")?.status.rawValue ?? "nil")")
+      // A Stop hook ends the turn: an error line left over in the scrollback does not count.
+      store.track("hooked", state: running(.agent(.claude)), fallback: "")
+      screens["hooked"] = claudeError
+      store.handle("hooked", .stop(message: "done", workflows: nil))
+      check(
+        "a turn its Stop hook ended is the hook's to say",
+        store.state("hooked")?.status == .doneUnread, store.state("hooked")?.status.rawValue ?? "nil")
+      // Codex's plan limit ends in 出错 now; it is still a stop like a limit (恢复后发送“继续”).
+      let view = StopView(
+        kind: .agent(.codex), status: store.state("codex-err")!.status, phase: .ready,
+        finishedAt: store.state("codex-err")!.finishedAt, turnStartedAt: store.state("codex-err")!.turnStartedAt)
+      check(
+        "Codex stopped by an error on screen still counts as stopped like a limit",
+        LimitResume.stoppedLikeLimit(view, failure: nil), "\(view)")
       return results
     }
 

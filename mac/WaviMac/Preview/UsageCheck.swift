@@ -6,7 +6,8 @@
 // context, the plan usage and the token spend; a usage notification's click opens the 139J popover with both vendors,
 // which then survives being closed and opened every few hundred milliseconds while its rows come and go;
 // 恢复后发送“继续” is called off by typing, then types 继续 once the limit resets, refuses a second send while that one
-// awaits its echo, and presses Enter only when a new 继续 shows (not one already on screen); 设置 · 额度 lists both vendors
+// awaits its echo, and presses Enter only when a new 继续 shows (not one already on screen), and is kept on disk for the
+// next run, which holds it until the session's agent is back; 设置 · 额度 lists both vendors
 // with the logs' tokens; the 提醒 switch's value is written to settings.json. The settings section is put back.
 #if DEBUG
   import AppKit
@@ -303,6 +304,51 @@
           + "second toggle refused \(refused) Enter waited for the new echo \(waited) writes \(writes.map { $0.debugDescription })"
       )
       if model.armed["limit"] != nil { model.toggle("limit") }
+
+      // 6b. The send asked for is kept through ⌘Q: on disk with its StopFailure, read back by the next run, held
+      // while the session's agent is not reattached yet, given up once it is no longer stopped.
+      let keptPath = NodePath.join(AppProfile.dir, "limit-resume.json")
+      status.track(
+        "kept", state: SessionState(kind: .agent(.claude), now: now(), options: .init(status: .error, phase: .ready)),
+        fallback: "")
+      model.receive("kept", agent: .claude, .stopFailure(message: "You've hit your Opus limit", reason: "rate_limit"))
+      service.reading(
+        VendorUsage(
+          vendor: .claude,
+          windows: [UsageWindow(minutes: 10080, scope: "Opus", percent: 100, resetsAt: now() + 600_000)], at: now()))
+      _ = await until(2) { model.limitStop("kept", now: now()) != nil }
+      model.toggle("kept")
+      let onDisk = (try? String(contentsOfFile: keptPath, encoding: .utf8)) ?? ""
+      let relaunched = StatusStore()
+      relaunched.setBadge = { _ in }
+      relaunched.post = { _ in }
+      relaunched.track(
+        "kept", state: SessionState(kind: .agent(.claude), now: now(), options: .init(phase: .notStarted)),
+        fallback: "")
+      model.status = relaunched
+      model.relaunchForCheck()
+      let readBack = model.armed["kept"] != nil
+      // Another session's hook reconciles the requests: this one's agent is not back yet, so it is kept.
+      model.receive("other", agent: .claude, .sessionStart(agentSessionId: nil))
+      let held = model.armed["kept"] != nil
+      // Reattached, still stopped by the limit (its status put back as saved): kept; its agent gone: given up.
+      relaunched.track(
+        "kept", state: SessionState(kind: .agent(.claude), now: now(), options: .init(status: .error, phase: .ready)),
+        fallback: "")
+      model.receive("other", agent: .claude, .sessionStart(agentSessionId: nil))
+      let stillArmed = model.armed["kept"] != nil
+      relaunched.track(
+        "kept", state: SessionState(kind: .agent(.claude), now: now(), options: .init(status: .exited, phase: .exited)),
+        fallback: "")
+      model.receive("other", agent: .claude, .sessionStart(agentSessionId: nil))
+      let givenUp = model.armed["kept"] == nil
+      let emptied = (try? String(contentsOfFile: keptPath, encoding: .utf8)) == "[]"
+      check(
+        "limit resume kept through a relaunch",
+        onDisk.contains("\"session\":\"kept\"") && onDisk.contains("rate_limit") && readBack && held && stillArmed
+          && givenUp && emptied,
+        "file \(onDisk), read back \(readBack), held before the reattach \(held), kept while stopped \(stillArmed), "
+          + "dropped once the agent exited \(givenUp), file emptied \(emptied)")
       model.status = nil
       model.io = nil
       model.screen = savedScreen

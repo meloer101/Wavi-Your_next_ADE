@@ -19,9 +19,19 @@ import WaviKit
 
 @MainActor
 final class AgentHooks {
-  /// The window's live status; nil until the window is up.
+  /// The window's live status; nil until the window is up. It keeps each session's status in the profile, so the next
+  /// run of the app shows an agent it reattaches as it was (`keepsStatus`).
   var status: StatusStore? {
-    didSet { status?.hooksHealth.server = serverHealth }
+    didSet {
+      status?.hooksHealth.server = serverHealth
+      if keepsStatus { status?.keep(in: (AppProfile.dir as NSString).appendingPathComponent("session-status.json")) }
+    }
+  }
+  /// False for a check's own hooks and store, which must not write the profile's status.
+  private let keepsStatus: Bool
+
+  init(keepsStatus: Bool = true) {
+    self.keepsStatus = keepsStatus
   }
   /// The hook socket's health, kept for a status store that comes later.
   private var serverHealth = HooksHealth.healthy {
@@ -49,6 +59,13 @@ final class AgentHooks {
   /// DispatchHub has started or given up: launches wait for it, so a session restored at launch gets `wavi` too.
   private var dispatchSettled = false
   private var dispatchWaiting: [CheckedContinuation<Void, Never>] = []
+  /// The profile's key for the launch markers' tokens; nil when it could not be read or made (markers then go without).
+  private lazy var markerKey: [UInt8]? = LaunchMarkerKey.load(profileDir: AppProfile.dir)
+
+  /// The token a session's launch script puts in its OSC 7771 marker; nil without a key (the marker then has none).
+  func markerToken(_ id: String) -> String? {
+    markerKey.map { AgentLaunch.markerToken(key: $0, sessionId: id) }
+  }
 
   /// DispatchHub.start is over (`dispatch` is set when it started).
   func dispatchStarted() {
@@ -108,6 +125,13 @@ final class AgentHooks {
     if !settled { await withCheckedContinuation { waiting.append($0) } }
     // A launch starts the evidence over (controller.ts `onLaunched`); it is marked again if it goes without hooks.
     status?.hooksHealth.reset(id)
+    // An agent's launch script signs its marker with the session's token, which only its environment carries.
+    var options = options
+    var markerEnv: [String: String] = [:]
+    if kind != .shell, let token = markerToken(id) {
+      options.tokenMarker = true
+      markerEnv[AgentLaunch.markerTokenVariable] = token
+    }
     // `wavi` for an agent: its flags after the hooks' own, its variables over theirs (pty/index.ts `spawnSession`).
     let extra: DispatchExtra? = if let agent = kind.agent { await dispatchExtra(id, agent, gui: false) } else { nil }
     func withDispatch(_ options: AgentLaunchOptions) -> AgentLaunchOptions {
@@ -118,7 +142,7 @@ final class AgentHooks {
       options.extraArgs = args.isEmpty ? nil : args
       return options
     }
-    let dispatchEnv = extra?.env ?? [:]
+    let dispatchEnv = (extra?.env ?? [:]).merging(markerEnv) { $1 }
     let plain = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(options))
     guard let launcher else { return (plain.argv, plain.env.merging(dispatchEnv) { $1 }) }
     let realCwd = FileSystem.realOrSelf(cwd)
