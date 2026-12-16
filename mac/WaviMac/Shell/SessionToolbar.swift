@@ -363,8 +363,8 @@ struct SessionTabBar: View {
     HStack(spacing: 0) {
       ForEach(open) { tab in
         SessionTab(
-          tab: tab, selected: tab.id == selection, elsewhere: elsewhere.contains(tab.id), panes: panes,
-          canMoveOut: windows?.canOpen == true, actions: actions)
+          tab: tab, selected: tab.id == selection, elsewhere: elsewhere.contains(tab.id), alone: open.count < 2,
+          panes: panes, canMoveOut: windows?.canOpen == true, actions: actions)
       }
       newTabMenu
     }
@@ -509,6 +509,9 @@ private struct SessionTab: View {
   let selected: Bool
   /// Shown in another pane or window: a hairline outline (142A).
   let elsewhere: Bool
+  /// The only open tab of its worktree: 关闭其他会话 is greyed. An input, not read from the workspace here, which would
+  /// run every tab again whenever the workspace's sidebar model changes, a switch included (ROADMAP P14).
+  let alone: Bool
   let panes: PaneLayout?
   /// 移到新窗口 is offered: there can be several windows.
   let canMoveOut: Bool
@@ -612,8 +615,8 @@ private struct SessionTab: View {
       Divider()
       Button("关闭会话") { close([tab.id]) }
         .keyboardShortcut("w")
-      Button("关闭其他会话") { close(sessions.tabs(of: tab.id).filter { $0 != tab.id }) }
-        .disabled(sessions.tabs(of: tab.id).count < 2)
+      Button("关闭其他会话") { [sessions, id = tab.id] in close(sessions.tabs(of: id).filter { $0 != id }) }
+        .disabled(alone)
     }
     .accessibilityAddTraits(selected ? .isSelected : [])
   }

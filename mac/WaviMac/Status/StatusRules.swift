@@ -140,9 +140,17 @@ enum StatusRules {
   /// The row's time as Figma 138A writes it: `40 秒`, `4 分钟`, `3 小时`, `2 天`.
   static func elapsed(_ seconds: Double) -> String {
     let s = Int(max(0, seconds))
-    if s < 60 { return String(ui: "\(s) 秒") }
-    if s < 3600 { return String(ui: "\(s / 60) 分钟") }
-    if s < 86_400 { return String(ui: "\(s / 3600) 小时") }
-    return String(ui: "\(s / 86_400) 天")
+    if s < 60 { return unit("%lld 秒", s) }
+    if s < 3600 { return unit("%lld 分钟", s / 60) }
+    if s < 86_400 { return unit("%lld 小时", s / 3600) }
+    return unit("%lld 天", s / 86_400)
+  }
+
+  /// A unit's text for `n`: the catalog's format for it (the entry `"\(n) 秒"` looks up, its key without the number, so
+  /// UIText looks it up once per language) with the number put in. Looked up with the number, every new number missed
+  /// UIText's cache and read the whole table again: a row's time changes every second, and a session switch shows
+  /// another session's (ROADMAP P14).
+  private static func unit(_ format: LocalizedStringResource, _ n: Int) -> String {
+    String(format: String(ui: format), n)
   }
 }

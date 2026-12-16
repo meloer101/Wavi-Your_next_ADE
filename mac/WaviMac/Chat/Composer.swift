@@ -12,7 +12,9 @@ struct ComposerView: View {
   @Environment(ChatStore.self) private var chats
   @Environment(PromptStore.self) private var prompts
   @Environment(\.colorScheme) private var colorScheme
-  @State private var anchor = ComposerAnchor()
+  /// Where the text view is. Made once the composer is on screen: a class instance as `@State`'s initial value differs
+  /// every time the chat makes this view, which runs it again each time (ROADMAP P14).
+  @State private var anchor: ComposerAnchor?
   /// The `/` query the menu was closed on (⎋); it opens again once the query changes.
   @State private var dismissed: String?
   /// The highlighted entry of the `/` menu, for the query it was moved on.
@@ -45,13 +47,14 @@ struct ComposerView: View {
       }
       composer
     }
+    .onAppear { if anchor == nil { anchor = ComposerAnchor() } }
     // This session's card went (answered by a click, or dropped while it held the keyboard): the keyboard comes back
     // here, unless something else holds it — another pane's card included.
     .onChange(of: prompts.composerFocusRequests(sessionID)) {
       let anchor = anchor
       let session = sessionID
       DispatchQueue.main.async {
-        guard let view = anchor.view, let window = view.window else { return }
+        guard let view = anchor?.view, let window = view.window else { return }
         let holder = window.firstResponder
         if holder == nil || holder === window || PromptKeyView.holds(holder, session: session) {
           window.makeFirstResponder(view)
@@ -110,7 +113,7 @@ struct ComposerView: View {
         ContextRing(used: session.contextUsed)
           .padding(.trailing, 8)
         SendButton(busy: session.busy, empty: session.draft.isEmpty || session.switching) {
-          if session.busy { session.stop() } else { session.send(from: anchor.firstLine) }
+          if session.busy { session.stop() } else { session.send(from: anchor?.firstLine) }
         }
       }
       .chatBodyFont()
@@ -161,7 +164,7 @@ struct ComposerView: View {
     let index = menuIndex
     let query = GuiFeed.slashQuery(session.draft.text)
     return ComposerActions(
-      send: { session.send(from: anchor.firstLine) },
+      send: { session.send(from: anchor?.firstLine) },
       busy: { session.busy },
       stop: { session.stop() },
       attach: { session.attach($0) },
