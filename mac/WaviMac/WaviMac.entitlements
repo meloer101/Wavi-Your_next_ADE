@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Hardened-runtime entitlements for the app and the WaviDaemon it embeds (project.yml signs both with this file).
+  A terminal: TCC attributes what its child processes ask for to Wavi, and the hardened runtime silently refuses a
+  protected resource the responsible app has no entitlement for. These keep `osascript`, voice input and the like
+  working in Wavi's shells (each still asks the user first; the prompt text is in project.yml's Info.plist keys).
+  The same three as the Electron app's build/entitlements.mac.plist; no allow-jit, since nothing here runs V8.
+  No App Sandbox: the app runs the user's shells and agents.
+-->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.automation.apple-events</key>
+    <true/>
+    <key>com.apple.security.device.audio-input</key>
+    <true/>
+    <key>com.apple.security.device.camera</key>
+    <true/>
+  </dict>
+</plist>

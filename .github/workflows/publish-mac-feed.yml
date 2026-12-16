@@ -1,0 +1,88 @@
+name: Publish the native feed
+
+# Runs when a `mac-v*` draft from release-mac.yml is published (PRD §6.21). Only then does the version reach the app:
+# every file of the release must download first, then the feed is rebuilt from the published one with this release on
+# top (scripts/mac-appcast.mjs), signed with the EdDSA key (Info.plist's SURequireSignedFeed) and uploaded as
+# preview.xml to the fixed prerelease `mac-appcast`, where https://wavi.autos/appcast/preview.xml (site/vercel.json)
+# points. Nothing is committed to the repository.
+#
+# Repository secret: SPARKLE_ED_PRIVATE_KEY (as release-mac.yml).
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-mac-feed
+  cancel-in-progress: false
+
+jobs:
+  feed:
+    if: startsWith(github.event.release.tag_name, 'mac-v')
+    # sign_update is a macOS program.
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: The release is a prerelease with the update key set
+        env:
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          # Until the switch (N5) the native app is never `latest`: the Electron app and the website read that one.
+          if [ "$PRERELEASE" != true ]; then echo "::error::$TAG is published as a full release; publish it as a pre-release"; exit 1; fi
+          if [ -z "$SPARKLE_ED_PRIVATE_KEY" ]; then echo "::error::repository secret SPARKLE_ED_PRIVATE_KEY is not set"; exit 1; fi
+
+      - name: Every file of the release downloads
+        run: |
+          mkdir -p feed
+          gh release download "$TAG" --dir feed --pattern appcast-item.json --pattern '*.zip' --pattern '*.dmg'
+          gh release view "$TAG" --json assets --jq '.assets[].url' | while read -r url; do
+            curl -fsSL --retry 4 -o /dev/null -w "%{http_code} $url\n" "$url"
+          done
+
+      - name: The archive is signed with the app's key
+        run: |
+          key="$(sed -n 's/^ *WAVI_SPARKLE_PUBLIC_KEY: *"\{0,1\}\([^"]*\)"\{0,1\}$/\1/p' mac/project.yml)"
+          file="$(node -p "require('./feed/appcast-item.json').file")"
+          node scripts/mac-appcast.mjs verify --item feed/appcast-item.json --archive "feed/$file" --public-key "$key"
+
+      - name: Build and sign the feed
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          NOTES_URL: ${{ github.event.release.html_url }}
+        run: |
+          name="$(node -p "require('path').basename(new URL(require('./feed/appcast-item.json').feedUrl).pathname)")"
+          echo "FEED_NAME=$name" >> "$GITHUB_ENV"
+          gh release download mac-appcast --pattern "$name" --output feed/previous.xml 2>/dev/null || echo "no published feed yet"
+          previous=()
+          [ -f feed/previous.xml ] && previous=(--previous feed/previous.xml)
+          file="$(node -p "require('./feed/appcast-item.json').file")"
+          node scripts/mac-appcast.mjs feed --item feed/appcast-item.json \
+            --url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$file" \
+            --notes-url "$NOTES_URL" --out "feed/$name" ${previous[@]+"${previous[@]}"}
+          tools="$(mac/release.sh --sparkle-tools)"
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$tools/sign_update" --ed-key-file - "feed/$name"
+          grep -q 'sparkle-signatures' "feed/$name"
+          cat "feed/$name"
+
+      # A prerelease, so it is never `latest`; its tag points at the default branch and never changes.
+      - name: Upload the feed to the mac-appcast prerelease
+        run: |
+          if ! gh release view mac-appcast >/dev/null 2>&1; then
+            gh release create mac-appcast --prerelease --title "Wavi Preview feed" \
+              --notes "The update feed of Wavi Preview (https://wavi.autos/appcast/$FEED_NAME). Not a release: nothing to download here."
+          fi
+          gh release upload mac-appcast "feed/$FEED_NAME" --clobber
+          version="$(node -p "require('./feed/appcast-item.json').version")"
+          curl -fsSL --retry 4 "https://github.com/$GITHUB_REPOSITORY/releases/download/mac-appcast/$FEED_NAME" |
+            grep -q "<sparkle:version>$version</sparkle:version>"
