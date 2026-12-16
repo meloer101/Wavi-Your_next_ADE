@@ -3,9 +3,9 @@
 // floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
 // session screen is split into panes (PaneLayout, PRD F20); with no session to show, the welcome page (PRD F18).
 // A secondary window (PRD F20 · 多窗口, `key` other than the main window's) is the same layout over its own panes: the
-// sidebar lists only its project and folds on its own, without the overview and the right panel (both stay in the
-// main window, which comes forward for them), and with no session shown it says so. Sheets and ⌘K open in the window
-// with the keyboard (AppWindows.keyWindow).
+// sidebar lists only its project and folds on its own, its overview shows that project's sessions, it has its own
+// right panel (ROADMAP N6 G2), and with no session shown it says so. Sheets and ⌘K open in the window with the
+// keyboard (AppWindows.keyWindow).
 import SwiftUI
 import WaviKit
 
@@ -107,10 +107,10 @@ struct MainWindow: View {
     nonmutating set { panes.current = newValue }
   }
 
-  /// The right panel's view: the shown session's own (InspectorPanels); only the main window has the panel.
+  /// The right panel's view: the shown session's own (InspectorPanels), so each window's is its own.
   private var inspector: InspectorView? {
-    get { isMain ? InspectorPanels.shared.view(selectedTab) : nil }
-    nonmutating set { if isMain { InspectorPanels.shared.set(selectedTab, newValue) } }
+    get { InspectorPanels.shared.view(selectedTab) }
+    nonmutating set { InspectorPanels.shared.set(selectedTab, newValue) }
   }
 
   private var inspectorBinding: Binding<InspectorView?> {
@@ -158,6 +158,7 @@ struct MainWindow: View {
       // A session dragged from the sidebar or by a pane's title follows the pointer over the whole window.
       .overlay { SessionDragGhost(layout: panes, store: store) }
       .environment(panes)
+      .environment(\.windowKey, key)
       .focusedSceneValue(\.openProject, overlays.sheetOpen || overlays.palette ? nil : { opener.pick() })
       .overlay(alignment: .top) {
         if overlays.palette && isKey {
@@ -173,7 +174,7 @@ struct MainWindow: View {
       // The board's 会话浮层: its scrim covers the whole window, sidebar included (PRD F9).
       .overlay {
         Isolated {
-          if isMain, selection == .overview, overview.layout != nil {
+          if selection == .overview, overview.layout != nil {
             SessionOverlay(model: overview, board: tiles.map(\.id)) { id in
               overview.overlay = nil
               show(id)
@@ -232,9 +233,10 @@ struct MainWindow: View {
       }
       .only(isMain) { $0.opensSettingsWindow() }
       .modifier(SessionKeys(layout: panes, windowKey: key))
-      .only(isMain) {
-        $0.modifier(BrowserRequests(open: openPanel)).modifier(InspectorRequests(open: openPanel))
-      }
+      // A link or another view asked for the right panel: the window showing the session answers, else the one with
+      // the keyboard.
+      .modifier(BrowserRequests(open: openPanel, answers: { [windows, key] in windows.panelWindow(for: $0) == key }))
+      .modifier(InspectorRequests(open: openPanel, answers: { [windows, key] in windows.panelWindow(for: $0) == key }))
       .environment(status)
       .environment(sessionTabs)
       .environment(find)
@@ -314,16 +316,6 @@ struct MainWindow: View {
       .onChange(of: columns) { _, now in
         if !isMain { windows.setSidebarCollapsed(key, now == .detailOnly) }
       }
-      // What a secondary window asked of this one: the overview or the right panel.
-      .onChange(of: windows.mainRequest?.count) {
-        guard isMain, let request = windows.mainRequest?.request else { return }
-        switch request {
-        case .overview: selection = .overview
-        case .inspector:
-          if selection == .overview, listed(selectedTab) { selection = .session(selectedTab) }
-          inspector = inspector == nil ? InspectorPanels.shared.last : nil
-        }
-      }
   }
 
   /// What the window does when its shown session, its sidebar row or the sessions listed change, and the menus' and
@@ -385,9 +377,7 @@ struct MainWindow: View {
       // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
       // with a 148 pt sidebar.
       Isolated {
-        Sidebar(
-          groups: sidebarState.groups, columns: $columns, overview: isMain ? nil : { windows.askMain(.overview) },
-          openProject: { opener.pick() })
+        Sidebar(groups: sidebarState.groups, columns: $columns, openProject: { opener.pick() })
       }
       .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
@@ -433,7 +423,7 @@ struct MainWindow: View {
     #if DEBUG
       let _ = SwitchCounts.note(.detail)
     #endif
-    if isMain, selection == .overview {
+    if selection == .overview {
       OverviewBoard(tiles: tiles, model: overview, selection: rowBinding, selectedTab: tabBinding)
     } else if listed(selectedTab) {
       session
@@ -458,11 +448,9 @@ struct MainWindow: View {
     let id = selectedTab
     let terminal = onSession && store.isCLI(id) && store.spawnRequest(id) != nil
     let board: () -> Void = {
-      guard isMain else { return windows.askMain(.overview) }
       selection = selection == .overview ? (listed(id) ? .session(id) : nil) : .overview
     }
     let panel: () -> Void = {
-      guard isMain else { return windows.askMain(.inspector) }
       inspector = inspector == nil ? InspectorPanels.shared.last : nil
     }
     return WindowCommands(
@@ -677,7 +665,7 @@ struct MainWindow: View {
       // Kept off screen (SplitArea), a chat is laid out for its own right panel, as it will be when shown again.
       SessionDetail(
         sessionID: id, agent: agent(id),
-        inspectorOpen: shown ? inspector != nil : isMain && InspectorPanels.shared.view(id) != nil, shown: shown)
+        inspectorOpen: shown ? inspector != nil : InspectorPanels.shared.view(id) != nil, shown: shown)
     } else {
       Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -688,7 +676,7 @@ struct MainWindow: View {
   private var toolbarSource: ToolbarSource {
     toolbar.state = { state }
     toolbar.commands = { menuCommands }
-    toolbar.claimed = { id in isMain ? autoClaimed(id) : nil }
+    toolbar.claimed = { id in autoClaimed(id) }
     toolbar.show = { id in show(id) }
     toolbar.startTab = { id, kind in startTab(like: id, kind: kind) }
     return toolbar
@@ -703,7 +691,7 @@ struct MainWindow: View {
       ) { id, inPane, shown in
         sessionContent(id, inPane: inPane, shown: shown)
       }
-      if isMain, inspector != nil {
+      if inspector != nil {
         InspectorPanel(view: inspectorBinding, width: $panelWidth, context: inspectorContext)
           .background(GitPanelAnchor())
           .environment(\.inspectorActions, inspectorActions)
@@ -718,13 +706,13 @@ struct MainWindow: View {
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
     .toolbar {
       SessionToolbar(
-        panes: panes, source: toolbarSource, store: store, status: status, dispatch: dispatch, panels: isMain)
+        panes: panes, source: toolbarSource, store: store, status: status, dispatch: dispatch)
     }
     // The git button's result line under it, and the worktree's git state it follows.
     .modifier(
       GitButtonOverlay(session: selectedTab) { id in
         guard let id else {
-          if isMain { selection = .overview } else { windows.askMain(.overview) }
+          selection = .overview
           return
         }
         show(id)

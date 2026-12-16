@@ -18,8 +18,6 @@ enum SidebarSelection: Hashable {
 struct Sidebar: View {
   let groups: [ProjectGroupState]
   @Binding var columns: NavigationSplitViewVisibility
-  /// 总览 in a secondary window: the main window shows it (nil in the main window, which shows it itself).
-  var overview: (() -> Void)?
   /// 打开项目…: the folder panel, then that project.
   let openProject: () -> Void
   @FocusState private var focused: Bool
@@ -97,7 +95,7 @@ struct Sidebar: View {
     return List {
       OverviewItem(layout: panes, value: attention) {
         picked = []
-        if let overview { overview() } else { select(.overview) }
+        select(.overview)
       }
       SidebarItem(selected: false, action: openProject) {
         SidebarNavLabel(title: "打开项目…", symbol: "folder", tinted: false)

@@ -4,7 +4,7 @@
 // moved, the main checkout dirty) through GitButtons, as a click does (the first 提交 while a read of the worktree is under way); worktree x (feat-x) is a
 // rebase stopped on a conflict. Confirmations are answered yes and 审阅's text is noted, not sent (no agent starts).
 // Writes the results as JSON and quits.
-import Foundation
+import AppKit
 import WaviKit
 
 #if DEBUG
@@ -108,8 +108,9 @@ import WaviKit
       // The line sits under the button, clear of the right panel (open with -WaviInspector).
       _ = await GitPanelCheck.wait(seconds: 5) { buttons.lineFrame != nil }
       let lineFrame = buttons.lineFrame ?? .zero
-      let buttonFrame = buttons.buttonView.map { $0.convert($0.bounds, to: nil) } ?? .zero
-      let panelFrame = buttons.panelView.flatMap { $0.window == nil ? nil : $0.convert($0.bounds, to: nil) }
+      let window = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+      let buttonFrame = GitAnchors.button(in: window).map { $0.convert($0.bounds, to: nil) } ?? .zero
+      let panelFrame = GitAnchors.panel(in: window).map { $0.convert($0.bounds, to: nil) }
       let trailing = min(buttonFrame.maxX, (panelFrame?.minX ?? .infinity) - GitResultPlacement.gap)
       check(
         "result line under the button, clear of the right panel",

@@ -59,7 +59,7 @@ struct GitSplitButton: View {
       .fixedSize()
       .background(
         MenuAnchor(box: anchor) {
-          buttons.buttonView = anchor.view
+          GitAnchors.note(button: anchor.view)
           buttons.noteLayout()
         }
       )
@@ -254,9 +254,37 @@ struct GitPanelAnchor: View {
 
   var body: some View {
     MenuAnchor(box: box) {
-      buttons.panelView = box.view
+      GitAnchors.note(panel: box.view)
       buttons.noteLayout()
     }
+  }
+}
+
+/// The split button's and the right panel's AppKit views in each window, to place that window's result line from
+/// (GitResultPlacement): every window has its git button and right panel (ROADMAP N6 G2). Held weakly.
+@MainActor
+enum GitAnchors {
+  private static let buttons = NSMapTable<NSWindow, NSView>.weakToWeakObjects()
+  private static let panels = NSMapTable<NSWindow, NSView>.weakToWeakObjects()
+
+  /// The button's anchor came into a window or moved there.
+  static func note(button view: NSView?) {
+    if let view, let window = view.window { buttons.setObject(view, forKey: window) }
+  }
+
+  /// The right panel's anchor came into a window or moved there.
+  static func note(panel view: NSView?) {
+    if let view, let window = view.window { panels.setObject(view, forKey: window) }
+  }
+
+  /// The window's git button, if it has one in it now.
+  static func button(in window: NSWindow?) -> NSView? {
+    window.flatMap { buttons.object(forKey: $0) }.flatMap { $0.window === window ? $0 : nil }
+  }
+
+  /// The window's right panel, if it is open in it now.
+  static func panel(in window: NSWindow?) -> NSView? {
+    window.flatMap { panels.object(forKey: $0) }.flatMap { $0.window === window ? $0 : nil }
   }
 }
 
@@ -326,13 +354,13 @@ struct GitResultPlacement: View {
   private nonisolated static let space = "gitResult"
 
   private func placeLine() {
-    guard let view = box.view, let button = buttons.buttonView, view.window != nil, button.window === view.window else {
+    guard let view = box.view, view.window != nil, let button = GitAnchors.button(in: view.window) else {
       spot = nil
       return
     }
     let rect = view.convert(button.bounds, from: button)
     var trailing = rect.maxX
-    if let panel = buttons.panelView, panel.window === view.window {
+    if let panel = GitAnchors.panel(in: view.window) {
       trailing = min(trailing, view.convert(panel.bounds, from: panel).minX - Self.gap)
     }
     let bottom = view.isFlipped ? rect.maxY : view.bounds.height - rect.minY

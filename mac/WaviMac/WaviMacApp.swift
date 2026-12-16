@@ -137,7 +137,7 @@ struct WaviMacApp: App {
     delegate.terminals = terminals
     delegate.store = store
     delegate.windows = windows
-    TerminalFileInput.connect(store: store, terminals: terminals, chats: chats, windows: windows)
+    TerminalFileInput.connect(store: store, terminals: terminals, chats: chats)
     #if DEBUG
       WindowSnapshot.scheduleIfRequested()
       WheelCheck.scheduleIfRequested()
@@ -172,7 +172,7 @@ struct WaviMacApp: App {
       }
       AttachmentsCheck.scheduleIfRequested(store, chats)
       RepoScriptsCheck.scheduleIfRequested(store, terminals)
-      WindowsCheck.scheduleIfRequested(store, windows, worktreeServices, gitButtons, automation)
+      WindowsCheck.scheduleIfRequested(store, windows, worktreeServices, gitButtons, automation, terminals)
       GuiChatCheck.scheduleIfRequested()
       GitBoardsCheck.scheduleIfRequested(store, worktreeServices, gitButtons, automation, terminals, guis)
       FilesPanelCheck.scheduleIfRequested(store, terminals)

@@ -13,18 +13,15 @@ import WaviKit
 
 @MainActor
 enum TerminalFileInput {
-  /// What the input reaches: the workspace, its terminals and GUI sessions' composers, and the windows (a link in a
-  /// secondary window opens outside Wavi). Set once by WaviMacApp.
+  /// What the input reaches: the workspace, its terminals and GUI sessions' composers. Set once by WaviMacApp.
   private(set) static var store: WorkspaceStore?
   private(set) static var terminals: Terminals?
   private(set) static var chats: ChatStore?
-  private(set) static var windows: AppWindows?
 
-  static func connect(store: WorkspaceStore, terminals: Terminals, chats: ChatStore, windows: AppWindows) {
+  static func connect(store: WorkspaceStore, terminals: Terminals, chats: ChatStore) {
     self.store = store
     self.terminals = terminals
     self.chats = chats
-    self.windows = windows
     InspectorPanels.shared.store = store
   }
 
