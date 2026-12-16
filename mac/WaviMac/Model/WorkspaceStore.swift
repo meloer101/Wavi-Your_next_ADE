@@ -1,9 +1,10 @@
 // The user's workspace as the window shows it (PRD F1–F4, §6.21): projects, worktrees and CLI sessions from the app's
 // own workspace.json (WaviCore's WorkspaceFileStore), imported once from the Electron app on the first run
 // (WorkspaceImport). The views read `shell`, a ShellState built from the file: one sidebar row per worktree with
-// sessions, whose sessions are its tabs (v1.296), the overview's cards, ⌘K's entries. New sessions are added here and
-// started in the pty daemon by their terminal pane; a closed one is removed (killing its process is Terminals'). With
-// `-WaviPreview` (Debug builds) the store holds PreviewData instead and writes nothing.
+// sessions, whose sessions are its tabs (v1.296), the overview's cards, ⌘K's entries. The sidebar's list reads
+// `sidebar`, the same without the shown tabs, and each row its own worktree's shown tab (`shownRow`). New sessions are
+// added here and started in the pty daemon by their terminal pane; a closed one is removed (killing its process is
+// Terminals'). With `-WaviPreview` (Debug builds) the store holds PreviewData instead and writes nothing.
 import AppKit
 import Foundation
 import Observation
@@ -38,8 +39,11 @@ enum PlainLaunch {
 @MainActor
 @Observable
 final class WorkspaceStore {
-  /// What the window draws.
+  /// What the window draws: each worktree's row is its shown tab, so a switch that shows another tab publishes it.
   private(set) var shell: ShellState
+  /// `shell` without the shown tabs, what the sidebar's list is built from: a row per worktree (its first tab, with
+  /// every tab as a member), unchanged by a session switch (ROADMAP P14).
+  private(set) var sidebar: ShellState
   /// The workspace has been read (always true for the preview).
   private(set) var loaded: Bool
   /// The agent CLIs found on the login shell's PATH; Claude Code and Codex are listed either way.
@@ -90,11 +94,15 @@ final class WorkspaceStore {
   @ObservationIgnored private var held: Set<String> = []
   /// New worktrees `create(_:launch:holdWorktree:)` has not started making yet (`makeHeldWorktree`), by session.
   @ObservationIgnored private var unmade: [String: JSONValue] = [:]
+  /// Each worktree's shown tab (`worktreeTabs`), observed one worktree at a time (`shownRow`); made as the rows read
+  /// them, updated by `set`.
+  @ObservationIgnored private var shownTabs: [String: ShownTab] = [:]
 
   /// The preview: PreviewData, nothing read or written.
   init(preview: ShellState) {
     isPreview = true
     shell = preview
+    sidebar = preview
     loaded = true
     stored = WorkspaceImport.empty(now: 0)
     disk = nil
@@ -106,7 +114,9 @@ final class WorkspaceStore {
     isPreview = false
     self.profile = profile
     stored = WorkspaceImport.empty(now: 0)
-    shell = Self.shell(from: stored)
+    let model = Self.sidebar(from: stored)
+    sidebar = model
+    shell = model
     loaded = false
     disk = WorkspaceFileStore(path: (profile as NSString).appendingPathComponent(WorkspaceImport.workspaceName))
   }
@@ -979,8 +989,16 @@ final class WorkspaceStore {
     if !before.sameExceptShown(next) { revision &+= 1 }
     let gone = leaders.subtracting(next.leaderSessions.entries.map(\.value))
     if !gone.isEmpty { leadersGone(gone) }
-    // Published only when it changed: every view that draws the sidebar, tabs or board runs again when it is set.
-    let built = Self.shell(from: next)
+    // Published only when they changed: every view that draws the sidebar, tabs or board runs again when they are
+    // set. A session switch changes neither the sidebar model nor what it is built from, only the shown tabs.
+    let model = before.sameExceptShown(next) ? sidebar : Self.sidebar(from: next)
+    if model != sidebar { sidebar = model }
+    for row in model.groups.flatMap(\.rows) {
+      guard let worktree = row.worktreeId, let tab = shownTabs[worktree] else { continue }
+      let shown = row.member(next.worktreeTabs[worktree]).id
+      if tab.id != shown { tab.id = shown }
+    }
+    let built = model.showing { next.worktreeTabs[$0] }
     if built != shell { shell = built }
     guard save, let disk else { return }
     // One save after another, in order.
@@ -1025,9 +1043,24 @@ final class WorkspaceStore {
 
   private static func object(_ entries: [(String, OrderedJSON)]) -> OrderedJSON { .object(JSONObject(entries)) }
 
-  /// The window's view of a workspace: per project, a row for each worktree with sessions (its saved tab, else its
-  /// first session), main checkout first; archived worktrees are left out. Live status comes from the StatusStore.
-  static func shell(from file: WorkspaceFile) -> ShellState {
+  /// A sidebar model's row as its worktree shows it (its saved tab, else its first session). Reading it observes that
+  /// worktree's shown tab only, so a row that reads it runs again when its own worktree shows another tab.
+  func shownRow(_ row: SessionRowState) -> SessionRowState {
+    guard let worktree = row.worktreeId, !row.members.isEmpty else { return row }
+    let tab =
+      shownTabs[worktree]
+      ?? {
+        let made = ShownTab(row.member(stored.worktreeTabs[worktree]).id)
+        shownTabs[worktree] = made
+        return made
+      }()
+    return row.member(tab.id)
+  }
+
+  /// The sidebar model of a workspace: per project, a row for each worktree with sessions (its first session, every
+  /// session a member), main checkout first; archived worktrees are left out. `showing` the saved tabs gives `shell`.
+  /// Live status comes from the StatusStore.
+  static func sidebar(from file: WorkspaceFile) -> ShellState {
     var groups: [ProjectGroupState] = []
     var worktreeStates: [WorktreeState] = []
     var board: [BoardTileState] = []
@@ -1036,16 +1069,20 @@ final class WorkspaceStore {
       var rows: [SessionRowState] = []
       for worktree in worktrees.filter(\.isMain) + worktrees.filter({ !$0.isMain }) {
         let sessions = file.sessions.filter { $0.worktreeId == worktree.id }
-        guard let first = sessions.first else { continue }
-        let current = file.worktreeTabs[worktree.id].flatMap { id in sessions.first { $0.id == id } } ?? first
+        guard !sessions.isEmpty else { continue }
         var dispatchers: [String: String] = [:]
         for session in sessions { if let by = session.dispatchedBy { dispatchers[session.id] = by } }
-        rows.append(
+        let members = sessions.map { session in
           SessionRowState(
-            id: current.id, title: current.title, agent: AgentMarkKind(current.kind), status: .idle,
-            action: current.lastReply ?? "", time: "", cli: !current.gui, worktreePath: worktree.path,
+            id: session.id, title: session.title, agent: AgentMarkKind(session.kind), status: .idle,
+            action: session.lastReply ?? "", time: "", cli: !session.gui, worktreePath: worktree.path,
             branch: worktree.branch, tabs: sessions.map(\.id), dispatchedBy: dispatchers,
-            scheduled: current.scheduledBy != nil, leader: file.leaderSessions[project.id] == current.id))
+            scheduled: session.scheduledBy != nil, leader: file.leaderSessions[project.id] == session.id)
+        }
+        var row = members[0]
+        row.worktreeId = worktree.id
+        row.members = members
+        rows.append(row)
         worktreeStates.append(
           WorktreeState(
             tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))
@@ -1061,6 +1098,15 @@ final class WorkspaceStore {
     return ShellState(
       groups: groups, worktrees: worktreeStates, board: board, expandedGroups: Set(file.expandedGroups))
   }
+}
+
+/// The tab a worktree shows (`worktreeTabs`), one per worktree: a sidebar row reads its own (ROADMAP P14).
+@MainActor
+@Observable
+final class ShownTab {
+  var id: String
+
+  init(_ id: String) { self.id = id }
 }
 
 extension BoardTileState {

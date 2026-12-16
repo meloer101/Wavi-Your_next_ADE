@@ -58,14 +58,21 @@ final class SessionTabs {
   @ObservationIgnored private let grouping: SidebarGrouping
   /// Told the sessions a close removes (the workspace forgets them).
   @ObservationIgnored private let onClose: @MainActor ([String]) -> Void
+  /// A sidebar model's row as its worktree shows it (WorkspaceStore.shownRow), and the groups drawn open: what
+  /// `sections` reads besides the rows it is given, so a list built from the sidebar model does not read `shell`.
+  @ObservationIgnored private let shownRow: @MainActor (SessionRowState) -> SessionRowState
+  @ObservationIgnored private let expanded: (@MainActor () -> Set<String>)?
 
   init(
     state: @escaping @MainActor () -> ShellState, status: StatusStore, grouping: SidebarGrouping = SidebarGrouping(),
-    onClose: @escaping @MainActor ([String]) -> Void = { _ in }
+    shownRow: @escaping @MainActor (SessionRowState) -> SessionRowState = { $0 },
+    expanded: (@MainActor () -> Set<String>)? = nil, onClose: @escaping @MainActor ([String]) -> Void = { _ in }
   ) {
     shell = state
     self.status = status
     self.grouping = grouping
+    self.shownRow = shownRow
+    self.expanded = expanded
     self.onClose = onClose
   }
 
@@ -84,7 +91,17 @@ final class SessionTabs {
     groups.map { ProjectGroupState(id: $0.id, name: $0.name, folder: $0.folder, rows: open($0.rows)) }
   }
 
-  private func open(_ rows: [SessionRowState]) -> [SessionRowState] { rows.filter { !closed.contains($0.id) } }
+  /// The rows without the closed sessions: a sidebar model's row loses its closed members, and goes when it has none.
+  private func open(_ rows: [SessionRowState]) -> [SessionRowState] {
+    rows.compactMap { row in
+      guard !row.members.isEmpty else { return closed.contains(row.id) ? nil : row }
+      let members = row.members.filter { !closed.contains($0.id) }
+      guard var open = members.first else { return nil }
+      open.worktreeId = row.worktreeId
+      open.members = members
+      return open
+    }
+  }
 
   /// The overview's cards without the closed sessions.
   func open(_ tiles: [BoardTileState]) -> [BoardTileState] { tiles.filter { !closed.contains($0.id) } }
@@ -98,20 +115,21 @@ final class SessionTabs {
   /// overview's order (sidebar/model.ts `buildStatusGroups`). By status, a row moves when its session's status changes.
   /// By project a dispatched worktree's row goes under the row that started it and a session's members fold into one
   /// row unless its group is open (`withChildrenNested`); by status the rows are flat and only their own subagents,
-  /// team and confirms fold under them.
+  /// team and confirms fold under them. Given the sidebar model, by project it reads the shown tab of only the rows a
+  /// dispatch links (their titles and the members' statuses are drawn), by status every row's (its status places it).
   func sections(_ groups: [ProjectGroupState]) -> [SidebarSection] {
     let groups = open(groups)
     let runs = status.facts.workflows
     let lines = SessionGroups.sideItems(
       subagents: status.facts.subagents, runs: runs, teams: status.facts.teams, pending: pendingLines(),
       unread: Set(runs.keys.filter { status.live($0).glyph == .done }), folded: foldedRuns, lang: status.lang)
-    let expanded = state.expandedGroups
+    let expanded = expanded?() ?? state.expandedGroups
     guard groupByStatus else {
       return groups.map {
         SidebarSection(kind: .project($0), rows: nest($0.rows, lines: lines, expanded: expanded, flat: false))
       }
     }
-    let rows = groups.flatMap(\.rows)
+    let rows = groups.flatMap(\.rows).map(shownRow)
     return SessionStatus.boardOrder.compactMap { glyph in
       let these = rows.filter { status.live($0.id).glyph == glyph }
       return these.isEmpty
@@ -178,14 +196,24 @@ final class SessionTabs {
     }
     let open = Set(
       rows.filter { row in (row.tabs.isEmpty ? [row.id] : row.tabs).contains(where: expanded.contains) }.map(\.id))
-    let sessions = rows.map {
-      NestSession(id: $0.id, title: $0.title, status: status.live($0.id).glyph.stored, dispatcher: parent[$0.id])
+    // Only a row a dispatch links needs its shown tab: its title is drawn against its dispatcher's, and its status is
+    // counted in its dispatcher's fold row. Any other row's title and status do not change what is worked out here.
+    let linked = Set(parent.keys).union(parent.values)
+    var titles: [String: String] = [:]
+    let sessions = rows.map { row in
+      guard linked.contains(row.id) else {
+        return NestSession(id: row.id, title: row.title, status: .idle, dispatcher: nil)
+      }
+      let shown = shownRow(row)
+      titles[row.id] = shown.title
+      return NestSession(
+        id: row.id, title: shown.title, status: status.live(shown.id).glyph.stored, dispatcher: parent[row.id])
     }
     let byId = Dictionary(rows.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     return SessionGroups.nest(sessions, items: items, expanded: open).compactMap { nested in
       guard var row = byId[nested.id] else { return nil }
       row.depth = nested.depth
-      row.shownTitle = nested.title == row.title ? nil : nested.title
+      row.shownTitle = nested.title == (titles[row.id] ?? row.title) ? nil : nested.title
       row.fold = nested.fold
       row.after = nested.after
       return row
