@@ -445,6 +445,29 @@
 - [ ] 发版流程（PRD v1.337）：代码已就位——`mac/release.sh`（universal archive、Developer ID 导出、公证和 staple、dmg、Sparkle zip、EdDSA 签名）、`release-mac.yml`（`mac-v*` tag → 草稿 prerelease）、`publish-mac-feed.yml`（发布草稿 → `mac-appcast` 的 `preview.xml`）、Sparkle 2.11.0 和「检查更新…」、`Wavi Preview` 身份、`wavi.autos/appcast/preview.xml` 重定向。本机 `mac/release.sh --dry-run` 通过（2026-12-16，build 2331，本机 Developer ID 签名、不公证）：7 个 Mach-O 都是 arm64 + x86_64、Developer ID、hardened runtime、安全时间戳；dmg 里只有 app 和 Applications 链接；zip 保留符号链接；sparkle-cli 从 127.0.0.1 上签过名的 feed 把 build 2330 的副本升到 2331。还差：作者生成 EdDSA 密钥（公钥写进 `mac/project.yml` 的 `WAVI_SPARKLE_PUBLIC_KEY`，私钥存 secret `SPARKLE_ED_PRIVATE_KEY`）、确认 Apple 开发者协议有效、推 `mac-v0.1.0-rc.1` 和 `rc.2` 两个真 tag 验证签名、公证、Gatekeeper 和 N→N+1 更新；真 tag 通过后勾选。
 - [ ] 追平清单全部通过 · 默认版本换成原生（先问作者；N5 时的 bundle id、macOS 26 以下的 Electron 用户两个决定，PRD §6.21）· 删掉 TS 桌面端代码（`site/` 保留）
 
+### N6 · Electron 未完成项迁到原生版（2026-12-16 定，PRD v1.339）
+
+下面各节「进行中」「未开始」「待作者手动确认」「已知问题」里没勾的条目，2026-12-16 按原生版代码逐条核对过（Electron 不再做）。原条目留在原处作记录；从这里起只在这一节勾。
+
+**我做（不要作者）**
+- [ ] G1 · Git 边角：同步完成提示写实际对齐的 `origin/<base>`；single-branch / 浅克隆时补算领先落后；基线跟踪别名分支、fork 上建 PR 时对比 ref 用基线所在远程；本地合并 rebase 失败按输出分类（签名等），不一律报冲突；中止确认不列 git 自己 staged 的文件；新 worktree 的 fetch 失败、`branch.<name>.base` 没写进去显示在新建会话面板；Git 图谱和新 worktree 的 fetch 改用 `PinnedGit.fetch`；失败分类在 8 KiB 截断前留住推送保护的首行；图谱右键补合并 / 变基 / 新建 / 删除 worktree，图谱补脏标记和聚焦高亮（`WaviCore/Ship*`、`GitGraph.swift`、`GitMergeRunner.swift`、`WorktreeCreateService.swift`、`Inspector/Git/GraphMenu.swift`）
+- [ ] G2 · 多窗口：副窗口里也有右侧栏和总览（现在转给主窗口，`Shell/AppWindows.swift`）；会话拖到另一个已开的 Wavi 窗口上松开 = 挪进那个窗口（`Split/PaneLayout.swift`）
+- [ ] G3 · 状态与启动：状态跨重启保存（接回的 agent 不再先显示空闲）；没有 hooks 时用屏幕 / 标题认出 API 报错；用户 alias 里自带 `--settings` 时合并而不是让 hooks 失效；OSC 7771 启动标记加鉴权；守护进程处理截在 attach 点上的半个转义序列；app 没开时注销 / 重启，守护进程定时落盘；额度「恢复后发送‘继续’」的预约写盘，重启后还在
+- [ ] G4 · 会话能力：引用别的会话（⌘K 引用、`wavi` 加 read_session）；fork 会话（`--resume --fork-session` + stash）；总览收件箱 snooze；设置 · 自动化加默认关的「额度恢复后自动继续」
+- [ ] G5 · GUI 会话遗留：Codex 的「编辑」（`thread/fork`）和 Pi、ACP 的回退；GUI 第二阶段剩余项（init 的 `agents` 等）；总览浮层里 GUI 会话显示聊天；ACP 的 agent 字段；派活条里关掉出错的那一件；GUI 会话跑仓库的 setup 脚本
+- [ ] G6 · agent 适配：Copilot、Cline、CodeBuddy 的 hooks；Gemini / Qwen / OpenCode 的权限栏（Gemini 的 hooks 不能批准，仍在 TUI 里答）
+- [ ] G7 · 新功能：stacked PR；一个项目含多个仓库；读 `claude agents --json` 把 Claude 自己开的后台会话并进总览；「等你处理」推到 Bark / ntfy / 飞书 / 企业微信机器人；孤儿 worktree 定时回收；启动画面和欢迎页入场
+- [ ] G8 · 质量：可访问性（状态变化朗读、焦点框）；非 QWERTY 键盘布局下的菜单快捷键；终端里输入法候选窗开着时的快捷键；每晚真实 agent 和故障注入的检查
+- [ ] G9 · 手机（先出 Figma 给作者看）：合并 PR 面板；文件浏览；终端 Codex 会话的会话设置；会话行的 todo / workflow / 派活子会话 / context；显示 workflow；推送（APNs 转发服务、Mac 端加密推送、手机端接收、设置 · 手机的开关；要作者的 .p8）
+
+**要作者**
+- [ ] 真实账号 / 额度 / 仓库下走一遍：出口 A / B 和同步、拉取、分支保护（真实 GitHub 仓库）；「交给 agent」用 Codex 等真 CLI；leader 会话用真 Claude、Codex 各一次；F26 在 `meloer101/wavi-pr-loop-test`；F25 workflow 真 CLI；GUI 回退在真 Claude 上一次；真 Codex / ACP；Codex 真实模型；额度真用完时的「继续」；真实 Claude 核对模拟器假设；快速模式（账户 `extra_usage_disabled`）
+- [ ] 装 CLI 后实测：各家 CLI 的就绪画面规则（写进 `AgentSpec`）、OpenCode `prompt_async`、Codex `spawn_agent` rollout、Codex 思考摘要 / 计划、其余 agent 的 workflow 模式、Kitty 键盘协议下 5 家的换行
+- [ ] 真机手验：两块显示器 / 全屏 / 拔屏；关闭隐藏窗口、⌘Q、⌥⌘Q；系统通知和 Dock 角标；玻璃外壳在不同壁纸上；真键盘菜单快捷键只触发一次；F19 从 Finder 拖图和文件、截图；下载后的 Gatekeeper；连续自用一周不卡死；8 小时长跑（电池、合盖）；蓝牙唤醒灵动岛
+- [ ] 账号和设计：App Store Connect 建 App、TestFlight 内外部测试；APNs `.p8`；Figma 通知与推送开关、手机 git 按钮、副窗口整窗和空窗口帧；交给 agent 的文字加不加「（来自 Wavi）」前缀；非 GitHub 主机先访谈；PRD §4 P2 储备挑哪些做；GUI 和 49″ 的差别保留还是改回；删 Figma 里被取代的稿
+
+**不再适用**（Electron 内部或已被 v1.261 删掉的界面）：Git · 变更页签 / Ship 块 / saved-runs / 后台审阅 / 行内评论 / 已看相关的 11 项（Figma 73 由 120′ 取代）；xterm / WebGL 的补丁和内部字段（`paused-selection.ts`、`paintNow`、图集保护）；渲染包拆分、CSP / IPC、包内测试钩子；Playwright e2e 的定时项和高负载偶发；Electron GPU 进程的内存；CHANGELOG 0.3.0 旧描述；已在别处勾过的 Tailscale 连接、手机 P1 Figma 父项。
+
 ## 暂停：外部验证（原定 2026-10-19 → 2026-11-16，延后到 M5 / M6 之后，PRD §1.5 v1.55）
 
 目标、指标和需求来源见 PRD §1.5。分发排在新功能前面；这 4 周新开的功能需求都要写明外部来源。
@@ -506,6 +529,8 @@
 - [ ] 按 PRD §1.5 的三种结果做出决定，结论写在这里
 
 ## 进行中：多 agent——一个人消化多个 agent 的产出（2026-10-20 定）
+
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
 
 方向见 PRD §1.2（v1.48）。来源是 2026-10-20 的调研：GitHub issue（cc = anthropics/claude-code，cx = openai/codex，加上 o / c / s）、HN / Reddit / Product Hunt、竞品文档，以及 Anthropic、OpenAI 和一线实践者公开的工作流。结论：开会话、看状态正被各家原生产品吸收；审阅、验证、合并和 agent 之间互相踩还没人做好。下面每一条都有外部来源，符合 §1.5 的要求。
 
@@ -626,6 +651,8 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
 
 ## 进行中：借鉴 T3 Code（2026-10-24 定）
 
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
+
 来源：2026-10-24 读了 T3 Code（pingdotgg/t3code @ d53873b6）的源码、issue 和 discussion，结论见 PRD v1.68。按下面的顺序做；每一条都写了它做到哪一步、Wavi 怎么做。
 
 1. 一键提交 / 推送 / PR（PRD F16 v1.68）。T3 是一个按钮按 git 状态换文字，一路跑完提交、推送、建 PR，提交说明和 PR 正文由小模型写、不提示花额度；stacked PR 只读 GitHub 原生的 stack。
@@ -664,6 +691,8 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
 
 ## 进行中：架构审阅修复（2026-11-06 定）
 
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
+
 - [x] 批次 1 · 用户看得到的故障：GUI「总是允许」过滤 `setMode` / `userSettings`（`src/main/gui/claude-stream.ts`）；reattach 后重启的终端（`src/renderer/terminal/session-terminal.ts`）；空闲标题自愈只对 Claude（`src/shared/session-state-machine.ts`）；合并前测试可取消、和归档脚本互不打断（`src/main/repo-scripts.ts`）；登录 shell PATH 不被后台任务卡住（`src/main/agents-installed.ts`）；审阅 diff 用 `core.quotePath=false`（`src/main/git-graph.ts`、`background-review.ts`）
 - [x] 批次 2 · 低风险小修：同 id 重复启动时旧的超时不再杀掉新进程（`src/main/pty/late-spawn.ts`）；adopt 时保留上报的 agent（`src/main/hooks/bridge.ts`）；长写入按帧发给守护进程、不超过帧上限（`src/main/pty/validate.ts`）；AI 写的进程随退出清理、退出开始后不再启动（`src/main/pr-writer.ts`）；ACP 报错用 agent 名（`src/main/gui/host.ts`）；拖动时保存合并为每 100 ms 一次、退出时最后一份立即写盘（`src/renderer/state/persistence.ts`、`src/main/workspace-store.ts`）；冲突雷达复制 index 改异步（`src/main/conflict-radar.ts`）
 - [x] 批次 3 · Ship：推送失败后重试只推送 base（`ship.pushBase`，`src/main/ship.ts`）；`committed` / `pushRefused` 由 main 返回，网络失败不再提示「改为创建 PR」、提交前被拒时重试照样提交勾选的文件（`src/renderer/pull-requests/ship-runner.ts`，新增 `ship-runner.test.ts`）
@@ -676,6 +705,8 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
 - [x] 批次 8 · git / 子进程调用收敛到 `src/main/git/run.ts`：起进程、喂 stdin、限时、限输出、退出码和 git 的基础环境（从不弹凭据提示、补 Finder 缺的 PATH）、fetch / push 的 ssh 环境、进程组清理都只有一份；12 个模块各自的超时、输出上限、环境（不拿可选锁、字面路径、不开编辑器）和报错措辞作为参数保留；git 原语已从 PR 功能文件移出，gh 运行器（`gh`、`detectGh`、限流状态）和 `branchInfo` / `uncommittedFiles` / `prTemplate` 仍在 `pull-requests.ts`、ship 和 AI 写还从那里引入，`ship.ts` 的 `gitCapped`（只留开头的截断）也还自己起进程，待后续收进来。限流仍各管各的（冲突雷达、Worktree 列表）
 
 ## 进行中：F23 GUI 会话（2026-11-05 定）
+
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
 
 - [x] 调研：闭源产品 UX、开源项目源码、来源标签和额度（PRD v1.125）
 - [x] Figma 49 / 49′ / 49″（作者看过 48 后改为新建时选定；49′ 是 unslop 打磨后的版本；49″ 接上 ACP、确认卡片不连输入框）；48 未选；作者 2026-11-05 定稿 49″、「界面」默认 GUI
@@ -733,6 +764,8 @@ PR 闭环（2026-10-21 定，PRD F16 / F13 v1.63；排在第三批之前；外�
 - [ ] 没做：总览浮层里 GUI 会话不显示聊天；手机上的计划确认面板（数据通路已有，F22 v2 阶段 1 · 手机端 / Figma 100）；app 重启后没看过的 GUI 会话要等看到时才接上（手机打开也算看到，v1.161）；ACP agent 的状态事件 agent 字段暂报 `opencode`
 
 ## 进行中：F22 手机远程（2026-11-01 定）
+
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
 
 iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 2026-11-01 选定：自建手机端、Expo React Native（有 Apple 开发者账号，走 TestFlight）、Tailscale + 局域网、Mac 上 Wavi 开着。
 
@@ -801,6 +834,8 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 
 ## 进行中：会话头 git 按钮（2026-11-30 定，PRD v1.257）
 
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
+
 - [x] 调研：Paseo / T3 Code / Orca 源码，GitHub Desktop、VS Code、Zed、Conductor、Claude Code 桌面版、Codex app、Cursor、Superset 的做法（结论在 PRD v1.257 变更记录）
 - [x] 设计：Figma 120（第一稿）、120′（去掉分割线、B9 写「让 <agent> 解决冲突」，作者选写法 ①）
 - [x] 主按钮和菜单的纯函数（B1–B12、菜单各项的置灰原因），`src/shared/git-button.ts`，取代原来 `ship-chain.ts` 的规则 a–g；单测
@@ -813,6 +848,8 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 - [x] 创建 PR 的撤销：建之前取消、建之后关闭 PR（PRD v1.272，Figma 120″）
 
 ## 进行中：任务看板（2026-11-25 定，PRD v1.249）
+
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
 
 - [x] 设计：Figma 第 114 / 115 节，定稿 115A4；PRD v1.246
 - [x] 共享契约：`src/shared/task-board.ts`（类型、`taskState`、树、校验、文件解析）、`TrApi.tasks`、preload
@@ -830,6 +867,8 @@ iPhone 上用 GUI 操作 Mac 上 Wavi 里的会话（PRD F22 v1.112）。作者 
 
 ## 进行中：F27 用户级指令文件（2026-12-05 定）
 
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
+
 PRD F27 / v1.279，Figma 128（`2196:7612`）。
 
 - [x] Figma 128A / 128A′ / 128B（作者 2026-12-05 确认）
@@ -838,6 +877,8 @@ PRD F27 / v1.279，Figma 128（`2196:7612`）。
 - [x] 单测和 e2e
 
 ## 进行中：F26 自动领取 GitHub issue（2026-11-20 定）
+
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
 
 PRD F26 / v1.242。
 
@@ -849,6 +890,8 @@ PRD F26 / v1.242。
 - [ ] `meloer101/wavi-pr-loop-test` 上真实走一遍（要作者的 gh 账号：被指派、加 👀、推送后 issue 被关闭）
 
 ## 进行中：F25 Ultracode（2026-11-11 定）
+
+> 2026-12-16 冻结：没勾的条目已迁到「进行中：原生重写」N6，这里只作记录。
 
 PRD F25 / §6.20，Figma 74（`1177:54922`）。
 - [x] 共享模型：三种来源（stream-json 行、结束快照、journal）读成同一个 run（`src/shared/workflow-run.ts`）
