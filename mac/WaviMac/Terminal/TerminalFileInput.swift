@@ -132,7 +132,8 @@ enum TerminalFileInput {
       return
     }
     let bracketed = terminals?.sendBracketedPaste(session) ?? false
-    let data = TerminalAttachments.input(paths, style: TerminalAttachments.Style(record.kind), bracketed: bracketed)
+    let style = SessionInput.attachmentStyle(session, kind: record.kind)
+    let data = TerminalAttachments.input(paths, style: style, bracketed: bracketed)
     write(session, data)
     focusTerminalView(session)
   }
@@ -187,7 +188,7 @@ enum TerminalFileInput {
     guard let io = terminals?.sendIO(session) else { return false }
     Task { try? await SessionInput.queue.send(session, [.write(data)], io: io) }
     // Something is in the input line now, as if typed (typing.ts `noteInserted`): Wavi's own sends hold off.
-    TerminalInput.typing.noteInserted(session, now: TerminalInput.nowMs)
+    SessionInput.noteInserted(session)
     TerminalInput.typed?(session, data)
     return true
   }

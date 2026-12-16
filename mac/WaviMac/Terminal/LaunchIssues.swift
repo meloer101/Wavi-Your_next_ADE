@@ -239,8 +239,8 @@ struct LaunchIssueBar: View {
   }
 
   /// Types a line and Enter once the agent shows it (SessionErrorBar.tsx through `submitPrompt`), unless a menu covers
-  /// the input line.
+  /// the input line. The user's click: the turn it starts is theirs.
   private func type(_ text: String) async throws {
-    try await SessionInput(store: store, terminals: terminals, guis: guis).submit(session, text)
+    try await SessionInput(store: store, terminals: terminals, guis: guis).submit(session, text, user: true)
   }
 }

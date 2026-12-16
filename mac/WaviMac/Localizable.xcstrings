@@ -19063,6 +19063,132 @@
           }
         }
       }
+    },
+    "发送消息…" : {
+      "comment" : "board batch bar: opens the box for one message to every picked session",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send message…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送消息…"
+          }
+        }
+      }
+    },
+    "正在发送…" : {
+      "comment" : "board batch bar: while the message goes to the picked sessions",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sending…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在发送…"
+          }
+        }
+      }
+    },
+    "发给选中的每个 agent 的同一段话" : {
+      "comment" : "board batch bar: the message box's placeholder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same message for every selected agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发给选中的每个 agent 的同一段话"
+          }
+        }
+      }
+    },
+    "要发送的消息" : {
+      "comment" : "board batch bar: the message box (accessibility)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Message to send"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要发送的消息"
+          }
+        }
+      }
+    },
+    "先确认，再把这段话发给每个会话并按回车（用你自己的额度）" : {
+      "comment" : "board batch bar: the send button's tooltip",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asks first, then sends this to every session and presses Enter (uses your own usage)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先确认，再把这段话发给每个会话并按回车（用你自己的额度）"
+          }
+        }
+      }
+    },
+    "最多 %lld 个字" : {
+      "comment" : "board batch bar: the message is too long",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "At most %lld characters"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最多 %lld 个字"
+          }
+        }
+      }
+    },
+    "agent 没有在 30 秒内启动" : {
+      "comment" : "board batch bar: a restored session's agent did not come up for the message",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The agent didn't start within 30 s"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "agent 没有在 30 秒内启动"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -396,6 +396,24 @@
       check(
         "/compact goes into the input line without Enter", refusal == nil && written?.data == "/compact",
         "refusal \(refusal ?? "none"), written \(String(describing: written))")
+      // The meter of a plain terminal speaks for the agent started in it by hand (SessionHeader.tsx `shellAgent`):
+      // Claude's window, though Codex's is fuller; once it exits, no vendor of its own.
+      let hour = 3_600_000.0
+      usage.showForCheck(
+        VendorUsage(vendor: .claude, windows: [UsageWindow(minutes: 300, percent: 21, resetsAt: at + hour)], at: at))
+      usage.showForCheck(
+        VendorUsage(vendor: .codex, windows: [UsageWindow(minutes: 300, percent: 77, resetsAt: at + hour)], at: at))
+      let byHandFace = UsageMeter.face(session: lead, kind: .shell, now: at)
+      usage.receive(lead, agent: .claude, .agentExit)
+      let exitedFace = UsageMeter.face(session: lead, kind: .shell, now: at)
+      func vendor(_ face: MeterFace?) -> String {
+        if case .window(let window, let vendor)? = face { return "\(vendor.rawValue) \(Int(window.percent))%" }
+        return face == nil ? "none" : "context"
+      }
+      check(
+        "a terminal's meter shows the vendor of the agent started in it by hand",
+        vendor(byHandFace) == "claude 21%" && vendor(exitedFace) != "claude 21%",
+        "while running \(vendor(byHandFace)), after exit \(vendor(exitedFace))")
 
       // 定时 and /loop.
       store.updateSession(lead) { $0.scheduledBy = ScheduledBy(id: "daily-deps", name: "每日依赖检查", planned: at) }

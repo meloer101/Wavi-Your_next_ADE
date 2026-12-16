@@ -531,6 +531,7 @@ enum AgentInput {
     try await input(gitButtons).insert(session, body)
   }
 
+  /// A button the user pressed (审阅): the turn the text starts is theirs.
   static func submit(_ text: String, session: String, gitButtons: GitButtons) async throws {
     #if DEBUG
       if dryRun { return note(session, text) }
@@ -540,13 +541,15 @@ enum AgentInput {
       guard let backend = gitButtons.chats.session(session).backend else {
         throw GitStepError(String(ui: "会话还没有启动"))
       }
+      // The user's click: the turn it starts is theirs (session-io.ts `submitPrompt` with `user`).
+      SessionInput.noteUserLine(session)
       backend.send(text, attachments: [])
       note(session, text)
       return
     }
     note(session, text)
     try await started(session, gitButtons)
-    try await input(gitButtons).submit(session, text)
+    try await input(gitButtons).submit(session, text, user: true)
   }
 
   private static func input(_ gitButtons: GitButtons) -> SessionInput {

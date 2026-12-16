@@ -208,6 +208,17 @@
         "wavi stop leaves an idle child alone; wavi send without a channel waits under it for 送进去",
         stopped.contains("not working") && sent.contains("NOT sent") && hub.held[childId]?.count == 1,
         "stop: \(stopped) send: \(sent) held \(hub.held[childId]?.count ?? 0)")
+      // 送进去 is the user's click: what waits under the child goes in as their own line (PRD F21 v1.198,
+      // session-io.ts `noteUserLine`); the report delivered through the leader's inbox is not a line of theirs.
+      let pressedAt = TerminalInput.nowMs
+      let problem = await hub.sendHeld(childId)
+      let line = TerminalInput.typing.lastSubmitIn(childId)
+      check(
+        "送进去 types what waits under a session as the user's own line; a delivered report is not one",
+        problem == nil && hub.held[childId] == nil && line.map { $0 >= pressedAt } == true
+          && TerminalInput.typing.lastSubmitIn("s-lead") == nil,
+        "problem \(problem ?? "none"), held \(hub.held[childId]?.count ?? 0), line \(line.map { "\($0 - pressedAt) ms" } ?? "none"), "
+          + "leader \(TerminalInput.typing.lastSubmitIn("s-lead").map { "\($0)" } ?? "none")")
       let other = await wavi("s-gui", ["read", childId])
       check(
         "a session that did not start the child cannot read it", other.contains("not_found"), "read: \(other)")

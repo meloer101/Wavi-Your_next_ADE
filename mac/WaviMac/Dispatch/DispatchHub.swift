@@ -58,6 +58,8 @@ final class DispatchHub {
   @ObservationIgnored private var messages: [String: String] = [:]
   /// Children that ran `wavi report` this turn: the turn's end adds nothing.
   @ObservationIgnored private var reported: Set<String> = []
+  /// When a delivered report last woke each leader (store.ts `woken`): the turn it starts ends quietly.
+  @ObservationIgnored private var woken: [String: Double] = [:]
   @ObservationIgnored private var confirmTimers: [String: Task<Void, Never>] = [:]
   @ObservationIgnored private var reportTimers: [String: Task<Void, Never>] = [:]
   /// `wavi run` / `wavi adopt` one at a time: both count against the same limits.
@@ -120,13 +122,21 @@ final class DispatchHub {
     // A leader closed (its tab, its worktree, its project) or no longer the leader leaves no `wavi tell` behind
     // (dispatch/store.ts `forgetLeader`).
     store.leadersGone = { [weak self] gone in
-      guard let self, tells.keys.contains(where: gone.contains) else { return }
+      guard let self else { return }
+      for id in gone { woken[id] = nil }
+      guard tells.keys.contains(where: gone.contains) else { return }
       tells = tells.filter { !gone.contains($0.key) }
     }
     restore()
     for _ in 0..<100 where terminals.hooks.status == nil { try? await Task.sleep(for: .milliseconds(100)) }
     terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
       self?.changed(id, previous, next, signal)
+    }
+    // PRD F21 回报: a dispatched session's finished turn that goes to its dispatcher as a report is read already;
+    // PRD F21 v1.198: so is a leader's turn that a report woke, unless the user spoke there since (status/bridge.ts).
+    terminals.hooks.status?.finishReported = { [weak self] id, next in
+      guard let self else { return false }
+      return finishGoesToDispatcher(id) || leaderTurnQuiet(id, turnStartedAt: next.turnStartedAt)
     }
     syncAsks()
   }
@@ -200,6 +210,7 @@ final class DispatchHub {
   /// report queues go, so nothing of them comes back as a question about a session that is gone.
   func forget(_ ids: [String]) {
     let gone = Set(ids)
+    for id in gone { woken[id] = nil }
     if tells.keys.contains(where: gone.contains) { tells = tells.filter { !gone.contains($0.key) } }
     if scheduleRequests.contains(where: { gone.contains($0.sessionId) }) {
       scheduleRequests.removeAll { gone.contains($0.sessionId) }
@@ -1069,7 +1080,36 @@ final class DispatchHub {
     var full: [ChildReport] = []
     for report in batch { full.append(await complete(report)) }
     let text = Dispatch.reportText(full, running: stillRunning(parentId, full), lang: lang)
-    if await deliverTo(parentId, text) != .delivered { addHeld(parentId, full.map { .report($0) }) }
+    // Taken before the report goes in: the turn it wakes can start before deliverTo returns.
+    let sentAt = now()
+    if await deliverTo(parentId, text) != .delivered {
+      addHeld(parentId, full.map { .report($0) })
+    } else if isLeader(parentId) {
+      woken[parentId] = sentAt
+    }
+  }
+
+  /// A child's finished turn needs no notification of its own when its report goes into the dispatcher (PRD F21 回报 ·
+  /// 不打扰人): the dispatcher is there and has a channel or the typed send (reports.ts `finishGoesToDispatcher`).
+  private func finishGoesToDispatcher(_ id: String) -> Bool {
+    guard let parentId = store.session(id)?.dispatchedBy, let parent = store.session(parentId),
+      let agent = parent.kind.agent, !gone(parentId)
+    else { return false }
+    return Dispatch.reportChannel(of: agent) != .manual
+  }
+
+  /// A leader's turn that a delivered report woke ends quietly, like a child's (PRD F21 v1.198 · 交给用户): read already,
+  /// no notification, badge or ⌘J. Not when the user sent a line there since (`lastSubmitIn`), nor for a turn that
+  /// began before the report went in (the user's own, which read the report on the way). reports.ts `leaderTurnQuiet`.
+  private func leaderTurnQuiet(_ id: String, turnStartedAt: Double?) -> Bool {
+    guard let at = woken[id], isLeader(id) else { return false }
+    if let submitted = TerminalInput.typing.lastSubmitIn(id), submitted >= at {
+      woken[id] = nil
+      return false
+    }
+    guard let turnStartedAt, turnStartedAt >= at else { return false }
+    woken[id] = nil
+    return true
   }
 
   /// One message, delivered or held under that session for 送进去; true when it went in.
@@ -1115,6 +1155,13 @@ final class DispatchHub {
     guard !items.isEmpty else { return }
     held[id, default: []] += items
     persist()
+    reopenFinishes(items)
+  }
+
+  /// A report that could not go in waits for 送进去: the turn it is about is the user's to read after all
+  /// (status/bridge.ts, `reopenFinish`).
+  private func reopenFinishes(_ items: [HeldItem]) {
+    for case .report(let report) in items { terminals.hooks.status?.reopenFinish(report.childId) }
   }
 
   /// 送进去 under a session: what waits there, typed in (or into a GUI session's chat) as one message the user sent
@@ -1134,10 +1181,12 @@ final class DispatchHub {
     let text = (lead + texts).joined(separator: "\n\n")
     var problem: String?
     do {
-      try await driver.input.submit(id, text)
+      // The user's 送进去: the turn it starts is theirs (PRD F21 v1.198).
+      try await driver.input.submit(id, text, user: true)
     } catch {
       problem = (error as? SendRefused)?.reason ?? "\(error)"
       held[id] = items + (held[id] ?? [])
+      reopenFinishes(items)
     }
     persist()
     return problem
