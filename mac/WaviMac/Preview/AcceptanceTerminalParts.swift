@@ -924,6 +924,66 @@
       }
     }
 
+    // MARK: panel — the right panel over a full-screen program
+
+    /// Opening and closing the right panel animates the session column's width (MainWindow, 0.3 s): each animation
+    /// resizes the terminal's buffer once and sends its PTY one size, the final one (vim counts the SIGWINCHes it
+    /// handled with `VimResized`), and vim redraws at that size (its `&columns &lines`, its first row wrapped there).
+    func panelOverTui() async {
+      guard let id = await shell() else { return }
+      let line = { (n: Int) in String(format: "line %04d ", n) + String(repeating: "abcdefghij", count: 30) }
+      let file = write("panel.txt", (1...200).map(line).joined(separator: "\n") + "\n")
+      InspectorPanels.shared.set(id, nil)
+      daemon.terminal(id).write("vim -u NONE -N -n -i NONE '\(file)'\r")
+      let drawn = await Self.wait(10) {
+        (terminalProbe(id)?.alternate ?? false) && self.screen(id).contains("line 0001")
+      }
+      daemon.terminal(id).write("\u{1b}:let g:n = 0 | autocmd VimResized * let g:n += 1\r")
+      await Self.settle(500)
+      var pass = drawn
+      var steps: [String] = []
+      let toggles: [(name: String, view: InspectorView?)] = [("open", .files), ("close", nil)]
+      for (name, view) in toggles {
+        let before = terminalResizes(id) ?? TerminalResizes()
+        let cols = terminalProbe(id)?.cols ?? 0
+        let started = CACurrentMediaTime()
+        InspectorPanels.shared.set(id, view)
+        // The animation and a spring's tail, then vim's answer to the size it got.
+        await Self.settle(1500)
+        let after = terminalResizes(id) ?? TerminalResizes()
+        guard let probe = terminalProbe(id) else {
+          pass = false
+          break
+        }
+        daemon.terminal(id).write("\u{1b}:echo g:n &columns &lines\r")
+        let answer = { self.screenLines(id)[safe: probe.rows - 1]?.trimmingCharacters(in: .whitespaces) ?? "" }
+        _ = await Self.wait(5) { answer().range(of: #"^\d+ \d+ \d+$"#, options: .regularExpression) != nil }
+        let vim = answer()
+        let wanted = "1 \(probe.cols) \(probe.rows)"
+        // The first two rows of the file's first line, wrapped at the new width. Only the grid's columns are read: the
+        // alternate screen keeps a narrowed row's cells past them (SwiftTerm trims rows only where it reflows).
+        let rows = screenLines(id).prefix(2).map { String($0.prefix(probe.cols)) }
+        let wrapped = Array(line(1))
+        let redrawn =
+          rows == [String(wrapped[..<probe.cols]), String(wrapped[probe.cols..<min(2 * probe.cols, wrapped.count)])]
+        daemon.terminal(id).write("\u{1b}:let g:n = 0\r")
+        await Self.settle(300)
+        let buffer = after.buffer - before.buffer
+        let pty = after.pty - before.pty
+        pass = pass && buffer == 1 && pty == 1 && probe.cols != cols && vim == wanted && redrawn
+        steps.append(
+          "\(name): \(cols) → \(probe.cols) columns, buffer resized \(buffer)×, PTY \(pty)×, the last "
+            + "\(Self.ms(after.last - started)) ms after the toggle; vim's `g:n &columns &lines` \"\(vim)\" (want "
+            + "\"\(wanted)\"), first rows \(redrawn ? "wrapped at the new width" : "not redrawn: \(rows)")"
+        )
+      }
+      InspectorPanels.shared.set(id, nil)
+      daemon.terminal(id).write("\u{1b}:q!\r")
+      check(
+        "panel: opening and closing the right panel over vim resizes its buffer and PTY once each, to the final size",
+        pass, "drawn \(drawn); " + steps.joined(separator: "; "))
+    }
+
     // MARK: output — 10 MB
 
     /// Proposed (no Electron budget): 10 MB through one shown terminal ends within 15 s and the UI never stops for more
