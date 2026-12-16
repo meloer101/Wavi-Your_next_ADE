@@ -260,6 +260,17 @@ private func shellArgs(_ vector: AgentLaunchVectors.ShellArgs) {
   #expect(token != AgentLaunch.markerToken(key: [UInt8](repeating: 8, count: 32), sessionId: "s1"))
 }
 
+@Test func aMarkerIsReadAsTheSessionsLastLaunchPrintsIt() {
+  // Signed launch: only with its token; with the key unusable now, none counts (fail closed).
+  #expect(AgentLaunch.marker("tok;exit;3", signedLaunch: true, token: "tok") == .exit(code: 3))
+  #expect(AgentLaunch.marker("exit;3", signedLaunch: true, token: "tok") == nil)
+  #expect(AgentLaunch.marker("tok;exit;3", signedLaunch: true, token: nil) == nil)
+  #expect(AgentLaunch.marker("exit;3", signedLaunch: true, token: nil) == nil)
+  // A launch without a token (an earlier build, no key then): its marker as it was.
+  #expect(AgentLaunch.marker("exit;3", signedLaunch: false, token: nil) == .exit(code: 3))
+  #expect(AgentLaunch.marker("missing", signedLaunch: false, token: "tok") == .missing)
+}
+
 @Test func aMarkerCountsOnlyWithTheSessionsToken() {
   #expect(AgentLaunch.parseMarker("tok;exit;3", token: "tok") == .exit(code: 3))
   #expect(AgentLaunch.parseMarker("tok;missing", token: "tok") == .missing)

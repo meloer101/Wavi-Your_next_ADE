@@ -241,6 +241,19 @@ public final class HookLauncher {
     return (path, found.afterArguments, statusLine)
   }
 
+  /// Deletes the merged copies of the user's Claude settings (`claude-settings-<hash>.json`) that no open session was
+  /// launched with: they hold the user's settings (an `env`, an `apiKeyHelper`), so none is kept longer than needed.
+  /// One written in the last minute stays: a launch may not have been recorded yet.
+  public nonisolated static func sweepMergedSettings(dir: String, keep: Set<String>, now: Date = Date()) {
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []
+    for name in names where name.hasPrefix("claude-settings-") && name.hasSuffix(".json") {
+      let path = (dir as NSString).appendingPathComponent(name)
+      let written = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate]) as? Date
+      if keep.contains(path) || written.map({ now.timeIntervalSince($0) < 60 }) == true { continue }
+      unlink(path)
+    }
+  }
+
   /// The login shell's `claude` function as `ClaudeFunctionSettings.probeScript` prints it (rc files run, as in a
   /// terminal); what it printed in 5 s counts.
   public nonisolated static func readClaudeFunction(shell: String, environment: [String: String], home: String) async

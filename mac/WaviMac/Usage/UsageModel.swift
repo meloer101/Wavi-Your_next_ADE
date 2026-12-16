@@ -275,7 +275,8 @@ final class UsageModel {
         message: failures[id]?.message)
     }
     do {
-      try JSONEncoder().encode(list).write(to: URL(fileURLWithPath: keptFile), options: .atomic)
+      // The error text and session ids: this user's only.
+      try AtomicFile.writePrivate(String(decoding: try JSONEncoder().encode(list), as: UTF8.self), to: keptFile)
     } catch {
       print("[usage] could not write \(keptFile):", error)
     }

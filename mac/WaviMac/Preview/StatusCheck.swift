@@ -244,6 +244,15 @@
       clock += 60_000
       posted = []
       let next = checkStore({ clock }, posted: { posted.append($0) })
+      // DispatchHub's reports and 自动化's runners: what a reattach puts back must not reach them.
+      var heard: [String] = []
+      next.onChange = { id, _, _, _ in heard.append("change \(id)") }
+      next.listen { id, _, _ in heard.append("listen \(id)") }
+      var reportedFinish: [String] = []
+      next.finishReported = { id, _ in
+        reportedFinish.append(id)
+        return false
+      }
       next.keep(in: file)
       for id in ids { next.track(id, state: notStarted(), fallback: "") }
       next.saveNow()
@@ -264,6 +273,18 @@
         next.state("gone")?.status == .exited && next.state("fresh")?.status == .idle
           && next.state("fresh")?.phase == .starting,
         "gone \(next.state("gone")?.status.rawValue ?? "nil"), fresh \(next.state("fresh")?.status.rawValue ?? "nil")")
+      // A dispatched child put back as 出错 or back in the shell would be reported again (Dispatch.childEvent).
+      let wouldReport = Dispatch.childEvent(
+        prev: ChildView(status: .idle, exited: false, finishedAt: nil),
+        next: ChildView(status: .exited, exited: true, finishedAt: nil))
+      // What the reattach put back (the four live agents), not the later changes of the other two.
+      let restored: Set<Substring> = ["run", "done", "ask", "back"]
+      let restoredHeard = heard.filter { restored.contains($0.split(separator: " ").last ?? "") }
+      check(
+        "a status put back reaches no dispatcher report or runner (a relaunch with a finished child reports nothing)",
+        restoredHeard.isEmpty && reportedFinish.isEmpty && wouldReport == .exited,
+        "heard \(heard), finish reported \(reportedFinish), childEvent without the skip \(String(describing: wouldReport))"
+      )
       check(
         "putting a status back notifies nothing; the Dock badge counts it",
         posted.isEmpty && next.badge == 2 && untouched && saved.contains("\"run\""),

@@ -62,9 +62,27 @@ final class AgentHooks {
   /// The profile's key for the launch markers' tokens; nil when it could not be read or made (markers then go without).
   private lazy var markerKey: [UInt8]? = LaunchMarkerKey.load(profileDir: AppProfile.dir)
 
-  /// The token a session's launch script puts in its OSC 7771 marker; nil without a key (the marker then has none).
+  /// What each open session's last launch was given: a signed marker, its Claude settings file.
+  private lazy var launches = LaunchRecords(profileDir: AppProfile.dir)
+
+  /// The token a session's launch script puts in its OSC 7771 marker; nil without a usable key.
   func markerToken(_ id: String) -> String? {
     markerKey.map { AgentLaunch.markerToken(key: $0, sessionId: id) }
+  }
+
+  /// Whether the session's last launch signed its marker (in this run of the app or an earlier one).
+  func launchedSigned(_ id: String) -> Bool { launches.signed(id) }
+
+  /// Records a launch about to start; a Claude launch also deletes merged settings copies no open session reads.
+  func recordLaunch(_ id: String, signed: Bool, settings: String? = nil) {
+    launches.launched(id, LaunchRecords.Record(signed: signed, settings: settings))
+    if settings != nil { sweepSettings() }
+  }
+
+  private func sweepSettings() {
+    guard let dir = launcher?.settingsDir else { return }
+    let keep = launches.settingsInUse
+    Task.detached { HookLauncher.sweepMergedSettings(dir: dir, keep: keep) }
   }
 
   /// DispatchHub.start is over (`dispatch` is set when it started).
@@ -144,6 +162,7 @@ final class AgentHooks {
     }
     let dispatchEnv = (extra?.env ?? [:]).merging(markerEnv) { $1 }
     let plain = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(options))
+    recordLaunch(id, signed: options.tokenMarker)
     guard let launcher else { return (plain.argv, plain.env.merging(dispatchEnv) { $1 }) }
     let realCwd = FileSystem.realOrSelf(cwd)
     if kind == .shell {
@@ -154,6 +173,7 @@ final class AgentHooks {
     // An agent that starts after the repository's setup script waits for its end to count down (`armStartWatchdog`).
     switch await launcher.prepareAgent(kind, sessionId: id, cwd: realCwd, deferStartWatchdog: options.before != nil) {
     case .ready(let hooks):
+      if let settings = hooks.settingsPath { recordLaunch(id, signed: options.tokenMarker, settings: settings) }
       let argv = PlainLaunch.prepare(kind, id, cwd, options: withDispatch(hooks.applied(to: options))).argv
       return (argv, hooks.env.merging(dispatchEnv) { $1 })
     case .unavailable(let detail):
@@ -190,6 +210,8 @@ final class AgentHooks {
 
   /// The session was closed.
   func closed(_ id: String) {
+    launches.forget(id)
+    sweepSettings()
     watchdog.disarm(id)
     relay?.detach(id)
     guiSessions.remove(id)
@@ -221,6 +243,7 @@ final class AgentHooks {
     if !settled { await withCheckedContinuation { waiting.append($0) } }
     guard let launcher, case .ready(let hooks) = await launcher.prepareAgent(.agent(.claude), sessionId: id, cwd: cwd)
     else { return nil }
+    recordLaunch(id, signed: false, settings: hooks.settingsPath)
     guiSessions.insert(id)
     return hooks
   }
