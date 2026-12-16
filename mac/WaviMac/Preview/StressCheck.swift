@@ -182,12 +182,6 @@
     /// Runs `tick` every 25 ms for `seconds` while the pointer moves over the sidebar's rows, the tabs and toolbar along
     /// the top and the session column, and the overview, the right panel, the sidebar and the window size change.
     private static func drive(_ window: NSWindow, seconds: Int, _ tick: (Int) -> Void) async -> Int {
-      func move(to point: NSPoint) {
-        let event = NSEvent.mouseEvent(
-          with: .mouseMoved, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 0, pressure: 0)
-        if let event { window.sendEvent(event) }
-      }
       func spots() -> [NSPoint] {
         let size = window.contentView?.bounds.size ?? .zero
         let rows = stride(from: 60.0, to: max(61, Double(size.height) - 60), by: 13).map {
@@ -208,7 +202,10 @@
         step += 1
         tick(step)
         let places = spots()
-        for k in 0..<6 { move(to: places[(step * 7 + k * 3) % places.count]) }
+        for k in 0..<6 {
+          CheckMouse.send(
+            .mouseMoved, at: places[(step * 7 + k * 3) % places.count], in: window, clicks: 0, pressure: 0)
+        }
         switch step % 40 {
         case 9: shortcut(window, code: 0, "a", [.command, .shift])  // ⇧⌘A: the overview, and back.
         case 13: shortcut(window, code: 11, "b", [.command, .shift])  // ⇧⌘B: the right panel.
