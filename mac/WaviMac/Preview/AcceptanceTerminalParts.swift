@@ -1065,11 +1065,7 @@
       await Self.settle(60)
       let corner = NSPoint(x: frame.width - 2, y: 2)
       let post = { [window] (type: NSEvent.EventType, x: CGFloat) in
-        let event = NSEvent.mouseEvent(
-          with: type, location: NSPoint(x: x, y: corner.y), modifierFlags: [],
-          timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-          eventNumber: 0, clickCount: 1, pressure: 1)
-        if let event { NSApp.postEvent(event, atStart: false) }
+        CheckMouse.post(type, at: NSPoint(x: x, y: corner.y), in: window, pressure: 1)
       }
       post(.leftMouseDown, corner.x)
       // When the buffer resized while the window was in live resize, in ms after the toggle.

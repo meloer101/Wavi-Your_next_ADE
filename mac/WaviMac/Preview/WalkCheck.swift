@@ -1483,27 +1483,12 @@ extension View {
     /// A left click at a point on screen, as the mouse delivers it: moved there, pressed and released, through the
     /// app's event queue (a control that tracks the mouse reads the release from it).
     private func click(screen point: NSPoint) async {
-      let local = window.convertPoint(fromScreen: point)
-      post(.mouseMoved, at: local, clicks: 0)
-      try? await Task.sleep(for: .milliseconds(80))
-      post(.leftMouseDown, at: local, clicks: 1)
-      post(.leftMouseUp, at: local, clicks: 1)
-      try? await Task.sleep(for: .milliseconds(150))
+      await CheckMouse.click(at: window.convertPoint(fromScreen: point), in: window, settle: .milliseconds(150))
     }
 
     private func click(_ view: NSView) async {
       let rect = view.convert(view.visibleRect, to: nil)
       await click(screen: window.convertPoint(toScreen: NSPoint(x: rect.midX, y: rect.midY)))
-    }
-
-    private func post(_ type: NSEvent.EventType, at local: NSPoint, clicks: Int) {
-      guard
-        let event = NSEvent.mouseEvent(
-          with: type, location: local, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks,
-          pressure: type == .leftMouseUp ? 0 : 1)
-      else { return }
-      NSApp.postEvent(event, atStart: false)
     }
 
     // MARK: - The new-session sheet's controls

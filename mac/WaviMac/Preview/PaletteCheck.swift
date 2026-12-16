@@ -397,12 +397,7 @@
     /// A left click at a point in window coordinates, straight to the window.
     private static func click(_ window: NSWindow, at point: NSPoint) {
       for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-        if let event = NSEvent.mouseEvent(
-          with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)
-        {
-          window.sendEvent(event)
-        }
+        CheckMouse.send(type, at: point, in: window, pressure: 1)
       }
     }
   }

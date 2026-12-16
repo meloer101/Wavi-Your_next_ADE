@@ -179,18 +179,7 @@
     /// A left click on a marker in `window` (WalkFrames), through the app's event queue as the mouse delivers it.
     private static func click(_ key: String, in window: NSWindow) async {
       guard let frame = WalkFrames.frame(key, in: window) else { return }
-      let point = NSPoint(x: frame.midX, y: frame.midY)
-      for (type, clicks) in [(NSEvent.EventType.mouseMoved, 0), (.leftMouseDown, 1), (.leftMouseUp, 1)] {
-        guard
-          let event = NSEvent.mouseEvent(
-            with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-            windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks,
-            pressure: type == .leftMouseUp ? 0 : 1)
-        else { continue }
-        NSApp.postEvent(event, atStart: false)
-        if type == .mouseMoved { try? await Task.sleep(for: .milliseconds(80)) }
-      }
-      try? await Task.sleep(for: .milliseconds(200))
+      await CheckMouse.click(at: NSPoint(x: frame.midX, y: frame.midY), in: window, settle: .milliseconds(200))
     }
 
     // MARK: Samples

@@ -728,20 +728,9 @@
 
     /// A mouse event at a point of the drawn screen (0…1 of it, past 1 for outside), sent to the view.
     private static func mouse(_ view: SimulatorScreenNSView, _ type: NSEvent.EventType, _ x: Double, _ y: Double) {
-      guard let rect = view.drawn?.rect, let window = view.window else { return }
-      let point = view.convert(
-        CGPoint(x: rect.x + x * rect.width, y: rect.y + y * rect.height), to: nil)
-      guard
-        let event = NSEvent.mouseEvent(
-          with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-          windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1,
-          pressure: type == .leftMouseUp ? 0 : 1)
-      else { return }
-      switch type {
-      case .leftMouseDown: view.mouseDown(with: event)
-      case .leftMouseDragged: view.mouseDragged(with: event)
-      default: view.mouseUp(with: event)
-      }
+      guard let rect = view.drawn?.rect else { return }
+      let point = view.convert(CGPoint(x: rect.x + x * rect.width, y: rect.y + y * rect.height), to: nil)
+      CheckMouse.deliver(type, at: point, to: view)
     }
 
     private static func key(
