@@ -3,8 +3,9 @@
 // the ⌘D picker's filter, and a session being dragged onto it. Every change here takes the session with the keyboard
 // and returns the one that has it after, as the Electron store's split actions do (src/renderer/state/workspace.ts
 // openPicker / pickForPane / closePane / dropSession, split/commands.ts). Each window has one (AppWindows): a session
-// put in a pane leaves the other windows (`claim`), and one dragged out of the window or moved by the menu gets a
-// window of its own (`moveOut`, PRD F20 · 多窗口). Esc during a drag cancels it (split/drag.ts).
+// put in a pane leaves the other windows (`claim`), one dragged out of the window and released over another Wavi window
+// moves into that window's pane under the pointer (`moveInto`), and one dragged out elsewhere or moved by the menu gets
+// a window of its own (`moveOut`, PRD F20 · 多窗口). Esc during a drag cancels it (split/drag.ts).
 import SwiftUI
 import WaviKit
 
@@ -73,6 +74,14 @@ final class PaneLayout {
     var local: CGPoint?
     /// The pointer is outside the window: releasing opens the session in a new window (142B).
     var outside = false
+    /// The pointer is over another Wavi window: releasing moves the session into it.
+    var into: DropWindow?
+  }
+
+  /// Another window under the pointer, and the pointer in its content (SwiftUI's global space of that window).
+  struct DropWindow: Equatable {
+    let key: String
+    let point: CGPoint
   }
 
   /// The window's content size (SwiftUI's global space of the window starts at its top-left): a drag past it is out of
@@ -126,6 +135,10 @@ final class PaneLayout {
   @ObservationIgnored var changed: () -> Void = {}
   /// Another window can open (AppWindows.canOpen): only then is a drag past the window's edge a new window.
   @ObservationIgnored var canMoveOut: () -> Bool = { true }
+  /// The other Wavi window under a point of the screen (AppKit's coordinates), if any (AppWindows.windowAt).
+  @ObservationIgnored var windowUnder: (CGPoint) -> DropWindow? = { _ in nil }
+  /// A session released over another window: it moves into that window (AppWindows.moveInto).
+  @ObservationIgnored var moveInto: (String, DropWindow) -> Void = { _, _ in }
 
   /// The panes as a tree, a lone session included; nil when the window shows none.
   func root(_ active: String?) -> SplitNode? {
@@ -228,26 +241,33 @@ final class PaneLayout {
 
   // MARK: - Drags (split/drag.ts)
 
-  /// A session dragged to a point of the window: where it would land; past the window's edge, a new window.
-  func dragMoved(_ id: String, to location: CGPoint) {
+  /// A session dragged to a point of the window (`screen`: the pointer on screen, AppKit's coordinates): where it would
+  /// land; past the window's edge, the other Wavi window under the pointer, else a new window.
+  func dragMoved(_ id: String, to location: CGPoint, screen: CGPoint? = NSEvent.mouseLocation) {
     guard cancelled != id else { return }
-    let outside =
-      windowSize != .zero && !CGRect(origin: .zero, size: windowSize).contains(location) && canMoveOut()
-    let (drop, local) = outside ? (nil, nil) : dropAt(location, dragged: id, active: active())
+    let out = windowSize != .zero && !CGRect(origin: .zero, size: windowSize).contains(location)
+    let into = out ? screen.flatMap(windowUnder) : nil
+    let outside = out && into == nil && canMoveOut()
+    let (drop, local) = out ? (nil, nil) : dropAt(location, dragged: id, active: active())
     if drag == nil { watchEscape() }
-    drag = SessionDrag(id: id, location: location, drop: drop, local: local, outside: outside)
+    drag = SessionDrag(id: id, location: location, drop: drop, local: local, outside: outside, into: into)
   }
 
-  /// Released: dropped where it would land, unless that is refused or off the area; outside the window, the session
-  /// moves to a new window there (`screen`: the pointer on screen, AppKit's coordinates), about the size of its pane.
+  /// Released: dropped where it would land, unless that is refused or off the area; over another Wavi window, into
+  /// that window's pane under the pointer; outside every window, the session moves to a new window there (`screen`:
+  /// the pointer on screen, AppKit's coordinates), about the size of its pane.
   func dragEnded(_ id: String, at location: CGPoint, screen: CGPoint? = NSEvent.mouseLocation) {
     if cancelled == id {
       cancelled = nil
       return
     }
-    dragMoved(id, to: location)
+    dragMoved(id, to: location, screen: screen)
     let last = drag
     endDrag()
+    if let into = last?.into {
+      moveInto(id, into)
+      return
+    }
     if last?.outside == true {
       moveOut(id, screen.map { newWindowFrame(id, at: $0) })
       return

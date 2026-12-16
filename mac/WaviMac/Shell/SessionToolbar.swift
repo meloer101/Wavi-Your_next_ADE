@@ -16,7 +16,7 @@ final class ToolbarSource {
   var state: () -> ShellState = { ShellState(groups: [], worktrees: [], board: []) }
   /// The menus' commands now: nil while the palette, a sheet or a close confirmation is in front.
   var commands: () -> WindowCommands? = { nil }
-  /// 自动领取 #N of a session (Figma 146E): the main window's header only.
+  /// 自动领取 #N of a session (Figma 146E) for the header.
   var claimed: (String) -> AutoClaimed? = { _ in nil }
   /// Shows a session in this window.
   var show: (String) -> Void = { _ in }
@@ -32,8 +32,6 @@ struct SessionToolbar: ToolbarContent {
   let store: WorkspaceStore
   let status: StatusStore
   let dispatch: DispatchHub
-  /// The right panel's buttons: only the main window has the panel.
-  var panels = true
 
   var body: some ToolbarContent {
     #if DEBUG
@@ -52,7 +50,8 @@ struct SessionToolbar: ToolbarContent {
       ShownGitButton(panes: panes)
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
-    if panels {
+    // The right panel's views, grouped with their spacer: a builder takes ten items.
+    Group {
       ToolbarItemGroup(placement: .primaryAction) {
         ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
           PanelToggle(view: view, panes: panes)
@@ -68,7 +67,7 @@ struct SessionToolbar: ToolbarContent {
       ShownRunScript(panes: panes, store: store)
     }
     ToolbarItem(placement: .primaryAction) {
-      ShownMoreMenu(panes: panes, source: source, panels: panels)
+      ShownMoreMenu(panes: panes, source: source)
     }
   }
 }
@@ -254,20 +253,19 @@ private struct PanelToggleButton: View {
   }
 }
 
-/// … (Figma 140E): 终端 / 模拟器 in the main window, then 重命名… / 在 Finder 中显示 / 复制路径 / 移到新窗口 / 关闭会话. What
+/// … (Figma 140E): 终端 / 模拟器, then 重命名… / 在 Finder 中显示 / 复制路径 / 移到新窗口 / 关闭会话. What
 /// the shown session allows is read here; the menu acts on the session shown when an item is picked.
 private struct ShownMoreMenu: View {
   let panes: PaneLayout
   let source: ToolbarSource
-  let panels: Bool
   @Environment(WorkspaceStore.self) private var store
 
   var body: some View {
     let id = panes.current
     let commands = source.commands()
-    let open = panels ? InspectorPanels.shared.view(id) : nil
+    let open = InspectorPanels.shared.view(id)
     MoreMenu(
-      panes: panes, source: source, panels: panels, rename: commands?.rename != nil,
+      panes: panes, source: source, rename: commands?.rename != nil,
       moveOut: commands?.moveToNewWindow != nil, close: commands?.closeSession != nil,
       hasPath: store.worktree(of: id)?.path != nil, tinted: open == .terminal || open == .simulator)
   }
@@ -276,7 +274,6 @@ private struct ShownMoreMenu: View {
 private struct MoreMenu: View {
   let panes: PaneLayout
   let source: ToolbarSource
-  let panels: Bool
   /// What the menus' commands allow now (none while the palette, a sheet or a close confirmation is in front): the
   /// other items are greyed.
   let rename: Bool
@@ -292,20 +289,18 @@ private struct MoreMenu: View {
 
   var body: some View {
     Menu {
-      if panels {
-        ForEach([InspectorView.terminal, .simulator]) { view in
-          Button { [panes] in
-            InspectorPanels.shared.set(panes.current, view)
-          } label: {
-            Label {
-              Text(view.title)
-            } icon: {
-              Image(systemName: view.symbol)
-            }
+      ForEach([InspectorView.terminal, .simulator]) { view in
+        Button { [panes] in
+          InspectorPanels.shared.set(panes.current, view)
+        } label: {
+          Label {
+            Text(view.title)
+          } icon: {
+            Image(systemName: view.symbol)
           }
         }
-        Divider()
       }
+      Divider()
       Button("重命名…") { [source] in source.commands()?.rename?() }
         .disabled(!rename)
       Button("在 Finder 中显示") {

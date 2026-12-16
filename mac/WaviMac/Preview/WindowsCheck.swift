@@ -1,12 +1,16 @@
 // Debug builds only: `-WaviWindowsCheck <out.json>` (with `-WaviProfile <dir>`) checks several windows (ROADMAP N4 P6,
 // PRD F20 · 多窗口) on the window model itself (AppWindows, each window's PaneLayout), no window on screen needed, then
 // quits (0 when every check passed):
+// - on screen (the app in front, the screen unlocked): a secondary window has its own right panel and overview, ⇧⌘B
+//   pressed in each window and its 看板 command act on that window only, and a session dragged out of the main window
+//   and released over the secondary window (found under the pointer on screen) moves into that window's pane;
 // - a project opens in a window of its own on its first session no window shows; asked again, that window comes back;
 // - each window has its own split and sidebar fold; a session put in one window's pane leaves the other window, and
 //   picking a session another window shows brings that window forward;
 // - a sheet stays in the window it opened in when another window takes the keyboard;
 // - 把这一格移到新窗口 and a session dragged past the window's edge open windows of their own; Esc during a drag leaves
-//   the panes as they were; at 8 windows a drag past the edge offers no window and 移到新窗口 does nothing;
+//   the panes as they were; at 8 windows a drag past the edge offers no window and 移到新窗口 does nothing, while one
+//   released over another window still moves into its pane under the pointer;
 // - a split hairline dragged saves the workspace once it stops, not on every move;
 // - closing a window keeps its sessions; ⌘Q keeps the window; the workspace saved and read by a fresh store brings the
 //   secondary windows back with their panes and folds and opens them, once (the main window opened again restores
@@ -34,7 +38,8 @@
       let shots = defaults.string(forKey: "WaviWindowsShots")
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
-          var results = await live(store, windows)
+          var results = await onScreen(store, windows, gitButtons)
+          results += await live(store, windows)
           if let shots { shoot(shots, services, gitButtons, automation) }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           let encoder = JSONEncoder()
@@ -58,6 +63,160 @@
       "\(view.split?.paneIds ?? []) · \(view.activeSessionId ?? "-")"
     }
 
+    /// A key equivalent pressed in a window: the app in front, the window with the keyboard, the event to the window,
+    /// then to the menus (whose items act on the window with the keyboard). Whether one took it.
+    @discardableResult
+    private static func press(_ window: NSWindow, code: UInt16, _ key: String, _ modifiers: NSEvent.ModifierFlags)
+      async -> Bool
+    {
+      NSApp.activate()
+      window.makeKeyAndOrderFront(nil)
+      _ = await wait(seconds: 2) { window.isKeyWindow }
+      try? await Task.sleep(for: .milliseconds(300))
+      guard
+        let event = NSEvent.keyEvent(
+          with: .keyDown, location: .zero, modifierFlags: modifiers, timestamp: ProcessInfo.processInfo.systemUptime,
+          windowNumber: window.windowNumber, context: nil, characters: key, charactersIgnoringModifiers: key,
+          isARepeat: false, keyCode: code)
+      else { return false }
+      let taken = window.performKeyEquivalent(with: event) || NSApp.mainMenu?.performKeyEquivalent(with: event) == true
+      try? await Task.sleep(for: .milliseconds(300))
+      return taken
+    }
+
+    /// The windows on screen (ROADMAP N6 G2): a secondary window's own right panel and overview, the keys acting on the
+    /// window they are pressed in, and a drag released over another window. Needs the app in front and the screen
+    /// unlocked; the secondary window it opens is closed again.
+    private static func onScreen(_ store: WorkspaceStore, _ windows: AppWindows, _ gitButtons: GitButtons) async
+      -> [Result]
+    {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      guard await wait(seconds: 10, { store.loaded }) else {
+        check("the workspace loads", false, "")
+        return results
+      }
+      let mainWindow = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
+      guard let mainWindow else {
+        check("the main window is on screen (the screen unlocked)", false, "")
+        return results
+      }
+      let base = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath()
+        .appendingPathComponent("wavi-windows-screen-\(UUID().uuidString.prefix(8))").path
+      defer { try? FileManager.default.removeItem(atPath: base) }
+      for name in ["home", "away"] {
+        try? FileManager.default.createDirectory(atPath: base + "/" + name, withIntermediateDirectories: true)
+      }
+      guard let home = store.addProject(base + "/home"), let away = store.addProject(base + "/away") else {
+        check("two projects are added for the windows on screen", false, "")
+        return results
+      }
+      func shell(_ project: String) -> String {
+        store.create(NewSessionRequest(project: project, plan: .current, agent: .shell, ui: nil, task: nil)) ?? ""
+      }
+      let m1 = shell(home)
+      let g1 = shell(away)
+      let panels = InspectorPanels.shared
+      let main = windows.main
+      main.setActive(m1)
+      main.selection = .session(m1)
+      // Listed in the sidebar (the shell data follows the workspace a moment later).
+      _ = await wait(seconds: 5) { store.shell.row(m1) != nil && store.shell.row(g1) != nil }
+      guard let key = windows.openProject(away), let panes = windows.layout(key) else {
+        check("在新窗口中打开 opens a window for the project", false, "")
+        return results
+      }
+      let secondary = await {
+        _ = await wait(seconds: 10) {
+          NSApp.windows.contains { $0.identifier?.rawValue == AppWindows.identifier(key) && $0.isVisible }
+        }
+        return NSApp.windows.first { $0.identifier?.rawValue == AppWindows.identifier(key) }
+      }()
+      guard let secondary,
+        await wait(seconds: 10, { (SwitchCounts.published[ObjectIdentifier(panes)] ?? nil)?.toggleInspector != nil })
+      else {
+        check("the project's window comes on screen with its session shown", false, "shows \(text(panes.view))")
+        return results
+      }
+      defer {
+        windows.dismiss(key)
+        windows.close(key)
+      }
+      let mainBefore = (panels.view(m1), main.selection)
+
+      // ⇧⌘B in the secondary window: its panel opens there, the main window's stays as it was.
+      await press(secondary, code: 11, "b", [.command, .shift])
+      let drawn = await wait(seconds: 3) { gitButtons.panelView?.window === secondary }
+      check(
+        "⇧⌘B in a secondary window opens that window's right panel (drawn in it) on its session; the main window's "
+          + "panel stays as it was",
+        panels.view(g1) == panels.last && drawn && panels.view(m1) == mainBefore.0,
+        "secondary \(panels.view(g1).map(\.rawValue) ?? "closed"), drawn in it \(drawn), main "
+          + "\(panels.view(m1).map(\.rawValue) ?? "closed")")
+
+      // ⇧⌘B in the main window: its own panel, the secondary window's stays open.
+      await press(mainWindow, code: 11, "b", [.command, .shift])
+      let mainDrawn = await wait(seconds: 3) { gitButtons.panelView?.window === mainWindow }
+      check(
+        "⇧⌘B in the main window opens the main window's panel; the secondary window's stays open",
+        panels.view(m1) != nil && mainDrawn && panels.view(g1) != nil,
+        "main \(panels.view(m1).map(\.rawValue) ?? "closed"), drawn in it \(mainDrawn), secondary "
+          + "\(panels.view(g1).map(\.rawValue) ?? "closed")")
+
+      // ⇧⌘B again in the secondary window closes only its panel.
+      await press(secondary, code: 11, "b", [.command, .shift])
+      check(
+        "⇧⌘B again in the secondary window closes its panel and leaves the main window's open",
+        panels.view(g1) == nil && panels.view(m1) != nil,
+        "secondary \(panels.view(g1).map(\.rawValue) ?? "closed"), main "
+          + "\(panels.view(m1).map(\.rawValue) ?? "closed")")
+      await press(mainWindow, code: 11, "b", [.command, .shift])
+
+      // 看板 (⇧⌘A, ⌘K): the window's own command, as its menu item and ⌘K run it. The menus' items are greyed while a
+      // check drives the app (no focused scene), so the command is run as they would.
+      let board = { (SwitchCounts.published[ObjectIdentifier(panes)] ?? nil)?.toggleBoard() }
+      board()
+      _ = await wait(seconds: 2) { panes.selection == .overview }
+      let boardHere = panes.selection == .overview
+      let mainKept = main.selection == .session(m1)
+      board()
+      _ = await wait(seconds: 2) { panes.selection != .overview }
+      check(
+        "看板 in a secondary window opens that window's overview and closes it again; the main window stays on its "
+          + "session",
+        boardHere && mainKept && panes.selection == .session(g1) && main.selection == .session(m1),
+        "secondary \(boardHere ? "overview" : "\(String(describing: panes.selection))") then "
+          + "\(String(describing: panes.selection)), main \(String(describing: main.selection))")
+
+      // A session dragged out of the main window and released over the secondary window, found under the pointer.
+      secondary.makeKeyAndOrderFront(nil)
+      try? await Task.sleep(for: .milliseconds(300))
+      let target = panes.frame
+      let inContent = CGPoint(x: target.midX + target.width / 4, y: target.midY)
+      let screen = secondary.contentView.map { content in
+        let y = content.isFlipped ? inContent.y : content.bounds.height - inContent.y
+        return secondary.convertPoint(toScreen: content.convert(NSPoint(x: inContent.x, y: y), to: nil))
+      }
+      let outside = CGPoint(x: -40, y: -40)
+      main.dragMoved(m1, to: outside, screen: screen)
+      let over = main.drag?.into?.key
+      let hint = main.drag?.outside == true
+      main.dragEnded(m1, at: outside, screen: screen)
+      check(
+        "a session dragged out of the main window and released over a secondary window moves into its pane under the "
+          + "pointer (beside its session), with that window's sidebar on it; the main window's panes and sidebar let "
+          + "go of it, and no new window opens",
+        over == key && !hint && panes.split?.sessions.sorted() == [g1, m1].sorted() && panes.active() == m1
+          && panes.selection == .session(m1) && main.active() == nil && main.selection == nil
+          && windows.records.count == 1 && windows.keyWindow == key,
+        "over \(over ?? "nil"), hint \(hint), secondary \(text(panes.view)) "
+          + "\(String(describing: panes.selection)), main \(text(main.view)) \(String(describing: main.selection)), "
+          + "\(windows.records.count) windows")
+      return results
+    }
+
     private static func live(_ store: WorkspaceStore, _ windows: AppWindows) async -> [Result] {
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
@@ -72,6 +231,7 @@
         return results
       }
       // No window opens or comes forward: the model is what is checked.
+      windows.windowAt = { _, _ in nil }
       windows.present = { _ in }
       windows.presentMain = {}
       windows.dismiss = { _ in }
@@ -224,6 +384,31 @@
         !windows.canOpen && atCap == PersistedWindow.maxWindows && !hintAtCap && menuAtCap == nil
           && main.active() == a3 && showing(a3) == AppWindows.main,
         "\(atCap) windows, hint \(hintAtCap), menu \(menuAtCap ?? "nil"), main \(text(main.view))")
+
+      // Released over another window (still at 8): into its pane under the pointer, on that pane's bottom half.
+      if let other = extra.first, let otherPanes = windows.layout(other) {
+        otherPanes.outer = area
+        otherPanes.windowSize = area.size
+        let a4 = shell(alpha)
+        otherPanes.load(PaneView(activeSessionId: a4))
+        let under = PaneLayout.DropWindow(key: other, point: CGPoint(x: 600, y: 760))
+        windows.windowAt = { _, from in from == AppWindows.main ? under : nil }
+        main.dragMoved(a3, to: CGPoint(x: 1300, y: 200), screen: .zero)
+        let into = main.drag?.into?.key
+        let hintOver = main.drag?.outside == true
+        main.dragEnded(a3, at: CGPoint(x: 1300, y: 200), screen: .zero)
+        windows.windowAt = { _, _ in nil }
+        var column = false
+        if case .split(dir: .column, children: _, sizes: _)? = otherPanes.split { column = true }
+        check(
+          "at 8 windows a session released over another window moves into that window's pane under the pointer (a pane "
+            + "below its session), that window has the keyboard and its sidebar on it, the main window is left empty",
+          into == other && !hintOver && otherPanes.split?.paneIds == [a4, a3] && column
+            && otherPanes.active() == a3 && otherPanes.selection == .session(a3) && windows.keyWindow == other
+            && main.active() == nil && showing(a3) == other && windows.records.count == atCap,
+          "over \(into ?? "nil"), hint \(hintOver), other \(text(otherPanes.view)) "
+            + "\(String(describing: otherPanes.selection)), key \(windows.keyWindow), main \(text(main.view))")
+      }
       for key in extra { windows.close(key) }
       main.load(.empty)
 

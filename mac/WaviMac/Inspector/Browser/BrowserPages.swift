@@ -2,9 +2,11 @@
 // state/link-actions.ts): one page per worktree, at most four live (the least recently shown one beyond that is closed
 // and only its address kept), each worktree's address and phone toggle remembered in `<profile>/browser.json`. This
 // is also the app's one way to open an address in the right panel: a port tag, 创建 PR / 打开 PR (PrPage) and a link
-// in a session's terminal load it in the worktree's page and post `showRequest`, which MainWindow answers by showing
-// the session and the panel's 浏览器 view (BrowserRequests). The listening ports come from WaviCore's PortScanner,
-// watched for the sessions of the worktree the view shows.
+// in a session's terminal load it in the worktree's page and post `showRequest`, which the window showing the session
+// (else the one with the keyboard) answers by showing the session and the panel's 浏览器 view (BrowserRequests). A
+// page is one native view, drawn in one window at a time: when two windows' panels show the same worktree, the window
+// that showed it last has it and the other's well stays empty until it is that window's again (`host`). The listening
+// ports come from WaviCore's PortScanner, watched for the sessions of the worktree the view shows.
 import AppKit
 import CryptoKit
 import SwiftUI
@@ -64,6 +66,34 @@ final class BrowserPages {
   private(set) var annotations: [String: [BrowserAnnotate.Annotation]] = [:]
   /// The worktrees whose view is in 标注 (the panel's title row draws its button on).
   private(set) var annotating: Set<String> = []
+  /// The windows whose 浏览器 view shows each worktree, the one that showed it last at the end: it draws the page.
+  private(set) var hosts: [String: [String]] = [:]
+
+  /// A window's 浏览器 view shows the worktree: its page moves there.
+  func host(_ worktree: String, window: String) {
+    var list = hosts[worktree] ?? []
+    guard list.last != window else { return }
+    list.removeAll { $0 == window }
+    list.append(window)
+    hosts[worktree] = list
+  }
+
+  /// A window's 浏览器 view no longer shows the worktree: the window that showed it before, if any, has the page.
+  func unhost(_ worktree: String, window: String) {
+    guard var list = hosts[worktree], list.contains(window) else { return }
+    list.removeAll { $0 == window }
+    hosts[worktree] = list.isEmpty ? nil : list
+  }
+
+  /// A window went: it shows no page.
+  func forget(window: String) {
+    for worktree in Array(hosts.keys) { unhost(worktree, window: window) }
+  }
+
+  /// Whether the window draws the worktree's page: it showed it last (any window while none shows it).
+  func draws(_ worktree: String, window: String) -> Bool {
+    hosts[worktree]?.last.map { $0 == window } ?? true
+  }
 
   func setAnnotating(_ worktree: String, _ on: Bool) {
     guard annotating.contains(worktree) != on else { return }
@@ -583,12 +613,14 @@ final class BrowserPages {
   }
 }
 
-/// MainWindow's answer to `showRequest`: the session first, then the right panel's 浏览器 view; and the way the pages
+/// A window's answer to `showRequest`: the session first, then the right panel's 浏览器 view; and the way the pages
 /// find a session's worktree.
 struct BrowserRequests: ViewModifier {
   /// Shows the session (when there is one and it is not shown), then opens the right panel on the view: a closure, not
   /// bindings to the shown session, which would run this on every switch (ROADMAP P14).
   let open: (_ session: String?, _ view: InspectorView?) -> Void
+  /// Whether this window answers a request for the session (AppWindows.panelWindow).
+  let answers: (_ session: String?) -> Bool
   @Environment(BrowserPages.self) private var pages
   @Environment(WorkspaceStore.self) private var store
 
@@ -598,7 +630,7 @@ struct BrowserRequests: ViewModifier {
         pages.worktreeOf = { [store] id in store.worktree(of: id)?.path }
       }
       .onChange(of: pages.showRequest) { _, request in
-        guard let request else { return }
+        guard let request, answers(request.session) else { return }
         open(request.session, .browser)
       }
   }

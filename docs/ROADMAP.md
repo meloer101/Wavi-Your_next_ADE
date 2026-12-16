@@ -451,7 +451,7 @@
 
 **我做（不要作者）**
 - [ ] G1 · Git 边角：同步完成提示写实际对齐的 `origin/<base>`；single-branch / 浅克隆时补算领先落后；基线跟踪别名分支、fork 上建 PR 时对比 ref 用基线所在远程；本地合并 rebase 失败按输出分类（签名等），不一律报冲突；中止确认不列 git 自己 staged 的文件；新 worktree 的 fetch 失败、`branch.<name>.base` 没写进去显示在新建会话面板；Git 图谱和新 worktree 的 fetch 改用 `PinnedGit.fetch`；失败分类在 8 KiB 截断前留住推送保护的首行；图谱右键补合并 / 变基 / 新建 / 删除 worktree，图谱补脏标记和聚焦高亮（`WaviCore/Ship*`、`GitGraph.swift`、`GitMergeRunner.swift`、`WorktreeCreateService.swift`、`Inspector/Git/GraphMenu.swift`）
-- [ ] G2 · 多窗口：副窗口里也有右侧栏和总览（现在转给主窗口，`Shell/AppWindows.swift`）；会话拖到另一个已开的 Wavi 窗口上松开 = 挪进那个窗口（`Split/PaneLayout.swift`）
+- [x] G2 · 多窗口：副窗口里也有右侧栏和总览（现在转给主窗口，`Shell/AppWindows.swift`）；会话拖到另一个已开的 Wavi 窗口上松开 = 挪进那个窗口（`Split/PaneLayout.swift`）。2026-12-16 做完：每个窗口用主窗口同一套右侧栏和总览（副窗口的总览只列它的项目），⇧⌘B、看板和会话头的图标作用在按下的那个窗口；链接和别的视图要右侧栏时，由显示那个会话的窗口应答，没有窗口显示它时由键盘所在的窗口；同一 worktree 的网页同时在两个窗口的右侧栏里时，最后显示它的窗口画网页，另一个窗口的网页区留空，直到画网页的窗口不再显示它、或这个窗口重新显示它（PRD 没写这一点）。拖出窗口后松开在另一个 Wavi 窗口上时，按那个窗口里的落点放进指针下的格（落点外或放不下时不动；空窗口直接显示它），不开新窗口，8 个窗口时也可以；这时不显示「松开在新窗口中打开」。`-WaviWindowsCheck` 22 条（含屏幕上真实副窗口的 ⇧⌘B、看板和跨窗口拖放）。没做：副窗口里点链接和文件路径仍用系统浏览器 / 编辑器（`Terminal/TerminalLinkActions.swift`，PRD v1.254）；拖到另一个窗口上方时那个窗口不画落点提示（要 Figma 帧）
 - [ ] G3 · 状态与启动：状态跨重启保存（接回的 agent 不再先显示空闲）；没有 hooks 时用屏幕 / 标题认出 API 报错；用户 alias 里自带 `--settings` 时合并而不是让 hooks 失效；OSC 7771 启动标记加鉴权；守护进程处理截在 attach 点上的半个转义序列；app 没开时注销 / 重启，守护进程定时落盘；额度「恢复后发送‘继续’」的预约写盘，重启后还在
 - [ ] G4 · 会话能力：引用别的会话（⌘K 引用、`wavi` 加 read_session）；fork 会话（`--resume --fork-session` + stash）；总览收件箱 snooze；设置 · 自动化加默认关的「额度恢复后自动继续」
 - [ ] G5 · GUI 会话遗留：Codex 的「编辑」（`thread/fork`）和 Pi、ACP 的回退；GUI 第二阶段剩余项（init 的 `agents` 等）；总览浮层里 GUI 会话显示聊天；ACP 的 agent 字段；派活条里关掉出错的那一件；GUI 会话跑仓库的 setup 脚本
