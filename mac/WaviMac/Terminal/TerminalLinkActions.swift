@@ -2,9 +2,9 @@
 // in the built-in browser (the page of the terminal's worktree), a path of a file in the worktree in the 文件 view's
 // preview at its line (an `.html` file in the built-in browser); ⌘-click opens them in the system browser or the
 // default editor. A right-click opens the link's menu (Figma 143D). The session terminal shows its session first; a
-// shell of the right panel already follows the shown session's worktree. A session shown in a secondary window has no
-// right panel: there both open outside Wavi, as ⌘-click does. Which runs of text are links is WaviKit's TerminalLinks;
-// the engine (TerminalSurface) finds them under the pointer and calls here.
+// shell of the right panel already follows the shown session's worktree. The right panel that opens is the one of the
+// window showing the session, secondary windows included (ROADMAP N6 G2). Which runs of text are links is WaviKit's
+// TerminalLinks; the engine (TerminalSurface) finds them under the pointer and calls here.
 import AppKit
 import WaviCore
 import WaviKit
@@ -95,18 +95,10 @@ enum TerminalLinkActions {
     mouseReporting ? (command ? false : nil) : command
   }
 
-  /// Whether the terminal is a session shown in a secondary window (`inSecondaryWindow`).
-  private static func inSecondaryWindow(_ terminal: String) -> Bool {
-    guard let windows = TerminalFileInput.windows, !PanelTerminalId.isPanel(terminal) else { return false }
-    return windows.keys.contains { key in
-      key != AppWindows.main && windows.layout(key).map { $0.shown($0.active()).contains(terminal) } == true
-    }
-  }
-
   /// Where opening `target` goes (`openLink` / `openFile`), without opening it.
   static func destination(_ target: TerminalLink.Target, terminal: String, external: Bool) -> TerminalLinkOpen {
     let root = worktree(of: terminal)
-    let outside = external || root == nil || inSecondaryWindow(terminal)
+    let outside = external || root == nil
     switch target {
     case .url(let text):
       guard let url = TerminalLinks.openableUrl(text) else { return .nothing }
@@ -162,13 +154,7 @@ enum TerminalLinkActions {
       item(String(ui: "复制链接")) { copy(url) }
     case .file(let path, let line, _):
       guard let root = worktree(of: terminal) else { return menu }
-      item(String(ui: "预览")) {
-        if inSecondaryWindow(terminal) {
-          FilesStore.shared.run(.open, root, (path, false))
-        } else {
-          run(.preview(path: path, line: line), terminal: terminal)
-        }
-      }
+      item(String(ui: "预览")) { run(.preview(path: path, line: line), terminal: terminal) }
       item(String(ui: "用默认编辑器打开")) { FilesStore.shared.run(.open, root, (path, false)) }
       item(String(ui: "在 Finder 中显示")) { FilesStore.shared.run(.reveal, root, (path, false)) }
       menu.addItem(.separator())

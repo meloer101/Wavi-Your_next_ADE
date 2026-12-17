@@ -480,9 +480,12 @@ final class WorkspaceStore {
   private func makeWorktree(_ id: String, _ raw: JSONValue) async {
     let service = worktreeService()
     let failure: String?
+    var notes: [WorktreeCreateNote] = []
     do {
       switch try await Task.detached(operation: { try await service.createWorktree(raw) }).value {
-      case .created: failure = nil
+      case .created(_, let made):
+        failure = nil
+        notes = made
       case .refused(let reason, let message): failure = worktreeFailureText(reason, message: message)
       }
     } catch {
@@ -493,6 +496,10 @@ final class WorkspaceStore {
       return
     }
     guard let failure else {
+      // Made, though not all of it (a failed fetch, an unsaved base): said on the session's bar, the launch goes on.
+      if let line = LaunchIssues.noteLine(notes, base: raw["base"]?.string ?? "") {
+        launchIssues?.note(id, line)
+      }
       // 准备 covers the setup script too (creation.ts `createWorktreeFor`): approved before the terminal starts. The
       // folder's scripts are read again either way, now that it exists (the Run button).
       if let path = worktree(of: id)?.path {

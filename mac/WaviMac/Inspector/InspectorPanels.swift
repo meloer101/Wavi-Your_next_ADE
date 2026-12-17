@@ -2,7 +2,8 @@
 // `lastRightPanel`): each session remembers the view it had open (or none), so switching sessions brings back that
 // session's panel; ⇧⌘B opens the view shown last on any session (files at first). Saved in workspace.json's
 // `rightPanelBySession` / `lastRightPanel` (and `rightPanel` for the active session, which older builds read); a closed
-// session's entry goes with it. Only the main window has the panel (F20 · 多窗口).
+// session's entry goes with it. Every window has the panel (ROADMAP N6 G2): a session is shown in one window at a time,
+// so the choices by session are each window's own.
 import SwiftUI
 import WaviKit
 
@@ -82,7 +83,8 @@ final class InspectorPanels {
     if let session = launched.session, !session.isEmpty { bySession[session] = launched.view }
   }
 
-  /// Asks the main window for `view`, `session` shown first (nil: the session on screen).
+  /// Asks for `view`, `session` shown first (nil: the session on screen): the window showing the session answers, else
+  /// the one with the keyboard (AppWindows.panelWindow).
   func show(_ view: InspectorView, session: String?) {
     request = Request(serial: (request?.serial ?? 0) + 1, session: session, view: view)
   }
@@ -107,16 +109,18 @@ final class InspectorPanels {
   #endif
 }
 
-/// MainWindow's answer to InspectorPanels' `request`: the session first, then the view on it. A closure, not bindings
+/// A window's answer to InspectorPanels' `request`: the session first, then the view on it. A closure, not bindings
 /// to the shown session, which would run this on every switch (ROADMAP P14).
 struct InspectorRequests: ViewModifier {
   /// Shows the session (when there is one and it is not shown), then opens the right panel on the view (nil closes it).
   let open: (_ session: String?, _ view: InspectorView?) -> Void
+  /// Whether this window answers a request for the session (AppWindows.panelWindow).
+  let answers: (_ session: String?) -> Bool
 
   func body(content: Content) -> some View {
     content
       .onChange(of: InspectorPanels.shared.request) { _, request in
-        guard let request else { return }
+        guard let request, answers(request.session) else { return }
         open(request.session, request.view)
       }
   }

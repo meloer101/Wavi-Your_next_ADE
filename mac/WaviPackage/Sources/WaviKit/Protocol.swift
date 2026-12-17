@@ -78,13 +78,17 @@ public struct HostScreen: Codable, Equatable, Sendable {
   public var modes: String
   /// Last OSC 0/2 title.
   public var title: String?
+  /// The start of an escape sequence the stream was in the middle of when the screen was taken (EscapeTail.cut):
+  /// written after everything else, so the live output that follows completes it instead of showing as text.
+  public var cut: String?
 
-  public init(data: String, cols: Int, rows: Int, modes: String, title: String? = nil) {
+  public init(data: String, cols: Int, rows: Int, modes: String, title: String? = nil, cut: String? = nil) {
     self.data = data
     self.cols = cols
     self.rows = rows
     self.modes = modes
     self.title = title
+    self.cut = cut
   }
 }
 

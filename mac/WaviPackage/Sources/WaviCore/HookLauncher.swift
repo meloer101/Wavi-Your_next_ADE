@@ -3,6 +3,7 @@
 // file, Codex `-c` overrides whose trust the installed Codex reports, Gemini / Qwen a system defaults file named by a
 // variable, Pi its extension; the other CLIs have no hooks. Each agent's hooks reach the daemon's socket through
 // TR_SESSION_ID / TR_HOOK_SOCK / TR_HOOK_TOKEN, and the session is attached to the relay so its hooks are taken.
+import CryptoKit
 import Darwin
 import Foundation
 import WaviKit
@@ -17,10 +18,14 @@ public struct AgentLaunchHooks: Equatable, Sendable {
   public var codexConfig: [String]?
   /// Arguments the other CLIs' adapters add after the binary (Gemini `--skip-trust`, Pi `-e <extension>`).
   public var extraArgs: [String]?
+  /// Claude is started past the user's `claude` shell function, whose own `--settings` would replace ours (their
+  /// settings are in `settingsPath` then, ClaudeFunctionSettings).
+  public var skipShellFunction = false
 
   /// `options` with these hooks in, as src/main/pty/index.ts builds a launch: the adapter's arguments first.
   public func applied(to options: AgentLaunchOptions) -> AgentLaunchOptions {
     var out = options
+    if skipShellFunction { out.skipShellFunction = true }
     if let settingsPath { out.claudeSettingsPath = settingsPath }
     if let codexConfig, !codexConfig.isEmpty { out.codexConfig = codexConfig }
     let extra = (extraArgs ?? []) + (options.extraArgs ?? [])
@@ -70,14 +75,20 @@ public final class HookLauncher {
   ) { [unowned self] in await self.problem() }
   /// Armed for every launch prepared with hooks, unless deferred (`armStartWatchdog`); the app sets it.
   public var startWatchdog: StartWatchdog?
+  /// What the login shell prints for `ClaudeFunctionSettings.probeScript`; asked once per launcher, at the first Claude
+  /// launch.
+  private let readClaudeFunction: @Sendable (_ shell: String) async -> String
+  private var claudeFunction: Task<ClaudeFunctionSettings?, Never>?
 
-  /// `relay` attaches every session launched with hooks. `codexProbe` replaces the real `codex app-server` probe and
-  /// `scheduler` the health checks' clock (tests).
+  /// `relay` attaches every session launched with hooks. `codexProbe` replaces the real `codex app-server` probe,
+  /// `claudeFunctionProbe` the login shell's answer about a `claude` function and `scheduler` the health checks' clock
+  /// (tests).
   public init(
     endpoint: HookEndpointInfo, profileDir: String, hooksDir: String, relay: HookRelay?,
     environment: [String: String] = AppEnvironment.current(), home: String = NSHomeDirectory(),
     socketAnswers: @escaping (String) async -> Bool = { await HookLauncher.probe($0) },
     codexProbe: CodexHashProbe? = nil,
+    claudeFunctionProbe: (@Sendable (_ shell: String) async -> String)? = nil,
     now: @escaping () -> Double = { Date().timeIntervalSince1970 * 1000 },
     scheduler: any HookScheduler = TaskHookScheduler()
   ) {
@@ -94,6 +105,10 @@ public final class HookLauncher {
     let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
     let probe = codexProbe ?? { try await CodexHookProbe.probeHashes($0, shell: $1) }
     codex = CodexConfigCache(now: now) { await CodexHookProbe.prepare(hookScript: script, shell: shell, probe: probe) }
+    readClaudeFunction =
+      claudeFunctionProbe ?? { [environment, home] shell in
+        await HookLauncher.readClaudeFunction(shell: shell, environment: environment, home: home)
+      }
   }
 
   public var hookScriptPath: String { (hooksDir as NSString).appendingPathComponent("tr-hook.sh") }
@@ -146,9 +161,17 @@ public final class HookLauncher {
     switch agent {
     case .claude:
       // Our statusLine replaces the user's own; the relay runs theirs (resolved for this folder) and prints it as is.
-      let userStatusLine = cwd.map { UserStatusLine.command(cwd: $0, home: home, environment: environment) } ?? ""
+      var userStatusLine = cwd.map { UserStatusLine.command(cwd: $0, home: home, environment: environment) } ?? ""
+      var path = settingsPath
+      var skip = false
+      // A `claude` function with its own `--settings`: one file with both, which must be the last on the line.
+      if let merged = await mergedClaudeSettings(cwd: cwd) {
+        path = merged.path
+        skip = merged.skipFunction
+        if let line = merged.statusLine { userStatusLine = line }
+      }
       hooks = AgentLaunchHooks(
-        env: env.merging(["TR_USER_STATUSLINE": userStatusLine]) { $1 }, settingsPath: settingsPath)
+        env: env.merging(["TR_USER_STATUSLINE": userStatusLine]) { $1 }, settingsPath: path, skipShellFunction: skip)
     case .codex:
       switch await codex.get() {
       case .ready(let config): hooks = AgentLaunchHooks(env: env, codexConfig: config)
@@ -176,6 +199,71 @@ public final class HookLauncher {
     relay?.attach(sessionId)
     if !deferStartWatchdog { startWatchdog?.arm(sessionId) }
     return .ready(hooks)
+  }
+
+  /// The user's `claude` function's `--settings` merged with ours, written as `claude-settings-<hash>.json` next to
+  /// ours: the file, whether the function must be skipped (its flag comes last and would win) and the user's
+  /// statusLine; nil without such a function, or when its settings cannot be read (the launch then goes as before).
+  func mergedClaudeSettings(cwd: String?) async -> (path: String, skipFunction: Bool, statusLine: String?)? {
+    if claudeFunction == nil {
+      let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
+      let read = readClaudeFunction
+      claudeFunction = Task { ClaudeFunctionSettings.find(probeOutput: await read(shell)) }
+    }
+    guard let found = await claudeFunction?.value else { return nil }
+    guard let source = found.source(home: home, cwd: cwd ?? home) else {
+      print("[hooks] the claude function's --settings \(found.value) cannot be resolved; launching as before")
+      return nil
+    }
+    let text: String? =
+      switch source {
+      case .inline(let json): json
+      case .file(let path): try? String(contentsOfFile: path, encoding: .utf8)
+      }
+    guard let text, case .object(let user)? = OrderedJSON.parse(text),
+      case .object(let ours) = HookSettings.claudeSettings(hookScript: hookScriptPath)
+    else {
+      print("[hooks] the claude function's --settings \(found.value) is no JSON object; launching as before")
+      return nil
+    }
+    let content = OrderedJSON.object(ClaudeFunctionSettings.merge(user: user, ours: ours)).stringify(indent: 2)
+    let hash = SHA256.hash(data: Data(content.utf8)).prefix(6).map { String(format: "%02x", $0) }.joined()
+    let path = (settingsDir as NSString).appendingPathComponent("claude-settings-\(hash).json")
+    do {
+      if (try? String(contentsOfFile: path, encoding: .utf8)) != content {
+        try writePrivate(content, dir: settingsDir, file: path)
+      }
+    } catch {
+      print("[hooks] could not write \(path):", error)
+      return nil
+    }
+    let statusLine = ClaudeFunctionSettings.statusLine(user).flatMap(UserStatusLine.accept)
+    return (path, found.afterArguments, statusLine)
+  }
+
+  /// Deletes the merged copies of the user's Claude settings (`claude-settings-<hash>.json`) that no open session was
+  /// launched with: they hold the user's settings (an `env`, an `apiKeyHelper`), so none is kept longer than needed.
+  /// One written in the last minute stays: a launch may not have been recorded yet.
+  public nonisolated static func sweepMergedSettings(dir: String, keep: Set<String>, now: Date = Date()) {
+    let names = (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? []
+    for name in names where name.hasPrefix("claude-settings-") && name.hasSuffix(".json") {
+      let path = (dir as NSString).appendingPathComponent(name)
+      let written = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate]) as? Date
+      if keep.contains(path) || written.map({ now.timeIntervalSince($0) < 60 }) == true { continue }
+      unlink(path)
+    }
+  }
+
+  /// The login shell's `claude` function as `ClaudeFunctionSettings.probeScript` prints it (rc files run, as in a
+  /// terminal); what it printed in 5 s counts.
+  public nonisolated static func readClaudeFunction(shell: String, environment: [String: String], home: String) async
+    -> String
+  {
+    let fish = shell == "fish" || shell.hasSuffix("/fish")
+    let ran = await ProcessRunner.run(
+      shell, ["-l", "-i", "-c", ClaudeFunctionSettings.probeScript(fish: fish)],
+      RunOptions(cwd: home, env: environment, timeoutMs: 5000, maxStdout: 200_000, lang: .en))
+    return ran.stdout
   }
 
   /// Starts the SessionStart countdown of a launch prepared with `deferStartWatchdog` (its setup script finished).

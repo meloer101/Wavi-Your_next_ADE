@@ -2,7 +2,9 @@
 // result is one observable `SessionLive`, so a change redraws only the sidebar row and the tab that read it. The store
 // also keeps the Dock badge and decides the notifications (port of src/renderer/status/controller.ts, without Wavi's own
 // questions and dispatch reports). The terminals' titles, OSC 7501 reports, launch markers and the heal tick come from
-// SessionSignals; the screen is read here (`readScreen`) while it can change a session's state.
+// SessionSignals; the screen is read here (`readScreen`) while it can change a session's state, and when a turn ends with
+// no Stop hook, for the API error that ended it (TurnErrorScreen). With `keep(in:)` each agent session's status is
+// saved in the profile and put back when the next run reattaches its agent (SavedSessionStatus).
 import AppKit
 import Observation
 import SwiftUI
@@ -106,6 +108,13 @@ final class StatusStore {
   /// More listeners of the same changes (自动化's runners), told after `onChange`.
   @ObservationIgnored private var listeners: [(_ id: String, _ previous: SessionState, _ next: SessionState) -> Void] =
     []
+  /// What each session's status was when the app last ran, until its agent is reattached or started anew.
+  @ObservationIgnored private var saved: [String: SavedSessionStatus] = [:]
+  /// `session-status.json`; nil while nothing is kept (the checks' own stores, the preview).
+  @ObservationIgnored private var statusFile: String?
+  @ObservationIgnored private var saveDue = false
+  /// Changes are written this many seconds later, together.
+  static let saveDelay = 1.0
   @ObservationIgnored var post: (StatusNotification) -> Void = { Notifier.post($0) }
   @ObservationIgnored var setBadge: (Int) -> Void = { NSApp.dockTile.badgeLabel = StatusRules.badgeLabel($0) }
   /// Runs a closure after a delay in seconds; replaced in checks so time is theirs.
@@ -144,6 +153,7 @@ final class StatusStore {
 
   /// The session closed: it no longer counts anywhere.
   func forget(_ id: String) {
+    if saved.removeValue(forKey: id) != nil || states[id] != nil { scheduleSave() }
     asks[id] = nil
     states[id] = nil
     lives[id] = nil
@@ -207,8 +217,17 @@ final class StatusStore {
   private func apply(_ id: String, _ signal: Signal) {
     guard let previous = states[id] else { return }
     var next = SessionStateMachine.reduce(previous, signal, now: now(), lang: lang)
+    // Its agent kept running through the relaunch: as it was then (a terminal the daemon saw end is 已退出 anyway).
+    var restored = false
+    if case .launch = signal, saved.removeValue(forKey: id) != nil { scheduleSave() }
+    if case .reattached(let exited) = signal, let keep = saved.removeValue(forKey: id) {
+      if !exited { next = keep.restore(into: next, now: now()) }
+      restored = true
+      scheduleSave()
+    }
+    if let failed = failedTurn(id, previous, next, signal) { next = failed }
     guard next != previous else { return }
-    if next.status == .doneUnread, previous.status != .doneUnread, finishReported?(id, next) == true {
+    if !restored, next.status == .doneUnread, previous.status != .doneUnread, finishReported?(id, next) == true {
       next.status = .idle
       quieted.insert(id)
     } else if next.status != previous.status {
@@ -217,12 +236,87 @@ final class StatusStore {
     states[id] = next
     if SessionStateMachine.ticksFast(next) { needsFastTicks?() }
     if next.hooksSilent != previous.hooksSilent { hooksHealth.setSilent(id, next.hooksSilent) }
-    onChange?(id, previous, next, signal)
-    for listener in listeners { listener(id, previous, next) }
+    // What was put back happened in the run that saw it: no dispatcher report or runner hears of it again.
+    if !restored {
+      onChange?(id, previous, next, signal)
+      for listener in listeners { listener(id, previous, next) }
+    }
     publish(id, next)
+    if previous.status != next.status || previous.currentAction != next.currentAction || previous.phase != next.phase
+      || previous.asks != next.asks
+    {
+      scheduleSave()
+    }
     guard next.status != previous.status else { return }
     updateBadge()
-    announce(id, from: previous.status, to: next.status)
+    // What was put back was announced in the run that saw it happen.
+    if !restored { announce(id, from: previous.status, to: next.status) }
+  }
+
+  /// A turn that ended without its Stop hook (by the title, the tick or the screen: Codex never sends one for a failed
+  /// turn, a Claude without working hooks none at all) whose screen shows the API error that ended it: 出错, not 空闲
+  /// (PRD §6.6, §6.7). A turn its Stop or StopFailure ended is the hook's to say.
+  private func failedTurn(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal)
+    -> SessionState?
+  {
+    guard previous.status == .running || previous.status == .needsYou,
+      next.status == .idle || next.status == .doneUnread, next.phase == .ready
+    else { return nil }
+    if case .event(let event) = signal {
+      switch event {
+      case .stop, .stopFailure: return nil
+      default: break
+      }
+    }
+    guard let message = TurnErrorScreen.find(next.kind, screen: readScreen(id)) else { return nil }
+    return TurnErrorScreen.failed(next, message: message)
+  }
+
+  // MARK: - Kept across relaunches
+
+  /// Keeps each session's status in `path` from now on and reads what the last run kept there.
+  func keep(in path: String) {
+    guard statusFile == nil else { return }
+    statusFile = path
+    if let data = FileManager.default.contents(atPath: path),
+      let kept = try? JSONDecoder().decode([String: SavedSessionStatus].self, from: data)
+    {
+      saved = kept
+    }
+    // ⌘Q within the save delay: written before the app goes.
+    _ = NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { [weak self] _ in MainActor.assumeIsolated { self?.saveNow() } }
+  }
+
+  private func scheduleSave() {
+    guard statusFile != nil, !saveDue else { return }
+    saveDue = true
+    later(Self.saveDelay) { [weak self] in self?.saveNow() }
+  }
+
+  /// Writes every tracked session's status; one whose agent has not been reattached or started yet this run keeps
+  /// what was saved for it.
+  func saveNow() {
+    saveDue = false
+    guard let statusFile else { return }
+    let now = now()
+    var out: [String: SavedSessionStatus] = [:]
+    for (id, state) in states {
+      if state.phase == .notStarted {
+        if let keep = saved[id] { out[id] = keep }
+      } else if let keep = SavedSessionStatus.of(state, now: now) {
+        out[id] = keep
+      }
+    }
+    do {
+      let encoder = JSONEncoder()
+      encoder.outputFormatting = .sortedKeys
+      // Tool commands, paths and error text: this user's only.
+      try AtomicFile.writePrivate(String(decoding: try encoder.encode(out), as: UTF8.self), to: statusFile)
+    } catch {
+      print("[status] could not write \(statusFile):", error)
+    }
   }
 
   /// The notification a status change gets, now or with the other finished turns.

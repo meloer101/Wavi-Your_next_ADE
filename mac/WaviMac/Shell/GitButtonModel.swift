@@ -98,10 +98,7 @@ final class GitButtons {
     /// Forgets what was read of the worktree, as before its first read after launch.
     func forgetRead(_ path: String) { reads[path] = nil }
   #endif
-  /// The split button's and the right panel's AppKit views, to place the result line from (GitResultPlacement).
-  @ObservationIgnored weak var buttonView: NSView?
-  @ObservationIgnored weak var panelView: NSView?
-  /// Counts the moves of those views: the result line is placed again.
+  /// Counts the moves of the split button's and the right panel's views (GitAnchors): the result line is placed again.
   private(set) var layoutTick = 0
   /// 批准 (PRD F26): the claimed issues 自动领取 keeps (set by Automation.attach), what this window merged, the
   /// chain running per worktree path, and the issue a running 合并 closes.

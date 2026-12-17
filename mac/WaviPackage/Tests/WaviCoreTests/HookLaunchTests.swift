@@ -116,7 +116,8 @@ private final class LaunchFixture {
   let launcher: HookLauncher
   let endpoint = HookEndpointInfo(socketPath: "/tmp/wavi-test-hooks.sock", token: "tok", permissionRelayMs: 125_000)
 
-  init(socket: Bool = true, codexHashes: JSONObject? = allHashes()) throws {
+  /// `claudeFunction`: what the login shell prints for the `claude` function probe.
+  init(socket: Bool = true, codexHashes: JSONObject? = allHashes(), claudeFunction: String = "") throws {
     root =
       FileManager.default.temporaryDirectory.appendingPathComponent("wavi-hooks-\(UUID().uuidString.prefix(8))").path
     profile = (root as NSString).appendingPathComponent("profile")
@@ -138,7 +139,7 @@ private final class LaunchFixture {
           throw CodexProbeError(.notInstalled, "codex was not found on PATH in a login shell")
         }
         return codexHashes
-      })
+      }, claudeFunctionProbe: { _ in claudeFunction })
   }
 
   func ready(_ kind: AgentKind, _ session: String) async throws -> AgentLaunchHooks {
@@ -178,6 +179,57 @@ private final class LaunchFixture {
     let argv = try AgentLaunch.argv(
       .claude, realCwd: f.project, options: hooks.applied(to: AgentLaunchOptions(model: "opus")))
     #expect(argv == ["claude", "--settings", settings, "--model", "opus"])
+  }
+
+  @Test func aClaudeFunctionWithItsOwnSettingsGetsOneFileWithBoth() async throws {
+    // The function's `--settings` comes after the call's arguments: it would win, so the launch skips the function.
+    let userFile = FileManager.default.temporaryDirectory
+      .appendingPathComponent("wavi-user-\(UUID().uuidString.prefix(8)).json").path
+    defer { try? FileManager.default.removeItem(atPath: userFile) }
+    let userSettings =
+      #"{"model":"opus","hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]},"#
+      + #""permissions":{"allow":["Read"]},"statusLine":{"type":"command","command":"their-line"}}"#
+    try userSettings.write(toFile: userFile, atomically: true, encoding: .utf8)
+    let probe =
+      "rc noise\n__WAVI_CLAUDE_FUNCTION__\nclaude () {\n\tcommand claude \"$@\" --settings \(userFile)\n}\n"
+      + "__WAVI_CLAUDE_FUNCTION_END__\n"
+    let f = try LaunchFixture(claudeFunction: probe)
+    let hooks = try await f.ready(.agent(.claude), "s1")
+    let path = try #require(hooks.settingsPath)
+    let daemonDir = (f.profile as NSString).appendingPathComponent("daemon")
+    #expect(path.hasPrefix(daemonDir + "/claude-settings-") && path.hasSuffix(".json"))
+    #expect(hooks.skipShellFunction && hooks.env["TR_USER_STATUSLINE"] == "their-line")
+    #expect(f.mode(path) == 0o600)
+    let merged = try #require(OrderedJSON.parse(try String(contentsOfFile: path, encoding: .utf8)))
+    #expect(merged["model"]?.string == "opus")
+    let stop = merged["hooks"]?["Stop"]?.array ?? []
+    #expect(stop.count == 2 && stop.first?["hooks"]?.array?.first?["command"]?.string == "say done")
+    #expect(merged["hooks"]?["SessionStart"] != nil)
+    #expect(merged["permissions"]?["allow"]?.array?.compactMap(\.string) == ["Read", "Bash(wavi:*)"])
+    #expect(merged["statusLine"]?["command"]?.string?.contains("tr-statusline.sh") == true)
+    let args = try AgentLaunch.shellArgs(
+      .agent(.claude), realCwd: f.project, shell: "/bin/zsh", options: hooks.applied(to: AgentLaunchOptions()))
+    #expect(args.last?.contains("then command 'claude' '--settings' '\(path)'") == true)
+
+    // Its `--settings` before the arguments: our file is last anyway, the function runs.
+    let before = try LaunchFixture(
+      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\n"
+        + "claude() { command claude --settings '{\"model\":\"sonnet\"}' \"$@\"; }\n__WAVI_CLAUDE_FUNCTION_END__")
+    let inline = try await before.ready(.agent(.claude), "s2")
+    #expect(!inline.skipShellFunction)
+    let inlinePath = try #require(inline.settingsPath)
+    let inlineMerged = try #require(OrderedJSON.parse(try String(contentsOfFile: inlinePath, encoding: .utf8)))
+    #expect(inlineMerged["model"]?.string == "sonnet" && inlineMerged["hooks"]?["Stop"] != nil)
+    #expect(inline.env["TR_USER_STATUSLINE"] == "my-line")
+
+    // No function, or one whose settings cannot be read: the plain hooks file, as before.
+    let plain = try await LaunchFixture().ready(.agent(.claude), "s3")
+    #expect(plain.settingsPath?.hasSuffix("daemon/claude-settings.json") == true && !plain.skipShellFunction)
+    let unreadable = try await LaunchFixture(
+      claudeFunction: "__WAVI_CLAUDE_FUNCTION__\nclaude() { command claude --settings $SOMEWHERE/x.json \"$@\"; }\n"
+        + "__WAVI_CLAUDE_FUNCTION_END__"
+    ).ready(.agent(.claude), "s4")
+    #expect(unreadable.settingsPath?.hasSuffix("daemon/claude-settings.json") == true)
   }
 
   @Test func codexGetsTheHookOverridesAndTheTrustPinAsDashC() async throws {
@@ -286,4 +338,59 @@ private final class LaunchFixture {
     handler(RelayedHook(sessionId: "nobody", event: "Stop", agent: "claude", payload: .null)) { answer = ($0, $1) }
     #expect(answer?.0 == 404 && answer?.1 == "")
   }
+}
+
+@Test func theLaunchMarkerKeyIsMadeOnceAndKeptPrivate() throws {
+  let profile = FileManager.default.temporaryDirectory
+    .appendingPathComponent("wavi-key-\(UUID().uuidString.prefix(8))").path
+  defer { try? FileManager.default.removeItem(atPath: profile) }
+  let key = try #require(LaunchMarkerKey.load(profileDir: profile))
+  #expect(key.count == 32)
+  #expect(LaunchMarkerKey.load(profileDir: profile) == key)
+  let path = (profile as NSString).appendingPathComponent(LaunchMarkerKey.fileName)
+  let mode = (try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue
+  #expect(mode == 0o600)
+  // A file that is not a key is never replaced (every live session's token comes from it): no key, the file as it was.
+  try "junk".write(toFile: path, atomically: true, encoding: .utf8)
+  #expect(LaunchMarkerKey.load(profileDir: profile) == nil)
+  #expect(try String(contentsOfFile: path, encoding: .utf8) == "junk")
+}
+
+@MainActor
+@Test func launchRecordsOutliveTheRunAndStayPrivate() throws {
+  let profile = FileManager.default.temporaryDirectory
+    .appendingPathComponent("wavi-records-\(UUID().uuidString.prefix(8))").path
+  defer { try? FileManager.default.removeItem(atPath: profile) }
+  let records = LaunchRecords(profileDir: profile)
+  records.launched("a", .init(signed: true, settings: "/d/claude-settings-1.json"))
+  records.launched("b", .init(signed: false))
+  let next = LaunchRecords(profileDir: profile)
+  #expect(next.signed("a") && !next.signed("b") && !next.signed("never"))
+  #expect(next.settingsInUse == ["/d/claude-settings-1.json"])
+  next.forget("a")
+  #expect(LaunchRecords(profileDir: profile).records == ["b": .init(signed: false)])
+  let path = (profile as NSString).appendingPathComponent(LaunchRecords.fileName)
+  let mode = (try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? NSNumber)?.intValue
+  #expect(mode == 0o600)
+}
+
+@Test func mergedSettingsNoOpenSessionReadsAreDeleted() throws {
+  let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-sweep-\(UUID().uuidString.prefix(8))")
+    .path
+  try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  func file(_ name: String) -> String { (dir as NSString).appendingPathComponent(name) }
+  for name in [
+    "claude-settings.json", "claude-settings-aaa.json", "claude-settings-bbb.json", "claude-settings-new.json",
+  ] {
+    try "{}".write(toFile: file(name), atomically: true, encoding: .utf8)
+  }
+  let old = Date().addingTimeInterval(-3600)
+  for name in ["claude-settings-aaa.json", "claude-settings-bbb.json"] {
+    try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: file(name))
+  }
+  HookLauncher.sweepMergedSettings(dir: dir, keep: [file("claude-settings-aaa.json")])
+  let left = try FileManager.default.contentsOfDirectory(atPath: dir).sorted()
+  // Ours stays, the one in use stays, the one just written stays; the old unused copy goes.
+  #expect(left == ["claude-settings-aaa.json", "claude-settings-new.json", "claude-settings.json"])
 }

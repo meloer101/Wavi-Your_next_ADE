@@ -223,7 +223,7 @@ private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: St
     return newSessionLines(try await create.newSessionInfo(args[0]))
   case "createWorktree":
     switch try await create.createWorktree(args[0]) {
-    case .created(let path): return ["ok \(path)"]
+    case .created(let path, _): return ["ok \(path)"]
     case .refused(let reason, let message): return ["refused \(reason.rawValue) \(v(message))"]
     }
   case "captureArchive":
@@ -343,9 +343,10 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       .sorted { $0.jsPrecedes($1) }
       let label = "\(scenario.testDescription) · \(fn) \(strings(item["args"]).joined(separator: " "))"
       #expect(lines.map { $0.replacingOccurrences(of: root, with: "<root>") } == strings(item["result"]), "\(label)")
-      let expected = strings(item["git"])
+      let expected = NativeDivergence.expected(strings(item["git"]))
+      let ran = NativeDivergence.got(git)
       #expect(
-        git == expected, "\(label): extra \(removing(expected, from: git)), missing \(removing(git, from: expected))")
+        ran == expected, "\(label): extra \(removing(expected, from: ran)), missing \(removing(ran, from: expected))")
     }
   }
 }
@@ -376,6 +377,14 @@ private func quoted(_ text: String) -> String { "'" + text.replacingOccurrences(
         script += "  \(quoted("config --get branch.\(branch).\(key)"))) printf '%s\\n' \(quoted(value));;\n"
       }
     }
+    // The one read `baseOnRemote` makes (`GitBaseRules.remoteConfigArgs`), from the same remotes and upstreams.
+    var config = GitBaseRules.remotes(item["remotes"]?.string ?? "").map { "remote.\($0).url x" }
+    for (branch, up) in item["upstreams"]?.object ?? [:] {
+      for key in ["remote", "merge"] {
+        if let value = up[key]?.string { config.append("branch.\(branch).\(key) \(value)") }
+      }
+    }
+    script += "  'config --get-regexp '*) printf '%s' \(quoted(config.map { $0 + "\n" }.joined()));;\n"
     script += "esac\n"
     let git = dir + "/git"
     try script.write(toFile: git, atomically: true, encoding: .utf8)

@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import WaviKit
@@ -246,4 +247,78 @@ private func shellArgs(_ vector: AgentLaunchVectors.ShellArgs) {
       reported: d.reported, leaderLevel: d.leaderLevel.flatMap(GuiPermission.init(rawValue:)))
     #expect(got?.rawValue == v.out, "\(d)")
   }
+}
+
+// MARK: - The marker's token (OSC 7771)
+
+@Test func markerTokensDifferPerSessionAndKey() {
+  let key = [UInt8](repeating: 7, count: 32)
+  let token = AgentLaunch.markerToken(key: key, sessionId: "s1")
+  #expect(token.count == 32 && token.allSatisfy(\.isHexDigit))
+  #expect(token == AgentLaunch.markerToken(key: key, sessionId: "s1"))
+  #expect(token != AgentLaunch.markerToken(key: key, sessionId: "s2"))
+  #expect(token != AgentLaunch.markerToken(key: [UInt8](repeating: 8, count: 32), sessionId: "s1"))
+}
+
+@Test func aMarkerIsReadAsTheSessionsLastLaunchPrintsIt() {
+  // Signed launch: only with its token; with the key unusable now, none counts (fail closed).
+  #expect(AgentLaunch.marker("tok;exit;3", signedLaunch: true, token: "tok") == .exit(code: 3))
+  #expect(AgentLaunch.marker("exit;3", signedLaunch: true, token: "tok") == nil)
+  #expect(AgentLaunch.marker("tok;exit;3", signedLaunch: true, token: nil) == nil)
+  #expect(AgentLaunch.marker("exit;3", signedLaunch: true, token: nil) == nil)
+  // A launch without a token (an earlier build, no key then): its marker as it was.
+  #expect(AgentLaunch.marker("exit;3", signedLaunch: false, token: nil) == .exit(code: 3))
+  #expect(AgentLaunch.marker("missing", signedLaunch: false, token: "tok") == .missing)
+}
+
+@Test func aMarkerCountsOnlyWithTheSessionsToken() {
+  #expect(AgentLaunch.parseMarker("tok;exit;3", token: "tok") == .exit(code: 3))
+  #expect(AgentLaunch.parseMarker("tok;missing", token: "tok") == .missing)
+  #expect(AgentLaunch.parseMarker("exit;3", token: "tok") == nil)
+  #expect(AgentLaunch.parseMarker("other;exit;3", token: "tok") == nil)
+  #expect(AgentLaunch.parseMarker("tokexit;3", token: "tok") == nil)
+  #expect(AgentLaunch.parseMarker(";exit;3", token: "") == nil)
+}
+
+/// Runs the launch script the way the login shell would (without the user's rc files) with a fake `claude` that
+/// reports whether it saw the token; the shell it ends in is `true`, so the run ends.
+private func runLaunch(_ shell: String, installed: Bool) throws -> String {
+  let bin = FileManager.default.temporaryDirectory.appending(path: "wavi-marker-\(UUID().uuidString.prefix(8))").path
+  try FileManager.default.createDirectory(atPath: bin, withIntermediateDirectories: true)
+  defer { try? FileManager.default.removeItem(atPath: bin) }
+  if installed {
+    let fake = bin + "/claude"
+    try "#!/bin/sh\nprintf 'seen=%s\\n' \"${WAVI_MARKER_TOKEN-unset}\"; exit 3\n".write(
+      toFile: fake, atomically: true, encoding: .utf8)
+    chmod(fake, 0o755)
+  }
+  var options = AgentLaunchOptions()
+  options.tokenMarker = true
+  let args = try AgentLaunch.shellArgs(.agent(.claude), realCwd: "/tmp", shell: "/usr/bin/true", options: options)
+  let process = Process()
+  process.executableURL = URL(fileURLWithPath: shell)
+  process.arguments = (shell.hasSuffix("zsh") ? ["-f"] : []) + ["-c", args.last!]
+  process.environment = ["PATH": "\(bin):/usr/bin:/bin", AgentLaunch.markerTokenVariable: "tok123"]
+  let out = Pipe()
+  process.standardOutput = out
+  try process.run()
+  process.waitUntilExit()
+  return String(decoding: out.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+}
+
+@Test(arguments: ["/bin/sh", "/bin/zsh"])
+func theLaunchScriptSignsItsMarkerAndKeepsTheTokenFromTheAgent(_ shell: String) throws {
+  #expect(try runLaunch(shell, installed: true) == "seen=unset\n\u{1B}]7771;tok123;exit;3\u{07}")
+  #expect(try runLaunch(shell, installed: false) == "\u{1B}]7771;tok123;missing\u{07}")
+}
+
+@Test func fishTakesTheTokenWithItsOwnSyntax() throws {
+  var options = AgentLaunchOptions()
+  options.tokenMarker = true
+  let args = try AgentLaunch.shellArgs(
+    .agent(.claude), realCwd: "/tmp", shell: "/opt/homebrew/bin/fish", options: options)
+  let script = args.last!
+  #expect(script.hasPrefix("set -g __wavi_marker_token $WAVI_MARKER_TOKEN; set -e WAVI_MARKER_TOKEN; "))
+  #expect(script.contains(#"printf '\033]7771;%s;exit;%s\007' $__wavi_marker_token $status"#))
+  #expect(script.contains(#"printf '\033]7771;%s;missing\007' $__wavi_marker_token; end"#))
 }

@@ -8,7 +8,8 @@
 //   answered and its reports drive an OpenCode session; the sessions that need you are the collapsed sidebar's count.
 // - Along the real path (the daemon's PTY → DaemonTerminals.onText → SessionSignals → the window's StatusStore), with
 //   headless sessions that run a script instead of an agent: OSC 7501 query, working and idle, then the launch
-//   script's `exit;3` marker (已退出); a `missing` marker gives the launch-issue bar's missing CLI and its install hint.
+//   script's signed `exit;3` marker (已退出); a `missing` marker gives the launch-issue bar's missing CLI and its install
+//   hint; markers without the session's token change nothing.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -56,7 +57,7 @@
       status.post = { _ in }
       status.setBadge = { _ in }
       status.readScreen = { screens[$0] ?? "" }
-      let hooks = AgentHooks()
+      let hooks = AgentHooks(keepsStatus: false)
       hooks.status = status
       let signals = SessionSignals(hooks: hooks, issues: LaunchIssues())
       signals.write = { written.append(($0, $1)) }
@@ -172,7 +173,9 @@
       var printed: [(String, String)] = []
       terminals.signals.printLine = { printed.append(($0, $1)) }
       let cwd = NSTemporaryDirectory()
-      func start(_ id: String, _ kind: AgentKind, _ script: String) {
+      // `signed`: launched as the app launches agents, with a token in the marker (AgentHooks.recordLaunch).
+      func start(_ id: String, _ kind: AgentKind, _ script: String, signed: Bool = true) {
+        terminals.hooks.recordLaunch(id, signed: signed)
         status.track(id, state: agentState(kind, now: status.now()), fallback: "")
         terminals.startHeadless(
           id,
@@ -181,10 +184,13 @@
             baseEnv: AppEnvironment.current(), cols: 80, rows: 24))
       }
 
+      // The launch script signs its marker with the session's token (AgentLaunch.markerToken).
+      func signed(_ id: String) -> String { terminals.hooks.markerToken(id).map { "\($0);" } ?? "" }
       start(
         "sig-oc", .agent(.opencode),
         #"printf '\033]7501;?\033\\'; sleep 0.5; printf 'busy \033]7501;state=working\007'; sleep 1.5; "#
-          + #"printf '\033]7501;state=idle\007'; sleep 1.5; printf '\033]7771;exit;3\007'; sleep 2"#)
+          + #"printf '\033]7501;state=idle\007'; sleep 1.5; printf '\033]7771;"# + signed("sig-oc")
+          + #"exit;3\007'; sleep 2"#)
       let spawned = await wait(seconds: 10) { status.state("sig-oc")?.phase == .starting }
       let answered = await wait(seconds: 5) { written.contains { $0 == ("sig-oc", ProgramStatus.reply) } }
       let working = await wait(seconds: 5) { status.state("sig-oc")?.status == .running }
@@ -198,7 +204,27 @@
         "the launch script's exit;3 marker from the PTY: 已退出", exited && status.live("sig-oc").glyph == .exited,
         "phase \(status.state("sig-oc")?.phase?.rawValue ?? "none"), glyph \(status.live("sig-oc").glyph)")
 
-      start("sig-miss", .agent(.claude), #"printf '\033]7771;missing\007'; sleep 2"#)
+      // Output that is not the launch script's: unsigned, or signed with another session's token.
+      start(
+        "sig-fake", .agent(.claude),
+        #"printf 'x\033]7771;exit;3\007\033]7771;missing\007\033]7771;"# + signed("sig-other")
+          + #"exit;3\007'; sleep 3"#)
+      let fakeSpawned = await wait(seconds: 10) { status.state("sig-fake")?.phase == .starting }
+      try? await Task.sleep(for: .milliseconds(1500))
+      check(
+        "a marker without the session's token is ignored: not 已退出, no missing-CLI bar",
+        fakeSpawned && status.state("sig-fake")?.phase == .starting && terminals.issues.issues["sig-fake"] == nil,
+        "spawned \(fakeSpawned), phase \(status.state("sig-fake")?.phase?.rawValue ?? "none"), "
+          + "issue \(terminals.issues.issues["sig-fake"].map { "\($0)" } ?? "none")")
+
+      // A session launched without a token (by an earlier build, or with no key): its plain marker still counts.
+      start("sig-old", .agent(.opencode), #"sleep 0.5; printf '\033]7771;exit;0\007'; sleep 2"#, signed: false)
+      let oldExited = await wait(seconds: 10) { status.state("sig-old")?.phase == .exited }
+      check(
+        "a session launched without a token: its unsigned exit marker still gives 已退出",
+        oldExited, "phase \(status.state("sig-old")?.phase?.rawValue ?? "none")")
+
+      start("sig-miss", .agent(.claude), #"printf '\033]7771;"# + signed("sig-miss") + #"missing\007'; sleep 2"#)
       let missing = await wait(seconds: 10) { terminals.issues.issues["sig-miss"] != nil }
       let issue = terminals.issues.issues["sig-miss"]
       let hint = await wait(seconds: 2) { printed.contains { $0.0 == "sig-miss" } }
@@ -209,7 +235,7 @@
         "issue \(issue.map { "\($0)" } ?? "none"), hint \(hint) \(printed.map(\.1).joined().debugDescription), "
           + "phase \(status.state("sig-miss")?.phase?.rawValue ?? "none")")
 
-      for id in ["sig-oc", "sig-miss"] {
+      for id in ["sig-oc", "sig-fake", "sig-old", "sig-miss"] {
         terminals.close(id)
         status.forget(id)
       }

@@ -2,12 +2,14 @@
 // shown session's worktree (PanelTerminals), drawn with the session terminal's engine (TerminalSurface) on the content
 // background, 14 / 12 pt inside it. With two or more shells a row of tabs sits above it (Electron's, 26 high); the
 // shown tab always carries its ×, the others on hover. A new shell opens from the pane header's + (PanelTerminalNew).
+// A shell shown in two windows' 终端 views is drawn in the one that showed it last (PanelTerminals.hosts).
 import SwiftUI
 import WaviCore
 
 struct PanelTerminalView: View {
   let context: InspectorContext
   @Environment(Terminals.self) private var terminals
+  @Environment(\.windowKey) private var window
 
   var body: some View {
     let panel = terminals.panel
@@ -31,7 +33,8 @@ struct PanelTerminalView: View {
         }
         ZStack(alignment: .topLeading) {
           Color(nsColor: .sessionColumn)
-          if let active = tabs.active, let request = panel.requests[active] {
+          // Shown in another window's 终端 view after this one: drawn there, this area stays empty (ROADMAP N6 G2).
+          if let active = tabs.active, let request = panel.requests[active], panel.draws(active, window: window) {
             TerminalSurface(
               terminal: daemon.terminal(active), request: request, held: terminals.isHeld(active),
               takesFocus: active == panel.focused
@@ -41,6 +44,10 @@ struct PanelTerminalView: View {
           }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: tabs.active, initial: true) { previous, active in
+          panel.host(active, window: window, previous: previous)
+        }
+        .onDisappear { panel.unhost(panel.tabs(worktree.id).active, window: window) }
       }
       .task(id: worktree) { panel.show(worktree) }
     } else {

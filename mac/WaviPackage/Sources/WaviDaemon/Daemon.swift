@@ -31,6 +31,8 @@ final class Daemon {
   private let idleExitMs = environmentMs("TR_PTYD_IDLE_MS", default: 10_000)
   /// A detached session's screen goes to disk once its output has been quiet this long.
   private let snapshotQuietMs = environmentMs("TR_PTYD_SNAPSHOT_QUIET_MS", default: 30_000)
+  /// …and at least this often while it keeps changing.
+  private let snapshotMaxWaitMs = environmentMs("TR_PTYD_SNAPSHOT_MAX_WAIT_MS", default: 30_000)
   private var host: SessionHost!
   private var hooks: DaemonHooks!
   private var snapshots: DiskSnapshots!
@@ -76,7 +78,7 @@ final class Daemon {
     let snapshotDir = ((dir as NSString).deletingLastPathComponent as NSString).appendingPathComponent(
       "terminal-snapshots")
     snapshots = DiskSnapshots(
-      quietMs: snapshotQuietMs,
+      quietMs: snapshotQuietMs, maxWaitMs: snapshotMaxWaitMs,
       capture: { [unowned self] id in
         host.screen(id).map { DiskSnapshot(cols: $0.cols, rows: $0.rows, data: $0.data) }
       },

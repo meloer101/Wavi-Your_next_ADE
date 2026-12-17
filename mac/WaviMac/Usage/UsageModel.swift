@@ -33,8 +33,13 @@ final class UsageModel {
   private(set) var offPlan: Set<String> = []
   /// Each session's StopFailure since its last prompt (Claude).
   private(set) var failures: [String: StopFailure] = [:]
-  /// Sends asked for with 恢复后发送“继续”, by session; transient, as the Electron window's.
+  /// Sends asked for with 恢复后发送“继续”, by session; kept in the profile through ⌘Q (`keptFile`).
   private(set) var armed: [String: LimitStop] = [:]
+  /// `limit-resume.json`: the sends asked for, read back by the next run; nil until `start`.
+  @ObservationIgnored private var keptFile: String?
+  /// A send read back from the file is not given up for a session whose agent is not reattached yet; past this long
+  /// after its reset it is (the user has moved on).
+  static let keptForMs = 24 * 3_600_000.0
 
   var lang: Lang { AppLang.lang }
   @ObservationIgnored var now: () -> Double = { Date().timeIntervalSince1970 * 1000 }
@@ -69,6 +74,8 @@ final class UsageModel {
     for account in service.accounts() { accounts[account.vendor] = account }
     service.start()
     TerminalInput.typed = { [weak self] id, text in self?.typed(id, text) }
+    status?.listen { [weak self] id, previous, next in self?.statusChanged(id, previous, next) }
+    keep(in: (AppProfile.dir as NSString).appendingPathComponent("limit-resume.json"))
     Task { await SettingsFile.shared.load() }
   }
 
@@ -204,6 +211,77 @@ final class UsageModel {
     return LimitResume.stoppedLikeLimit(view, failure: failures[id])
   }
 
+  /// A Claude turn the status ended in 出错 with no StopFailure hook (its screen showed the error, StatusStore): the
+  /// failure the hook would have given, a plan or rate limit when its line reads like one (the account still decides).
+  private func statusChanged(_ id: String, _ previous: SessionState, _ next: SessionState) {
+    guard next.kind == .agent(.claude), next.status == .error, next.phase == .ready,
+      previous.status == .running || previous.status == .needsYou, failures[id] == nil,
+      let message = next.currentAction
+    else { return }
+    failures[id] = StopFailure(reason: TurnErrorScreen.isLimit(message) ? "rate_limit" : nil, message: message)
+  }
+
+  /// Its agent is not reattached yet this run (the status still has it as saved): a kept send waits for it.
+  private func awaitingAgent(_ id: String) -> Bool { status?.state(id)?.phase == .notStarted }
+
+  // MARK: Kept through ⌘Q
+
+  private struct Kept: Codable {
+    var session: String
+    var vendor: String
+    var resetsAt: Double
+    /// Claude's StopFailure, without which its stop is no limit stop.
+    var reason: String?
+    var message: String?
+  }
+
+  /// Reads the sends the last run asked for and keeps the list in `path` from now on. A send of a session no longer
+  /// open, or long past its reset, is dropped.
+  func keep(in path: String) {
+    guard keptFile == nil else { return }
+    keptFile = path
+    let now = now()
+    let kept = FileManager.default.contents(atPath: path).flatMap { try? JSONDecoder().decode([Kept].self, from: $0) }
+    for request in kept ?? [] {
+      guard let vendor = CliAgent(rawValue: request.vendor), status?.state(request.session) != nil,
+        now - request.resetsAt < Self.keptForMs
+      else { continue }
+      armed[request.session] = LimitStop(vendor: vendor, resetsAt: request.resetsAt)
+      if failures[request.session] == nil, request.reason != nil || request.message != nil {
+        failures[request.session] = StopFailure(reason: request.reason, message: request.message)
+      }
+    }
+    saveKept()
+    schedule()
+  }
+
+  #if DEBUG
+    /// UsageCheck's relaunch: this run's requests and failures forgotten, the kept file read again.
+    func relaunchForCheck() {
+      guard let file = keptFile else { return }
+      keptFile = nil
+      armed = [:]
+      failures = [:]
+      nextCheck = [:]
+      keep(in: file)
+    }
+  #endif
+
+  private func saveKept() {
+    guard let keptFile else { return }
+    let list = armed.sorted { $0.key < $1.key }.map { id, stop in
+      Kept(
+        session: id, vendor: stop.vendor.rawValue, resetsAt: stop.resetsAt, reason: failures[id]?.reason,
+        message: failures[id]?.message)
+    }
+    do {
+      // The error text and session ids: this user's only.
+      try AtomicFile.writePrivate(String(decoding: try JSONEncoder().encode(list), as: UTF8.self), to: keptFile)
+    } catch {
+      print("[usage] could not write \(keptFile):", error)
+    }
+  }
+
   /// The button's click: ask for the send, or call it off.
   func toggle(_ id: String) {
     if armed[id] != nil {
@@ -212,17 +290,21 @@ final class UsageModel {
     }
     guard !sending.contains(id), let stop = limitStop(id, now: now()) else { return }
     armed[id] = stop
+    saveKept()
     schedule()
   }
 
   private func cancel(_ id: String) {
     nextCheck[id] = nil
-    if armed[id] != nil { armed[id] = nil }
+    if armed[id] != nil {
+      armed[id] = nil
+      saveKept()
+    }
   }
 
-  /// Requests whose session left the stop are dropped.
+  /// Requests whose session left the stop are dropped (not before its agent is back after a relaunch).
   private func reconcile() {
-    for id in armed.keys where !isStopped(id) { cancel(id) }
+    for id in armed.keys where !awaitingAgent(id) && !isStopped(id) { cancel(id) }
     schedule()
   }
 
@@ -251,6 +333,15 @@ final class UsageModel {
     var refresh = false
     for (id, plan) in armed where !sending.contains(id) {
       guard (nextCheck[id] ?? LimitResume.dueAt(plan.resetsAt, timing: timing)) <= now else { continue }
+      // Kept through a relaunch: looked at again once its agent is reattached; a closed session's is dropped.
+      if status?.state(id) == nil {
+        cancel(id)
+        continue
+      }
+      if awaitingAgent(id) {
+        nextCheck[id] = now + timing.pollMs
+        continue
+      }
       let kind = status?.state(id)?.kind ?? .shell
       let check = ResumeCheck(
         now: now, stopped: isStopped(id), usage: usage[plan.vendor], message: failures[id]?.message,
@@ -262,6 +353,7 @@ final class UsageModel {
       case .postpone(let resetsAt):
         nextCheck[id] = nil
         armed[id]?.resetsAt = resetsAt
+        saveKept()
       case .cancel:
         cancel(id)
       case .hold(let reason):

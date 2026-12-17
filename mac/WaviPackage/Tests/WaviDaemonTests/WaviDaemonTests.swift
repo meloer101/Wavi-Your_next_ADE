@@ -210,6 +210,59 @@ func attached(_ client: Client, _ id: String) throws -> HostAttached? {
   #expect(try next.event { if case .exit("b", _) = $0 { true } else { false } } != nil)
 }
 
+/// The first live chunk after `attached`.
+private func firstData(_ client: Client, _ id: String) throws -> String? {
+  if case .data(_, let data, _) = try client.event({ if case .data(id, _, _) = $0 { true } else { false } }) {
+    return data
+  }
+  return nil
+}
+
+/// What a client's terminal ends up showing: the attach screen as the app writes it, then the live output.
+private func replayed(_ attached: HostAttached, _ live: String) throws -> String {
+  let terminal = try #require(GhosttyVtTerminal(cols: attached.screen.cols, rows: attached.screen.rows))
+  let payload = attached.screen.data + attached.screen.modes + (attached.screen.cut ?? "") + live
+  Array(payload.utf8).withUnsafeBytes { terminal.write($0) }
+  return terminal.serialize(scrollback: 0)
+}
+
+@Test func anAttachInsideAnEscapeSequenceDoesNotShowItsRestAsText() throws {
+  let daemon = try RunningDaemon()
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  // One read ends in the middle of a colour change; the client attaches before the rest comes.
+  try client.request(spawn("cut", #"printf 'ok \033[3'; sleep 1.5; printf '1mRED\033[0m\n'; exec sleep 30"#))
+  _ = try client.event { if case .data(_, let d, _) = $0 { d.contains("ok") } else { false } }
+  try client.request(.detach(id: "cut"))
+  let snapshot = try #require(try attached(client, "cut"))
+  #expect(snapshot.screen.cut == "\u{1b}[3")
+  let live = try #require(try firstData(client, "cut"))
+  #expect(live.hasPrefix("1mRED"))
+  let screen = try replayed(snapshot, live)
+  // Red, and no `1m` among the visible text.
+  #expect(screen.contains("\u{1b}[38;5;1mRED"))
+  #expect(screen.replacing(/\x1b\[[0-9;?]*[A-Za-z]/, with: "").contains("ok RED"))
+}
+
+@Test func anAttachInsideATooLongSequenceDropsItsRest() throws {
+  let daemon = try RunningDaemon()
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  try client.request(
+    spawn(
+      "long",
+      #"printf 'ok \033]9;%s' "$(head -c 5000 /dev/zero | tr '\0' x)"; sleep 1.5; printf 'yy\007after\n'; exec sleep 30"#
+    ))
+  _ = try client.event { if case .data(_, let d, _) = $0 { d.contains("ok") } else { false } }
+  usleep(300_000)
+  try client.request(.detach(id: "long"))
+  let snapshot = try #require(try attached(client, "long"))
+  #expect(snapshot.screen.cut == nil)
+  let live = try #require(try firstData(client, "long"))
+  #expect(live == "after\r\n")
+  #expect(try !replayed(snapshot, live).contains("yy"))
+}
+
 @Test func killAndExit() throws {
   let daemon = try RunningDaemon()
   let client = try daemon.connect()

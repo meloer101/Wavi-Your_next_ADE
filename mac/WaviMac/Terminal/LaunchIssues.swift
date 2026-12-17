@@ -2,7 +2,9 @@
 // and the bar under the session's terminal that says so with what to do next (SessionErrorBar.tsx, error-next-steps.ts;
 // no Figma frame: system style, the error glyph's shape and the line, never colour alone). Not saved; cleared when the
 // session's process starts or the session is closed. The launch script's `missing` marker (SessionSignals) is the
-// missing-cli issue; an agent that exits non-zero shows through its status (出错, phase exited) on the same bar.
+// missing-cli issue; an agent that exits non-zero shows through its status (出错, phase exited) on the same bar. What
+// making a worktree could not do though the worktree was made (a failed fetch, an unsaved base) is a note on the same
+// bar with 知道了, which never holds the launch back (no Electron counterpart; ROADMAP N6 G1).
 import SwiftUI
 import WaviCore
 import WaviKit
@@ -38,12 +40,42 @@ enum LaunchIssue: Equatable {
 @Observable
 final class LaunchIssues {
   private(set) var issues: [String: LaunchIssue] = [:]
+  /// What making a session's worktree could not do though the worktree was made (a failed fetch, an unsaved base,
+  /// `WorktreeCreateNote`), as the bar's line: it never holds the launch back, stays when the process starts, and goes
+  /// with 知道了 or when the session is closed.
+  private(set) var notes: [String: String] = [:]
 
   func report(_ id: String, _ issue: LaunchIssue) { issues[id] = issue }
 
+  func note(_ id: String, _ line: String) { notes[id] = line }
+
+  func dismissNote(_ id: String) {
+    guard notes[id] != nil else { return }
+    notes[id] = nil
+  }
+
+  /// The session's issue and its note (closed, 重新启动).
   func clear(_ id: String) {
+    clearIssue(id)
+    dismissNote(id)
+  }
+
+  private func clearIssue(_ id: String) {
     guard issues[id] != nil else { return }
     issues[id] = nil
+  }
+
+  /// The bar's line for what making the worktree could not do (`base`: what the sheet asked it to start from); nil
+  /// when it did everything.
+  static func noteLine(_ notes: [WorktreeCreateNote], base: String) -> String? {
+    let lines = notes.map { note in
+      switch note {
+      case .fetchFailed(let failure):
+        String(ui: "没能拉取远程分支，worktree 按本地已有的 \(base) 建立：\(failure.message)")
+      case .baseNotSaved(let why): String(ui: "没有记下这个 worktree 的基线 \(base)：\(why)")
+      }
+    }
+    return lines.isEmpty ? nil : lines.joined(separator: " · ")
   }
 
   /// A session's process started (or reattached): its issue is over; the daemon refused to start it: a spawn failure.
@@ -51,7 +83,7 @@ final class LaunchIssues {
   func lifecycle(_ id: String, _ event: DaemonTerminals.Lifecycle) {
     guard !PanelTerminalId.isPanel(id) else { return }
     switch event {
-    case .spawned, .attached: clear(id)
+    case .spawned, .attached: clearIssue(id)
     case .failed(let message): report(id, Self.issue(spawnError: message))
     case .exited: break
     }
@@ -127,6 +159,14 @@ struct LaunchIssueBar: View {
       }
       // A new error, or none: the last action's failure is not about it.
       .onChange(of: steps) { failure = nil }
+    } else if let note = terminals.issues.notes[session] {
+      bar(note) {
+        Button("知道了") { terminals.issues.dismissNote(session) }
+      }
+      #if DEBUG
+        .onAppear { noteDrawn(note, restart: false) }
+        .onDisappear { Self.drawn[session] = nil }
+      #endif
     }
   }
 

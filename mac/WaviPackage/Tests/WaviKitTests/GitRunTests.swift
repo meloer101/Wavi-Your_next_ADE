@@ -50,3 +50,23 @@ private func strings(_ value: JSONValue?) -> [String: String] {
   #expect("\n" + GitRun.timedOut(seconds: 1, lang: lang) == texts?["timedOut"]?.string)
   #expect("\n" + GitRun.tooMuchOutput(mib: 2, lang: lang) == texts?["tooMuchOutput"]?.string)
 }
+
+@Test func aLongStderrKeepsItsWholeFirstLines() {
+  let lines = String(repeating: "0123456789\n", count: 300)
+  let head = GitRun.stderrHead(lines)
+  #expect(head.utf16.count <= maxStderrHeadUnits)
+  #expect(head.hasSuffix("\n"))
+  #expect(lines.hasPrefix(head))
+  #expect(head.utf16.count == (maxStderrHeadUnits / 11) * 11)
+  // One line longer than the head: its first units, ended as a line.
+  let long = String(repeating: "x", count: maxStderrHeadUnits * 2)
+  #expect(GitRun.stderrHead(long) == String(repeating: "x", count: maxStderrHeadUnits) + "\n")
+  #expect(GitRun.cutStderr(head: "a\n", tail: "z\n") == "a\n…\nz\n")
+}
+
+@Test func theGraphsFetchFollowsTagsAsGitDoes() {
+  #expect(
+    PinnedGit.fetchFollowingTags("--all", "--quiet")
+      == ["fetch", "--no-prune", "--no-prune-tags", "--no-recurse-submodules", "--all", "--quiet"])
+  #expect(PinnedGit.fetch("--all").contains("--no-tags"))
+}
