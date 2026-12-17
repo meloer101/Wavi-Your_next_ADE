@@ -1,9 +1,10 @@
 // The secondary windows on screen (PRD F20 · 多窗口; the Electron app's src/main/secondary-windows.ts and
 // src/renderer/app-shell/secondary-windows.tsx): a SwiftUI window per AppWindows record, opened by its key, drawing
 // MainWindow over that window's panes. WindowTracker ties every window, the main one included, to the model: which
-// window has the keyboard, the content size a drag leaves, and for a secondary window its saved frame (put back when
-// it opens, checked against the displays there are now, full screen again when it was), its moves and resizes, and
-// its red button (AppWindows.close: the sessions keep running).
+// window has the keyboard, its NSWindow (a session dragged out of another window is released over it), the content
+// size a drag leaves, and for a secondary window its saved frame (put back when it opens, checked against the displays
+// there are now, full screen again when it was), its moves and resizes, and its red button (AppWindows.close: the
+// sessions keep running).
 import AppKit
 import SwiftUI
 import WaviKit
@@ -40,6 +41,7 @@ private final class TrackerView: NSView {
     super.viewDidMoveToWindow()
     guard observers.isEmpty, let window else { return }
     if secondary { window.identifier = NSUserInterfaceItemIdentifier(AppWindows.identifier(key)) }
+    windows?.noteWindow(key, window)
     observe(window)
     noteSize(window)
     if window.isKeyWindow { windows?.keyWindow = key }

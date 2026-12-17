@@ -6,8 +6,8 @@
 // and nothing from the window reaches git as an option. Every git call keeps the TS arguments, environment (no optional
 // locks), timeouts and stdout limit.
 //
-// Not ported here: the TS's console lines (a failed fetch, upstream or base config, a skipped copy) — the native app has
-// no log for them yet.
+// A failed fetch and an unwritten `branch.<name>.base` (the TS's console lines) come back with the created worktree as
+// notes; a failed upstream config and a skipped copy are still not reported.
 import Darwin
 import Foundation
 import WaviKit
@@ -131,12 +131,18 @@ public struct WorktreeCreateService: Sendable {
       includeFiles: Array(include.prefix(NewSession.maxIncludeListed)), includeCount: include.count, hasSetup: hasSetup)
   }
 
-  /// Brings remote branches up to date before branching off. No remote is fine; a fetch that fails (offline, a login
-  /// git cannot ask for) still lets the branch start from the local refs (the TS logs why, PRD v1.170).
-  func fetchRemotes(_ top: String) async {
-    if (await gitOrEmpty(top, ["remote"])).jsTrimmed.isEmpty { return }
+  /// Brings remote branches up to date before branching off, with what the user's git config would change about the
+  /// fetch pinned (`PinnedGit.fetch`; pruning asked for). No remote is fine; a fetch that fails (offline, a login git
+  /// cannot ask for) still lets the branch start from the local refs, and why is returned, classified.
+  func fetchRemotes(_ top: String, base: String) async -> GitFailure? {
+    if (await gitOrEmpty(top, ["remote"])).jsTrimmed.isEmpty { return nil }
     let env = await runner.pushEnv(top)
-    _ = try? await git(top, ["fetch", "--all", "--prune", "--quiet"], timeoutMs: NewSession.fetchTimeoutMs, env: env)
+    let ran = await runner.runGit(
+      top, PinnedGit.fetch("--all", "--prune", "--quiet"), timeoutMs: NewSession.fetchTimeoutMs,
+      env: noOptionalLocks.merging(env) { _, new in new }, maxStdout: NewSession.maxBuffer)
+    if ran.code == 0 { return nil }
+    let printed = [ran.stderr.jsTrimmed, ran.stdout.jsTrimmed].filter { !$0.isEmpty }.joined(separator: "\n")
+    return GitFailures.classify(.fetch, printed, base: base, lang: runner.lang)
   }
 
   func refExists(_ top: String, _ ref: String) async -> Bool {
@@ -234,7 +240,7 @@ public struct WorktreeCreateService: Sendable {
       return .refused(reason: .git, message: "\(error)")
     }
     if prepare { await copyIncluded(top, into: path) }
-    return .created(path: path)
+    return .created(path: path, notes: [])
   }
 
   /// Creates the worktree the sheet asked for (`raw`: as the window sent it). Throws on a root that is not a workspace
@@ -256,7 +262,8 @@ public struct WorktreeCreateService: Sendable {
     if await refExists(top, "refs/heads/\(request.branch)") { return .refused(reason: .branchExists, message: nil) }
     if Self.exists(path) { return .refused(reason: .folderExists, message: nil) }
 
-    await fetchRemotes(top)
+    var notes: [WorktreeCreateNote] = []
+    if let failed = await fetchRemotes(top, base: request.base) { notes.append(.fetchFailed(failed)) }
     // 看板 · GitHub: a PR's head is where the branch starts; `base` stays what it merges into.
     let start: String?
     if let startAt = request.startAt {
@@ -274,9 +281,13 @@ public struct WorktreeCreateService: Sendable {
     }
     if let startAt = request.startAt { await trackPrHead(top, branch: request.branch, startAt: startAt) }
     // The Worktree view and the merge compare against this (PRD F17 / F4); without it they fall back on the main branch.
-    _ = try? await git(top, ["config", "branch.\(request.branch).base", request.base])
+    do {
+      _ = try await git(top, ["config", "branch.\(request.branch).base", request.base])
+    } catch {
+      notes.append(.baseNotSaved("\(error)"))
+    }
     if request.prepare { await copyIncluded(top, into: path) }
-    return .created(path: path)
+    return .created(path: path, notes: notes)
   }
 }
 

@@ -86,13 +86,13 @@ public actor PrWriter {
   private func lines(_ out: String) -> [String] { out.jsSplit("\n").filter { !$0.isEmpty } }
 
   private func material(
-    _ request: WriteRequest, cwd: String, branch: String, base: String, remote: String?, lang: Lang
+    _ request: WriteRequest, cwd: String, branch: String, base: String, remote: BaseOnRemote?, lang: Lang
   ) async -> WriterMaterial {
     let recent = lines(await runner.gitOut(cwd, ["log", "--no-merges", "--max-count=10", "--format=%s"]))
     let rules = conventions(cwd)
     let pending = request.paths.isEmpty ? "" : await uncommittedDiff(cwd, request.paths, lang: lang)
     if request.kind == .commit { return WriterMaterial(diff: pending, recentSubjects: recent, conventions: rules) }
-    let remoteBase = remote.map { "refs/remotes/\($0)/\(base)" }
+    let remoteBase = remote?.tracking
     let baseRef: String
     if let remoteBase, await runner.refExists(cwd, remoteBase) {
       baseRef = remoteBase
@@ -175,7 +175,7 @@ public actor PrWriter {
     let lang = await prs.lang
 
     // The base as exit A and 创建 PR read it: on its own remote, not the one the branch was published to (a fork).
-    let remote = await GitRemote(runner: runner).baseRemoteFor(info.cwd, branch: branch, base: base)
+    let remote = await GitRemote(runner: runner).baseOnRemote(info.cwd, branch: branch, base: base)
     let facts = await material(request, cwd: info.cwd, branch: branch, base: base, remote: remote, lang: lang)
     if facts.diff.jsTrimmed.isEmpty { return failed("no changes to describe") }
 

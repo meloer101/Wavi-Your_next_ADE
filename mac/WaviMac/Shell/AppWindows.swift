@@ -1,9 +1,11 @@
 // Several windows (PRD F20 · 多窗口; the Electron app's src/shared/window-layout.ts and the window half of
 // src/renderer/state/workspace.ts): the main window and up to 8 secondary ones, each with its own panes (PaneLayout:
 // the split and the session with the keyboard) and sidebar (a secondary window lists only its project and folds on its
-// own), over one workspace and one set of terminals and chats. A session is shown in one window at most: showing it in
-// one takes it out of the others, and picking one another window shows brings that window forward instead. Closing a
-// secondary window only drops its panes: its sessions keep running and stay in the sidebar. The secondary windows are
+// own) and its own right panel and overview (ROADMAP N6 G2), over one workspace and one set of terminals and chats. A
+// session is shown in one window at most: showing it in one takes it out of the others, picking one another window
+// shows brings that window forward instead, and one dragged out of a window and released over another Wavi window
+// moves into that window's pane under the pointer. Closing a secondary window only drops its panes: its sessions keep
+// running and stay in the sidebar. The secondary windows are
 // saved with the workspace (`windows` in workspace.json, WaviKit's PersistedWindow) and come back at the next launch;
 // ⌘Q keeps them, the red button forgets them. The windows on screen are SwiftUI's (`SecondaryScene`); this model is
 // what they draw, so the checks drive it without any window.
@@ -27,13 +29,6 @@ final class AppWindows {
     var fullScreen: Bool
   }
 
-  /// What the main window is asked to do for a secondary one (the overview, the right panel, the schedules live only
-  /// there, PRD F20 · 键盘和菜单).
-  enum MainRequest: Equatable {
-    case overview
-    case inspector
-  }
-
   /// The main window's panes.
   let main = PaneLayout()
   /// The secondary windows, in the order they opened.
@@ -44,8 +39,6 @@ final class AppWindows {
   var keyWindow = AppWindows.main
   /// The sidebar's grouping and folded sections, the same in every window (workspace.ts `sidebarGroupBy`).
   let grouping = SidebarGrouping()
-  /// The last thing a secondary window asked of the main window, and a count so the same thing twice is two asks.
-  private(set) var mainRequest: (request: MainRequest, count: Int)?
 
   @ObservationIgnored let store: WorkspaceStore
   /// Opens a secondary window, or brings it forward (SwiftUI's openWindow; set by the main window).
@@ -60,6 +53,15 @@ final class AppWindows {
   @ObservationIgnored var keyFrame: () -> WindowBounds? = {
     (NSApp.keyWindow ?? NSApp.mainWindow).map { WindowGeometry.electron($0.frame) }
   }
+  /// A secondary window went: what else keeps windows by key forgets it (the right panel's shells, set by
+  /// WaviMacApp; the browser's pages are forgotten in `close`).
+  @ObservationIgnored var forgetWindow: (String) -> Void = { _ in }
+  /// The window under a point of the screen (AppKit's coordinates) other than `from`, and that point in its content
+  /// (SwiftUI's global space of the window, from its top-left): where a session dragged out of `from` is released. The
+  /// windows on screen by default (`noteWindow`); the checks set it.
+  @ObservationIgnored var windowAt: (_ screen: CGPoint, _ from: String) -> PaneLayout.DropWindow? = { _, _ in nil }
+  /// Each window's NSWindow while it is on screen (WindowTracker).
+  @ObservationIgnored private var onScreen: [String: WeakWindow] = [:]
   /// The app is quitting (AppDelegate's `applicationShouldTerminate`): windows closing now are kept for the next launch.
   @ObservationIgnored var quitting = false
   /// The windows have been restored from the workspace as read: only from then on is a change saved (before it, the
@@ -72,6 +74,7 @@ final class AppWindows {
   init(store: WorkspaceStore) {
     self.store = store
     configure(main, key: Self.main)
+    windowAt = { [weak self] screen, from in self?.screenWindow(at: screen, from: from) }
   }
 
   // MARK: - Reading
@@ -104,13 +107,16 @@ final class AppWindows {
 
   // MARK: - Sessions across windows
 
-  /// Takes a session out of every window but `key` (it is about to be shown there, `takeFromOthers`).
+  /// Takes a session out of every window but `key` (it is about to be shown there, `takeFromOthers`). A sidebar left
+  /// on its row goes to the session that window shows now (none when it shows none).
   func claim(_ id: String, for key: String) {
     for other in keys where other != key {
       guard let layout = layout(other) else { continue }
       let view = layout.view
       let next = view.without(id)
-      if next != view { layout.load(next) }
+      guard next != view else { continue }
+      layout.load(next)
+      if layout.selection == .session(id) { layout.selection = layout.active().map { .session($0) } }
     }
   }
 
@@ -128,11 +134,37 @@ final class AppWindows {
     return true
   }
 
-  /// Asks the main window for something only it has, bringing it forward.
-  func askMain(_ request: MainRequest) {
-    mainRequest = (request, (mainRequest?.count ?? 0) + 1)
-    keyWindow = Self.main
-    presentMain()
+  /// The window showing a session, if any.
+  func showing(_ id: String) -> String? {
+    keys.first { key in layout(key).map { $0.shown($0.active()).contains(id) } == true }
+  }
+
+  /// The window that answers a request for the right panel (InspectorPanels', BrowserPages'): the one showing
+  /// `session`, else the window with the keyboard, which shows it.
+  func panelWindow(for session: String?) -> String {
+    session.flatMap(showing) ?? keyWindow
+  }
+
+  /// A session dragged out of another window and released over window `key` at `point` (its content's space): dropped
+  /// there as a drop inside that window is, into its pane under the pointer (off its panes, refused or placed nowhere:
+  /// nothing changes); a window showing no session shows it. The window comes forward with the keyboard and its sidebar
+  /// on the session. Whether it moved.
+  @discardableResult
+  func moveInto(_ id: String, window key: String, at point: CGPoint) -> Bool {
+    guard let target = layout(key) else { return false }
+    if let active = target.active() {
+      guard let drop = target.dropAt(point, dragged: id, active: active).drop, drop.refused == nil,
+        target.drop(id, on: drop.id, zone: drop.zone, active: active) == id
+      else { return false }
+      target.setActive(id)
+    } else {
+      claim(id, for: key)
+      target.load(PaneView(activeSessionId: id))
+    }
+    target.selection = .session(id)
+    keyWindow = key
+    if key == Self.main { presentMain() } else { present(key) }
+    return true
   }
 
   // MARK: - Opening and closing windows
@@ -226,6 +258,9 @@ final class AppWindows {
     guard !quitting, records.contains(where: { $0.key == key }) else { return }
     records.removeAll { $0.key == key }
     secondary[key] = nil
+    onScreen[key] = nil
+    BrowserPages.shared.forget(window: key)
+    forgetWindow(key)
     if keyWindow == key { keyWindow = Self.main }
     persist()
   }
@@ -345,17 +380,37 @@ final class AppWindows {
     }
   }
 
+  /// A window came on screen (or went, nil): WindowTracker.
+  func noteWindow(_ key: String, _ window: NSWindow?) {
+    onScreen[key] = window.map(WeakWindow.init)
+  }
+
+  /// The Wavi window frontmost under a point of the screen, if it is not `from` and nothing of another app covers it.
+  private func screenWindow(at screen: CGPoint, from: String) -> PaneLayout.DropWindow? {
+    let number = NSWindow.windowNumber(at: screen, belowWindowWithWindowNumber: 0)
+    guard
+      let (key, window) = onScreen.lazy.compactMap({ key, weak in weak.window.map { (key, $0) } })
+        .first(where: { $0.1.windowNumber == number && $0.1.isVisible }),
+      key != from, let content = window.contentView
+    else { return nil }
+    let p = content.convert(window.convertPoint(fromScreen: screen), from: nil)
+    return PaneLayout.DropWindow(
+      key: key, point: CGPoint(x: p.x, y: content.isFlipped ? p.y : content.bounds.height - p.y))
+  }
+
   /// The identifier of a secondary window's NSWindow, to find it again.
   static func identifier(_ key: String) -> String { "wavi-window:" + key }
 
-  /// The pane hooks every window's panes have: what they show leaves the other windows, and a pane dropped outside the
-  /// window or moved by the menu opens a window of its own.
+  /// The pane hooks every window's panes have: what they show leaves the other windows, a pane dropped over another
+  /// window moves into it, and one dropped outside every window or moved by the menu opens a window of its own.
   private func configure(_ layout: PaneLayout, key: String) {
     layout.claim = { [weak self] id in self?.claim(id, for: key) }
     layout.moveOut = { [weak self] id, bounds in
       guard let self else { return }
       moveToNewWindow(id, bounds: bounds)
     }
+    layout.windowUnder = { [weak self] screen in self?.windowAt(screen, key) }
+    layout.moveInto = { [weak self] id, target in self?.moveInto(id, window: target.key, at: target.point) }
     layout.changed = { [weak self] in self?.persistSoon() }
     layout.canMoveOut = { [weak self] in self?.canOpen ?? false }
   }
@@ -375,6 +430,51 @@ final class AppWindows {
     guard let worktree = store.worktree(of: id) else { return false }
     return worktree.archived == nil
   }
+}
+
+/// What windows show a native view that can be drawn in one window at a time (a worktree's browser page, a shell of
+/// the right panel's 终端 view), by the view's id: the window that showed it last draws it, the others an empty area
+/// until it is theirs again (the window drawing it stops showing it, or they show it again).
+struct WindowHosts: Equatable {
+  /// The windows showing each view, the one that showed it last at the end.
+  private var shown: [String: [String]] = [:]
+
+  /// Whether the window draws the view: it showed it last (any window while none shows it).
+  func draws(_ id: String, window: String) -> Bool {
+    shown[id]?.last.map { $0 == window } ?? true
+  }
+
+  /// The window shows the view: it draws it from now on.
+  mutating func host(_ id: String, window: String) {
+    guard shown[id]?.last != window else { return }
+    var list = shown[id] ?? []
+    list.removeAll { $0 == window }
+    list.append(window)
+    shown[id] = list
+  }
+
+  /// The window no longer shows the view: the window that showed it before, if any, draws it.
+  mutating func unhost(_ id: String, window: String) {
+    guard var list = shown[id], list.contains(window) else { return }
+    list.removeAll { $0 == window }
+    shown[id] = list.isEmpty ? nil : list
+  }
+
+  /// A window went: it shows nothing.
+  mutating func forget(window: String) {
+    for id in Array(shown.keys) { unhost(id, window: window) }
+  }
+}
+
+/// An NSWindow held weakly (AppWindows' windows on screen).
+private struct WeakWindow {
+  weak var window: NSWindow?
+}
+
+extension EnvironmentValues {
+  /// The window a view is drawn in (AppWindows.main or a secondary window's key): the right panel's browser page is
+  /// drawn in one window at a time (BrowserPages.host).
+  @Entry var windowKey = WindowLayout.mainWindow
 }
 
 /// The sidebar's grouping and folded sections, shared by every window's sidebar (SessionTabs reads and writes them):

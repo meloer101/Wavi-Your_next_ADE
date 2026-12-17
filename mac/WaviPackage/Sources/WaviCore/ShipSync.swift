@@ -60,15 +60,16 @@ extension ShipService {
     guard let base = info.base, !base.isEmpty, !base.jsEquals(branch) else { return .blocked(message: text.isBaseSync) }
     if !(await runner.refExists(cwd, "refs/heads/\(base)")) { return .blocked(message: text.noBase(base)) }
     let remote = await remotes.remoteFor(cwd, branch: branch, base: base)
-    // The base is fetched from where it is pushed (see baseRemoteFor) whether or not a remote-tracking ref of it was
-    // ever fetched (a remote added later); a remote without the branch is not a failure, the local base is used.
+    // The base is fetched from where it is pushed (see baseRemoteFor), as the branch it is there (origin/master for a
+    // main that tracks it), whether or not a remote-tracking ref of it was ever fetched (a remote added later); a
+    // remote without the branch is not a failure, the local base is used.
     async let pushedFound = pushedTo(cwd, info, remote: remote)
-    async let pushToFound = remotes.baseRemoteFor(cwd, branch: branch, base: base)
+    async let pushToFound = remotes.baseOnRemote(cwd, branch: branch, base: base)
     let (pushed, pushTo) = await (pushedFound, pushToFound)
-    var baseRemote: String?
+    var baseRemote: BaseOnRemote?
     if let pushTo {
       let failed = await fetchOnly(
-        cwd, remote: pushTo, refspecs: ["+refs/heads/\(base):refs/remotes/\(pushTo)/\(base)"], base: base)
+        cwd, remote: pushTo.remote, refspecs: ["+\(pushTo.remoteRef):\(pushTo.tracking)"], base: base)
       if let failed, !ShipRules.isNoSuchRemoteRef(failed.tail) { return .failed(failed) }
       if failed == nil { baseRemote = pushTo }
     }
@@ -78,12 +79,12 @@ extension ShipService {
 
     var note: String?
     if let baseRemote,
-      case .failed(let message) = await prs.catchUpBase(cwd, remote: baseRemote, base: base, fetched: true)
+      case .failed(let message) = await prs.catchUpBase(cwd, baseRemote, base: base, fetched: true)
     {
       note = message
     }
-    // What the preflight counts against (origin/<base> when the local base could not catch up and is only behind
-    // it): the base 同步 brings in, so the chain never offers a 同步 that changes nothing.
+    // What the preflight counts against (the base on its remote when the local base could not catch up and is only
+    // behind it): the base 同步 brings in, so the chain never offers a 同步 that changes nothing.
     let baseRef = await GitGraphService(runner: runner).baseCompareRef(cwd, base: base, branch: branch)
     // The ref the step and a conflict hand-off name: what runs, not the local base when that is another ref.
     let onto = ShipRules.onto(baseRef)
@@ -126,8 +127,8 @@ extension ShipService {
     return .failed(classify(step, printed(ran), base: base))
   }
 
-  /// Fetches the branch it was pushed to (only that ref), then fast-forwards to it — its remote-tracking ref, or
-  /// FETCH_HEAD when git keeps none; a diverged branch fails as such.
+  /// Fetches the branch it was pushed to (only that ref) into its remote-tracking ref (made when git keeps none: a
+  /// single-branch or shallow clone), then fast-forwards to it; a diverged branch fails as such.
   func fastForwardPushed(_ cwd: String, branch: String, _ pushed: PushedTo, base: String) async -> BranchPull {
     let fetched = await runner.git(
       cwd, PinnedGit.fetch("--quiet", "--", pushed.remote, pushed.refspec), timeoutMs: ShipRules.fetchTimeoutMs,
@@ -136,7 +137,7 @@ extension ShipService {
     if fetched.code != 0 { return .failed(classify(.fetch, printed(fetched), base: base)) }
     let tip =
       (await runner.gitOut(
-        cwd, ["rev-parse", "--verify", "--quiet", "\(pushed.tracking ?? "FETCH_HEAD")^{commit}"])).jsTrimmed
+        cwd, ["rev-parse", "--verify", "--quiet", "\(pushed.trackingRef)^{commit}"])).jsTrimmed
     if tip.isEmpty {
       return .failed(classify(.fetch, text.cantRead(pushed.remote, pushed.branchThere), base: base))
     }
@@ -356,24 +357,55 @@ extension ShipService {
 
   /// Tracked files a 中止 would lose. A rebase abort is `reset --hard`: everything changed since the stop goes. A merge
   /// or cherry-pick abort is `reset --merge`: what is staged and the conflicted files go, an edit that is not staged in
-  /// a file the operation did not touch stays. Against AUTO_MERGE (git ≥ 2.42: the tree git wrote when it stopped,
-  /// conflict markers included), so what git itself staged does not count; without it every staged change besides the
-  /// unresolved files counts (for a rebase every edit too).
+  /// a file the operation did not touch stays. Against the tree git wrote when it stopped (stoppedTree), so what git
+  /// itself staged does not count; when that tree cannot be read every staged change besides the unresolved files
+  /// counts (for a rebase every edit too). Conflicted files edited since are only told with AUTO_MERGE, whose conflict
+  /// markers are git's own.
   func lostOnAbort(_ cwd: String, _ operation: ShipOperation) async -> [String] {
     let resets = operation.kind == .rebase
     var seen = Set<[UInt16]>()
     let unresolved = operation.unresolved.filter { seen.insert($0.jsKey).inserted }
-    let hasAutoMerge = await runner.git(cwd, ["rev-parse", "--verify", "--quiet", "AUTO_MERGE^{tree}"]).code == 0
-    let stopped = hasAutoMerge ? "AUTO_MERGE" : "HEAD"
+    let tree = await stoppedTree(cwd, operation)
+    let stopped = tree?.tree ?? "HEAD"
     let literal = unresolved.map { ":(literal)\($0)" }
     async let staged = runner.gitOut(cwd, ["diff", "--name-only", "-z", "--cached", stopped, "--"])
     async let edited = resets ? runner.gitOut(cwd, ["diff", "--name-only", "-z", stopped, "--"]) : ""
     async let editedConflicts =
-      hasAutoMerge && !literal.isEmpty
-      ? runner.gitOut(cwd, ["diff", "--name-only", "-z", "AUTO_MERGE", "--"] + literal) : ""
+      tree?.markers == true && !literal.isEmpty
+      ? runner.gitOut(cwd, ["diff", "--name-only", "-z", stopped, "--"] + literal) : ""
     let (a, b, c) = await (staged, edited, editedConflicts)
     return ShipRules.abortLosses(
       staged: names(a), edited: names(b), editedConflicts: names(c), unresolved: unresolved)
+  }
+
+  /// The tree git wrote when the operation stopped: AUTO_MERGE (git ≥ 2.42; `markers`: its conflict markers are the
+  /// ones in the files), else the same merge done again in memory (`merge-tree --write-tree`, git ≥ 2.38; a rebase or
+  /// cherry-pick merges the picked commit against its parent, `--merge-base`, git ≥ 2.40); nil when neither can be
+  /// read (an older git, a root commit picked, the stopped state gone).
+  func stoppedTree(_ cwd: String, _ operation: ShipOperation) async -> (tree: String, markers: Bool)? {
+    if await runner.git(cwd, ["rev-parse", "--verify", "--quiet", "AUTO_MERGE^{tree}"]).code == 0 {
+      return ("AUTO_MERGE", true)
+    }
+    let picked =
+      switch operation.kind {
+      case .merge: "MERGE_HEAD"
+      case .rebase: "REBASE_HEAD"
+      case .cherryPick: "CHERRY_PICK_HEAD"
+      case .revert: ""
+      }
+    if picked.isEmpty { return nil }
+    let commit = (await runner.gitOut(cwd, ["rev-parse", "--verify", "--quiet", "\(picked)^{commit}"])).jsTrimmed
+    if commit.isEmpty { return nil }
+    var args = ["merge-tree", "--write-tree", "--no-messages"]
+    if operation.kind != .merge {
+      let parent = (await runner.gitOut(cwd, ["rev-parse", "--verify", "--quiet", "\(commit)^1^{commit}"])).jsTrimmed
+      if parent.isEmpty { return nil }
+      args.append("--merge-base=\(parent)")
+    }
+    let merged = await runner.git(cwd, args + ["HEAD", commit])
+    let tree = merged.stdout.jsSplit("\n")[0].jsTrimmed
+    guard merged.code == 0 || merged.code == 1, PullRequests.isFullSha(tree) else { return nil }
+    return (tree, false)
   }
 
   /// 继续 / 中止 the merge, rebase or cherry-pick stopped in the worktree. 继续 with unresolved files answers them; 中止

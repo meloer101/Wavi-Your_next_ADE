@@ -56,7 +56,7 @@ enum BoardTileStyle {
 struct OverviewBoard: View {
   let tiles: [BoardTileState]
   @Bindable var model: OverviewModel
-  /// The sidebar's selection: entering a card or leaving the board changes what the main window shows.
+  /// The sidebar's selection: entering a card or leaving the board changes what its window shows.
   @Binding var selection: SidebarSelection?
   /// The session the window shows outside the overview; Esc goes back to it.
   @Binding var selectedTab: String
@@ -316,7 +316,7 @@ struct OverviewBoard: View {
     model.overlay = id
   }
 
-  /// Shows the session in the main window (enterSession): its tab and, when it has one, its sidebar row.
+  /// Shows the session in the board's window (enterSession): its tab and, when it has one, its sidebar row.
   private func enter(_ id: String) {
     model.overlay = nil
     selectedTab = id

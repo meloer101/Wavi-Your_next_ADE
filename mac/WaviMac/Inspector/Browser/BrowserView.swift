@@ -5,8 +5,9 @@
 // worktree's page in a rounded well, and at the bottom the console row (errors and warnings since the page loaded, and
 // 「发给 <agent>」 for the errors) or, while 标注 is on, its bar (BrowserAnnotateView). With nothing opened yet the well
 // says so (13E); a failed load shows its reason. One page per worktree (BrowserPages): a session switch shows the
-// other worktree's page, and coming back finds the first one as it was. ⇧⌘E toggles 标注, Esc leaves it; ⌘L in the
-// page focuses the address field.
+// other worktree's page, and coming back finds the first one as it was; two windows showing one worktree's page draw it
+// in the window that showed it last, the other's well empty (BrowserPages.host). ⇧⌘E toggles 标注, Esc leaves it; ⌘L
+// in the page focuses the address field.
 import AppKit
 import SwiftUI
 import WaviCore
@@ -62,6 +63,7 @@ struct BrowserWorktreeView: View {
   @Environment(BrowserPages.self) private var pages
   @Environment(WorkspaceStore.self) private var store
   @Environment(GitButtons.self) private var gitButtons
+  @Environment(\.windowKey) private var window
   /// 标注 is on: the page frozen as this screenshot.
   @State private var shot: PageShot?
   @State private var tool = BrowserAnnotateTool.element
@@ -110,15 +112,19 @@ struct BrowserWorktreeView: View {
         if BrowserAgentCheck.annotateOnAppear { toggle() }
       #endif
       pages.shown(worktree)
+      pages.host(worktree, window: window)
     }
     // The title row's 标注 shows whether it is on.
     .onChange(of: shot != nil, initial: true) { _, on in pages.setAnnotating(worktree, on) }
-    .onDisappear { pages.setAnnotating(worktree, false) }
+    .onDisappear {
+      pages.setAnnotating(worktree, false)
+      pages.unhost(worktree, window: window)
+    }
     // A page that loads or moves is not the one that was marked.
     .onChange(of: state.documents) { _, _ in shot = nil }
     .onChange(of: state.loading) { _, loading in if loading { shot = nil } }
     .onChange(of: pages.keyRequest) { _, request in
-      if let request, request.worktree == worktree, request.action == .annotate { toggle() }
+      if let request, request.worktree == worktree, request.action == .annotate, draws { toggle() }
     }
     .background {
       if shot != nil {
@@ -154,7 +160,7 @@ struct BrowserWorktreeView: View {
           .multilineTextAlignment(.center)
           .padding(24)
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-      } else if let view = pages.webView(worktree), state.live == ObjectIdentifier(view) {
+      } else if let view = pages.webView(worktree), state.live == ObjectIdentifier(view), draws {
         // The phone viewport is 375 wide whatever the panel's width (Electron's device emulation), centered; a
         // narrower panel cuts its sides. While 标注 is on the page is hidden under its screenshot (it is a native view:
         // nothing can be drawn over it), and does not move.
@@ -184,6 +190,9 @@ struct BrowserWorktreeView: View {
   }
 
   private var sendLabel: String { BrowserSend.label(store.session(session)?.kind) }
+
+  /// This window draws the page (another window's panel showed the worktree after it: there it is).
+  private var draws: Bool { pages.draws(worktree, window: window) }
 
   /// ⇧⌘E or the toolbar's 标注: on with a screenshot of the page as it is now, off again (the annotations stay until
   /// the page loads another document).
@@ -244,6 +253,7 @@ private struct BrowserBar: View {
   let canAnnotate: Bool
   let toggleAnnotate: () -> Void
   @Environment(BrowserPages.self) private var pages
+  @Environment(\.windowKey) private var window
   @State private var draft = ""
   @FocusState private var editing: Bool
 
@@ -306,7 +316,9 @@ private struct BrowserBar: View {
     .onSubmit { submit() }
     // ⌘L in the page: the app takes the keyboard back for the address field, its text selected.
     .onChange(of: pages.keyRequest) { _, request in
-      if let request, request.worktree == worktree, request.action == .focusAddress {
+      if let request, request.worktree == worktree, request.action == .focusAddress,
+        pages.draws(worktree, window: window)
+      {
         draft = state.url
         editing = true
       }

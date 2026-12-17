@@ -480,9 +480,12 @@ final class WorkspaceStore {
   private func makeWorktree(_ id: String, _ raw: JSONValue) async {
     let service = worktreeService()
     let failure: String?
+    var notes: [WorktreeCreateNote] = []
     do {
       switch try await Task.detached(operation: { try await service.createWorktree(raw) }).value {
-      case .created: failure = nil
+      case .created(_, let made):
+        failure = nil
+        notes = made
       case .refused(let reason, let message): failure = worktreeFailureText(reason, message: message)
       }
     } catch {
@@ -493,6 +496,10 @@ final class WorkspaceStore {
       return
     }
     guard let failure else {
+      // Made, though not all of it (a failed fetch, an unsaved base): said on the session's bar, the launch goes on.
+      if let line = LaunchIssues.noteLine(notes, base: raw["base"]?.string ?? "") {
+        launchIssues?.note(id, line)
+      }
       // 准备 covers the setup script too (creation.ts `createWorktreeFor`): approved before the terminal starts. The
       // folder's scripts are read again either way, now that it exists (the Run button).
       if let path = worktree(of: id)?.path {
@@ -873,7 +880,7 @@ final class WorkspaceStore {
   }
 
   /// The tab strip's + (tab-actions.ts `openNewTabMenu`): a new session of `kind` in the worktree of `id`, in the 界面
-  /// the menu's segment chose (PRD F4 v1.340); one the agent cannot run in gives way as 新建会话's 界面 row does.
+  /// the menu's segment chose (PRD F4 v1.343); one the agent cannot run in gives way as 新建会话's 界面 row does.
   func newTabRequest(like id: String, kind: AgentKind, ui: SessionUi?) -> NewSessionRequest? {
     guard let like = newTabRequest(like: id) else { return nil }
     let ui = UiRow.of(kind, choice: ui ?? .cli, agents)?.value

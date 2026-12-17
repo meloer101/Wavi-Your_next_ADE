@@ -113,6 +113,12 @@ struct SessionDetail: View {
     .onChange(of: count(session, hold)) { if !atBottom { behind = true } }
     .environment(\.chatFolder, session.cwd)
     .environment(\.showImage, hold?.showImage ?? ImageShower { image = .at($0, in: session.gallery) })
+    // Figma 147K's welcome line, nothing said yet: in the middle of the empty chat, both ways (the author, 2026-12-17).
+    .overlay {
+      if welcome(session, hold) {
+        WelcomeLine(session: session).padding(.horizontal, margin)
+      }
+    }
     .safeAreaInset(edge: .bottom) {
       VStack(spacing: 8) {
         if behind {
@@ -120,10 +126,6 @@ struct SessionDetail: View {
             behind = false
             withAnimation(.smooth) { position.scrollTo(edge: .bottom) }
           }
-        }
-        // Figma 147K: nothing said yet — where the work happens, over the composer.
-        if welcome(session, hold) {
-          WelcomeLine(session: session).padding(.bottom, 104)
         }
         // Dispatch over the composer (PRD F21, Figma 148H / 148I): the members strip, requests no graph draws, an
         // agent's 定时任务 to start, the reports that wait for 送进去.

@@ -1,7 +1,7 @@
 import AppKit
 import WaviKit
 
-/// The tab strip's + menu (PRD F4 入口, v1.340): a GUI | CLI segment, then the current tab's agent (⌘T), the other
+/// The tab strip's + menu (PRD F4 入口, v1.343): a GUI | CLI segment, then the current tab's agent (⌘T), the other
 /// installed agents, the ones not installed greyed, then 终端 (new-session/model.ts `newTabMenu`). The segment starts at
 /// the current tab's 界面; an agent that cannot run in the chosen one is greyed, its reason on hover, as 新建会话's 界面
 /// row says (UiRow). AppKit, because a SwiftUI Menu holds no control.

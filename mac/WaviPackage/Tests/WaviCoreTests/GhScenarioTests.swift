@@ -192,7 +192,9 @@ private func call(_ fn: String, _ args: [JSONValue], _ s: Services) async -> [St
       return ["refused \(reason.rawValue) \(message) behind=\(v(behind))"] + failure(f)
     }
   case "catchUpBase":
-    switch await s.prs.catchUpBase(str(0), remote: str(1), base: str(2), fetched: args[3].bool ?? false) {
+    switch await s.prs.catchUpBase(
+      str(0), BaseOnRemote(remote: str(1), branch: str(2)), base: str(2), fetched: args[3].bool ?? false)
+    {
     case .ok: return ["ok"]
     case .failed(let message): return ["failed \(message)"]
     }
@@ -413,8 +415,8 @@ private struct Scenario: Sendable, CustomTestStringConvertible {
       let label = "\(scenario.testDescription) · \(fn)"
       #expect(lines.map { $0.replacingOccurrences(of: root, with: "<root>") } == strings(item["result"]), "\(label)")
       for (log, key) in [(ghLog, "gh"), (gitLog, "git"), (agentLog, "agent")] {
-        let got = records(log, root: root)
-        let expected = strings(item[key])
+        let expected = NativeDivergence.expected(strings(item[key]))
+        let got = NativeDivergence.got(records(log, root: root))
         #expect(
           got == expected,
           "\(label) \(key): extra \(removing(expected, from: got)), missing \(removing(got, from: expected))")

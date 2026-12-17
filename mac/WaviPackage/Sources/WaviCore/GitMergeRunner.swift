@@ -398,8 +398,11 @@ public struct GitMergeRunner: Sendable {
             try await git(
               worktreePath, PinnedGit.rebase("--quiet", check.baseHead), timeoutMs: GitMerge.checkoutTimeoutMs)
           } catch {
+            // Stopped on conflicts, or failed for another reason (a commit that could not be signed, a hook): told
+            // apart by what git left unmerged before the abort, so the second is classified from git's output.
+            let unmerged = !(await orEmpty(worktreePath, ["diff", "--name-only", "--diff-filter=U", "-z"])).isEmpty
             _ = await orEmpty(worktreePath, ["rebase", "--abort"])
-            return Self.failed(error, reason: .conflict)
+            return Self.failed(error, reason: unmerged ? .conflict : .git)
           }
           rebased = true
         }

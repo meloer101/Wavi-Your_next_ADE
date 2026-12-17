@@ -9,13 +9,16 @@ import WaviKit
 
 public actor ShipService {
   /// Where a branch was pushed: the remote, the branch there, and its remote-tracking ref when one exists (nil when
-  /// git keeps none: a single-branch or shallow clone fetches only its branch).
+  /// git keeps none yet: a single-branch or shallow clone fetches only its branch, until Wavi fetches this one).
   struct PushedTo: Sendable {
     var remote: String
     var remoteRef: String
     var tracking: String?
 
-    var refspec: String { ShipRules.pushedRefspec(remoteRef: remoteRef, tracking: tracking) }
+    /// Fetches it into its remote-tracking ref, made when git keeps none.
+    var refspec: String { ShipRules.pushedRefspec(remoteRef: remoteRef, remote: remote) }
+    /// Its remote-tracking ref, there or not.
+    var trackingRef: String { ShipRules.pushedTracking(remote: remote, remoteRef: remoteRef) }
     var branchThere: String { remoteRef.jsDropFirst("refs/heads/".utf16.count) }
   }
 
@@ -90,7 +93,7 @@ public actor ShipService {
   /// the branch was never pushed.
   func pushedTo(_ cwd: String, _ info: PrBranchInfo, remote: String?) async -> PushedTo? {
     if let own = info.remote, !own.isEmpty, own != ".", let remoteRef = info.remoteRef, !remoteRef.isEmpty {
-      let tracking = "refs/remotes/\(own)/\(remoteRef.jsDropFirst("refs/heads/".utf16.count))"
+      let tracking = ShipRules.pushedTracking(remote: own, remoteRef: remoteRef)
       return PushedTo(
         remote: own, remoteRef: remoteRef, tracking: await runner.refExists(cwd, tracking) ? tracking : nil)
     }
@@ -147,12 +150,14 @@ public actor ShipService {
 
   // MARK: - branch protection
 
-  /// `GET repos/{o}/{r}/branches/{base}/protection`: 200 protected, 404 not, anything else unknown. Cached 10 minutes.
-  func baseProtection(_ cwd: String, remote: String?, base: String) async -> Bool? {
-    guard let remote else { return nil }
+  /// `GET repos/{o}/{r}/branches/{base}/protection`, for the base as it is named on its remote (master for a main that
+  /// tracks origin/master): 200 protected, 404 not, anything else unknown. Cached 10 minutes.
+  func baseProtection(_ cwd: String, _ on: BaseOnRemote?) async -> Bool? {
+    guard let on else { return nil }
+    let base = on.branch
     if await gh.detect() != .ready { return nil }
     if gh.currentTime() < (await gh.pausedUntil) { return nil }
-    guard let repo = await prs.prRepoFor(cwd, remote: remote)?.repo else { return nil }
+    guard let repo = await prs.prRepoFor(cwd, remote: on.remote)?.repo else { return nil }
     let key = "\(repo.host)/\(repo.owner)/\(repo.name)#\(base)"
     if let known = protection[key], gh.currentTime() - known.at < Double(ShipRules.protectionTtlMs) {
       return known.value
@@ -215,18 +220,19 @@ public actor ShipService {
     async let own = ownCommits(cwd, branch: branch, ahead: ahead)
     async let remoteFound = remotes.remoteFor(cwd, branch: branch, base: base)
     // Where exit A pushes the base: its protection is read there.
-    async let baseRemoteFound = remotes.baseRemoteFor(cwd, branch: branch, base: base)
+    async let baseRemoteFound = remotes.baseOnRemote(cwd, branch: branch, base: base)
     async let files = prs.uncommittedFiles(cwd)
     async let upstreamFound = baseUpstream(cwd, base)
-    let (check, ownCommits, remote, baseRemote, uncommitted, upstream) = await (
+    let (check, ownCommits, remote, baseOnRemote, uncommitted, upstream) = await (
       checked, own, remoteFound, baseRemoteFound, files, upstreamFound
     )
     let baseCounts = upstream != nil ? await aheadBehind(cwd, upstream!.ref, "refs/heads/\(base)") : nil
     let pushed = await pushedTo(cwd, info, remote: remote)
-    // Counted only against a remote-tracking ref (no network call): a pushed branch without one has no counts.
+    // Counted only against a remote-tracking ref (no network call): a pushed branch without one has no counts until
+    // 同步 or 拉取 fetches it into one.
     let branchUpstream =
       pushed?.tracking != nil ? await aheadBehind(cwd, pushed!.tracking!, "refs/heads/\(branch)") : nil
-    async let protectedFound = baseProtection(cwd, remote: baseRemote, base: base)
+    async let protectedFound = baseProtection(cwd, baseOnRemote)
     async let ghFound = gh.detect()
     async let onGitHubFound = onGitHub(cwd, remote: remote)
     let (baseProtected, ghState, remoteOnGitHub) = await (protectedFound, ghFound, onGitHubFound)
@@ -238,7 +244,8 @@ public actor ShipService {
         baseUnpushed: baseCounts?.ahead, openPr: await prs.openPrNumber(target.worktree), head: head, gh: ghState,
         remoteOnGitHub: remoteOnGitHub, operation: operation, behindBase: behindBase,
         baseConflicts: check.map { $0.conflicts.map(\.path) }, pushed: pushed != nil,
-        upstream: branchUpstream.map { ShipUpstream(ahead: $0.ahead, behind: $0.behind) }, baseRemote: baseRemote,
+        upstream: branchUpstream.map { ShipUpstream(ahead: $0.ahead, behind: $0.behind) },
+        baseRemote: baseOnRemote?.remote,
         pullFrom: pushed.map { ShipRules.remoteName(remote: $0.remote, remoteRef: $0.remoteRef) }))
   }
 

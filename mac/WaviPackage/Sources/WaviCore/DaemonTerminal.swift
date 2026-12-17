@@ -391,10 +391,11 @@ public final class DaemonTerminal {
   /// End synchronized output, reset the pen, clear screen and scrollback, home the cursor.
   nonisolated static let cleanSlate = "\u{1b}[?2026l\u{1b}[0m\u{1b}[2J\u{1b}[3J\u{1b}[H"
 
-  /// The daemon's screen, with the program's input modes and title, replacing whatever the view showed.
+  /// The daemon's screen, with the program's input modes and title, replacing whatever the view showed; last the start
+  /// of a sequence the live output goes on to complete.
   nonisolated public static func reattachPayload(_ screen: HostScreen) -> String {
     let title = screen.title.map { "\u{1b}]2;\(safeTitle($0))\u{07}" } ?? ""
-    return cleanSlate + screen.data + screen.modes + title
+    return cleanSlate + screen.data + screen.modes + title + (screen.cut ?? "")
   }
 
   /// A title must not carry control characters into its OSC sequence (they could end it early).

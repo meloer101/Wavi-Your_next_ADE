@@ -377,11 +377,11 @@ public actor PullRequestService {
 
   /// After a merge (and in 同步): fetch the base (unless the caller just fetched `remote`), then fast-forward the local
   /// base branch when nothing is in the way. A base with nothing new does not move and is fine.
-  public func catchUpBase(_ cwd: String, remote: String, base: String, fetched: Bool = false) async -> CatchUp {
-    let tracking = "refs/remotes/\(remote)/\(base)"
-    let name = "\(remote)/\(base)"
+  public func catchUpBase(_ cwd: String, _ on: BaseOnRemote, base: String, fetched: Bool = false) async -> CatchUp {
+    let tracking = on.tracking
+    let name = on.name
     if !fetched {
-      let ran = await bases.fetchBase(cwd, remote: remote, remoteRef: "refs/heads/\(base)", tracking: tracking)
+      let ran = await bases.fetchBase(cwd, remote: on.remote, remoteRef: on.remoteRef, tracking: tracking)
       if ran.code != 0 {
         let why = GitFailures.classify(
           .fetch, PullRequestRules.failureOutput(stdout: ran.stdout, stderr: ran.stderr), base: base, lang: lang)
@@ -397,7 +397,7 @@ public actor PullRequestService {
   /// After a PR merged: the base catches up from the remote it is pushed to and tracks, not from the fork the branch
   /// was published to. nil when the base has no such remote.
   func catchUpMergedBase(_ cwd: String, branch: String?, base: String) async -> CatchUp? {
-    guard let remote = await remotes.baseRemoteFor(cwd, branch: branch, base: base) else { return nil }
-    return await catchUpBase(cwd, remote: remote, base: base)
+    guard let on = await remotes.baseOnRemote(cwd, branch: branch, base: base) else { return nil }
+    return await catchUpBase(cwd, on, base: base)
   }
 }

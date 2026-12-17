@@ -34,6 +34,9 @@ final class PanelTerminals {
   private(set) var requests: [String: HostSpawnRequest] = [:]
   /// The tab the user last picked or opened: it takes the keyboard; one shown when the view opens does not.
   private(set) var focused: String?
+  /// The windows whose 终端 view shows each shell: a shell's view is drawn in one window at a time, the one that
+  /// showed it last (ROADMAP N6 G2).
+  private(set) var hosts = WindowHosts()
 
   /// Highest number handed out per worktree this run, so a closed tab's id (its process may still be ending) is not
   /// reused.
@@ -58,6 +61,33 @@ final class PanelTerminals {
   func tabs(_ worktreeId: String) -> Tabs { worktrees[worktreeId] ?? Tabs() }
 
   func title(_ id: String) -> String { titles[id] ?? Self.shellName }
+
+  /// Whether the window draws the shell (another window's 终端 view showed it after this one: it is drawn there).
+  func draws(_ id: String, window: String) -> Bool { hosts.draws(id, window: window) }
+
+  /// A window's 终端 view shows the shell (nil: none), in place of `previous`.
+  func host(_ id: String?, window: String, previous: String? = nil) {
+    var next = hosts
+    if let previous, previous != id { next.unhost(previous, window: window) }
+    if let id { next.host(id, window: window) }
+    if next != hosts { hosts = next }
+  }
+
+  /// A window went (its views may go without `onDisappear`): the shells it showed are drawn where they were shown
+  /// before.
+  func forget(window: String) {
+    var next = hosts
+    next.forget(window: window)
+    if next != hosts { hosts = next }
+  }
+
+  /// A window's 终端 view went: the shell it showed is drawn where it was shown before, if anywhere.
+  func unhost(_ id: String?, window: String) {
+    guard let id else { return }
+    var next = hosts
+    next.unhost(id, window: window)
+    if next != hosts { hosts = next }
+  }
 
   /// The worktree the panel works on: the shown session's; with `-WaviPreview` the group's folder stands for it.
   func worktree(for context: InspectorContext) -> PanelWorktree? {

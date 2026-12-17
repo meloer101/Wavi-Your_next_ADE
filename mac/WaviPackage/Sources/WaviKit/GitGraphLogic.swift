@@ -300,12 +300,15 @@ public enum GitGraph {
     ref.jsStarts(with: "refs/heads/") ? ref.jsDropFirst(11) : ref.jsDroppingPrefix("refs/remotes/")
   }
 
-  /// The remote ref `originAhead` asks git about: `refs/remotes/origin/<name>` when the local branch (at `local`) and
-  /// origin's (at `origin`) both exist, differ, and this is not origin's own branch checked out; nil otherwise.
-  public static func originAheadCandidate(name: String, branch: String?, local: String?, origin: String?) -> String? {
-    guard let local, !local.isEmpty, let origin, !origin.isEmpty, local != origin else { return nil }
-    if let branch, "origin/\(name)".jsEquals(branch) { return nil }
-    return "refs/remotes/origin/\(name)"
+  /// The remote ref `remoteAhead` asks git about: `counterpart` (the local branch on the remote it is read from, as
+  /// `refs/remotes/<remote>/<name>`) when the local branch (at `local`) and that ref (at `remote`) both exist, differ,
+  /// and this is not that remote branch checked out; nil otherwise.
+  public static func remoteAheadCandidate(counterpart: String, branch: String?, local: String?, remote: String?)
+    -> String?
+  {
+    guard let local, !local.isEmpty, let remote, !remote.isEmpty, local != remote else { return nil }
+    if let branch, "refs/remotes/\(branch)".jsEquals(counterpart) { return nil }
+    return counterpart
   }
 
   /// The bases 已提交 tries in order: the session's base (when a valid name), the default branch, HEAD's upstream.

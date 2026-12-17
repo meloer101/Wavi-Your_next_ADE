@@ -135,12 +135,14 @@ public struct GitGraphService: Sendable {
     return try await readRefs(cwd).signature
   }
 
-  /// 拉取: `git fetch --all --prune`; '' when it went through, else what git printed (or the not-a-repo text).
+  /// 拉取: `git fetch --all --prune` with what the user's git config would change about it pinned, tags followed as git
+  /// does (`PinnedGit.fetchFollowingTags`: the graph draws tags); '' when it went through, else what git printed (or the
+  /// not-a-repo text).
   public func fetchAll(_ root: String) async throws -> String {
     guard let cwd = try await topLevel(root) else { return GitGraph.notRepo(lang) }
     do {
       _ = try await git(
-        cwd, ["fetch", "--all", "--prune", "--quiet"], timeoutMs: GitGraph.fetchTimeoutMs,
+        cwd, PinnedGit.fetchFollowingTags("--all", "--prune", "--quiet"), timeoutMs: GitGraph.fetchTimeoutMs,
         env: await runner.pushEnv(cwd))
       return ""
     } catch {
@@ -166,36 +168,57 @@ public struct GitGraphService: Sendable {
   /// Whether `git merge-base` of the two exits 0.
   func succeeds(_ cwd: String, _ args: [String]) async -> Bool { (try? await git(cwd, args)) != nil }
 
-  /// `refs/remotes/origin/<name>` when the local branch differs from it only by being behind.
-  func originAhead(_ cwd: String, name: String, branch: String?, local: String?, origin: String?) async -> String? {
-    guard let remote = GitGraph.originAheadCandidate(name: name, branch: branch, local: local, origin: origin) else {
-      return nil
-    }
-    return await succeeds(cwd, ["merge-base", "--is-ancestor", "refs/heads/\(name)", remote]) ? remote : nil
+  /// `counterpart` when the local branch `name` differs from it only by being behind.
+  func remoteAhead(_ cwd: String, name: String, counterpart: String, branch: String?, local: String?, remote: String?)
+    async -> String?
+  {
+    guard
+      let candidate = GitGraph.remoteAheadCandidate(
+        counterpart: counterpart, branch: branch, local: local, remote: remote)
+    else { return nil }
+    return await succeeds(cwd, ["merge-base", "--is-ancestor", "refs/heads/\(name)", candidate]) ? candidate : nil
   }
 
-  /// What 已提交 compares a local base branch against: `refs/heads/<base>`, or `refs/remotes/origin/<base>` when the
-  /// local one is only behind it. The ship preflight counts against the same ref.
+  /// The local branch `name` on the remote it is read from (`baseOnRemote`: origin/master for a main that tracks
+  /// it, the base's remote for a branch published on a fork), as a remote-tracking ref; nil without a remote.
+  static func counterpart(_ config: RemoteConfig, name: String, branch: String?) -> String? {
+    GitBaseRules.baseOnRemote(config, branch: branch, base: name)?.tracking
+  }
+
+  /// What 已提交 compares a local base branch against: `refs/heads/<base>`, or the base on its remote
+  /// (`refs/remotes/<remote>/<name there>`) when the local one is only behind it. The ship preflight counts against the
+  /// same ref.
   public func baseCompareRef(_ cwd: String, base: String, branch: String?) async -> String {
     func tip(_ ref: String) async -> String? {
       let out = (await gitOrEmpty(cwd, ["rev-parse", "--verify", "--quiet", "\(ref)^{commit}"])).jsTrimmed
       return out.isEmpty ? nil : out
     }
-    async let local = tip("refs/heads/\(base)")
-    async let origin = tip("refs/remotes/origin/\(base)")
-    let (l, o) = await (local, origin)
-    return await originAhead(cwd, name: base, branch: branch, local: l, origin: o) ?? "refs/heads/\(base)"
+    let local = "refs/heads/\(base)"
+    let config = await GitRemote(runner: runner).remoteConfig(cwd)
+    guard let counterpart = Self.counterpart(config, name: base, branch: branch) else { return local }
+    async let localTip = tip(local)
+    async let remoteTip = tip(counterpart)
+    let (l, r) = await (localTip, remoteTip)
+    return await remoteAhead(cwd, name: base, counterpart: counterpart, branch: branch, local: l, remote: r) ?? local
   }
 
   /// The base 已提交 compares against: the first candidate that exists, is not this branch and shares history with
-  /// HEAD (a local base behind its origin counterpart is replaced by the remote one).
+  /// HEAD (a local base behind its counterpart on its remote is replaced by the remote one).
   func pickBase(_ cwd: String, branch: String?, candidates: [String?], refs: [GitGraphRef]) async -> String? {
+    // Read once, when a local candidate first needs it.
+    var config: RemoteConfig?
     for candidate in candidates where GitGraph.isBaseCandidate(candidate, branch: branch) {
       let name = candidate!
       guard var ref = GitGraph.refFor(name, refs: refs) else { continue }
       if let local = refs.first(where: { $0.kind == .local && $0.name.jsEquals(name) }) {
-        let upstream = refs.first { $0.kind == .remote && $0.name.jsEquals("origin/\(name)") }
-        ref = await originAhead(cwd, name: name, branch: branch, local: local.hash, origin: upstream?.hash) ?? ref
+        if config == nil { config = await GitRemote(runner: runner).remoteConfig(cwd) }
+        if let config, let counterpart = Self.counterpart(config, name: name, branch: branch) {
+          let upstream = refs.first { $0.kind == .remote && "refs/remotes/\($0.name)".jsEquals(counterpart) }
+          ref =
+            await remoteAhead(
+              cwd, name: name, counterpart: counterpart, branch: branch, local: local.hash, remote: upstream?.hash)
+            ?? ref
+        }
       }
       if await succeeds(cwd, ["merge-base", ref, "HEAD"]) { return ref }
     }

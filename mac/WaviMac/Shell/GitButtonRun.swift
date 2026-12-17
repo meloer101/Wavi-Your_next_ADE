@@ -236,8 +236,9 @@ extension GitButtons {
 
   private func update(_ c: StepContext) async -> Outcome {
     switch await services.ship.syncWorktree(.object(c.target)) {
-    case .synced(_, let baseNotCaughtUp):
-      return .done(String(ui: "已从 \(c.base) 更新"), baseNotCaughtUp)
+    case .synced(let onto, let baseNotCaughtUp):
+      // The ref it really aligned with: origin/<base> when the local base could not catch up.
+      return .done(String(ui: "已从 \(onto.onto) 更新"), baseNotCaughtUp)
     case .blocked(let message):
       return failed(c, message)
     case .failed(let failure):
@@ -542,7 +543,7 @@ enum AgentInput {
         throw GitStepError(String(ui: "会话还没有启动"))
       }
       // The user's click: the turn it starts is theirs (GuiEntry.send notes it).
-      backend.send(text, attachments: [])
+      Task { _ = await backend.send(text, attachments: []) }
       note(session, text)
       return
     }
