@@ -638,7 +638,10 @@
       failing.draft.text = "试试"
       failing.send()
       let shownBefore = failing.pendingSend != nil && !failing.isEmpty
-      for _ in 0..<20 where failing.pendingSend != nil { await Task.yield() }
+      // The failed turn's busy on and off can reach the chat before the send's result.
+      failing.busy = true
+      failing.busy = false
+      for _ in 0..<20 where failing.notice == nil { await Task.yield() }
       check(
         "a failed send goes back into the composer",
         shownBefore && failing.pendingSend == nil && failing.draft.text == "试试" && failing.notice == "没发出去",

@@ -351,8 +351,6 @@ struct PendingSendState {
   /// The turn it started has begun: when that turn ends without the agent's copy (a message the agent keeps no copy
   /// of), it goes.
   var began = false
-  /// The composer as it was, put back when the send fails.
-  let draft: DraftState
 }
 
 /// Figma 147L: a workflow run waiting for 运行 (its permission prompt).
@@ -564,13 +562,14 @@ final class ChatSession {
       var pendingId: String?
       if !willQueue {
         let user = UserItemState(id: "gui-pending-\(UUID().uuidString)", text: text, files: files, at: Self.now())
-        pendingSend = PendingSendState(user: user, users: Self.sentUsers(items), draft: draft)
+        pendingSend = PendingSendState(user: user, users: Self.sentUsers(items))
         launch?.id = user.id
         pendingId = user.id
       }
+      let sent = draft
       Task {
         let result = await backend.send(text, attachments: files)
-        settle(result, pendingId: pendingId)
+        settle(result, pendingId: pendingId, draft: sent)
       }
     } else {
       items.append(.user(UserItemState(id: UUID().uuidString, text: text, files: files, at: Self.now())))
@@ -579,18 +578,17 @@ final class ChatSession {
   }
 
   /// What became of a send: queued behind a turn, it is drawn in the queue instead; failed, the reason shows under the
-  /// transcript and a message that was drawn at once goes back into an empty composer.
-  private func settle(_ result: GuiSendResult, pendingId: String?) {
-    let mine = pendingSend.flatMap { $0.user.id == pendingId ? $0 : nil }
-    switch result {
-    case .ok(let queued):
-      if queued, mine != nil { pendingSend = nil }
-    case .failed(let reason):
-      notice = reason
-      guard let mine else { return }
-      pendingSend = nil
-      if draft.isEmpty { draft = mine.draft }
+  /// transcript and a message that was drawn at once goes back into an empty composer (`draft`, the composer as it
+  /// was), even when the failed turn's end already took the drawn one away.
+  private func settle(_ result: GuiSendResult, pendingId: String?, draft sent: DraftState) {
+    guard let pendingId else {
+      if case .failed(let reason) = result { notice = reason }
+      return
     }
+    if pendingSend?.user.id == pendingId, result != .ok(queued: false) { pendingSend = nil }
+    guard case .failed(let reason) = result else { return }
+    notice = reason
+    if draft.isEmpty { draft = sent }
   }
 
   /// Your messages the agent has (not the ones waiting in the queue).
