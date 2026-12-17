@@ -5,6 +5,7 @@
 # checks (a shared one is locked while another build runs). While the app is running, a detached waiter swaps the build
 # in once the author quits it and opens it again; a newer run replaces an older waiter. Log: wavi-test-build/log.
 set -euo pipefail
+self="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 root="$HOME/Library/Caches/wavi-test-build"
 target="$HOME/Applications/Wavi Native Test.app"
 staged="$root/WaviMac.app"
@@ -33,7 +34,7 @@ until mkdir "$root/lock" 2>/dev/null; do
 done
 trap 'rmdir "$root/lock"' EXIT
 
-git_dir=$(git -C "$(dirname "$0")" rev-parse --path-format=absolute --git-common-dir)
+git_dir=$(git -C "$(dirname "$self")" rev-parse --path-format=absolute --git-common-dir)
 src="$root/src"
 [ -d "$src" ] || git --git-dir="$git_dir" worktree add -q --detach "$src" main
 git -C "$src" checkout -q --detach main
@@ -60,7 +61,7 @@ if [ -f "$root/waiter.pid" ]; then kill "$(cat "$root/waiter.pid")" 2>/dev/null 
 rm -rf "$staged"
 ditto "$built" "$staged"
 echo "$commit" >"$root/built"
-cp "$0" "$root/install-test.sh"
+cp "$self" "$root/install-test.sh"
 if running; then
   (nohup /bin/bash "$root/install-test.sh" --swap 1 >>"$root/log" 2>&1 & echo $! >"$root/waiter.pid")
   echo "Wavi Native Test is running: main $commit goes in when it is quit, and it opens again"
