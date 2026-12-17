@@ -1,5 +1,6 @@
-// The toolbar's drop-down menus as one Liquid Glass panel (Figma 150A git ⌄, 150B …): rows with an SF Symbol, the
-// label and a shortcut or ↑N / ↓N, groups split by a hairline, a row that cannot run greyed with why as its tooltip.
+// The toolbar's git ⌄ menu as a Liquid Glass panel (Figma 150A; … was one too until PRD v1.350): rows with an SF
+// Symbol, the label and a shortcut or ↑N / ↓N, groups split by a hairline, a row that cannot run greyed with why as its
+// tooltip.
 // It opens on the toolbar's bottom edge, on the button's leading edge or, at the window's trailing edge, its trailing
 // one (WaviKit's MenuPlacement). It behaves like a system menu without taking the keyboard from the window: ↑ / ↓
 // move (skipping greyed rows, wrapping), ⏎ or space runs the highlighted row, a row's own shortcut runs it, Esc, a

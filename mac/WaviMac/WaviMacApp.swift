@@ -143,6 +143,7 @@ struct WaviMacApp: App {
       WindowSnapshot.scheduleIfRequested()
       WheelCheck.scheduleIfRequested()
       GlassMenuCheck.scheduleIfRequested()
+      MoreBarCheck.scheduleIfRequested()
       TerminalLayoutCheck.scheduleIfRequested()
       KeyCheck.scheduleIfRequested(chats, session: launch.session ?? "cookie")
       PromptCheck.scheduleIfRequested(prompts, chats, session: launch.session ?? "cookie")

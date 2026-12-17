@@ -1,7 +1,7 @@
 // Files into a running session by hand (PRD F19; src/renderer/terminal/file-input.ts, session-io.ts `insertPaths` /
-// `insertIntoTerminal`): the toolbar's paperclip, files dropped on its terminal (from Finder or the 文件 view, folders
-// too), or ⌘V of files copied in Finder or of a picture (a screenshot copied with ⌃⇧⌘4, an image copied in a browser),
-// which is saved to a file first (PastedImages). Their paths go into the input line the way each agent turns image
+// `insertIntoTerminal`): the paperclip in the toolbar's … row, files dropped on its terminal (from Finder or the 文件
+// view, folders too), or ⌘V of files copied in Finder or of a picture (a screenshot copied with ⌃⇧⌘4, an image copied
+// in a browser), which is saved to a file first (PastedImages). Their paths go into the input line the way each agent turns image
 // paths into attachments (WaviKit's TerminalAttachments); a GUI session's composer takes them as attachments. The 文件
 // view's 插入路径到终端 types `@<path> ` the same way, unless a confirmation or choice menu is over the input line. The
 // right panel's shells take no files (TerminalArea.tsx attaches file input to session terminals only).
@@ -188,22 +188,6 @@ enum TerminalFileInput {
     SessionInput.noteInserted(session)
     TerminalInput.typed?(session, data)
     return true
-  }
-}
-
-/// The toolbar's paperclip (Figma 143A; SessionHeader.tsx): its own glass capsule, the files' paths into the session
-/// shown when it is pressed (read then, so a switch leaves the button as it is).
-struct AttachFilesButton: View {
-  let panes: PaneLayout
-
-  var body: some View {
-    Button { [panes] in
-      let session = panes.current
-      if !session.isEmpty { TerminalFileInput.pick(session: session) }
-    } label: {
-      Label("添加文件或文件夹", systemImage: "paperclip")
-    }
-    .help(Text("添加文件或文件夹 · 也可以拖进终端，或 ⌘V 粘贴截图"))
   }
 }
 
