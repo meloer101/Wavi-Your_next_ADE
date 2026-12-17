@@ -534,8 +534,8 @@ final class ChatSession {
     self.contextUsed = contextUsed
   }
 
-  /// The transcript's blocks (model.ts `buildFeed`) and the finished turns' ends; reading it observes `items`,
-  /// `pendingSend` and `busy`.
+  /// The transcript's blocks (model.ts `buildFeed`), the finished turns' ends and the task list shown on its own;
+  /// reading it observes `items`, `pendingSend` and `busy`.
   var layout: TranscriptLayout {
     let items = items
     let pending = pendingSend
@@ -544,7 +544,7 @@ final class ChatSession {
     let blocks = TranscriptBlock.blocks(of: Self.withPending(items, pending))
     let layout = TranscriptLayout(
       blocks: blocks, ends: TranscriptBlock.turnEnds(blocks, ongoing: busy),
-      tasks: busy ? TranscriptBlock.taskList(in: items) : nil)
+      tasks: TranscriptBlock.taskList(in: items, busy: busy))
     blockCache = layout
     return layout
   }
