@@ -123,6 +123,9 @@ enum ChatTypeface {
 /// default 13 is 138A2's 13 pt (PRD v1.323); lines keep 138A2's 19 / 13 leading.
 enum ChatSize {
   static let key = "appearance.chat.fontSize"
+  /// The native app's default (PRD v1.351: 14, the body size the chat's type scale is drawn at); the settings file's
+  /// shared default (`AppSettings`, the Electron app's) stays 13.
+  static let standard: Double = 14
 
   static func points(_ size: Double) -> CGFloat {
     CGFloat(min(max(size, AppSettings.chatFontSizeRange.lowerBound), AppSettings.chatFontSizeRange.upperBound))
@@ -153,7 +156,7 @@ extension EnvironmentValues {
   @Entry var chatLatinFont = ChatTypeface.defaultLatin
   @Entry var chatCJKFont = ChatTypeface.defaultCJK
   /// 设置 · 外观's 对话字号 (ChatSize), set by the main window.
-  @Entry var chatSize = AppSettings.defaults.appearance.chat.fontSize
+  @Entry var chatSize = ChatSize.standard
   /// 设置 · 外观's 对话宽度 (ChatColumn), set by the main window.
   @Entry var chatWidth = AppSettings.defaults.appearance.chat.width
 }
@@ -168,7 +171,7 @@ struct AppearancePane: View {
   @AppStorage("appearance.ligatures") private var ligatures = AppSettings.defaults.appearance.ligatures
   @AppStorage(ChatTypeface.latinKey) private var chatLatinFont = ChatTypeface.defaultLatin
   @AppStorage(ChatTypeface.cjkKey) private var chatCJKFont = ChatTypeface.defaultCJK
-  @AppStorage(ChatSize.key) private var chatSize = AppSettings.defaults.appearance.chat.fontSize
+  @AppStorage(ChatSize.key) private var chatSize = ChatSize.standard
   @AppStorage(ChatWeight.key) private var chatWeight = AppSettings.defaults.appearance.chat.fontWeight
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   @AppStorage("appearance.screenReader") private var screenReader = AppSettings.defaults.appearance.screenReader

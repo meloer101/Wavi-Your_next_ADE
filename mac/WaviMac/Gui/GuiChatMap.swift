@@ -219,7 +219,8 @@ final class GuiChatMap {
       return .tool(
         ToolItemState(
           id: tool.id, name: tool.name, arg: tool.arg, state: state, diff: (tool.diff ?? tool.files?.first).map(diff),
-          todos: tool.todos?.map(todo), at: tool.at, ms: tool.ms, images: tool.images ?? []))
+          todos: tool.todos?.map(todo), at: tool.at, ms: tool.ms, images: tool.images ?? [], output: tool.output,
+          input: tool.input, exit: tool.exit))
     case .system(let system):
       return .system(id: system.id, text: system.text)
     case .unknown:
@@ -228,7 +229,30 @@ final class GuiChatMap {
   }
 
   static func diff(_ diff: FileDiff) -> FileDiffState {
-    FileDiffState(path: diff.path, lines: diff.hunks.flatMap(\.lines), added: diff.added, removed: diff.removed)
+    var numbers: [Int?] = []
+    for hunk in diff.hunks {
+      var old = Int(hunk.oldStart)
+      var new = Int(hunk.newStart)
+      for line in hunk.lines {
+        switch line.first {
+        case "\\":
+          // `\ No newline at end of file`: no line of the file.
+          numbers.append(nil)
+        case "-":
+          numbers.append(old)
+          old += 1
+        case "+":
+          numbers.append(new)
+          new += 1
+        default:
+          numbers.append(new)
+          old += 1
+          new += 1
+        }
+      }
+    }
+    return FileDiffState(
+      path: diff.path, lines: diff.hunks.flatMap(\.lines), added: diff.added, removed: diff.removed, numbers: numbers)
   }
 
   private static func todo(_ todo: ChatTodo) -> TodoState {
@@ -345,18 +369,25 @@ struct LiveMarkdown {
     return AgentText(markdown: text, blocks: blocks + rest)
   }
 
-  /// Where the text after the last finished blank line outside a fence starts; nil when there is none.
+  /// Where the text after the last finished blank line outside a fence and an Insight block starts; nil when there is
+  /// none. An Insight block is one callout until its closing line comes (as T3 Code's stream keeps it one block).
   static func lastBreak(_ text: String) -> String.Index? {
     var fences = 0
+    var insight = false
     var cut: String.Index?
     var lineStart = text.startIndex
     // Only whole lines: the last one may still be written.
     while let newline = text[lineStart...].firstIndex(of: "\n") {
-      let line = text[lineStart..<newline].trimmingCharacters(in: .whitespaces)
+      let raw = String(text[lineStart..<newline])
+      let line = raw.trimmingCharacters(in: .whitespaces)
       let next = text.index(after: newline)
       if line.hasPrefix("```") || line.hasPrefix("~~~") {
         fences += 1
-      } else if line.isEmpty, fences % 2 == 0, lineStart > text.startIndex {
+      } else if fences % 2 == 0, !insight, ChatMarkdown.isInsightOpen(raw) {
+        insight = true
+      } else if insight, fences % 2 == 0, ChatMarkdown.isInsightClose(raw) {
+        insight = false
+      } else if line.isEmpty, fences % 2 == 0, !insight, lineStart > text.startIndex {
         cut = next
       }
       lineStart = next

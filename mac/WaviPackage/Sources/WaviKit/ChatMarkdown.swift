@@ -1,6 +1,7 @@
 // The chat's Markdown at block level (PRD F23, Figma 147; src/renderer/gui/ChatMarkdown.tsx draws GitHub Markdown with
 // react-markdown): headings, paragraphs, fenced code with its language, lists (ordered, task items, nested by indent),
-// quotes, tables and rules. Inline styles stay in each block's text, for the app's inline Markdown. And the composer's
+// quotes, tables and rules; GitHub's alerts (`> [!NOTE]`) and Claude Code's `★ Insight ───` blocks as callouts (PRD
+// v1.351, as T3 Code draws them). Inline styles stay in each block's text, for the app's inline Markdown. And the composer's
 // Markdown input (src/renderer/gui/ComposerEditor.tsx, a rich editor there): a list goes on to its next item, a code fence
 // keeps ⏎ a newline. Pure.
 
@@ -13,6 +14,14 @@ public enum ChatMarkdownBlock: Hashable, Sendable {
   case quote([ChatMarkdownBlock])
   case table(header: [String], alignments: [ChatMarkdownAlignment], rows: [[String]])
   case rule
+  /// A GitHub alert (a quote whose first line is `[!NOTE]` …) or an Insight block (from a `★ Insight ───` line to a
+  /// `───` line, either in backticks or not; one not closed yet runs to the end), with the blocks inside it.
+  case callout(ChatCallout, [ChatMarkdownBlock])
+}
+
+/// The kinds of callout: GitHub's five alerts and Claude Code's Insight (its explanatory output style).
+public enum ChatCallout: String, Hashable, Sendable, CaseIterable {
+  case note, tip, important, warning, caution, insight
 }
 
 public struct ChatMarkdownItem: Hashable, Sendable {
@@ -58,6 +67,22 @@ public enum ChatMarkdown {
           flush()
           out.append(heading)
           i += 1
+        } else if ChatMarkdown.isInsightOpen(line) {
+          flush()
+          i += 1
+          var inner: [String] = []
+          var fenced = false
+          while i < lines.count {
+            // A `───` line inside a code fence of the block is code, not its end.
+            if !fenced, ChatMarkdown.isInsightClose(lines[i]) {
+              i += 1
+              break
+            }
+            if ChatMarkdown.fence(lines[i]) != nil { fenced.toggle() }
+            inner.append(lines[i])
+            i += 1
+          }
+          out.append(.callout(.insight, ChatMarkdown.blocks(inner.joined(separator: "\n"))))
         } else if ChatMarkdown.isRule(trimmed) {
           flush()
           out.append(.rule)
@@ -73,7 +98,11 @@ public enum ChatMarkdown {
             quoted.append(String(rest))
             i += 1
           }
-          out.append(.quote(ChatMarkdown.blocks(quoted.joined(separator: "\n"))))
+          if let first = quoted.first, let kind = ChatMarkdown.alert(first) {
+            out.append(.callout(kind, ChatMarkdown.blocks(quoted.dropFirst().joined(separator: "\n"))))
+          } else {
+            out.append(.quote(ChatMarkdown.blocks(quoted.joined(separator: "\n"))))
+          }
         } else if ChatMarkdown.listMarker(line) != nil {
           flush()
           out.append(list())
@@ -189,6 +218,41 @@ public enum ChatMarkdown {
     // A closing run of #s goes.
     while text.hasSuffix("#") { text.removeLast() }
     return .heading(level: hashes, text: text.trimmingCharacters(in: .whitespaces))
+  }
+
+  /// A quote's first line naming a GitHub alert: `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`.
+  static func alert(_ line: String) -> ChatCallout? {
+    let t = line.trimmingCharacters(in: .whitespaces)
+    guard t.hasPrefix("[!"), t.hasSuffix("]") else { return nil }
+    let name = t.dropFirst(2).dropLast().lowercased()
+    guard let kind = ChatCallout(rawValue: name), kind != .insight else { return nil }
+    return kind
+  }
+
+  /// Claude Code's `★ Insight ─────` line (up to three spaces in, in backticks or not) that opens an Insight block.
+  public static func isInsightOpen(_ line: String) -> Bool {
+    guard let t = insightLine(line), t.hasPrefix("★ Insight") else { return false }
+    let rule = t.dropFirst("★ Insight".count).trimmingCharacters(in: .whitespaces)
+    return rule.count >= 3 && rule.allSatisfy { $0 == "─" } && t.dropFirst("★ Insight".count).first == " "
+  }
+
+  /// The `─────` line that closes an Insight block.
+  public static func isInsightClose(_ line: String) -> Bool {
+    guard let t = insightLine(line) else { return false }
+    return t.count >= 3 && t.allSatisfy { $0 == "─" }
+  }
+
+  /// A line up to three spaces in, without the backticks around it and its trailing spaces.
+  private static func insightLine(_ line: String) -> String? {
+    let indent = line.prefix(while: { $0 == " " }).count
+    guard indent <= 3 else { return nil }
+    var t = Substring(line.dropFirst(indent))
+    while t.last == " " || t.last == "\t" { t = t.dropLast() }
+    if t.hasPrefix("`") {
+      guard t.count >= 2, t.hasSuffix("`") else { return nil }
+      t = t.dropFirst().dropLast()
+    }
+    return String(t)
   }
 
   static func isRule(_ trimmed: String) -> Bool {

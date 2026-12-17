@@ -286,7 +286,7 @@ final class ComposerTextView: NSTextView {
   }
 
   /// The size the text is drawn at (the placeholder's too).
-  private var chatSize = AppSettings.defaults.appearance.chat.fontSize
+  private var chatSize = ChatSize.standard
 
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)

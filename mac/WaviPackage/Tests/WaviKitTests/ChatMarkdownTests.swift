@@ -104,3 +104,57 @@ import Testing
   #expect(ChatMarkdown.inCodeFence("```\n", caret: 4))
   #expect(!ChatMarkdown.inCodeFence("", caret: 0))
 }
+
+@Test func alertsAndInsightsAreCallouts() {
+  let text = """
+    > [!NOTE]
+    > Restart the server.
+
+    > [!warning]
+    > Old tokens expire.
+
+    > [!NOPE]
+    > stays a quote
+
+    `★ Insight ─────────────────────────────────────`
+    - one
+    - two
+    `─────────────────────────────────────────────────`
+    after
+
+    ★ Insight ───
+    still open
+    """
+  #expect(
+    ChatMarkdown.blocks(text) == [
+      .callout(.note, [.paragraph("Restart the server.")]),
+      .callout(.warning, [.paragraph("Old tokens expire.")]),
+      .quote([.paragraph("[!NOPE]\nstays a quote")]),
+      .callout(
+        .insight,
+        [
+          .list(
+            ordered: false,
+            items: [
+              ChatMarkdownItem(number: nil, checked: nil, text: "one", depth: 0),
+              ChatMarkdownItem(number: nil, checked: nil, text: "two", depth: 0),
+            ])
+        ]),
+      .paragraph("after"),
+      .callout(.insight, [.paragraph("still open")]),
+    ])
+  #expect(ChatMarkdown.isInsightOpen("★ Insight ─────"))
+  #expect(!ChatMarkdown.isInsightOpen("★ Insight"))
+  #expect(!ChatMarkdown.isInsightOpen("    ★ Insight ─────"))
+  #expect(ChatMarkdown.isInsightClose("`───`"))
+  #expect(!ChatMarkdown.isInsightClose("──"))
+}
+
+@Test func anInsightRuleInsideItsCodeIsCode() {
+  let text = "★ Insight ───\n```\n───\n```\n───\nafter"
+  #expect(
+    ChatMarkdown.blocks(text) == [
+      .callout(.insight, [.code(language: nil, code: "───")]),
+      .paragraph("after"),
+    ])
+}

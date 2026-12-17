@@ -115,6 +115,106 @@
         contextUsed: 0)
     }
 
+    /// Figma 159's turn: part 0 the calls (thinking, a group, a link paragraph, the diff, a console opened), part 1 the
+    /// reply's Markdown (table, lists, quote, code, alerts, Insight).
+    static func markdownChat(part: Int) -> ChatSession {
+      let chat = blankChat()
+      func read(_ id: String, _ arg: String) -> ChatItemState { .tool(ToolItemState(id: id, name: "Read", arg: arg)) }
+      let output = """
+         RUN  v3.2.4 acme-web
+         ✓ server/auth/refresh.test.ts (7 tests) 182ms
+         ✓ server/auth/session.test.ts (5 tests) 96ms
+         Test Files  2 passed (2)
+              Tests  12 passed (12)
+        """
+      var test = ToolItemState(id: "b2", name: "Bash", arg: "pnpm vitest run auth")
+      test.output = output
+      test.input = "pnpm vitest run auth"
+      if part == 0 {
+        chat.items = [
+          .user(
+            UserItemState(
+              id: "u1", text: "刷新接口也改成读 cookie，改完跑一遍 auth 的测试",
+              files: ["~/Downloads/auth-spec.pdf"], at: ChatSession.clock(14, 20))),
+          .thinking(id: "k1", text: "token 现在存在 localStorage，refresh.ts 从 Authorization 头读。", seconds: 8),
+          read("r1", "server/auth/session.ts"), .tool(ToolItemState(id: "g1", name: "Grep", arg: "SameSite")),
+          read("r2", "docs/safari-itp.md"),
+          .text(
+            id: "t1",
+            text: AgentText(
+              "已把登录接口改成 **Set-Cookie**：`session.ts` 不再读 `localStorage`，刷新令牌由服务器写进 HttpOnly cookie，"
+                + "属性照 [MDN · Set-Cookie](https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie) 设置。"
+                + "改动在 [wavi/app#212](https://github.com/wavi/app/pull/212) 里，预发环境 [staging.wavi.dev](https://staging.wavi.dev) 已经部署。"
+            )),
+          .tool(
+            ToolItemState(
+              id: "e1", name: "Edit", arg: "server/auth/refresh.ts",
+              diff: GuiChatMap.diff(
+                FileDiff(
+                  path: "server/auth/refresh.ts",
+                  hunks: [
+                    DiffHunk(
+                      oldStart: 12, newStart: 12,
+                      lines: [
+                        "   const token = sign(user.id)", "-  return { token }", "+  res.cookie('session', token, {",
+                        "+    httpOnly: true, secure: true, sameSite: 'lax' })", "+  return { ok: true }",
+                      ])
+                  ], added: 3, removed: 1, truncated: false)))),
+          .text(id: "t2", text: AgentText("改完了，跑一下 auth 的测试。")),
+          .tool(test),
+          .text(id: "t3", text: AgentText("12 个测试都过了。")),
+        ]
+        chat.openSteps = ["b2"]
+        return chat
+      }
+      chat.items = [
+        .user(UserItemState(id: "u1", text: "改了哪些？", at: ChatSession.clock(14, 22))),
+        .text(
+          id: "t4",
+          text: AgentText(
+            """
+            改动如下：
+
+            | 文件 | 改动 | 行数 |
+            |---|---|--:|
+            | `src/auth/session.ts` | 删掉 localStorage 的读写 | −38 |
+            | `server/login.ts` | 登录时写 Set-Cookie | +24 |
+            | `test/auth.test.ts` | 新增 3 个用例 | +51 |
+
+            - 登录接口返回 Set-Cookie，响应体里不再带令牌
+              - 属性是 HttpOnly、Secure、SameSite=Lax
+            - 前端删掉 `localStorage` 的读写
+
+            > Safari 在第三方上下文里默认拦截 cookie。这次登录是同站请求，不受影响。
+
+            ```ts
+            res.cookie('session', token, {
+              httpOnly: true,
+              sameSite: 'lax',
+            })
+            ```
+
+            > [!NOTE]
+            > 开发服务器要重启一次，新的 cookie 设置才会生效。
+
+            > [!WARNING]
+            > 旧版本 App 存的令牌会在下次启动时失效，用户需要重新登录。
+
+            `★ Insight ─────────────────────────────────────`
+            - HttpOnly cookie 让页面脚本读不到令牌，XSS 偷不走它；代价是要防 CSRF，所以配了 SameSite=Lax。
+            - 刷新令牌在服务器端轮换，前端只看请求成不成功。
+            `─────────────────────────────────────────────────`
+
+            ## 接下来
+
+            1. 跑 `npm test -- auth`
+            2. 在 Safari 里登录一次，刷新页面后仍是登录状态
+            3. 合并前跑一次 `npm run check`
+            """), at: ChatSession.clock(14, 23)),
+      ]
+      return chat
+    }
+
     private static func run() async -> [Result] {
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
@@ -201,11 +301,11 @@
         "只回退代码 leaves the composer as it is", backend.rewinds.count == 2 && chat.draft.text.isEmpty,
         "draft \(chat.draft.text)")
 
-      // Folding at the transcript's line height (13 pt on 19 pt lines).
-      let line = Double(ChatSize.lineHeight(AppSettings.defaults.appearance.chat.fontSize))
+      // Folding at the transcript's line height (14 pt on 20 pt lines).
+      let line = Double(ChatSize.lineHeight(ChatSize.standard))
       check(
-        "a message folds only when 3 lines or more hide past its 10 (19 pt lines)",
-        line == 19 && !GuiFeed.foldsMessage(height: 12 * line, line: line, rows: GuiFeed.foldRows)
+        "a message folds only when 3 lines or more hide past its 10 (20 pt lines)",
+        line == 20 && !GuiFeed.foldsMessage(height: 12 * line, line: line, rows: GuiFeed.foldRows)
           && GuiFeed.foldsMessage(height: 13 * line, line: line, rows: GuiFeed.foldRows)
           && !GuiFeed.foldsMessage(height: 0, line: line, rows: GuiFeed.foldRows),
         "line \(line)")
@@ -223,12 +323,61 @@
         case .table(let header, let alignments, let rows):
           "table \(header.count)x\(rows.count) \(alignments.map(\.rawValue))"
         case .rule: "rule"
+        case .callout(let kind, _): "callout \(kind.rawValue)"
         case .pictures(let pictures): "pictures \(pictures.count)"
         }
       }
       check(
         "the agent's words are drawn as Markdown blocks",
         kinds == ["h2", "list 1.,2.", "code swift", "table 2x1 [\"leading\", \"trailing\"]"], "\(kinds)")
+
+      // PRD v1.351: callouts, the streamed Insight, diff line numbers, the transcript's rhythm, thinking's words.
+      let callouts = AgentText("> [!WARNING]\n> 小心\n\n`★ Insight ─────`\n- 一\n`─────`").blocks.map {
+        block -> String in
+        if case .callout(let kind, let inner) = block { return "\(kind.rawValue) \(inner.count)" }
+        return "other"
+      }
+      check(
+        "GitHub alerts and ★ Insight blocks are callouts (v1.351)", callouts == ["warning 1", "insight 1"],
+        "\(callouts)")
+      var streaming = LiveMarkdown()
+      let streamed = streaming.text("前面\n\n★ Insight ───\n- 一\n\n- 二\n")
+      let lastIsInsight =
+        streamed.blocks.last.map { if case .callout(.insight, _) = $0 { true } else { false } } ?? false
+      check(
+        "a streamed Insight block stays one callout across its blank lines",
+        streamed.blocks.count == 2 && lastIsInsight,
+        "\(streamed.blocks.count) blocks")
+      let numbered = GuiChatMap.diff(
+        FileDiff(
+          path: "a.ts",
+          hunks: [
+            DiffHunk(oldStart: 12, newStart: 12, lines: [" a", "-b", "+c", "+d", "\\ No newline at end of file", " e"])
+          ], added: 2,
+          removed: 1, truncated: false))
+      check(
+        "a diff's lines carry their numbers (removed: the old file's)", numbered.numbers == [12, 13, 13, 14, nil, 15],
+        "\(numbered.numbers)")
+      check(
+        "blocks are 32 around your messages, 20 between words and calls, 16 between two of a kind (157 A)",
+        Rhythm.gap(.user, .words) == 32 && Rhythm.gap(.activity, .user) == 32 && Rhythm.gap(.words, .activity) == 20
+          && Rhythm.gap(.activity, .activity) == 16 && Rhythm.gap(.words, .words) == 16, "")
+      check(
+        "thinking reads 思考了 N 秒, or 思考 without a time (157 ③ A)",
+        StepSummary.thought(seconds: 8) == "思考了 8 秒" && StepSummary.thought(seconds: nil) == "思考",
+        StepSummary.thought(seconds: 8))
+      let icons = Favicons.iconLinks(
+        "<link rel=\"shortcut icon\" href=\"/f.png\"><link rel='stylesheet' href='x.css'><LINK REL=icon HREF=a.ico>")
+      check("a page's icon links are read from its <link rel=icon> tags", icons == ["/f.png", "a.ico"], "\(icons)")
+      let asked = [
+        "https://github.com/a", "https://example.com:8443/x", "http://github.com/a", "https://localhost:3000/",
+        "https://127.0.0.1/", "https://192.168.1.1/", "https://10.0.0.5/", "https://printer.local/",
+        "https://intranet/",
+        "https://[::1]/",
+      ].map { Favicons.site(of: URL(string: $0)!)?.0 ?? "-" }
+      check(
+        "only https links to public hosts are asked for an icon, with their port",
+        asked == ["github.com", "example.com:8443", "-", "-", "-", "-", "-", "-", "-", "-"], "\(asked)")
       let lines = await CodeHighlighter.shared.lines("let x = \"a\"", language: "swift")
       let roles = (lines ?? []).flatMap { $0 }.compactMap { Highlight.role($0.kind)?.rawValue }
       let coloured = lines.map { CodeBlockView.attributed($0).runs.contains { $0.foregroundColor != nil } } ?? false
@@ -1122,6 +1271,16 @@
       opened.openSteps = ["k1"]
       opened.openThoughts = ["k1"]
       draw(dir, "153D", Frame(session: opened), opened)
+      // 159: the agent's words and calls as the author chose them (Figma 159 `2595:52720`). The links' icons are asked
+      // for first and given a few seconds (from disk after the first run).
+      for site in ["https://developer.mozilla.org/docs", "https://github.com/wavi/app"] {
+        _ = Favicons.shared.icon(for: URL(string: site)!, side: 14)
+      }
+      try? await Task.sleep(for: .seconds(6))
+      let calls = markdownChat(part: 0)
+      draw(dir, "159A", Frame(session: calls), calls)
+      let reply = markdownChat(part: 1)
+      draw(dir, "159B", Frame(session: reply), reply)
       // 147D: `/re` typed, the menu over the composer.
       let d = ChatSession.preview()["cookie"]!
       d.commands = commands
