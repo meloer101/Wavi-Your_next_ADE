@@ -1,7 +1,8 @@
 // The git split button in the session toolbar (Figma 138A, 139H menu, 139I conflict state, 139O result line; the
 // Electron app's src/renderer/session-header/GitButton.tsx): the label is the worktree's next git step and runs it
-// (also ⇧⌘M); ⌄ opens every step in a fixed order, those that cannot run greyed with why. While a step runs the button
-// keeps its name with the running glyph. The result is one line under the button, right-aligned with it.
+// (also ⇧⌘M); ⌄ opens every step in a fixed order in the toolbar's glass menu (GlassMenu.swift, Figma 150A), those
+// that cannot run greyed with why. While a step runs the button keeps its name with the running glyph. The result is
+// one line under the toolbar, right-aligned with the button.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -80,10 +81,8 @@ struct GitSplitButton: View {
   private func open(_ state: GitButtonState, _ place: GitPlace) {
     // The result line sits where the menu opens.
     buttons.dismiss(place.path)
-    guard let view = anchor?.view else { return }
-    GitMenu.popUp(GitMenu.items(state), in: view) { id in
-      Task { await buttons.run(id, place) }
-    }
+    GlassMenu.show(
+      GitMenu.glassItems(GitMenu.items(state)) { id in Task { await buttons.run(id, place) } }, from: anchor?.view)
   }
 }
 
@@ -136,58 +135,17 @@ enum GitMenu {
     }
   }
 
-  /// Pops the menu up under `view`; `run` gets the row picked.
-  static func popUp(_ groups: [[GitMenuItem]], in view: NSView, run: @escaping (GitStepId) -> Void) {
-    let target = Target(run: run)
-    let menu = NSMenu()
-    menu.autoenablesItems = false
-    for (index, group) in groups.enumerated() {
-      if index > 0 { menu.addItem(.separator()) }
-      for row in group {
-        let item = NSMenuItem(title: row.label, action: #selector(Target.pick(_:)), keyEquivalent: "")
-        item.target = target
-        item.representedObject = row.id.rawValue
-        item.isEnabled = row.enabled
-        item.toolTip = row.reason
-        if row.primary {
-          item.keyEquivalent = "m"
-          item.keyEquivalentModifierMask = [.command, .shift]
-        } else if let count = row.count {
-          item.attributedTitle = titled(row.label, count: count, enabled: row.enabled)
-        }
-        menu.addItem(item)
+  /// The rows as the glass menu's (Figma 150A): each with its step's symbol, the primary with ⇧⌘M, the others
+  /// with their ↑N / ↓N; `run` gets the row picked.
+  static func glassItems(_ groups: [[GitMenuItem]], run: @escaping (GitStepId) -> Void) -> [[GlassMenuItem]] {
+    groups.map { group in
+      group.map { row in
+        GlassMenuItem(
+          id: row.id.rawValue, title: row.label, symbol: symbol(row.id, alert: false),
+          keys: row.primary ? GlassMenuKeys(key: "m", modifiers: [.command, .shift]) : nil, count: row.count,
+          enabled: row.enabled, help: row.reason
+        ) { run(row.id) }
       }
-    }
-    let below = view.isFlipped ? view.bounds.maxY + 6 : -6
-    menu.popUp(positioning: nil, at: NSPoint(x: 0, y: below), in: view)
-    withExtendedLifetime(target) {}
-  }
-
-  /// The label with its count right-aligned where the shortcuts go, in the tertiary colour (139H's ↑2 / ↓3).
-  private static func titled(_ label: String, count: String, enabled: Bool) -> NSAttributedString {
-    let font = NSFont.menuFont(ofSize: 0)
-    let paragraph = NSMutableParagraphStyle()
-    paragraph.tabStops = [NSTextTab(textAlignment: .right, location: 200)]
-    let title = NSMutableAttributedString(
-      string: label,
-      attributes: [
-        .font: font, .paragraphStyle: paragraph,
-        .foregroundColor: enabled ? NSColor.labelColor : NSColor.disabledControlTextColor,
-      ])
-    title.append(
-      NSAttributedString(
-        string: "\t\(count)",
-        attributes: [.font: font, .paragraphStyle: paragraph, .foregroundColor: NSColor.tertiaryLabelColor]))
-    return title
-  }
-
-  private final class Target: NSObject {
-    let run: (GitStepId) -> Void
-    init(run: @escaping (GitStepId) -> Void) { self.run = run }
-
-    @objc func pick(_ item: NSMenuItem) {
-      guard let raw = item.representedObject as? String, let id = GitStepId(rawValue: raw) else { return }
-      run(id)
     }
   }
 }
@@ -315,8 +273,9 @@ struct GitButtonOverlay: ViewModifier {
   }
 }
 
-/// Where the result line goes (139O): under the git button, its trailing edge on the button's, like a popover without
-/// an arrow; with the right panel open under the button, it moves left to keep clear of the panel.
+/// Where the result line goes (139O): its top on the toolbar's bottom edge, where the ⌄ menu opens, its trailing edge
+/// on the button's, like a popover without an arrow; with the right panel open under the button, it moves left to keep
+/// clear of the panel.
 struct GitResultPlacement: View {
   let place: GitPlace
   let result: GitResult
@@ -325,7 +284,7 @@ struct GitResultPlacement: View {
   /// The line's trailing inset and top in this view; nil until the button is in the window.
   @State private var spot: CGPoint?
 
-  /// From the button's bottom edge, and from the panel's leading edge.
+  /// From the panel's leading edge.
   static let gap: CGFloat = 8
 
   var body: some View {
@@ -354,17 +313,19 @@ struct GitResultPlacement: View {
   private nonisolated static let space = "gitResult"
 
   private func placeLine() {
-    guard let view = box.view, view.window != nil, let button = GitAnchors.button(in: view.window) else {
+    guard let view = box.view, let window = view.window, let button = GitAnchors.button(in: window) else {
       spot = nil
       return
     }
     let rect = view.convert(button.bounds, from: button)
     var trailing = rect.maxX
-    if let panel = GitAnchors.panel(in: view.window) {
+    if let panel = GitAnchors.panel(in: window) {
       trailing = min(trailing, view.convert(panel.bounds, from: panel).minX - Self.gap)
     }
-    let bottom = view.isFlipped ? rect.maxY : view.bounds.height - rect.minY
-    let next = CGPoint(x: view.bounds.width - trailing, y: bottom + Self.gap)
+    // The toolbar's bottom edge, where the menu opens: the button's own view is shorter than its glass.
+    let edge = view.convert(NSPoint(x: 0, y: window.contentLayoutRect.maxY), from: nil).y
+    let top = view.isFlipped ? edge : view.bounds.height - edge
+    let next = CGPoint(x: view.bounds.width - trailing, y: top)
     if spot != next { spot = next }
   }
 }

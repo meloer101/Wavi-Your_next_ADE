@@ -105,18 +105,20 @@ import WaviKit
         "result line 已提交 2 个文件 with 撤销 (139O)",
         line?.ok == true && line?.text == "已提交 2 个文件" && line?.undo == .commit(committed),
         "\(String(describing: line))")
-      // The line sits under the button, clear of the right panel (open with -WaviInspector).
+      // The line sits under the toolbar, clear of the right panel (open with -WaviInspector).
       _ = await GitPanelCheck.wait(seconds: 5) { buttons.lineFrame != nil }
       let lineFrame = buttons.lineFrame ?? .zero
       let window = NSApp.windows.first { $0.isVisible && $0.identifier?.rawValue.hasPrefix("main") == true }
       let buttonFrame = GitAnchors.button(in: window).map { $0.convert($0.bounds, to: nil) } ?? .zero
       let panelFrame = GitAnchors.panel(in: window).map { $0.convert($0.bounds, to: nil) }
       let trailing = min(buttonFrame.maxX, (panelFrame?.minX ?? .infinity) - GitResultPlacement.gap)
+      // Its top on the toolbar's bottom edge, where the ⌄ menu opens: clear of the button's glass.
+      let toolbarBottom = window?.contentLayoutRect.maxY ?? 0
       check(
-        "result line under the button, clear of the right panel",
-        lineFrame != .zero && panelFrame != nil && lineFrame.maxY <= buttonFrame.minY
+        "result line under the toolbar, clear of the right panel",
+        lineFrame != .zero && panelFrame != nil && abs(lineFrame.maxY - toolbarBottom) < 1
           && abs(lineFrame.maxX - trailing) < 1 && !(panelFrame.map(lineFrame.intersects) ?? true),
-        "line \(lineFrame) · button \(buttonFrame) · panel \(String(describing: panelFrame))")
+        "line \(lineFrame) · toolbar bottom \(toolbarBottom) · panel \(String(describing: panelFrame))")
       if let undo = line?.undo { await buttons.takeBack(a, undo) }
       let back = await git(a.path, ["rev-parse", "HEAD"])
       let uncommitted = await git(a.path, ["status", "--porcelain"])
