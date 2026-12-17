@@ -503,9 +503,12 @@ struct WelcomeLine: View {
 
   var body: some View {
     // The sentence in the language's own order, the project set apart where it falls.
+    // Trimmed: the HStack spacing is the only gap, and an empty side (English ends on the project) takes no slot,
+    // so the line stays centred.
     let parts = String(ui: "让我们在 \("\u{1}") 中开工吧").components(separatedBy: "\u{1}")
+      .map { $0.trimmingCharacters(in: .whitespaces) }
     HStack(spacing: 8) {
-      Text(verbatim: parts.first ?? "")
+      if let first = parts.first, !first.isEmpty { Text(verbatim: first) }
       if switchable {
         Button {
           popUp(NSApp.currentEvent)
@@ -517,7 +520,7 @@ struct WelcomeLine: View {
       } else {
         chip
       }
-      if parts.count > 1 { Text(verbatim: parts[1]) }
+      if parts.count > 1, !parts[1].isEmpty { Text(verbatim: parts[1]) }
     }
     .font(.system(size: 20, weight: .semibold))
     .lineLimit(1)
