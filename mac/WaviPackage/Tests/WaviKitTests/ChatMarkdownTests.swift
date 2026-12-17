@@ -149,3 +149,12 @@ import Testing
   #expect(ChatMarkdown.isInsightClose("`───`"))
   #expect(!ChatMarkdown.isInsightClose("──"))
 }
+
+@Test func anInsightRuleInsideItsCodeIsCode() {
+  let text = "★ Insight ───\n```\n───\n```\n───\nafter"
+  #expect(
+    ChatMarkdown.blocks(text) == [
+      .callout(.insight, [.code(language: nil, code: "───")]),
+      .paragraph("after"),
+    ])
+}

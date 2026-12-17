@@ -342,16 +342,21 @@
         "\(callouts)")
       var streaming = LiveMarkdown()
       let streamed = streaming.text("前面\n\n★ Insight ───\n- 一\n\n- 二\n")
-      let lastIsInsight = streamed.blocks.last.map { if case .callout(.insight, _) = $0 { true } else { false } } ?? false
+      let lastIsInsight =
+        streamed.blocks.last.map { if case .callout(.insight, _) = $0 { true } else { false } } ?? false
       check(
-        "a streamed Insight block stays one callout across its blank lines", streamed.blocks.count == 2 && lastIsInsight,
+        "a streamed Insight block stays one callout across its blank lines",
+        streamed.blocks.count == 2 && lastIsInsight,
         "\(streamed.blocks.count) blocks")
       let numbered = GuiChatMap.diff(
         FileDiff(
-          path: "a.ts", hunks: [DiffHunk(oldStart: 12, newStart: 12, lines: [" a", "-b", "+c", "+d", " e"])], added: 2,
+          path: "a.ts",
+          hunks: [
+            DiffHunk(oldStart: 12, newStart: 12, lines: [" a", "-b", "+c", "+d", "\\ No newline at end of file", " e"])
+          ], added: 2,
           removed: 1, truncated: false))
       check(
-        "a diff's lines carry their numbers (removed: the old file's)", numbered.numbers == [12, 13, 13, 14, 15],
+        "a diff's lines carry their numbers (removed: the old file's)", numbered.numbers == [12, 13, 13, 14, nil, 15],
         "\(numbered.numbers)")
       check(
         "blocks are 32 around your messages, 20 between words and calls, 16 between two of a kind (157 A)",
@@ -364,6 +369,15 @@
       let icons = Favicons.iconLinks(
         "<link rel=\"shortcut icon\" href=\"/f.png\"><link rel='stylesheet' href='x.css'><LINK REL=icon HREF=a.ico>")
       check("a page's icon links are read from its <link rel=icon> tags", icons == ["/f.png", "a.ico"], "\(icons)")
+      let asked = [
+        "https://github.com/a", "https://example.com:8443/x", "http://github.com/a", "https://localhost:3000/",
+        "https://127.0.0.1/", "https://192.168.1.1/", "https://10.0.0.5/", "https://printer.local/",
+        "https://intranet/",
+        "https://[::1]/",
+      ].map { Favicons.site(of: URL(string: $0)!)?.0 ?? "-" }
+      check(
+        "only https links to public hosts are asked for an icon, with their port",
+        asked == ["github.com", "example.com:8443", "-", "-", "-", "-", "-", "-", "-", "-"], "\(asked)")
       let lines = await CodeHighlighter.shared.lines("let x = \"a\"", language: "swift")
       let roles = (lines ?? []).flatMap { $0 }.compactMap { Highlight.role($0.kind)?.rawValue }
       let coloured = lines.map { CodeBlockView.attributed($0).runs.contains { $0.foregroundColor != nil } } ?? false
@@ -1260,7 +1274,7 @@
       // 159: the agent's words and calls as the author chose them (Figma 159 `2595:52720`). The links' icons are asked
       // for first and given a few seconds (from disk after the first run).
       for site in ["https://developer.mozilla.org/docs", "https://github.com/wavi/app"] {
-        _ = Favicons.shared.icon(for: URL(string: site)!)
+        _ = Favicons.shared.icon(for: URL(string: site)!, side: 14)
       }
       try? await Task.sleep(for: .seconds(6))
       let calls = markdownChat(part: 0)

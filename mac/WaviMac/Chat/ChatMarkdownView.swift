@@ -85,12 +85,13 @@ struct InlineText: View {
   var line: CGFloat?
   var weight: NSFont.Weight?
   @Environment(\.chatSize) private var chatSize
+  @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     let s = ChatSize.points(chatSize)
     let points = size ?? s
     let spacing = ChatType.spacing(points, line: line ?? ChatType.bodyLine(s))
-    let drawn = Self.text(text, size: points, favicons: Favicons.shared)
+    let drawn = Self.text(text, size: points, favicons: Favicons.shared, dark: scheme == .dark)
     drawn
       .modifier(MessageFontModifier(points: size, weight: weight))
       .lineSpacing(spacing)
@@ -117,17 +118,18 @@ struct InlineText: View {
 
   /// The runs as one Text: code runs marked for their chip (a thin space each side makes room for it), links after
   /// their icon.
-  static func text(_ attributed: AttributedString, size: CGFloat, favicons: Favicons) -> Text {
+  static func text(_ attributed: AttributedString, size: CGFloat, favicons: Favicons, dark: Bool) -> Text {
     var out = Text(verbatim: "")
     for run in attributed.runs {
       var piece = AttributedString(attributed[run.range])
       if run.inlinePresentationIntent?.contains(.code) == true {
         piece.font = .system(size: ChatType.mono(size), design: .monospaced)
-        out = out + Text(verbatim: "\u{2009}") + Text(piece).customAttribute(InlineCodeChip())
+        out =
+          out + Text(verbatim: "\u{2009}") + Text(piece).customAttribute(InlineCodeChip())
           + Text(verbatim: "\u{2009}")
       } else if let url = run.link {
         piece.underlineStyle = .single
-        out = out + linkIcon(url, size: size, favicons: favicons) + Text(verbatim: "\u{2009}") + Text(piece)
+        out = out + linkIcon(url, size: size, favicons: favicons, dark: dark) + Text(verbatim: "\u{2009}") + Text(piece)
       } else {
         out = out + Text(piece)
       }
@@ -135,18 +137,11 @@ struct InlineText: View {
     return out
   }
 
-  private static func linkIcon(_ url: URL, size: CGFloat, favicons: Favicons) -> Text {
-    guard let icon = favicons.icon(for: url) else {
+  private static func linkIcon(_ url: URL, size: CGFloat, favicons: Favicons, dark: Bool) -> Text {
+    guard let image = favicons.icon(for: url, side: size, dark: dark) else {
       return Text(Image(systemName: "globe")).font(.system(size: size - 2))
     }
-    let side = size
-    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { rect in
-      let path = NSBezierPath(roundedRect: rect, xRadius: side * 0.2, yRadius: side * 0.2)
-      path.addClip()
-      icon.draw(in: rect)
-      return true
-    }
-    return Text(Image(nsImage: image)).baselineOffset(-side * 0.18)
+    return Text(Image(nsImage: image)).baselineOffset(-size * 0.18)
   }
 }
 

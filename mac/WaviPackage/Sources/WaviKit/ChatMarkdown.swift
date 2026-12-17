@@ -71,11 +71,14 @@ public enum ChatMarkdown {
           flush()
           i += 1
           var inner: [String] = []
+          var fenced = false
           while i < lines.count {
-            if ChatMarkdown.isInsightClose(lines[i]) {
+            // A `───` line inside a code fence of the block is code, not its end.
+            if !fenced, ChatMarkdown.isInsightClose(lines[i]) {
               i += 1
               break
             }
+            if ChatMarkdown.fence(lines[i]) != nil { fenced.toggle() }
             inner.append(lines[i])
             i += 1
           }

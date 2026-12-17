@@ -235,6 +235,9 @@ final class GuiChatMap {
       var new = Int(hunk.newStart)
       for line in hunk.lines {
         switch line.first {
+        case "\\":
+          // `\ No newline at end of file`: no line of the file.
+          numbers.append(nil)
         case "-":
           numbers.append(old)
           old += 1
@@ -382,7 +385,7 @@ struct LiveMarkdown {
         fences += 1
       } else if fences % 2 == 0, !insight, ChatMarkdown.isInsightOpen(raw) {
         insight = true
-      } else if insight, ChatMarkdown.isInsightClose(raw) {
+      } else if insight, fences % 2 == 0, ChatMarkdown.isInsightClose(raw) {
         insight = false
       } else if line.isEmpty, fences % 2 == 0, !insight, lineStart > text.startIndex {
         cut = next
