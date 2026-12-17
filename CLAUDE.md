@@ -5,10 +5,10 @@ macOS terminal for running many CLI coding agents (Claude Code, Codex) in parall
 **Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). Since 2026-12-16 (PRD v1.338) the author uses the native app daily: the test build `~/Applications/Wavi Native Test.app` (signed Release from main: `bash mac/install-test.sh` after each batch merge — incremental, in its own cache; while the app runs it swaps in when the author quits it and reopens it; never quit it for them), with the Electron app (`npm run app:install`) kept installed as the fallback. R0 passes after 3 days of that daily use with no WaviMac crash report in `~/Library/Logs/DiagnosticReports`; the two crash kinds never reproduced are no longer a gate (ROADMAP 「进行中：原生重写」 R0). Priority until then: what the author hits in daily use, not measurement-driven tuning. The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
 
 - Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
-- Progress: `docs/ROADMAP.md` — what is done, in progress and not started.
+- Route: `docs/ROADMAP.md` — the major route (tech stack, architecture, phases); it changes only when the route does.
 - Design source of truth: Figma `x6HGsLiMTk7fWDoKI5YkKh` — screen node IDs are in PRD §5. Use the Figma MCP (`get_design_context` / `get_screenshot`) on the exact node you are implementing.
 
-**These are the only two docs.** When a product decision changes, edit `docs/PRD.md` and add a line to its 变更记录. When you finish, add or drop work, tick or move it in `docs/ROADMAP.md` and bump its date, in the same commit as the code. Do not create task briefs, plans, acceptance records, spikes or research files; put a short brief in the session or PR instead, and fold new measured findings into PRD §6.
+**These are the only two docs.** When a product decision changes, edit `docs/PRD.md` and add a line to its 变更记录. Edit `docs/ROADMAP.md` only for a major route change, such as a new tech stack or an important architecture change; a finished feature, fix or tweak does not touch it. Do not create task briefs, plans, acceptance records, spikes or research files; put a short brief in the session or PR instead, and fold new measured findings into PRD §6.
 
 ## Commands
 
@@ -98,7 +98,7 @@ The loop:
 
 Hand-offs. The executor and Sonnet see nothing of the commander's conversation, so each one stands alone:
 
-- Brief to the executor: the goal in one sentence with its PRD section or Figma node; the approach already decided (what to reuse, where new code goes), so the executor does not decide it again; files in scope and files off limits; the exact check commands and their expected results; done means committed on its branch, the `docs/ROADMAP.md` line included, and a `wavi report` with what changed, each check's output and open questions; when the approach does not work or needs a file outside the scope, the executor reports the question and ends the turn instead of working around it.
+- Brief to the executor: the goal in one sentence with its PRD section or Figma node; the approach already decided (what to reuse, where new code goes), so the executor does not decide it again; files in scope and files off limits; the exact check commands and their expected results; done means committed on its branch and a `wavi report` with what changed, each check's output and open questions; when the approach does not work or needs a file outside the scope, the executor reports the question and ends the turn instead of working around it.
 - Search request to Sonnet: the question; what is already known or ruled out; where to look; the answer comes back conclusion first, each claim with `path:line` or a URL, anything not found or inferred marked as such, within a stated length.
 - Review request to Sonnet: the commit range, the acceptance criteria, the docs that bind the change. Not the plan's reasoning and not the commander's opinion of the diff. Findings come back most severe first, each with `path:line` and the input that gives the wrong result.
 
