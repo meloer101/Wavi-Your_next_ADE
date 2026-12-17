@@ -44,8 +44,6 @@ final class MoreBarModel {
 final class MoreBar {
   static let slot: CGFloat = 32
   static let inset: CGFloat = 2
-  /// Room round the capsule in the panel for its shadow.
-  static let margin: CGFloat = 12
 
   /// The row on screen; one at a time.
   private(set) static var shown: MoreBar?
@@ -75,7 +73,7 @@ final class MoreBar {
 
   /// Closes the row onto the button, animated unless `now`.
   static func close(now: Bool = false) {
-    guard let bar = shown, !bar.closing else { return }
+    guard let bar = shown, now || !bar.closing else { return }
     bar.closing = true
     if now || reduceMotion {
       bar.teardown()
@@ -109,8 +107,8 @@ final class MoreBar {
     panel.hidesOnDeactivate = false
     panel.appearance = parent.effectiveAppearance
     let width = model.openWidth
+    // Just the open capsule: nothing beside it takes a click meant for the toolbar or the window.
     let frame = CGRect(x: button.maxX - width, y: button.minY, width: width, height: button.height)
-      .insetBy(dx: -MoreBar.margin, dy: -MoreBar.margin)
     panel.contentView = MoreBarContentView(model: model, size: frame.size)
     panel.setFrame(parent.convertToScreen(frame), display: false)
   }
@@ -121,7 +119,8 @@ final class MoreBar {
     panel.orderFront(nil)
     watch(window)
     // A turn later, so the capsule is drawn at the button's size first and springs out from there.
-    DispatchQueue.main.async { [model] in
+    DispatchQueue.main.async { [self, model] in
+      guard !closing else { return }
       withAnimation(MoreBar.reduceMotion ? nil : .spring(duration: 0.5, bounce: 0.45)) { model.open = true }
     }
   }
@@ -216,10 +215,8 @@ private final class MoreBarContentView: NSView {
   /// The slot under the pointer: an icon's index, the icons' count for …, nil outside the capsule.
   private func slot(_ event: NSEvent) -> Int? {
     let point = convert(event.locationInWindow, from: nil)
-    let x = bounds.maxX - MoreBar.margin - MoreBar.inset - point.x
-    guard x >= -MoreBar.inset, x <= model.width - MoreBar.inset,
-      point.y >= MoreBar.margin, point.y <= bounds.maxY - MoreBar.margin
-    else { return nil }
+    let x = bounds.maxX - MoreBar.inset - point.x
+    guard x >= -MoreBar.inset, x <= model.width - MoreBar.inset else { return nil }
     let count = model.slots.count
     let index = count - Int(max(0, x) / MoreBar.slot)
     return index >= 0 && (model.open || index == count) ? index : nil
@@ -235,7 +232,7 @@ private final class MoreBarContentView: NSView {
   override func mouseMoved(with event: NSEvent) { hover(event) }
   override func mouseDragged(with event: NSEvent) { hover(event) }
   override func mouseExited(with event: NSEvent) { hover(nil) }
-  /// A click beside the capsule (the panel's room for its shadow) closes the row.
+  /// A click left of the capsule while it is still opening or closing closes the row.
   override func mouseDown(with event: NSEvent) {
     pressed = slot(event)
     if pressed == nil { MoreBar.close() }
@@ -286,9 +283,7 @@ private struct MoreBarView: View {
     .background(Capsule().fill(Color(nsColor: Self.fill)))
     .clipShape(.capsule)
     .overlay(Capsule().strokeBorder(Color(nsColor: Self.rim), lineWidth: 0.5))
-    .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-    .padding(MoreBar.margin)
     .accessibilityElement(children: .contain)
   }
 

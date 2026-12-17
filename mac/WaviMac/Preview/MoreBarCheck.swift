@@ -2,7 +2,8 @@
 // Figma 156C) from inside the app with test icons and quits (0 when every check passed): it lies over the trailing
 // toolbar item, as tall as it, its trailing edge on the item's; it opens; the pointer highlights an icon; a click runs
 // the icon under it and closes the row; a greyed icon does nothing; … closes without running anything; so do Esc and a
-// click outside. Events go through the app's own queue (no system-wide input).
+// click outside; closing at once during the animated close tears it down; closed before it opened, it never opens.
+// Events go through the app's own queue (no system-wide input).
 #if DEBUG
   import AppKit
 
@@ -47,7 +48,7 @@
       MoreBar.show(slots, from: last)
       await settle(0.7)
       let item = frame(last)
-      let capsule = (MoreBar.shown?.frame(in: window) ?? .zero).insetBy(dx: MoreBar.margin, dy: MoreBar.margin)
+      let capsule = MoreBar.shown?.frame(in: window) ?? .zero
       check(
         "over the trailing item: its trailing edge, top and bottom on the item's",
         abs(capsule.maxX - item.maxX) < 1 && abs(capsule.minY - item.minY) < 1 && abs(capsule.maxY - item.maxY) < 1,
@@ -63,7 +64,7 @@
       let slot = { (index: Int) -> NSPoint in
         let fromTrailing = CGFloat(count - index) + 0.5
         return NSPoint(
-          x: panel.frame.width - MoreBar.margin - MoreBar.inset - fromTrailing * MoreBar.slot,
+          x: panel.frame.width - MoreBar.inset - fromTrailing * MoreBar.slot,
           y: panel.frame.height / 2)
       }
       move(panel, to: slot(1))
@@ -97,6 +98,26 @@
       click(window, at: NSPoint(x: window.frame.width / 2, y: window.frame.height / 2))
       await settle(0.5)
       check("a click outside closes", ran == ["b"] && MoreBar.shown == nil, "ran \(ran)")
+
+      // Closing at once while the animated close runs (the window resizing or losing the keyboard then).
+      MoreBar.show(slots, from: last)
+      await settle(0.7)
+      MoreBar.close()
+      MoreBar.close(now: true)
+      check(
+        "closing at once during the animated close tears it down",
+        MoreBar.shown == nil && window.childWindows?.isEmpty == true,
+        "child windows \(window.childWindows?.count ?? 0)")
+
+      // Closed in the same turn it opened: it never springs open.
+      MoreBar.show(slots, from: last)
+      let bar = MoreBar.shown
+      MoreBar.close()
+      await settle(0.1)
+      check(
+        "closed before it opened, it stays shut", bar?.model.open == false,
+        "open \(String(describing: bar?.model.open))")
+      MoreBar.close(now: true)
       MoreBar.close(now: true)
       return results
     }
