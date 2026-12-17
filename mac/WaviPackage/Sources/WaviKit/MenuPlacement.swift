@@ -6,14 +6,23 @@ public enum MenuPlacement {
   /// The menu keeps this far from the window's edges.
   public static let margin: CGFloat = 8
 
-  /// The menu's frame: its top on the toolbar's bottom edge (8 pt under the button's glass, where the system opens
-  /// a toolbar menu), its leading edge on the button's; when that would cross the window's trailing edge, its
-  /// trailing edge on the button's instead.
-  public static func frame(anchor: CGRect, size: CGSize, toolbarBottom: CGFloat, windowWidth: CGFloat) -> CGRect {
+  /// Half the toolbar's height: 52 pt in macOS 26, its items' 36 pt glass on the middle line, 8 pt above and below.
+  public static let toolbarHalfHeight: CGFloat = 26
+
+  /// The toolbar's bottom edge, from the middle line of an item in it (any item: each one's view is centred on that
+  /// line, however tall). Not the window's `contentLayoutRect`: in full screen the toolbar is drawn over the content
+  /// and that rect reaches the window's top, which put the menu over the toolbar.
+  public static func toolbarBottom(itemMidY: CGFloat) -> CGFloat { itemMidY - toolbarHalfHeight }
+
+  /// The menu's frame under the toolbar item `anchor`: its top on the toolbar's bottom edge (8 pt under the item's
+  /// glass, where the system opens a toolbar menu), its leading edge on the item's; when that would cross the window's
+  /// trailing edge, its trailing edge on the item's instead.
+  public static func frame(anchor: CGRect, size: CGSize, windowWidth: CGFloat) -> CGRect {
     var x = anchor.minX
     if x + size.width > windowWidth - margin { x = anchor.maxX - size.width }
     x = max(margin, x)
-    return CGRect(x: x, y: toolbarBottom - size.height, width: size.width, height: size.height)
+    let top = toolbarBottom(itemMidY: anchor.midY)
+    return CGRect(x: x, y: top - size.height, width: size.width, height: size.height)
   }
 
   /// The row ↑ (`by` -1) or ↓ (+1) moves to: disabled rows are skipped and the ends wrap, as in a system menu. With no

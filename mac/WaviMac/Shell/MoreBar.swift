@@ -89,11 +89,10 @@ final class MoreBar {
 
   /// A … button's place at the trailing end of the toolbar, for one in the » overflow.
   private static func edge(of window: NSWindow) -> CGRect {
-    let bottom = window.contentLayoutRect.maxY
     let size: CGFloat = 36
     return CGRect(
-      x: window.frame.width - MenuPlacement.margin - size, y: bottom + (window.frame.height - bottom - size) / 2,
-      width: size, height: size)
+      x: window.frame.width - MenuPlacement.margin - size,
+      y: window.frame.height - MenuPlacement.toolbarHalfHeight - size / 2, width: size, height: size)
   }
 
   private init(_ slots: [MoreBarSlot], parent: NSWindow, over button: CGRect) {

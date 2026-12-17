@@ -323,8 +323,8 @@ struct GitResultPlacement: View {
       trailing = min(trailing, view.convert(panel.bounds, from: panel).minX - Self.gap)
     }
     // The toolbar's bottom edge, where the menu opens: the button's own view is shorter than its glass.
-    let edge = view.convert(NSPoint(x: 0, y: window.contentLayoutRect.maxY), from: nil).y
-    let top = view.isFlipped ? edge : view.bounds.height - edge
+    let half = MenuPlacement.toolbarHalfHeight
+    let top = view.isFlipped ? rect.midY + half : view.bounds.height - (rect.midY - half)
     let next = CGPoint(x: view.bounds.width - trailing, y: top)
     if spot != next { spot = next }
   }

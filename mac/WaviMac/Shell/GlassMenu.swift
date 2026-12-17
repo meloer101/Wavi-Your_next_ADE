@@ -123,11 +123,12 @@ final class GlassMenu {
     let item = anchor.map { anchor in
       window.toolbar?.items.lazy.compactMap(\.view).first { anchor.isDescendant(of: $0) } ?? anchor
     }
-    let toolbarBottom = window.contentLayoutRect.maxY
-    let edge = CGRect(x: window.frame.width - MenuPlacement.margin, y: toolbarBottom, width: 0, height: 0)
+    // In the » overflow: the toolbar's trailing end, on its middle line.
+    let edge = CGRect(
+      x: window.frame.width - MenuPlacement.margin, y: window.frame.height - MenuPlacement.toolbarHalfHeight,
+      width: 0, height: 0)
     let frame = MenuPlacement.frame(
-      anchor: item.map { $0.convert($0.bounds, to: nil) } ?? edge, size: size, toolbarBottom: toolbarBottom,
-      windowWidth: window.frame.width)
+      anchor: item.map { $0.convert($0.bounds, to: nil) } ?? edge, size: size, windowWidth: window.frame.width)
     panel.contentView = content
     panel.setFrame(window.convertToScreen(frame), display: false)
     window.addChildWindow(panel, ordered: .above)
