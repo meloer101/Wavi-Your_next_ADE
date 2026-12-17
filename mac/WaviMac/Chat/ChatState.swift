@@ -491,6 +491,11 @@ final class ChatSession {
   var expanded: Set<String> = []
   /// Figma 147F: the row at the end of a running turn.
   var run: RunRowState?
+  /// Figma 153: the groups of steps you opened, by the id of an item in each (`opens`); one opened in the run row stays
+  /// open once it folds.
+  var openSteps: Set<String> = []
+  /// Figma 153D: the thoughts you opened to all they say, by id.
+  var openThoughts: Set<String> = []
   /// Figma 147M: Claude's workflow runs, by their Workflow call's id.
   var workflows: [String: WorkflowRun] = [:]
   /// Figma 147L: the workflow run waiting for 运行.
@@ -536,8 +541,10 @@ final class ChatSession {
     let pending = pendingSend
     let busy = busy
     if let blockCache { return blockCache }
-    let blocks = TranscriptBlock.blocks(of: Self.withPending(items, pending), busy: busy)
-    let layout = TranscriptLayout(blocks: blocks, ends: TranscriptBlock.turnEnds(blocks, ongoing: busy))
+    let blocks = TranscriptBlock.blocks(of: Self.withPending(items, pending))
+    let layout = TranscriptLayout(
+      blocks: blocks, ends: TranscriptBlock.turnEnds(blocks, ongoing: busy),
+      tasks: busy ? TranscriptBlock.taskList(in: items) : nil)
     blockCache = layout
     return layout
   }
