@@ -120,9 +120,10 @@ private func radarLines(_ report: RadarReport?, reports: Int, sent: Int) -> [Str
 private func call(_ fn: String, _ args: [JSONValue], runner: GitRunner, root: String, radar: Radar) async throws
   -> [String]
 {
+  // A fetch of its own per call, as the TS fetches on every creation.
   let create = WorktreeCreateService(
     runner: runner, isProjectRoot: { _ in true },
-    home: NodePath.join(root, "home"), loginName: { "tester" })
+    home: NodePath.join(root, "home"), loginName: { "tester" }, fetches: RemoteFetches())
   let archive = ArchiveService(runner: runner, lang: .zh, isProjectRoot: { _ in true })
   let graph = GitGraphService(runner: runner)
   let merge = GitMergeRunner(runner: runner)

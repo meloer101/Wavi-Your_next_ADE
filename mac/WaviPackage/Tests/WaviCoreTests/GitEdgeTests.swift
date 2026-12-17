@@ -440,6 +440,42 @@ private struct Repo {
     #expect(why.contains("lock"))
   }
 
+  /// The sheet's fetch is the one creating the worktree takes: a fetch still running is waited for, one that went
+  /// through is taken again, a failed one only by whoever waited for it while it ran.
+  @Test func aNewWorktreeTakesTheFetchTheSheetStarted() async throws {
+    actor Count {
+      var value = 0
+      func add() { value += 1 }
+    }
+    let fetches = RemoteFetches()
+    let count = Count()
+    let gate = AsyncStream<Void>.makeStream()
+    func run(_ code: Int32, wait: Bool = false) -> @Sendable () async -> Ran? {
+      { [gate] in
+        await count.add()
+        if wait { for await _ in gate.stream { break } }
+        return Ran(code: code, stdout: "", stderr: code == 0 ? "" : "offline")
+      }
+    }
+    // Two starts while the first fetch runs: one fetch.
+    let first = Task { await fetches.fetch("/a", run: run(0, wait: true)) }
+    try await Task.sleep(for: .milliseconds(50))
+    let second = Task { await fetches.fetch("/a", run: run(0)) }
+    try await Task.sleep(for: .milliseconds(50))
+    gate.continuation.yield()
+    #expect(await first.value?.code == 0)
+    #expect(await second.value?.code == 0)
+    #expect(await count.value == 1)
+    // Went through: taken again; another repository fetches its own.
+    #expect(await fetches.fetch("/a", run: run(0))?.code == 0)
+    #expect(await count.value == 1)
+    #expect(await fetches.fetch("/b", run: run(1))?.code == 1)
+    #expect(await count.value == 2)
+    // Failed: the next start fetches again.
+    #expect(await fetches.fetch("/b", run: run(0))?.code == 0)
+    #expect(await count.value == 3)
+  }
+
   /// The user's fetch config does not change Wavi's fetches: fetch.pruneTags would delete a tag only this clone has.
   /// The graph's 拉取 still brings the remote's new tags (git's auto-follow) and goes through when a remote tag moved.
   @Test func theGraphAndNewWorktreeFetchesArePinned() async throws {

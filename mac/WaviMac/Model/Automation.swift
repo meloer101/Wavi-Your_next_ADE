@@ -142,7 +142,11 @@ final class Automation {
     let create = WorktreeCreateService(runner: runner, isProjectRoot: isProjectRoot)
     let installedAgents = WaviCore.AgentDetection()
     let reads = RemoteReads(
-      newSessionInfo: { root in try await create.newSessionInfo(.string(root)) },
+      newSessionInfo: { root in
+        // The phone's sheet: the fetch before a new worktree starts while the user chooses (PRD v1.346).
+        create.prefetch(root)
+        return try await create.newSessionInfo(.string(root))
+      },
       agents: { await installedAgents.detect() },
       listBoard: { root, scope, force in
         await board.listBoard(
