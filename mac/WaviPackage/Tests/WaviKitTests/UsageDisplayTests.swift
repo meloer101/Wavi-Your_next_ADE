@@ -82,13 +82,27 @@ private func lang(_ value: JSONValue) -> Lang { value.string == "en" ? .en : .zh
       ])
       #expect(barJSON == v["bar"]!, "\(v["window"]!)")
     }
-    for v in plain["gauges"]!.array! {
-      let gauge = UsageDisplay.tickGauge(v["percent"]!.n, mark: v["mark"]?.number)
-      let json = JSONValue.fields([
-        ("filled", .number(Double(gauge.filled))), ("mark", gauge.mark.map { .number(Double($0)) }),
-      ])
-      #expect(json == v["out"]!, "\(v)")
+  }
+
+  /// The now line's text (Figma 155B′): hours and minutes into an hours window, the day of a multi-day one.
+  @Test func windowNowText() {
+    let hour = 3_600_000.0
+    func text(_ minutes: Double, elapsed: Double, percent: Double = 30, lang: Lang = .zh) -> String? {
+      let w = UsageWindow(minutes: minutes, percent: percent, resetsAt: now - elapsed + minutes * 60_000)
+      return UsageDisplay.windowNowText(w, now: now, lang: lang)
     }
+    #expect(text(300, elapsed: 3 * hour + 42 * 60_000 + 30_000) == "3 小时 42 分 / 5 小时")
+    #expect(text(300, elapsed: hour) == "1 小时 / 5 小时")
+    #expect(text(300, elapsed: 18 * 60_000) == "18 分 / 5 小时")
+    #expect(text(10080, elapsed: 2 * 24 * hour + 5 * hour) == "第 3 天 / 7 天")
+    #expect(text(10080, elapsed: 0) == "第 1 天 / 7 天")
+    #expect(text(10080, elapsed: 7 * 24 * hour) == "第 7 天 / 7 天")
+    #expect(text(1440, elapsed: 13 * hour) == "13 小时 / 24 小时")
+    #expect(text(300, elapsed: 3 * hour + 42 * 60_000, lang: .en) == "3 h 42 min of 5 h")
+    #expect(text(10080, elapsed: 2 * 24 * hour, lang: .en) == "Day 3 of 7")
+    #expect(text(300, elapsed: hour, percent: 100) == nil)
+    #expect(text(90, elapsed: hour) == nil)
+    #expect(UsageDisplay.windowNowText(UsageWindow(minutes: 300, percent: 30), now: now, lang: .zh) == nil)
   }
 
   @Test func codexRollout() {

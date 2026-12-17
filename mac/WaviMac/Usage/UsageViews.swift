@@ -107,8 +107,8 @@ struct UsageMeter: View {
   }
 }
 
-/// Figma 139J: the session's context (`上下文 · 86%`, `172k / 200k`, the gauge with a tall tick where the agent
-/// compacts by itself), then each vendor's windows, the session's vendor first.
+/// Figma 155B′: the session's context (`上下文 · 86%`, `172k / 200k`, a bar split where the agent compacts by
+/// itself), then each vendor's windows, the session's vendor first, each bar split at now.
 struct UsagePopover: View {
   let session: String
   let kind: AgentKind?
@@ -126,17 +126,17 @@ struct UsagePopover: View {
         if let context = model.contexts[session] {
           ContextBlock(context: context)
           if !vendors.isEmpty {
-            Divider().padding(.vertical, 12)
+            Divider().padding(.top, 16).padding(.bottom, 14)
           }
         }
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 18) {
           ForEach(vendors, id: \.vendor) { usage in
             VendorBlock(usage: usage, account: model.accounts[usage.vendor], now: now, lang: model.lang)
           }
         }
       }
       .padding(16)
-      .frame(width: 280, alignment: .leading)
+      .frame(width: 320, alignment: .leading)
       #if DEBUG
         .onAppear { UsageProbe.popoverVendors = vendors.map(\.vendor.rawValue) }
       #endif
@@ -149,9 +149,9 @@ private struct ContextBlock: View {
 
   var body: some View {
     let high = UsageDisplay.contextHigh(context)
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 2) {
       Text("上下文 · \(UsageDisplay.percentText(context.percent))")
-        .font(.system(size: 11))
+        .font(.system(size: 12))
         .foregroundStyle(.secondary)
       Group {
         if let used = context.usedTokens, let window = context.windowTokens {
@@ -160,10 +160,10 @@ private struct ContextBlock: View {
           Text(verbatim: UsageDisplay.percentText(context.percent))
         }
       }
-      .font(.system(size: 20, weight: high ? .bold : .semibold))
+      .font(.system(size: 22, weight: high ? .bold : .semibold))
       .monospacedDigit()
-      TickGaugeView(gauge: UsageDisplay.tickGauge(context.percent, mark: UsageDisplay.contextMark(context)))
-        .padding(.top, 4)
+      SplitBar(used: context.percent, mark: UsageDisplay.contextMark(context))
+        .padding(.top, 10)
     }
   }
 }
@@ -177,7 +177,7 @@ private struct VendorBlock: View {
 
   var body: some View {
     let status = UsageDisplay.vendorStatus(usage, account: account, now: now, lang: lang)
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 6) {
         Text(verbatim: usage.vendor.spec.label)
           .font(.system(size: 11, weight: .semibold))
@@ -187,7 +187,29 @@ private struct VendorBlock: View {
         }
       }
       ForEach(Array(status.windows.enumerated()), id: \.offset) { _, w in
-        WindowRow(vendor: usage.vendor, window: w, now: now, lang: lang)
+        WindowMeter(vendor: usage.vendor, window: w, now: now, lang: lang)
+      }
+    }
+  }
+}
+
+/// A window in the popover (Figma 155B′): its row, the bar split at how much of the window's time has passed, and
+/// under the split where the time is (`3 小时 42 分 / 5 小时`).
+private struct WindowMeter: View {
+  let vendor: CliAgent
+  let window: UsageWindow
+  let now: Double
+  let lang: Lang
+
+  var body: some View {
+    let bar = UsageDisplay.paceBar(window, now: now)
+    VStack(alignment: .leading, spacing: 5) {
+      WindowRow(vendor: vendor, window: window, now: now, lang: lang)
+      SplitBar(used: bar.used + bar.over, mark: bar.pace)
+      if let pace = bar.pace, let text = UsageDisplay.windowNowText(window, now: now, lang: lang) {
+        AtFraction(fraction: pace / 100) {
+          Text(verbatim: text).font(.system(size: 11)).foregroundStyle(.tertiary).monospacedDigit().lineLimit(1)
+        }
       }
     }
   }
@@ -218,20 +240,64 @@ struct WindowRow: View {
   }
 }
 
-/// Figma 118 / 139J: 40 ticks, the used ones in the text colour, the rest faint; the tick at the mark stands taller.
-struct TickGaugeView: View {
-  let gauge: TickGauge
+/// Figma 155B′: a 6-high bar, the used part in the text colour over a faint track. A mark (0–100) splits it into two
+/// rounded pieces 3 apart on each side of a 2 × 16 line, so the line reads over the used part too.
+struct SplitBar: View {
+  let used: Double
+  let mark: Double?
+  private let height: CGFloat = 6
+  private let lineHeight: CGFloat = 16
+  private let gap: CGFloat = 3
 
   var body: some View {
-    HStack(alignment: .bottom, spacing: 2) {
-      ForEach(0..<UsageDisplay.gaugeTicks, id: \.self) { i in
-        RoundedRectangle(cornerRadius: 1)
-          .fill(i < gauge.filled ? AnyShapeStyle(.primary) : AnyShapeStyle(.quaternary))
-          .frame(width: 3, height: i == gauge.mark ? 22 : 16)
+    GeometryReader { geo in
+      let width = geo.size.width
+      let usedX = width * min(100, max(0, used)) / 100
+      ZStack(alignment: .leading) {
+        if let mark {
+          let x = min(width - 1, max(1, width * min(100, max(0, mark)) / 100))
+          piece(from: 0, to: x - gap, usedX: usedX)
+          piece(from: x + gap, to: width, usedX: usedX)
+          RoundedRectangle(cornerRadius: 1).fill(.primary).frame(width: 2, height: lineHeight).offset(x: x - 1)
+        } else {
+          piece(from: 0, to: width, usedX: usedX)
+        }
       }
+      .frame(width: width, height: lineHeight, alignment: .leading)
     }
-    .frame(height: 22, alignment: .bottom)
+    .frame(height: lineHeight)
     .accessibilityHidden(true)
+  }
+
+  /// One rounded piece from `start` to `end`, filled up to `usedX`.
+  @ViewBuilder private func piece(from start: CGFloat, to end: CGFloat, usedX: CGFloat) -> some View {
+    let length = end - start
+    if length > 0 {
+      Capsule().fill(.quaternary)
+        .overlay(alignment: .leading) {
+          Capsule().fill(.primary).frame(width: min(length, max(0, usedX - start)))
+        }
+        .clipShape(.capsule)
+        .frame(width: length, height: height)
+        .offset(x: start)
+    }
+  }
+}
+
+/// Puts its one view centred at `fraction` of the proposed width, kept inside it.
+private struct AtFraction: Layout {
+  let fraction: Double
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    let size = subviews.first?.sizeThatFits(.unspecified) ?? .zero
+    return CGSize(width: proposal.width ?? size.width, height: size.height)
+  }
+
+  func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    guard let view = subviews.first else { return }
+    let size = view.sizeThatFits(.unspecified)
+    let x = min(bounds.width - size.width, max(0, bounds.width * fraction - size.width / 2))
+    view.place(at: CGPoint(x: bounds.minX + x, y: bounds.minY), proposal: ProposedViewSize(size))
   }
 }
 

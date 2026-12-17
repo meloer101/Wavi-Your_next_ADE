@@ -23,19 +23,11 @@ public struct PaceBar: Hashable, Sendable {
   public var exhausted: Bool
 }
 
-/// A tick gauge: how many ticks are filled, and which one is the tall one.
-public struct TickGauge: Hashable, Sendable {
-  public var filled: Int
-  public var mark: Int?
-}
-
 public enum UsageDisplay {
   /// At or above this a context or usage figure is drawn heavier.
   public static let highPercent = 80.0
   /// How close to its own compaction an agent starts warning (Claude Code 2.1.304: 20k before the threshold).
   public static let compactWarnTokens = 20_000.0
-  /// How many ticks a usage or context gauge has (Figma 118).
-  public static let gaugeTicks = 40
   static let minute = 60_000.0
   static let hour = 60 * minute
   /// A projection from the average since the window opened needs at least this much of it behind us.
@@ -274,12 +266,25 @@ public enum UsageDisplay {
       : PaceBar(used: used, over: 0, pace: at, ahead: false, exhausted: false)
   }
 
-  /// A tick gauge for `percent`, with the tall tick at `mark` (a percent); both clamped to the gauge.
-  public static func tickGauge(_ percent: Double, mark: Double? = nil) -> TickGauge {
-    func tick(_ value: Double) -> Int {
-      Int(JSCheck.round((Swift.min(100, Swift.max(0, value)) / 100) * Double(gaugeTicks)))
+  /// Where the window's time is now, under the bar's now line (Figma 155B′): `3 小时 42 分 / 5 小时`,
+  /// `第 3 天 / 7 天` for windows of several days; nil when the reset is unknown, the window is used up or its length
+  /// is not whole hours.
+  public static func windowNowText(_ w: UsageWindow, now: Double, lang: Lang) -> String? {
+    let pace = windowPace(w, now: now)
+    guard !pace.exhausted, let elapsed = pace.elapsed, w.minutes.truncatingRemainder(dividingBy: 60) == 0 else {
+      return nil
     }
-    return TickGauge(filled: tick(percent), mark: mark.map { Swift.min(gaugeTicks - 1, tick($0)) })
+    let minutes = Int((elapsed * w.minutes).rounded(.down))
+    if w.minutes > 24 * 60, w.minutes.truncatingRemainder(dividingBy: 24 * 60) == 0 {
+      let days = Int(w.minutes) / (24 * 60)
+      let day = Swift.min(days, minutes / (24 * 60) + 1)
+      return localized("第 \(day) 天 / \(days) 天", lang)
+    }
+    let total = Int(w.minutes) / 60
+    let (h, m) = (minutes / 60, minutes % 60)
+    if h == 0 { return localized("\(m) 分 / \(total) 小时", lang) }
+    if m == 0 { return localized("\(h) 小时 / \(total) 小时", lang) }
+    return localized("\(h) 小时 \(m) 分 / \(total) 小时", lang)
   }
 
   // MARK: Chip and alerts

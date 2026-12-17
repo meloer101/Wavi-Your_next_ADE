@@ -7190,6 +7190,50 @@
         }
       }
     },
+    "第 %lld 天 / %lld 天" : {
+      "comment" : "plan usage (PRD F11): where the window's time is now, under the popover bar's now line (Figma 155B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld 分 / %lld 小时" : {
+      "comment" : "plan usage (PRD F11): where the window's time is now, under the popover bar's now line (Figma 155B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld min of %2$lld h"
+          }
+        }
+      }
+    },
+    "%lld 小时 / %lld 小时" : {
+      "comment" : "plan usage (PRD F11): where the window's time is now, under the popover bar's now line (Figma 155B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h of %2$lld h"
+          }
+        }
+      }
+    },
+    "%lld 小时 %lld 分 / %lld 小时" : {
+      "comment" : "plan usage (PRD F11): where the window's time is now, under the popover bar's now line (Figma 155B′)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld h %2$lld min of %3$lld h"
+          }
+        }
+      }
+    },
     "%@ 重置" : {
       "comment" : "plan usage (PRD F11): the usage meter, popover, alerts and 恢复后继续",
       "localizations" : {
