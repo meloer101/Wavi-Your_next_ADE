@@ -251,24 +251,6 @@
         }
       }
     },
-    "%@ · Claude 的 /loop" : {
-      "comment" : "session meta (P7)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · Claude’s /loop"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · Claude 的 /loop"
-          }
-        }
-      }
-    },
     "%@ · 没有记录" : {
       "comment" : "settings · usage: statistics (P7)",
       "extractionState" : "manual",
@@ -14095,24 +14077,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由 %@ 贴出"
-          }
-        }
-      }
-    },
-    "由定时任务「%@」开出" : {
-      "comment" : "session meta (P7)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Opened by the schedule “%@”"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由定时任务「%@」开出"
           }
         }
       }

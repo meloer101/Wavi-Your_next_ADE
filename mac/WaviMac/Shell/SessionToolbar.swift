@@ -40,7 +40,7 @@ struct SessionToolbar: ToolbarContent {
     ToolbarItem(placement: .navigation) {
       ShownTabBar(panes: panes, source: source)
     }
-    ShownChips(panes: panes, source: source, store: store, status: status)
+    ShownChips(panes: panes, source: source)
     ToolbarSpacer(.flexible)
     ShownAlerts(panes: panes, store: store, status: status)
     ShownMeters(panes: panes, source: source, store: store, status: status, dispatch: dispatch)
@@ -93,24 +93,15 @@ private struct ShownTabBar: View {
   }
 }
 
-/// After the tabs: 自动领取 #N, the 定时任务 that opened the shown session and Claude's /loop, each in its own capsule
-/// (Figma 146E, 142K).
+/// After the tabs: 自动领取 #N in its own capsule (Figma 146E). Claude's /loop is drawn on its session's tab
+/// (`LoopMark`, Figma 154B / 154C) and a 定时任务's session is marked in the sidebar only (PRD v1.345).
 private struct ShownChips: ToolbarContent {
   let panes: PaneLayout
   let source: ToolbarSource
-  let store: WorkspaceStore
-  let status: StatusStore
 
   var body: some ToolbarContent {
-    let id = panes.current
-    if let claimed = source.claimed(id) {
+    if let claimed = source.claimed(panes.current) {
       ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
-    }
-    if let scheduledBy = store.session(id)?.scheduledBy?.name {
-      ToolbarItem(placement: .navigation) { ScheduledByChip(name: scheduledBy) }
-    }
-    if status.facts.crons[id]?.isEmpty == false {
-      ToolbarItem(placement: .navigation) { LoopBadge(session: id) }
     }
   }
 }
@@ -553,6 +544,7 @@ private struct SessionTab: View {
         Text(verbatim: tab.title)
           .font(.system(size: 13, weight: .medium))
           .lineLimit(1)
+        LoopMark(session: tab.id)
       }
       .padding(.leading, 10)
       .padding(.trailing, 12)

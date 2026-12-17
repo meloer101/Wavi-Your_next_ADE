@@ -461,18 +461,6 @@
           record != nil && listed && stored && archived && back && store.shell == shell,
           "record \(record ?? "none"), drawn \(before.map { "\($0)" } ?? "no row"), archived in the workspace "
             + "\(stored), drawn without it \(archived), back \(back)")
-        // A schedule's name changed in the workspace shows on the shown session's 由定时任务「…」开出 chip.
-        store.updateSession(inMain) { $0.scheduledBy = ScheduledBy(id: "wavi-check", name: "检查甲", planned: 0) }
-        let first = await wait(seconds: 5) { WalkFrames.frame("scheduled-by:检查甲", in: window) != nil }
-        store.updateSession(inMain) { $0.scheduledBy?.name = "检查乙" }
-        let renamed = await wait(seconds: 5) {
-          WalkFrames.frame("scheduled-by:检查乙", in: window) != nil
-            && WalkFrames.frame("scheduled-by:检查甲", in: window) == nil
-        }
-        store.updateSession(inMain) { $0.scheduledBy = nil }
-        check(
-          "a schedule's name changed in the workspace shows on the session's chip", first && renamed,
-          "chip with the first name \(first), with the new name \(renamed)")
         // A session's start time (the dispatch view's 已启动 time) reaches what reads it.
         let started = Flag()
         let was = store.session(inMain)?.startedAt ?? 0
