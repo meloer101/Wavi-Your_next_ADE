@@ -1,193 +1,146 @@
-"""Draws the Wavi app icon: the Great Wave as a dot matrix of glass beads sealed in a liquid-glass crystal.
+"""Draws the Wavi app icon: three layered sea swells under a slab of liquid glass (PRD v1.352).
 
-  python3 scripts/app-icon/render.py appicon          writes mac/WaviMac/Assets.xcassets/AppIcon.appiconset (black)
-  python3 scripts/app-icon/render.py black|clear OUT  writes one 1024 px PNG (clear: transparent glass, black beads)
+  python3 scripts/app-icon/render.py appicon   writes mac/WaviMac/Assets.xcassets/AppIcon.appiconset
+  python3 scripts/app-icon/render.py OUT.png   writes one 1024 px PNG
 
-The wave is great-wave.png, a scan of Hokusai's "Under the Wave off Kanagawa" (1831, public domain) supplied by the
-author; the crop below keeps the curling wave, its claws and spray. Rendered at 2048 px and scaled down for
-antialiasing. Needs Python 3 with numpy, scipy and Pillow. The tile follows the macOS template of build/icon.svg:
-824 px rounded square, 100 px margin, corner 186.
+The picture is three swells across the whole square, darkest nearest: pale sea mist at the top, then ink blues. Over it
+lies the tile as one slab of glass seen from above: flat in the middle, a round bevel toward the edge that bends the
+picture inward (a little more for blue than for red), a thin bright lip on the lit (upper-left) edge, a cool glow
+where light leaves the far edge, and a soft drop shadow. The tile follows the macOS template: 824 px rounded square,
+100 px margin, corner 185.
+
+The swells are drawn as SVG and rasterised with rsvg-convert (brew install librsvg); the glass is computed per pixel
+at 2048 px and scaled down for antialiasing. Needs Python 3 with numpy and Pillow.
 """
 import json
+import math
 import os
+import shutil
+import subprocess
 import sys
+import tempfile
 
 import numpy as np
-from PIL import Image
-from scipy import ndimage
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 
 S = 2048
-TILE0, TILE, RAD = 200, 1648, 372
-C = S / 2
-P = 17                                       # bead pitch @2x
-yy, xx = np.mgrid[0:S, 0:S].astype(np.float64) + 0.5
+K2 = S / 1024                                 # 1024-unit coordinates to render pixels
+
+SKY = "#dde8e6"
+# base y, amplitude, wavelength, phase (1024 units), colour; back to front
+SWELLS = [(390, 26, 760, 0.9, "#36637a"), (520, 44, 680, 5.6, "#0e1c2c"), (650, 52, 820, 4.6, "#070b12")]
+BEVEL = 150                                   # glass bevel width (1024 units)
+BEND = 70                                     # refraction strength (1024 units)
 
 
-def smoothstep(a, b, x):
-    t = np.clip((x - a) / (b - a), 0, 1)
-    return t * t * (3 - 2 * t)
+def crest(base, amp, lam, phase):
+    """A trochoid crest line across the square: rounded tops, wide troughs."""
+    k = 2 * math.pi / lam
+    pts = []
+    for i in range(241):
+        s = -80 + i * (1184 / 240)
+        pts.append((s - 0.3 / k * math.sin(k * s + phase), base - amp * math.cos(k * s + phase)))
+    return pts
 
 
-def rounded_box_sdf(px, py, cx, cy, half, r):
-    qx = np.abs(px - cx) - (half - r)
-    qy = np.abs(py - cy) - (half - r)
-    return np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+def path(pts, close=True):
+    d = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in pts)
+    return d + (" L 1104 1104 L -80 1104 Z" if close else "")
 
 
-def sample(m, sx, sy):
-    return ndimage.map_coordinates(m, [sy - 0.5, sx - 0.5], order=1, mode="nearest")
+def painting_svg():
+    defs, body = [], []
+    for i, (base, amp, lam, phase, col) in enumerate(SWELLS):
+        pts = crest(base, amp, lam, phase)
+        defs.append(
+            f'<linearGradient id="v{i}" x1="0" y1="{base - amp}" x2="0" y2="{base + 200}" gradientUnits="userSpaceOnUse">'
+            '<stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#000" stop-opacity="0"/>'
+            '<stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>')
+        if i > 0:   # the swell in front shades the one behind it
+            body.append(f'<path d="{path(pts)}" fill="#000" opacity=".45" transform="translate(0 -14)" filter="url(#sh)"/>')
+        body.append(f'<path d="{path(pts)}" fill="{col}"/><path d="{path(pts)}" fill="url(#v{i})"/>')
+        body.append(f'<path d="{path(pts, False)}" fill="none" stroke="#3146e6" stroke-width="5" opacity=".55" '
+                    'transform="translate(-3 -4)" filter="url(#fr)"/>')
+        body.append(f'<path d="{path(pts, False)}" fill="none" stroke="#fff" stroke-width="2.2" opacity="{0.35 + 0.24 * i:.2f}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 1024 1024"><defs>{"".join(defs)}'
+            '<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="16"/></filter>'
+            '<filter id="fr" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>'
+            f'</defs><rect width="1024" height="1024" fill="{SKY}"/>{"".join(body)}</svg>')
 
 
-def wave_cells():
-    """Brightness of the wave per bead cell (ncol x ncol) and the grid origin."""
-    rgb = np.asarray(Image.open(os.path.join(HERE, "great-wave.png")).convert("RGB").crop((0, 70, 385, 394)))
-    rgb = rgb.astype(np.float64) / 255
-    lum = 0.30 * rgb[..., 0] + 0.55 * rgb[..., 1] + 0.15 * rgb[..., 2]
-    g = np.clip((lum - 0.10) / 0.82, 0, 1) ** 1.15
-    h, w = g.shape
-    gy, gx = np.mgrid[0:h, 0:w]
-    # the print is cut off on the left and at the bottom: fade those edges into the dark
-    g *= np.clip((h - 1 - gy) / 95, 0, 1) ** 1.3 * np.clip(gx / 75, 0, 1) ** 1.2 * np.clip((w - 1 - gx) / 45, 0, 1)
-    ys, xs = np.where(g > 0.05)                      # fit what is visible, not the faded margins
-    g = g[max(ys.min() - 4, 0):ys.max() + 5, max(xs.min() - 4, 0):xs.max() + 5]
-    h, w = g.shape
-    scale = min(TILE * 0.84 / w, TILE * 0.80 / h)
-    cw, ch = int(round(w * scale)), int(round(h * scale))
-    big = Image.fromarray((g * 255).astype(np.uint8)).resize((cw, ch), Image.LANCZOS)
-    full = np.zeros((S, S))
-    x0, y0 = int(C - cw / 2 + TILE * 0.005), int(C - ch / 2 + TILE * 0.015)
-    full[y0:y0 + ch, x0:x0 + cw] = np.asarray(big) / 255.0
-    g0 = C - P * np.floor((C - TILE0) / P) - P / 2   # grid aligned to the tile centre
-    ncol = int((TILE0 + TILE - g0) // P) + 1
-    cells = np.zeros((ncol, ncol))
-    for j in range(ncol):
-        ya, yb = int(g0 + j * P - P / 2), int(g0 + j * P + P / 2)
-        for i in range(ncol):
-            xa, xb = int(g0 + i * P - P / 2), int(g0 + i * P + P / 2)
-            if ya >= 0 and xa >= 0 and yb <= S and xb <= S:
-                cells[j, i] = full[ya:yb, xa:xb].mean()
-    return cells, g0, ncol
+def painting():
+    if not shutil.which("rsvg-convert"):
+        sys.exit("rsvg-convert not found: brew install librsvg")
+    with tempfile.TemporaryDirectory() as tmp:
+        svg, png = os.path.join(tmp, "p.svg"), os.path.join(tmp, "p.png")
+        with open(svg, "w") as f:
+            f.write(painting_svg())
+        subprocess.run(["rsvg-convert", svg, "-o", png], check=True)
+        return (np.asarray(Image.open(png).convert("RGB")).astype(np.float32) / 255) ** 2.2
 
 
-def render(variant):
-    """One 1024 px RGBA image of the icon; variant is 'black' (black crystal) or 'clear' (clear glass)."""
-    d = rounded_box_sdf(xx, yy, C, C, TILE / 2, RAD)
-    inside = np.clip(0.5 - d, 0, 1)
-    cells, g0, ncol = wave_cells()
+def sample(img, sx, sy):
+    sx = np.clip(sx, 0, S - 1.001)
+    sy = np.clip(sy, 0, S - 1.001)
+    x0, y0 = sx.astype(int), sy.astype(int)
+    fx, fy = sx - x0, sy - y0
+    return ((img[y0, x0] * (1 - fx) + img[y0, x0 + 1] * fx) * (1 - fy)
+            + (img[y0 + 1, x0] * (1 - fx) + img[y0 + 1, x0 + 1] * fx) * fy)
 
-    # coverage keeps the outline, local detail keeps the claws and the flow lines
-    cov = np.clip((cells - 0.06) / 0.5, 0, 1)
-    detail = np.clip((cells - ndimage.gaussian_filter(cells, 2.2)) * 3.2 + 0.5, 0, 1)
-    tone = np.clip((cells - 0.35) / 0.65, 0, 1) ** 2.0
-    if variant == "black":
-        b, k = cov * (0.10 + 0.62 * tone + 0.28 * detail), 1.02
-    else:
-        b, k = cov * (0.30 + 0.45 * tone + 0.25 * detail), 1.10
-    radius = 0.5 * P * k * np.sqrt(np.clip(b, 0, 1))
-    radius[radius < 1.8] = 0
 
-    L = np.array([-0.42, -0.62, 0.66]); L /= np.linalg.norm(L)
-    H = L + np.array([0, 0, 1.0]); H /= np.linalg.norm(H)
+def render():
+    lin = painting()
+    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) + 0.5
+    c, half, rad = S / 2, 412 * K2, 185 * K2
+    qx, qy = np.abs(xx - c) - (half - rad), np.abs(yy - c) - (half - rad)
+    d = np.sqrt(np.maximum(qx, 0) ** 2 + np.maximum(qy, 0) ** 2) + np.minimum(np.maximum(qx, qy), 0) - rad
+    t = np.clip(-d / (BEVEL * K2), 0, 1)                 # 0 at the edge, 1 where the flat top starts
+    h = np.sqrt(1 - (1 - t) ** 2) * (BEVEL * K2)         # circular bevel
+    n = np.stack([-np.gradient(h, axis=1), -np.gradient(h, axis=0), np.ones_like(h)], -1)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True)
 
-    def beads(sx, sy):
-        """Glass beads at sample positions: white pearls in the black crystal, black pearls in clear glass."""
-        gi = np.floor((sx - g0 + P / 2) / P).astype(int)
-        gj = np.floor((sy - g0 + P / 2) / P).astype(int)
-        ok = (gi >= 0) & (gi < ncol) & (gj >= 0) & (gj < ncol)
-        r = np.where(ok, radius[np.clip(gj, 0, ncol - 1), np.clip(gi, 0, ncol - 1)], 0)
-        u, v = sx - (g0 + gi * P), sy - (g0 + gj * P)
-        rs = np.maximum(r, 1e-6)
-        a = np.clip(r - np.hypot(u, v) + 0.5, 0, 1) * (r > 0)
-        nu, nv = u / rs, v / rs
-        nz = np.sqrt(np.clip(1 - nu * nu - nv * nv, 0, 1))
-        diff = np.clip(nu * L[0] + nv * L[1] + nz * L[2], 0, 1)
-        nh = np.clip(nu * H[0] + nv * H[1] + nz * H[2], 0, 1)
-        rim = (1 - nz) ** 3
-        if variant == "black":
-            rgb = (np.stack([0.94, 0.97, 1.0])[:, None, None] * (0.50 + 0.62 * diff) + 1.1 * nh ** 48
-                   + 0.25 * rim * np.stack([0.6, 0.8, 1.0])[:, None, None])
-        else:
-            rgb = (0.025 + 0.07 * diff + 0.10 * rim) * np.ones((3,) + nz.shape) + 1.25 * nh ** 90 + 0.12 * nh ** 48
-        return rgb, a
+    # refraction: the bevel pulls the picture inward, blue a little more than red
+    m0 = 1.04
+    out = np.zeros((S, S, 3), np.float32)
+    for ch, m in ((0, 0.93), (1, 1.0), (2, 1.1)):
+        out[..., ch] = sample(lin[..., ch], c + (xx - c) / m0 - n[..., 0] * BEND * K2 * m,
+                              c + (yy - c) / m0 - n[..., 1] * BEND * K2 * m)
 
-    def interior(sx, sy):
-        """What is inside the glass, and how opaque it is (below 1 only for clear glass)."""
-        ty = np.clip((sy - TILE0) / TILE, 0, 1)
-        rgb, a = beads(sx, sy)
-        if variant == "black":
-            top, bot = np.array([0.050, 0.050, 0.056]), np.array([0.004, 0.004, 0.005])
-            bg = top[:, None, None] * (1 - ty) + bot[:, None, None] * ty
-            haze = np.exp(-(((sx - C * 0.95) / (TILE * 0.45)) ** 2 + ((sy - C * 0.92) / (TILE * 0.38)) ** 2))
-            bg = bg + haze * np.array([0.045, 0.047, 0.055])[:, None, None]
-            return bg * (1 - a) + rgb * a, np.ones_like(sx)
-        frost = 0.10 + 0.10 * (1 - ty)               # a faint white frost
-        cov_ = frost * (1 - a) + a
-        return (frost * (1 - a) + rgb * a) / np.maximum(cov_, 1e-6), cov_
+    # reflection of a dim room with a strip light at the lower right, weighted by Fresnel
+    view = np.array([0, 0, -1.0])
+    refl = view - 2 * (n @ view)[..., None] * n
+    strip = np.array([0.7, 0.55, 0.45]) / np.linalg.norm([0.7, 0.55, 0.45])
+    env = (np.clip(((refl * strip).sum(-1) - 0.97) / 0.02, 0, 1) * 1.4 + 0.03 + 0.06 * np.clip(refl[..., 2], 0, 1))
+    env = env[..., None] * np.array([1.0, 0.985, 0.96])
+    fres = 0.04 + 0.96 * (1 - np.clip(n[..., 2], 0, 1)) ** 5
+    out = out * (1 - fres[..., None]) + env * fres[..., None]
 
-    # the rim: a wide, gently curved bezel that refracts the inside and reflects a studio
-    W = TILE * 0.12
-    gy_, gx_ = np.gradient(d)
-    gn = np.hypot(gx_, gy_) + 1e-9
-    ox, oy = gx_ / gn, gy_ / gn
-    t = np.clip(-d / W, 0, 1)
-    slope = 4.0 * (1 - t) ** 2.2                     # height 1-(1-t)^3.2: no crease where it meets the face
-    nn = np.sqrt(1 + slope * slope)
-    nx, ny, nz = ox * slope / nn, oy * slope / nn, 1 / nn
-    lam = [(1.00, 0.00, 0.00), (1.00, 0.50, 0.00), (0.90, 0.95, 0.00), (0.00, 1.00, 0.15),
-           (0.00, 0.80, 1.00), (0.10, 0.10, 1.00), (0.60, 0.00, 1.00)]
-    wsum = np.sum(lam, axis=0)
-    n_l = len(lam)
+    # thickness: darker on the steep bevel; light from the upper left glows inside the far edge, lips the near one
+    light = np.array([-0.55, -0.6, 0.58]) / np.linalg.norm([-0.55, -0.6, 0.58])
+    g = -light[:2] / np.linalg.norm(light[:2])
+    nxy = np.sqrt(n[..., 0] ** 2 + n[..., 1] ** 2) + 1e-6
+    toward = (n[..., 0] * g[0] + n[..., 1] * g[1]) / nxy
+    far, near = np.clip(toward, 0, 1), np.clip(-toward, 0, 1)
+    out *= (1 - 0.5 * np.clip((1 - n[..., 2]) / 0.6, 0, 1) ** 1.5)[..., None]
+    out += (np.exp(-((t - 0.12) / 0.1) ** 2) * far ** 2 * 0.5)[..., None] * np.array([0.72, 0.86, 1.0])
+    out += (np.exp(-((t - 0.012) / 0.012) ** 2) * (0.12 + 0.88 * near ** 1.5) * 1.1)[..., None]
+    out += (np.exp(-((t - 0.07) / 0.035) ** 2) * near ** 2 * 0.22)[..., None]
+    pic = Image.fromarray((np.clip(out, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8))
 
-    A = TILE * 0.055                                 # refraction, split slightly by wavelength
-    refr, refr_a = np.zeros((3, S, S)), np.zeros((S, S))
-    for i, w in enumerate(lam):
-        kk = 0.94 + 0.12 * i / (n_l - 1)
-        col, cv = interior(xx - nx * A * kk, yy - ny * A * kk)
-        for c in range(3):
-            refr[c] += w[c] / wsum[c] * col[c]
-        refr_a += cv / n_l
-    if variant == "clear":                           # thicker glass where the rim curves away
-        refr_a = 1 - (1 - refr_a) * np.exp(-(1 / nz - 1) * 0.35)
-
-    amb = 0.03 if variant == "black" else 0.25
-    key_d = np.array([-0.62, -0.58, 0.52]); key_d /= np.linalg.norm(key_d)
-
-    def env(rx, ry, rz):
-        az = np.arctan2(ry, rx)
-        up_left = np.clip(np.cos(az - np.arctan2(-0.78, -0.62)), 0, 1)
-        down_right = np.clip(-np.cos(az - np.arctan2(-0.78, -0.62)), 0, 1)
-        box = np.exp(-((ry + 0.86) / 0.05) ** 2) * smoothstep(0.55, 0.40, np.abs(rx + 0.12)) * 1.6
-        ring = np.exp(-((rz + 0.55) / 0.07) ** 2) * (0.35 + 2.6 * up_left ** 2 + 1.6 * down_right ** 2)
-        key = np.clip(rx * key_d[0] + ry * key_d[1] + rz * key_d[2], 0, 1) ** 90 * 5.0
-        return amb + box + ring + key
-
-    refl = np.zeros((3, S, S))                       # reflections, dispersed into thin spectral fringes
-    for i, w in enumerate(lam):
-        sl = slope * (0.80 + 0.40 * i / (n_l - 1))
-        m = np.sqrt(1 + sl * sl)
-        mx, my, mz = ox * sl / m, oy * sl / m, 1 / m
-        e = env(2 * mz * mx, 2 * mz * my, 2 * mz * mz - 1)
-        for c in range(3):
-            refl[c] += w[c] / wsum[c] * e
-    F = 0.06 + 0.94 * (1 - nz) ** 3
-    lip = np.exp(-((-d - 1.6) / 1.6) ** 2)           # the very edge catches light everywhere
-    facing = -(ox * 0.62 + oy * 0.78)
-    lipw = 0.25 + 0.75 * np.clip(facing, 0, 1) ** 2 + 0.45 * np.clip(-facing, 0, 1) ** 2
-
-    if variant == "clear":
-        prem = refr * refr_a[None] * (1 - F[None]) + refl * F[None] + lip * lipw * 0.9
-        alpha = np.clip(refr_a * (1 - F) + np.clip(refl.max(0) * F, 0, 1) + lip * lipw * 0.9, 0, 1)
-        img = prem / np.maximum(alpha[None], 1e-6)
-    else:
-        img = refr * (1 - F[None]) + refl * F[None] + lip * lipw * 0.9
-        alpha = np.ones((S, S))
-    img = np.clip(img, 0, None)
-    img = np.where(img < 0.8, img, 0.8 + 0.2 * (1 - np.exp(-(img - 0.8) / 0.2)))   # soft shoulder above 0.8
-    out = np.concatenate([np.transpose(np.clip(img, 0, 1), (1, 2, 0)), (alpha * inside)[..., None]], axis=-1)
-    return Image.fromarray((out * 255).astype(np.uint8), "RGBA").resize((1024, 1024), Image.LANCZOS)
+    # the tile's shape (drawn at 4096 for a smooth edge) and its drop shadow
+    mask = Image.new("L", (S * 2, S * 2), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([200 * K2, 200 * K2, 1848 * K2, 1848 * K2], radius=370 * K2, fill=255)
+    mask = mask.resize((S, S), Image.LANCZOS)
+    shadow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    shadow.putalpha(mask.point(lambda a: int(a * 0.42)))
+    shadow = shadow.transform((S, S), Image.AFFINE, (1, 0, 0, 0, 1, -20 * K2)).filter(ImageFilter.GaussianBlur(20 * K2))
+    tile = pic.convert("RGBA")
+    tile.putalpha(mask)
+    icon = Image.alpha_composite(Image.alpha_composite(Image.new("RGBA", (S, S), (0, 0, 0, 0)), shadow), tile)
+    return icon.resize((1024, 1024), Image.LANCZOS)
 
 
 def write_appiconset(icon):
@@ -208,9 +161,9 @@ def write_appiconset(icon):
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "appicon"
     if what == "appicon":
-        write_appiconset(render("black"))
-    elif what in ("black", "clear") and len(sys.argv) > 2:
-        render(what).save(sys.argv[2])
-        print("wrote", sys.argv[2])
+        write_appiconset(render())
+    elif what.endswith(".png"):
+        render().save(what)
+        print("wrote", what)
     else:
         sys.exit(__doc__)
