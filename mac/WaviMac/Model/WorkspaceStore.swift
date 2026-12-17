@@ -872,12 +872,11 @@ final class WorkspaceStore {
     return NewSessionRequest(project: worktree.projectId, plan: plan, agent: session.kind, ui: ui, task: nil)
   }
 
-  /// The tab strip's + (tab-actions.ts `openNewTabMenu`): a new session of `kind` in the worktree of `id`; the same agent
-  /// keeps the tab's 界面, another one starts as GuiAgents.startUi says.
-  func newTabRequest(like id: String, kind: AgentKind) -> NewSessionRequest? {
+  /// The tab strip's + (tab-actions.ts `openNewTabMenu`): a new session of `kind` in the worktree of `id`, in the 界面
+  /// the menu's segment chose (PRD F4 v1.340); one the agent cannot run in gives way as 新建会话's 界面 row does.
+  func newTabRequest(like id: String, kind: AgentKind, ui: SessionUi?) -> NewSessionRequest? {
     guard let like = newTabRequest(like: id) else { return nil }
-    guard kind != like.agent else { return like }
-    let ui: SessionUi? = kind == .shell ? nil : GuiAgents.startUi(kind, found: ProjectOpener.found(agents))
+    let ui = UiRow.of(kind, choice: ui ?? .cli, agents)?.value
     return NewSessionRequest(project: like.project, plan: like.plan, agent: kind, ui: ui, task: nil)
   }
 

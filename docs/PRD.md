@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.340 | 2026-12-17 | **标签栏 + 能选 GUI 还是 CLI**（F4 入口；作者 2026-12-17「这里在一个worktree里只能添加CLI类型的tab了，我需要用户能选择是CLI还是GUI」，在子菜单 / 两组 / 顶部分段三种写法里选顶部分段）：+ 菜单顶上一个「GUI \| CLI」分段，默认当前标签页的界面；所选界面跑不了的智能体置灰并写原因；原来「同一个智能体沿用标签页的界面、别的智能体按 `startUi`（CLI 没装才开 GUI）」的隐含规则取消 |
 | v1.339 | 2026-12-16 | **Electron 版的进度冻结，没做完的都在原生版做**（§6.21；作者 2026-12-16「我们现在冻结electron这里的进度，electron没做的我们在swift上完成就是了」）：ROADMAP 各功能节没勾的条目逐条对照原生版代码核对，迁到「原生重写」N6，分成我做（G1–G9）、要作者、不再适用三组；原各节标冻结、只作记录。手机端的新界面仍先出 Figma 给作者看。 |
 | v1.338 | 2026-12-16 | **作者今天起日用原生版**（§6.21；作者 2026-12-16「今天就换」）：原生测试版 `~/Applications/Wavi Native Test.app` 当主力，Electron 版留作备用、不删；R0 改为日用 3 天、`~/Library/Logs/DiagnosticReports` 里没有 WaviMac 崩溃报告即过，没复现出来的 `HVStack.updateCache` 内存错误和 `_NSViewUpdateConstraints` 不再挡切换，出现时按报告修；修改 v1.334 的「安装版在测试版 3 天无崩溃后换回原生」。原生版只在第一次启动时导入过 Electron 的项目和 worktree：之后在 Electron 加的项目要在原生版里再打开一次，Electron 里在跑的会话留在 Electron。 |
 | v1.337 | 2026-12-16 | **原生版的发版流程和自动更新**（§6.21、§7，ROADMAP N5「发版流程」；作者 2026-12-16 三个决定都选推荐）：① N5 之前原生版叫「Wavi Preview」（`Wavi Preview.app`，bundle id 仍是 `app.wavi.mac.dev`），和 Electron 的 Wavi.app 并存，`npm run app:install:mac` 也装到 `/Applications/Wavi Preview.app`；② 更新 feed 是 `https://wavi.autos/appcast/preview.xml`，重定向到固定 prerelease `mac-appcast` 的附件，CI 不往 main 提交；③ 更新界面用 Sparkle 的标准窗口，应用菜单「关于」下面加「检查更新…」。原生版推 `mac-v*` tag，发成 GitHub prerelease（不会成为 latest，Electron 的更新检查和官网下载链接看不到它）。N5 时的 bundle id、macOS 26 以下的 Electron 用户怎么办，N5 前再定。 |
@@ -525,7 +526,7 @@ PermissionRequest / AskUserQuestion 只用来把会话标成“等你处理”�
   - **智能体**（v1.68 改为下拉菜单，Figma 24A）：分「已安装」（Claude Code、Codex 总在，其他 CLI 在登录 shell 的 PATH 上找到才列，右边写版本）和「其他」（终端、多个智能体一起做）；可以搜索；选中项盖在控件上，菜单在窗口内放得下；最后一行写“还有 N 家没装”指去设置 · 智能体；按项目记住上次的选择。能选的 CLI 和它们的启动方式见 §6.15。
   - **高级**（默认收起，收起时显示分支名）：分支名（自动生成 `<前缀>/<两个词>`，如 `jacob/swift-otter`，可改）· 文件夹（`~/.tr/worktrees/<repo>/<name>`，存放位置在设置里改）· 准备（复制 `.worktreeinclude` 列出的文件 + 运行 setup，开关）（15D）。分支名已存在时输入框标红、写明原因，“创建”不可点（15E）。
   - **任务**（v1.327，138F）：可以空着。写了内容就作为新会话的第一条消息发出去（按钮是「创建并发送」）；「终端」和「作为 leader」没有这一行。面板里只在出错或有限制时显示说明文字，平时不加解释。
-- **入口**：⌘N 和项目标题的 ＋ 打开面板（＋ 预选那个项目；还没有项目时 ⌘N 先打开项目）。会话头标签页后面的 + 和 ⌘T（v1.296）、Worktree 视图的“在此新建会话”不弹面板，直接在那个 worktree 里再开一个会话（会话右键的「在此新建会话」v1.296 删除）。子菜单列出全部 agent（Figma 58C，v1.140）：已安装的在前，没装的置灰在后（点了打开 设置 · 智能体），列表固定高度、超出上下滚动，「终端」固定在最下面。
+- **入口**：⌘N 和项目标题的 ＋ 打开面板（＋ 预选那个项目；还没有项目时 ⌘N 先打开项目）。会话头标签页后面的 + 和 ⌘T（v1.296）、Worktree 视图的“在此新建会话”不弹面板，直接在那个 worktree 里再开一个会话（会话右键的「在此新建会话」v1.296 删除）。子菜单列出全部 agent（Figma 58C，v1.140）：已安装的在前，没装的置灰在后（点了打开 设置 · 智能体），列表固定高度、超出上下滚动，「终端」固定在最下面。原生版标签栏的 +（v1.340）：菜单顶上一个「GUI | CLI」分段，默认当前标签页的界面（终端标签页取这个项目上次在新建会话里选的，没有就 GUI），只管这一次、不记住；所选界面跑不了的智能体置灰，悬停写原因（同新建会话的「界面」行）；⌘T 只在分段等于当前界面时标在当前智能体上。
 - 点“创建”后面板立即关闭，侧栏马上出现该会话。新 worktree 的后台执行：`git fetch` → `git worktree add --no-track -b <branch> ~/.tr/worktrees/<repo>/<name> <base>` → 记录 `branch.<name>.base`（v1.170：fetch 失败、`branch.<name>.base` 没写进去时照常建 worktree，只写主进程日志，界面不显示）→ 按 `.worktreeinclude` 用 `cp -c`（APFS 写时复制）复制被忽略文件 → 在可见终端里运行 setup 脚本 → 启动 agent（不送 prompt）。
 - **脚本与端口**：可以提交进仓库的 `.tr/settings.toml`，配置 `setup`、`run`、`archive` 和可选的 `test`；会话头放一个 Run 按钮；按工作区分配端口段，注入 `TR_PORT`。起点在设置 · Worktree（默认 41000）；分到的端口段不再显示在 Worktree 详情里（v1.188），正在监听的端口在侧栏、会话头和浏览器视图。
   ```toml

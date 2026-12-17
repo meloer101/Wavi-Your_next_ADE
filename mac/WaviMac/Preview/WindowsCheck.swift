@@ -370,7 +370,7 @@
           .padding(8)
         ZStack(alignment: .topLeading) {
           Color(nsColor: .sessionColumn)
-          SessionTabBar(tabs: shell.worktree(of: "tabs").tabs, selection: .constant("tabs"), start: { _ in })
+          SessionTabBar(tabs: shell.worktree(of: "tabs").tabs, selection: .constant("tabs"), start: { _, _ in })
             .frame(height: 36)
             // The toolbar's glass samples what is behind it, which a window off screen does not have: a plain
             // capsule stands in for it.
