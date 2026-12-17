@@ -2,8 +2,9 @@
 // 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the four panel buttons and …, whose
 // glass menu (GlassMenu.swift, Figma 150B) has 终端 / 模拟器, then 重命名… / 在 Finder 中显示 / 复制路径 / 移到新窗口 /
 // 关闭会话, each with its symbol. Toolbar items, so the system draws the glass and its shadows. A tab turns into a field
-// for its name on a double click or 重命名… (Figma 140F); + opens the agent menu (141J), a tab's menu has 在右侧分屏 and 移到新窗口 (141K), and a tab drags to reorder, into the panes (141L) or
-// out of the window into a new one (142B). A tab another pane or window shows has a hairline outline (142A).
+// for its name on a double click or 重命名… (Figma 140F); + opens the agent menu (141J), a tab's menu has 在右侧分屏
+// and 移到新窗口 (141K), and a tab drags to reorder, into the panes (141L) or out of the window into a new one (142B). A
+// tab another pane or window shows has a hairline outline (142A).
 import SwiftUI
 import WaviKit
 
