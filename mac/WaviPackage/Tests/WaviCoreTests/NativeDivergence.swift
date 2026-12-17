@@ -1,6 +1,8 @@
 // Where the native app's git commands knowingly differ from the TS scenarios the replays compare them with (the
 // Electron app is frozen, PRD §6.21; ROADMAP N6 G1): the vectors stay as the TS wrote them, and the replays apply this
 // to what they expect and what they got. Anything else still has to match exactly.
+import WaviKit
+
 enum NativeDivergence {
   /// The new worktree's fetch with the user's fetch config pinned (`PinnedGit.fetch`).
   static let pinnedFetch: [(ts: String, native: String)] = [
@@ -11,11 +13,26 @@ enum NativeDivergence {
     )
   ]
 
-  /// The expected records as the native app runs them, without the base lookups (`isBaseLookup`).
+  /// A new worktree's checkout with a worker per core (`NewSession.parallelCheckout`, PRD v1.349): its `worktree add`
+  /// (on a new branch, or a snapshot's detached in `.tr/worktrees`); the archive's and the sync's are as the TS has them.
+  static let parallelCheckout: [(ts: String, native: String)] = [
+    (
+      "\u{1F}worktree\u{1F}add\u{1F}--no-track\u{1F}",
+      "\u{1F}-c\u{1F}checkout.workers=0\u{1F}worktree\u{1F}add\u{1F}--no-track\u{1F}"
+    ),
+    (
+      "\u{1F}worktree\u{1F}add\u{1F}--detach\u{1F}<root>/home/.tr/worktrees/",
+      "\u{1F}-c\u{1F}checkout.workers=0\u{1F}worktree\u{1F}add\u{1F}--detach\u{1F}<root>/home/.tr/worktrees/"
+    ),
+  ]
+
+  /// The expected records as the native app runs them, without the base lookups (`isBaseLookup`), in the replays'
+  /// order.
   static func expected(_ records: [String]) -> [String] {
     records.filter { !isBaseLookup($0) }.map { record in
-      pinnedFetch.reduce(record) { $0.replacingOccurrences(of: $1.ts, with: $1.native) }
+      (pinnedFetch + parallelCheckout).reduce(record) { $0.replacingOccurrences(of: $1.ts, with: $1.native) }
     }
+    .sorted { $0.jsPrecedes($1) }
   }
 
   /// Whether a record is a read-only lookup of the remotes and the branches' upstreams (`git remote`, `git config

@@ -18,21 +18,25 @@ public struct WorktreeCreateService: Sendable {
   let hasSetupScript: @Sendable (_ top: String) async -> Bool
   let home: String
   let loginName: @Sendable () -> String
+  let fetches: RemoteFetches
 
   /// `isProjectRoot`: the workspace's project roots; `hasSetupScript`: whether `.tr/settings.toml` at the main checkout
   /// names a setup script (a failing read is no script; default: `RepoScriptsService.hasSetupScript`); `home`: where `.tr/worktrees` lives (default: `HOME` of the
-  /// runner's environment, as Node's homedir reads it); `loginName`: the OS user name (`os.userInfo().username`).
+  /// runner's environment, as Node's homedir reads it); `loginName`: the OS user name (`os.userInfo().username`);
+  /// `fetches`: where the fetch before a new worktree is shared (the app's one; a replay of the TS gets its own).
   public init(
     runner: GitRunner, isProjectRoot: @escaping @Sendable (String) -> Bool,
     hasSetupScript: @escaping @Sendable (_ top: String) async -> Bool = { await RepoScriptsService.hasSetupScript($0) },
     home: String? = nil,
-    loginName: @escaping @Sendable () -> String = { NSUserName() }
+    loginName: @escaping @Sendable () -> String = { NSUserName() },
+    fetches: RemoteFetches = .shared
   ) {
     self.runner = runner
     self.isProjectRoot = isProjectRoot
     self.hasSetupScript = hasSetupScript
     self.home = home ?? runner.environment["HOME"] ?? NSHomeDirectory()
     self.loginName = loginName
+    self.fetches = fetches
   }
 
   /// worktree-create.ts `git`: stdout, or a `GitCommandError` with what git printed on stderr; no optional locks.
@@ -135,14 +139,30 @@ public struct WorktreeCreateService: Sendable {
   /// fetch pinned (`PinnedGit.fetch`; pruning asked for). No remote is fine; a fetch that fails (offline, a login git
   /// cannot ask for) still lets the branch start from the local refs, and why is returned, classified.
   func fetchRemotes(_ top: String, base: String) async -> GitFailure? {
-    if (await gitOrEmpty(top, ["remote"])).jsTrimmed.isEmpty { return nil }
-    let env = await runner.pushEnv(top)
-    let ran = await runner.runGit(
-      top, PinnedGit.fetch("--all", "--prune", "--quiet"), timeoutMs: NewSession.fetchTimeoutMs,
-      env: noOptionalLocks.merging(env) { _, new in new }, maxStdout: NewSession.maxBuffer)
-    if ran.code == 0 { return nil }
+    guard let ran = await fetches.fetch(top, run: { await fetchNow(top) }), ran.code != 0 else {
+      return nil
+    }
     let printed = [ran.stderr.jsTrimmed, ran.stdout.jsTrimmed].filter { !$0.isEmpty }.joined(separator: "\n")
     return GitFailures.classify(.fetch, printed, base: base, lang: runner.lang)
+  }
+
+  /// Starts the fetch creating a worktree in `root`'s repository will wait for (`fetchRemotes`), without waiting for it:
+  /// the new-session sheets (the window's, the phone's) call it when they read the project, while the user still
+  /// chooses. Nothing for a root that is not a workspace project or not in a repository.
+  public func prefetch(_ root: String) {
+    Task.detached { [self] in
+      guard let top = try? await repoTop(.string(root)) else { return }
+      _ = await fetches.fetch(top, run: { await fetchNow(top) })
+    }
+  }
+
+  /// One fetch of every remote; nil when the repository has none.
+  private func fetchNow(_ top: String) async -> Ran? {
+    if (await gitOrEmpty(top, ["remote"])).jsTrimmed.isEmpty { return nil }
+    let env = await runner.pushEnv(top)
+    return await runner.runGit(
+      top, PinnedGit.fetch("--all", "--prune", "--quiet"), timeoutMs: NewSession.fetchTimeoutMs,
+      env: noOptionalLocks.merging(env) { _, new in new }, maxStdout: NewSession.maxBuffer)
   }
 
   func refExists(_ top: String, _ ref: String) async -> Bool {
@@ -235,7 +255,9 @@ public struct WorktreeCreateService: Sendable {
     do {
       let commit = try await snapshotCommit(real)
       try Folders.make(NodePath.join(path, ".."))
-      _ = try await git(top, ["worktree", "add", "--detach", path, commit], timeoutMs: NewSession.addTimeoutMs)
+      _ = try await git(
+        top, NewSession.parallelCheckout + ["worktree", "add", "--detach", path, commit],
+        timeoutMs: NewSession.addTimeoutMs)
     } catch {
       return .refused(reason: .git, message: "\(error)")
     }
@@ -275,7 +297,8 @@ public struct WorktreeCreateService: Sendable {
     try Folders.make(dir)
     do {
       _ = try await git(
-        top, ["worktree", "add", "--no-track", "-b", request.branch, path, start], timeoutMs: NewSession.addTimeoutMs)
+        top, NewSession.parallelCheckout + ["worktree", "add", "--no-track", "-b", request.branch, path, start],
+        timeoutMs: NewSession.addTimeoutMs)
     } catch {
       return .refused(reason: .git, message: "\(error)")
     }
@@ -335,5 +358,31 @@ enum Folders {
     let dir = String(cString: made)
     defer { try? FileManager.default.removeItem(atPath: dir) }
     return try await body(dir)
+  }
+}
+
+/// The fetch before a new worktree, shared by every start of one in the same repository (keyed by its top level): one
+/// that is still running is waited for, and one that went through within `fresh` is taken as it is, so the fetch the
+/// new-session sheet started when it read the project (`WorktreeCreateService.prefetch`) is the one creating the worktree waits
+/// for, not a second one after the click (2–4 s of every new session's start). A failed fetch is taken only while it
+/// runs: the next start fetches again.
+public actor RemoteFetches {
+  public static let shared = RemoteFetches()
+  static let fresh: Duration = .seconds(60)
+
+  public init() {}
+
+  private var runs: [String: (started: ContinuousClock.Instant, task: Task<Ran?, Never>)] = [:]
+
+  func fetch(_ top: String, run: @escaping @Sendable () async -> Ran?) async -> Ran? {
+    if let last = runs[top], last.started.duration(to: .now) < Self.fresh {
+      let ran = await last.task.value
+      if ran.map({ $0.code == 0 }) ?? true { return ran }
+      // Failed: a start that came after it ended fetches again (one started meanwhile may have done so already).
+      if let now = runs[top], now.task != last.task { return await now.task.value }
+    }
+    let task = Task { await run() }
+    runs[top] = (.now, task)
+    return await task.value
   }
 }

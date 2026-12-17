@@ -75,8 +75,8 @@ public final class HookLauncher {
   ) { [unowned self] in await self.problem() }
   /// Armed for every launch prepared with hooks, unless deferred (`armStartWatchdog`); the app sets it.
   public var startWatchdog: StartWatchdog?
-  /// What the login shell prints for `ClaudeFunctionSettings.probeScript`; asked once per launcher, at the first Claude
-  /// launch.
+  /// What the login shell prints for `ClaudeFunctionSettings.probeScript`; asked once per launcher, when the app
+  /// connects (`warmClaudeFunction`) or at the first Claude launch.
   private let readClaudeFunction: @Sendable (_ shell: String) async -> String
   private var claudeFunction: Task<ClaudeFunctionSettings?, Never>?
 
@@ -205,12 +205,7 @@ public final class HookLauncher {
   /// ours: the file, whether the function must be skipped (its flag comes last and would win) and the user's
   /// statusLine; nil without such a function, or when its settings cannot be read (the launch then goes as before).
   func mergedClaudeSettings(cwd: String?) async -> (path: String, skipFunction: Bool, statusLine: String?)? {
-    if claudeFunction == nil {
-      let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
-      let read = readClaudeFunction
-      claudeFunction = Task { ClaudeFunctionSettings.find(probeOutput: await read(shell)) }
-    }
-    guard let found = await claudeFunction?.value else { return nil }
+    guard let found = await claudeFunctionRead().value else { return nil }
     guard let source = found.source(home: home, cwd: cwd ?? home) else {
       print("[hooks] the claude function's --settings \(found.value) cannot be resolved; launching as before")
       return nil
@@ -239,6 +234,20 @@ public final class HookLauncher {
     }
     let statusLine = ClaudeFunctionSettings.statusLine(user).flatMap(UserStatusLine.accept)
     return (path, found.afterArguments, statusLine)
+  }
+
+  /// Reads the login shell's `claude` function now (a `-l -i` shell, about 1.3 s with nvm and compinit in the rc
+  /// files), so the first Claude launch of the app's run does not wait for it.
+  public func warmClaudeFunction() { _ = claudeFunctionRead() }
+
+  /// The one read of the `claude` function per launcher, started by its first caller.
+  private func claudeFunctionRead() -> Task<ClaudeFunctionSettings?, Never> {
+    if let claudeFunction { return claudeFunction }
+    let shell = environment["SHELL"].flatMap { $0.isEmpty ? nil : $0 } ?? "/bin/zsh"
+    let read = readClaudeFunction
+    let task = Task { ClaudeFunctionSettings.find(probeOutput: await read(shell)) }
+    claudeFunction = task
+    return task
   }
 
   /// Deletes the merged copies of the user's Claude settings (`claude-settings-<hash>.json`) that no open session was

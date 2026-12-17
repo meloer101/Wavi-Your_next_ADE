@@ -329,6 +329,8 @@ final class WorkspaceStore {
   func newSessionGit(_ projectID: String) async -> ProjectGitState {
     guard let root = file.projects.first(where: { $0.id == projectID })?.rootPath else { return .unreadableState }
     let service = worktreeService()
+    // The fetch before a new worktree starts now, while the user chooses (PRD v1.349).
+    service.prefetch(root)
     do {
       let info = try await Task.detached { try await service.newSessionInfo(.string(root)) }.value
       return ProjectGitState(info)

@@ -113,6 +113,9 @@ public enum NewSession {
   /// `worktree add` checks out the whole tree.
   public static let addTimeoutMs = 5 * 60_000
   public static let fetchTimeoutMs = 30_000
+  /// `worktree add` checks the files out with a worker per core (git's default is one): about 1 s in place of 3–4 s
+  /// for a 2800-file tree.
+  public static let parallelCheckout = ["-c", "checkout.workers=0"]
   public static let maxBuffer = 32 * 1024 * 1024
 
   // MARK: - names

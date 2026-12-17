@@ -122,6 +122,7 @@ final class AgentHooks {
         launcher.health.onHealth = { [weak self] health in self?.serverHealth = health }
         self.launcher = launcher
         Task { await launcher.health.start() }
+        launcher.warmClaudeFunction()
         let keep = (endpoint.socketPath as NSString).deletingLastPathComponent
         let profile = AppProfile.dir
         Task.detached { HookDirSweep.sweep(HookDirSweep.Options(profile: profile, keep: keep)) }
