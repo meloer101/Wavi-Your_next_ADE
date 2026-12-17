@@ -31,6 +31,8 @@ struct FileDiffState: Hashable {
   let lines: [String]
   let added: Int
   let removed: Int
+  /// Each line's number in the file (the new file's; a removed line's in the old one), when the hunks give them.
+  var numbers: [Int?] = []
 }
 
 /// Your message: its words, the files sent with it (pictures drawn as thumbnails, the rest as chips) and when.
@@ -58,6 +60,11 @@ struct ToolItemState {
   var ms: Double?
   /// Pictures it made or read (a screenshot), drawn as thumbnails.
   var images: [String] = []
+  /// A shell call's output (its end, when long), whole command and exit code (Codex reports one, Claude does not):
+  /// the console its row opens to (PRD v1.351, Figma 157 ⑥ A).
+  var output: String?
+  var input: String?
+  var exit: Int?
 }
 
 /// One transcript item (`ChatItem`, the kinds the GUI session draws).
@@ -145,6 +152,8 @@ indirect enum RenderedBlock {
   case quote([RenderedBlock])
   case table(header: [AttributedString], alignments: [ChatMarkdownAlignment], rows: [[AttributedString]])
   case rule
+  /// A GitHub alert or an Insight block, with its blocks (PRD v1.351).
+  case callout(ChatCallout, [RenderedBlock])
   /// The `![alt](src)` pictures a paragraph or a list names that may be files, after what is left of its text
   /// (ChatMarkdown.tsx `img`): drawn as thumbnails when they resolve against the session's folder, else as their alt
   /// text. A web or data URL stays in the text, as its alt text; one inside a `code span` is code.
@@ -205,7 +214,7 @@ indirect enum RenderedBlock {
     blocks.flatMap { block -> [String] in
       switch block {
       case .pictures(let pictures): pictures.compactMap { GuiFeed.markdownImagePath($0.src, cwd: cwd) }
-      case .quote(let inner): picturePaths(inner, cwd: cwd)
+      case .quote(let inner), .callout(_, let inner): picturePaths(inner, cwd: cwd)
       default: []
       }
     }
@@ -227,6 +236,7 @@ indirect enum RenderedBlock {
       self = .table(
         header: header.map(AgentText.inline), alignments: alignments, rows: rows.map { $0.map(AgentText.inline) })
     case .rule: self = .rule
+    case .callout(let kind, let blocks): self = .callout(kind, blocks.flatMap(RenderedBlock.blocks))
     }
   }
 }

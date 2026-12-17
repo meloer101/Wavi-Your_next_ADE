@@ -31,35 +31,76 @@ struct FileChip: View {
   }
 }
 
-/// One file's change: a hairline box, its path and +N −M on top, added and removed lines tinted.
+/// One file's change (PRD v1.351, Figma 157 ⑤ A): a hairline box whose 32 pt top line is the folder (quiet), the file's
+/// name and +N −M; under a hairline, each line with its number, its sign and a whole-line tint. With `open`, the top
+/// line folds and unfolds the lines.
 struct DiffBlockView: View {
   let diff: FileDiffState
+  var open: Binding<Bool>? = nil
+  @Environment(\.chatSize) private var chatSize
+
+  private var shown: Bool { open?.wrappedValue ?? true }
 
   var body: some View {
+    let s = ChatSize.points(chatSize)
     VStack(alignment: .leading, spacing: 0) {
-      HStack(spacing: 8) {
-        Text(verbatim: diff.path)
-        Text(verbatim: "+\(diff.added)").foregroundStyle(.green)
-        Text(verbatim: "−\(diff.removed)").foregroundStyle(.red)
+      if let open {
+        Button {
+          open.wrappedValue.toggle()
+        } label: {
+          header(s).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+      } else {
+        header(s)
       }
-      .lineLimit(1)
-      .padding(.horizontal, 10)
-      .padding(.vertical, 6)
-      ForEach(Array(diff.lines.enumerated()), id: \.offset) { _, line in
-        DiffLineView(line: line)
+      if shown {
+        Divider()
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Array(diff.lines.enumerated()), id: \.offset) { i, line in
+            DiffLineView(
+              line: line, number: i < diff.numbers.count ? diff.numbers[i] : nil, numbered: !diff.numbers.isEmpty, size: s)
+          }
+        }
+        .padding(.vertical, 4)
       }
     }
-    .font(ChatFont.code)
-    .padding(.bottom, 4)
     .frame(maxWidth: .infinity, alignment: .leading)
     .clipShape(.rect(cornerRadius: 8))
     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
   }
+
+  private func header(_ s: CGFloat) -> some View {
+    let name = (diff.path as NSString).lastPathComponent
+    let folder = String(diff.path.dropLast(name.count))
+    return HStack(spacing: 8) {
+      (Text(verbatim: folder).foregroundStyle(.tertiary) + Text(verbatim: name).fontWeight(.medium))
+        .font(.system(size: ChatType.small(s)))
+        .lineLimit(1)
+        .truncationMode(.head)
+      Text(verbatim: "+\(diff.added)").foregroundStyle(.green).font(.system(size: ChatType.caption(s), design: .monospaced))
+      Text(verbatim: "−\(diff.removed)").foregroundStyle(.red).font(.system(size: ChatType.caption(s), design: .monospaced))
+      Spacer(minLength: 0)
+      if open != nil {
+        Image(systemName: "chevron.right")
+          .font(.system(size: 9, weight: .semibold))
+          .foregroundStyle(.tertiary)
+          .rotationEffect(.degrees(shown ? 90 : 0))
+      }
+    }
+    .padding(.horizontal, 12)
+    .frame(height: 32)
+  }
 }
 
-/// A diff line: context, added (green 12 %) or removed (red 12 %); its sign in a three-character column.
+/// A diff line: its number, its sign in a three-character column, the code; added lines on green 13 %, removed on red
+/// 14 % (Figma 157 ⑤ A).
 private struct DiffLineView: View {
   let line: String
+  let number: Int?
+  /// The diff gives numbers: their column is drawn.
+  let numbered: Bool
+  let size: CGFloat
 
   private var sign: Character { line.first ?? " " }
   private var tint: Color? {
@@ -72,15 +113,23 @@ private struct DiffLineView: View {
 
   var body: some View {
     HStack(spacing: 0) {
+      if numbered {
+        Text(verbatim: number.map(String.init) ?? "")
+          .font(.system(size: ChatType.caption(size) - 1, design: .monospaced))
+          .foregroundStyle(.tertiary)
+          .frame(width: 30, alignment: .leading)
+      }
       Text(verbatim: sign == "-" ? "−" : String(sign))
         .foregroundStyle(tint ?? Color(nsColor: .tertiaryLabelColor))
         .frame(width: 22, alignment: .leading)
       Text(verbatim: String(line.dropFirst()))
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(.horizontal, 8)
-    .frame(minHeight: 16)
-    .background((tint ?? .clear).opacity(0.12))
+    .font(.system(size: ChatType.caption(size), design: .monospaced))
+    .lineLimit(1)
+    .padding(.horizontal, 12)
+    .frame(minHeight: 20)
+    .background((tint ?? .clear).opacity(sign == "-" ? 0.14 : 0.13))
     .accessibilityElement(children: .combine)
   }
 }
@@ -88,6 +137,7 @@ private struct DiffLineView: View {
 /// The agent's task list: 任务 and how many are done, then each task with its status glyph.
 struct TaskListView: View {
   let todos: [TodoState]
+  @Environment(\.chatSize) private var chatSize
 
   private var done: Int { todos.count { $0.status == .completed } }
 
@@ -106,7 +156,7 @@ struct TaskListView: View {
         .frame(minHeight: 18)
       }
     }
-    .chatBodyFont()
+    .font(.system(size: ChatType.small(ChatSize.points(chatSize))))
     .padding(.horizontal, 12)
     .padding(.vertical, 10)
     .frame(maxWidth: .infinity, alignment: .leading)
@@ -140,6 +190,36 @@ enum ChatFont {
   /// 13 pt text on 19 pt lines.
   static let bodySpacing: CGFloat = 3
   static let code = Font.system(size: 12, design: .monospaced)
+}
+
+/// The agent's words' type scale (PRD v1.351, Figma 159 「默认排版规格」): every size, line and gap follows the body size
+/// S (设置 · 外观's 对话字号, 14 by default), so the user's size keeps the whole scale in step.
+enum ChatType {
+  /// Body lines: S × 1.65 (23 at 14).
+  static func bodyLine(_ s: CGFloat) -> CGFloat { (s * 1.65).rounded() }
+  /// Tables, callout titles, the lines of steps and thinking: S − 1 on S + 6 (13 / 20).
+  static func small(_ s: CGFloat) -> CGFloat { s - 1 }
+  static func smallLine(_ s: CGFloat) -> CGFloat { s + 6 }
+  /// Code: S − 1.5 on the small lines (12.5 / 20).
+  static func mono(_ s: CGFloat) -> CGFloat { s - 1.5 }
+  /// A code block's language, times, a command's code: S − 2 (12).
+  static func caption(_ s: CGFloat) -> CGFloat { s - 2 }
+  /// H1 / H2 / H3 and below: S + 6, S + 2, S (20 / 16 / 14) on 28 / 24 / 22.
+  static func heading(_ level: Int, _ s: CGFloat) -> CGFloat { level == 1 ? s + 6 : level == 2 ? s + 2 : s }
+  static func headingLine(_ level: Int, _ s: CGFloat) -> CGFloat { level == 1 ? s + 14 : level == 2 ? s + 10 : s + 8 }
+  /// Between blocks S; before a heading S + 8, after it 6.
+  static func block(_ s: CGFloat) -> CGFloat { s }
+  static func beforeHeading(_ s: CGFloat) -> CGFloat { s + 8 }
+  static let afterHeading: CGFloat = 6
+  /// A panel's corner (tables, callouts, code blocks) and padding.
+  static let panelRadius: CGFloat = 10
+  static let panelPadding = EdgeInsets(top: 12, leading: 14, bottom: 12, trailing: 14)
+
+  /// SwiftUI's `lineSpacing` for `line`-pt lines of `size`-pt text: what is left after the system face's own line.
+  static func spacing(_ size: CGFloat, line: CGFloat) -> CGFloat {
+    let font = NSFont.systemFont(ofSize: size)
+    return max(0, line - (font.ascender - font.descender + font.leading).rounded())
+  }
 }
 
 extension View {

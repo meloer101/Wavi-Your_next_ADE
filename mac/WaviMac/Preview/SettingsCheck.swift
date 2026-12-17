@@ -208,7 +208,7 @@
         weights.append(
           "\(value): stored \(stored), rows redrawn \(rows), composer \(font.map { "\($0.fontName)" } ?? "none")")
         redrawn = redrawn && stored == value && rows > 0
-        composerFollows = composerFollows && font == NSFont.systemFont(ofSize: 13, weight: nsWeight)
+        composerFollows = composerFollows && font == NSFont.systemFont(ofSize: CGFloat(ChatSize.standard), weight: nsWeight)
       }
       check(
         "字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on screen",
@@ -236,7 +236,7 @@
         check(
           "对话 · 英文字体 is stored and redraws the messages in it; the composer keeps the system font",
           store.string(forKey: ChatTypeface.latinKey) == family && messages > 0
-            && font == NSFont.systemFont(ofSize: 13, weight: .regular),
+            && font == NSFont.systemFont(ofSize: CGFloat(ChatSize.standard), weight: .regular),
           "stored \(store.string(forKey: ChatTypeface.latinKey) ?? "nil"), messages redrawn \(messages), "
             + "composer \(font.map { "\($0.fontName)" } ?? "none")")
       } else {

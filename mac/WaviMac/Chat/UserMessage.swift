@@ -61,7 +61,8 @@ struct UserMessageView: View {
   private var actions: some View {
     HStack(spacing: 8) {
       if user.at > 0 {
-        Text(verbatim: ChatTime.clock(user.at)).font(.system(size: 11)).foregroundStyle(.tertiary)
+        Text(verbatim: ChatTime.clock(user.at)).font(.system(size: ChatType.caption(ChatSize.points(chatSize))))
+          .foregroundStyle(.tertiary)
       }
       CopyButton(text: user.text)
       if editable {

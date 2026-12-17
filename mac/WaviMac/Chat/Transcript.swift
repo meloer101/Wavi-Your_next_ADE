@@ -61,8 +61,13 @@ struct TranscriptView: View {
       guard index == layout.blocks.count - 1, let live, case .steps(_, let calls) = block else { return true }
       return calls.count != live.calls.count
     }
-    LazyVStack(alignment: .leading, spacing: 14) {
-      ForEach(drawn, id: \.element.id) { index, block in
+    // Figma 157 A (opencode's rhythm): 32 around your messages, 20 between the agent's words and what it does, 16
+    // between two of the same kind.
+    let kinds = drawn.map(\.element.rhythm)
+    let lastKind = kinds.last
+    LazyVStack(alignment: .leading, spacing: 0) {
+      ForEach(Array(drawn.enumerated()), id: \.element.element.id) { position, pair in
+        let (index, block) = pair
         // A user message is told whether a turn runs, and a dispatch graph gets the hold: neither follows the session
         // while the chat is off screen; other blocks get neither, so a turn starting or a switch reruns none of them.
         BlockView(
@@ -73,20 +78,35 @@ struct TranscriptView: View {
         )
         // Figma 147C: what an edit would drop is faded while the message is edited.
         .opacity(editingAt.map { index > $0 } == true ? 0.35 : 1)
+        .padding(.top, position == 0 ? 0 : Rhythm.gap(kinds[position - 1], kinds[position]))
       }
       if let run = now.run {
         RunRowView(run: run, done: live?.calls ?? [], session: session)
+          .padding(.top, lastKind.map { Rhythm.gap($0, .activity) } ?? 0)
       }
       if let tasks = layout.tasks, tasks.atFoot {
         TaskListView(todos: tasks.list).opacity(layout.footFaded(editingAt: editingAt) ? 0.35 : 1)
+          .padding(.top, now.run != nil ? Rhythm.gap(.activity, .activity) : lastKind.map { Rhythm.gap($0, .activity) } ?? 0)
       }
       if let notice = now.notice {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
           StatusGlyph(status: .error)
           Text(verbatim: notice).chatBodyFont().foregroundStyle(.secondary)
         }
+        .padding(.top, Rhythm.gap(now.run != nil ? .activity : lastKind ?? .words, .words))
       }
     }
+  }
+}
+
+/// Who a block is (Figma 157 A): your message (or Wavi's), the agent's words, or what the agent does.
+enum Rhythm: Equatable {
+  case user, words, activity
+
+  /// The gap between two blocks: 32 around your messages, 16 between two of the same kind, 20 otherwise.
+  static func gap(_ previous: Rhythm, _ next: Rhythm) -> CGFloat {
+    if previous == .user || next == .user { return 32 }
+    return previous == next ? 16 : 20
   }
 }
 
@@ -181,6 +201,14 @@ enum TranscriptBlock: Identifiable {
     }
     if !ongoing { close() }
     return ends
+  }
+
+  var rhythm: Rhythm {
+    switch self {
+    case .item(.user), .item(.wavi): .user
+    case .item(.text), .item(.system): .words
+    default: .activity
+    }
   }
 
   /// One of your messages.
@@ -313,11 +341,15 @@ private struct ItemView: View {
 private struct TurnActions: View {
   let end: TurnEnd
   @State private var hovering = false
+  @Environment(\.chatSize) private var chatSize
 
   var body: some View {
     HStack(spacing: 8) {
       CopyButton(text: end.text)
-      if end.at > 0 { Text(verbatim: ChatTime.clock(end.at)).font(.system(size: 11)).foregroundStyle(.tertiary) }
+      if end.at > 0 {
+        Text(verbatim: ChatTime.clock(end.at)).font(.system(size: ChatType.caption(ChatSize.points(chatSize))))
+          .foregroundStyle(.tertiary)
+      }
     }
     .frame(minHeight: 18)
     .opacity(hovering || ChatActions.shown ? 1 : 0)
@@ -428,7 +460,7 @@ enum StepPart: Identifiable {
   }
 }
 
-/// A run's parts, 14 apart as blocks are.
+/// A run's parts, 16 apart (two of the same kind, Figma 157 A).
 private struct StepsView: View {
   let parts: [StepPart]
   let session: ChatSession
@@ -438,7 +470,7 @@ private struct StepsView: View {
   let atFoot: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
+    VStack(alignment: .leading, spacing: 16) {
       ForEach(parts) { part in
         switch part {
         case .group(let calls): StepGroupView(calls: calls, session: session)
@@ -470,18 +502,16 @@ private struct CallView: View {
     case .tool(let tool) where GuiFeed.isSubagentTool(tool.name):
       SubagentView(tool: tool, waiting: waiting)
     case .tool(let tool) where tool.diff != nil && !waiting:
-      VStack(alignment: .leading, spacing: 14) {
-        ToolRowView(call: call, open: $open, waiting: waiting)
-        if open, let diff = tool.diff { DiffBlockView(diff: diff) }
-      }
+      // Figma 157 ⑤ A: the card alone; its top line folds it.
+      if let diff = tool.diff { DiffBlockView(diff: diff, open: $open) }
     default:
       ToolRowView(call: call, open: nil, waiting: waiting)
     }
   }
 }
 
-/// Figma 119 / 153: a group folded into one row — its first call's icon, what it did, › — that opens to its rows
-/// (153D); closed, the pictures its calls took stay under it (112F). Thinking alone is its thoughts' lines.
+/// Figma 157 ④ A: a group folded into one quiet line — what it did and ›, no icon — that opens to its rows, 26 pt each
+/// and no gap; closed, the pictures its calls took stay under it (112F). Thinking alone is 「思考了 N 秒」 (157 ③ A).
 private struct StepGroupView: View {
   let calls: [ChatItemState]
   let session: ChatSession
@@ -490,42 +520,96 @@ private struct StepGroupView: View {
     let tools = calls.compactMap { if case .tool(let tool) = $0 { tool } else { nil } }
     if tools.count == 1, let only = tools.first {
       LoneCallView(tool: only, calls: calls, session: session)
-    } else if let first = tools.first {
+    } else if !tools.isEmpty {
       let open = session.opens(calls)
       VStack(alignment: .leading, spacing: 4) {
         Button {
           session.toggleSteps(calls)
         } label: {
-          HStack(spacing: 8) {
-            Image(systemName: ChatItemState.tool(first).symbol)
-              .font(.system(size: 12))
-              .frame(width: 16, height: 16)
-            Text(verbatim: StepSummary.words(tools))
-            Image(systemName: "chevron.right")
-              .font(.system(size: 10, weight: .semibold))
-              .rotationEffect(.degrees(open ? 90 : 0))
-          }
-          .chatBodyFont()
-          .foregroundStyle(.secondary)
-          .frame(minHeight: 18)
-          .contentShape(.rect)
+          SummaryLine(words: StepSummary.words(tools), open: open)
         }
         .buttonStyle(.plain)
         if open {
-          StepRows(calls: calls, session: session).padding(.leading, 24)
+          StepRows(calls: calls, session: session).padding(.leading, 16)
         } else {
           ForEach(tools.filter { !$0.images.isEmpty }, id: \.id) { tool in
-            ImageRow(paths: tool.images).padding(.leading, 24)
+            ImageRow(paths: tool.images).padding(.leading, 16)
           }
         }
       }
     } else {
-      StepRows(calls: calls, session: session)
+      ThinkingGroupView(calls: calls, session: session)
     }
   }
 }
 
-/// A group of one call (PRD v1.323 ⑧): the call's own row, no ›; with thoughts around it, a click opens their lines.
+/// A folded group's line (Figma 157 A): its words and a chevron, in the small size and the tertiary colour.
+private struct SummaryLine: View {
+  let words: String
+  let open: Bool
+  @Environment(\.chatSize) private var chatSize
+  @Environment(\.chatWeight) private var weight
+
+  var body: some View {
+    let s = ChatSize.points(chatSize)
+    HStack(spacing: 6) {
+      Text(verbatim: words).font(.system(size: ChatType.small(s), weight: ChatWeight.font(weight)))
+      Image(systemName: "chevron.right")
+        .font(.system(size: 9, weight: .semibold))
+        .rotationEffect(.degrees(open ? 90 : 0))
+    }
+    .foregroundStyle(.tertiary)
+    .frame(minHeight: 22)
+    .contentShape(.rect)
+  }
+}
+
+/// Figma 157 ③ A: thoughts with no call among them — 「思考了 N 秒 ›」 (their seconds together), no icon; opened, all
+/// they say in the small size right of a hairline.
+private struct ThinkingGroupView: View {
+  let calls: [ChatItemState]
+  let session: ChatSession
+
+  var body: some View {
+    let thoughts = calls.compactMap { if case .thinking(_, let text, let seconds) = $0 { (text, seconds) } else { nil } }
+    let seconds = thoughts.compactMap(\.1)
+    let open = session.opens(calls)
+    VStack(alignment: .leading, spacing: 6) {
+      Button {
+        session.toggleSteps(calls)
+      } label: {
+        SummaryLine(words: StepSummary.thought(seconds: seconds.isEmpty ? nil : seconds.reduce(0, +)), open: open)
+      }
+      .buttonStyle(.plain)
+      if open {
+        VStack(alignment: .leading, spacing: 8) {
+          ForEach(Array(thoughts.enumerated()), id: \.offset) { _, thought in ThoughtText(text: thought.0) }
+        }
+      }
+    }
+  }
+}
+
+/// A thought's whole text (Figma 157 ③ A): the small size on S + 7 lines, secondary, right of a hairline.
+private struct ThoughtText: View {
+  let text: String
+  @Environment(\.chatSize) private var chatSize
+
+  var body: some View {
+    let s = ChatSize.points(chatSize)
+    Text(verbatim: text)
+      .font(.system(size: ChatType.small(s)))
+      .lineSpacing(ChatType.spacing(ChatType.small(s), line: s + 7))
+      .foregroundStyle(.secondary)
+      .textSelection(.enabled)
+      .fixedSize(horizontal: false, vertical: true)
+      .padding(.leading, 12)
+      .overlay(alignment: .leading) { Rectangle().fill(.separator).frame(width: 1) }
+  }
+}
+
+/// A group of one call (PRD v1.323 ⑧): the call's own row with no icon (Figma 157 ⑥ A); with thoughts around it or a
+/// shell's output, a click opens their lines and its console.
 private struct LoneCallView: View {
   let tool: ToolItemState
   let calls: [ChatItemState]
@@ -535,39 +619,47 @@ private struct LoneCallView: View {
     let thoughts = calls.filter {
       if case .thinking(_, let text, _) = $0 { StepSummary.firstLine(text) != nil } else { false }
     }
-    VStack(alignment: .leading, spacing: 4) {
-      if thoughts.isEmpty {
-        ToolRowView(call: .tool(tool), open: nil)
-      } else {
+    let openable = !thoughts.isEmpty || tool.hasConsole
+    let open = session.opens(calls)
+    VStack(alignment: .leading, spacing: 6) {
+      if openable {
         Button {
           session.toggleSteps(calls)
         } label: {
-          ToolRowView(call: .tool(tool), open: nil).contentShape(.rect)
+          ToolRowView(call: .tool(tool), open: nil, icon: false, chevron: open).contentShape(.rect)
         }
         .buttonStyle(.plain)
-        if session.opens(calls) { StepRows(calls: thoughts, session: session).padding(.leading, 24) }
+        if open {
+          if !thoughts.isEmpty { StepRows(calls: thoughts, session: session).padding(.leading, 16) }
+          if tool.hasConsole { ConsoleView(tool: tool) }
+        }
+      } else {
+        ToolRowView(call: .tool(tool), open: nil, icon: false)
       }
-      if !tool.images.isEmpty { ImageRow(paths: tool.images).padding(.leading, 24) }
+      if !tool.images.isEmpty { ImageRow(paths: tool.images).padding(.leading, 16) }
     }
   }
 }
 
-/// An opened group's rows (Figma 153D): each call as its row, each thought as its line.
+/// An opened group's rows (Figma 157 ④ A): each call as its 26 pt row, no gap between them; a shell call opens to its
+/// console; each thought as its 「思考了 N 秒」 line.
 private struct StepRows: View {
   let calls: [ChatItemState]
   let session: ChatSession
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
+    VStack(alignment: .leading, spacing: 0) {
       ForEach(calls) { call in
         switch call {
-        case .thinking(_, let text, _):
-          ThoughtLine(id: call.id, text: text, session: session)
+        case .thinking(_, let text, let seconds):
+          ThoughtLine(id: call.id, text: text, seconds: seconds, session: session)
         case .tool(let tool) where !tool.images.isEmpty:
           VStack(alignment: .leading, spacing: 6) {
             ToolRowView(call: call, open: nil)
             ImageRow(paths: tool.images).padding(.leading, 24)
           }
+        case .tool(let tool) where tool.hasConsole:
+          ShellCallRow(tool: tool)
         default:
           ToolRowView(call: call, open: nil)
         }
@@ -576,15 +668,93 @@ private struct StepRows: View {
   }
 }
 
-/// Figma 153D: a thought as its first line in small, quiet type, the icon column left empty; it opens to all it says,
-/// right of a hairline. A thought with no words has no line.
+/// A shell call among a group's rows: its row opens to its console.
+private struct ShellCallRow: View {
+  let tool: ToolItemState
+  @State private var open = false
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Button {
+        open.toggle()
+      } label: {
+        ToolRowView(call: .tool(tool), open: nil, chevron: open).contentShape(.rect)
+      }
+      .buttonStyle(.plain)
+      if open { ConsoleView(tool: tool).padding(.bottom, 6) }
+    }
+  }
+}
+
+/// Figma 157 ⑥ A: a shell call's console — `$` and the command, its status (and exit code, when one is not 0) on the
+/// right, then its output in code type; darker than the transcript, a hairline round it; past 12 lines it scrolls.
+private struct ConsoleView: View {
+  let tool: ToolItemState
+  @Environment(\.chatSize) private var chatSize
+  @Environment(\.colorScheme) private var scheme
+
+  var body: some View {
+    let s = ChatSize.points(chatSize)
+    let output = tool.output ?? ""
+    VStack(alignment: .leading, spacing: 6) {
+      HStack(alignment: .firstTextBaseline, spacing: 8) {
+        Text(verbatim: "$ " + (tool.input ?? tool.arg))
+          .font(.system(size: ChatType.caption(s), design: .monospaced))
+          .textSelection(.enabled)
+          .fixedSize(horizontal: false, vertical: true)
+        Spacer(minLength: 8)
+        status(s)
+      }
+      if !output.isEmpty {
+        let text = Text(verbatim: output)
+          .font(.system(size: ChatType.caption(s) - 0.5, design: .monospaced))
+          .lineSpacing(ChatType.spacing(ChatType.caption(s) - 0.5, line: 18))
+          .foregroundStyle(.secondary)
+          .textSelection(.enabled)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if output.split(separator: "\n", omittingEmptySubsequences: false).count > 12 {
+          ScrollView(.vertical) { text.fixedSize(horizontal: false, vertical: true) }
+            .frame(height: 240)
+            .defaultScrollAnchor(.bottom)
+        } else {
+          text.fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }
+    .padding(.vertical, 12)
+    .padding(.horizontal, 14)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(Color.black.opacity(scheme == .dark ? 0.3 : 0.04), in: .rect(cornerRadius: 8))
+    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+  }
+
+  @ViewBuilder private func status(_ s: CGFloat) -> some View {
+    HStack(spacing: 6) {
+      if tool.state == .running {
+        StatusGlyph(status: .running, size: 11)
+      } else if tool.state == .error || (tool.exit ?? 0) != 0 {
+        Image(systemName: "xmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(.red)
+        if let exit = tool.exit, exit != 0 { Text("退出码 \(exit)").foregroundStyle(.red) }
+      } else {
+        Image(systemName: "checkmark").font(.system(size: 11, weight: .semibold)).foregroundStyle(.green)
+      }
+      if let ms = tool.ms { Text(verbatim: ChatTime.duration(ms)).foregroundStyle(.tertiary) }
+    }
+    .font(.system(size: ChatType.caption(s)))
+  }
+}
+
+/// Among a group's rows (Figma 157 ③ A): a thought as 「思考了 N 秒」 in the small, quiet type, the icon column left
+/// empty; it opens to all it says, right of a hairline. A thought with no words has no line.
 private struct ThoughtLine: View {
   let id: String
   let text: String
+  let seconds: Int?
   let session: ChatSession
+  @Environment(\.chatSize) private var chatSize
 
   var body: some View {
-    if let line = StepSummary.firstLine(text) {
+    if StepSummary.firstLine(text) != nil {
       let open = session.openThoughts.contains(id)
       VStack(alignment: .leading, spacing: 4) {
         Button {
@@ -592,25 +762,18 @@ private struct ThoughtLine: View {
         } label: {
           HStack(spacing: 8) {
             Color.clear.frame(width: 16, height: 16)
-            Text(verbatim: line).lineLimit(1).truncationMode(.tail)
+            Text(verbatim: StepSummary.thought(seconds: seconds))
+            Image(systemName: "chevron.right")
+              .font(.system(size: 9, weight: .semibold))
+              .rotationEffect(.degrees(open ? 90 : 0))
           }
-          .font(.system(size: 12))
+          .font(.system(size: ChatType.small(ChatSize.points(chatSize))))
           .foregroundStyle(.tertiary)
-          .frame(minHeight: 18)
+          .frame(minHeight: 26)
           .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        if open {
-          Text(verbatim: text)
-            .font(.system(size: 12))
-            .lineSpacing(4)
-            .foregroundStyle(.secondary)
-            .textSelection(.enabled)
-            .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, 11)
-            .overlay(alignment: .leading) { Rectangle().fill(.separator).frame(width: 1) }
-            .padding(.leading, 7)
-        }
+        if open { ThoughtText(text: text).padding(.leading, 24).padding(.bottom, 6) }
       }
     }
   }
@@ -635,6 +798,7 @@ private struct SubagentView: View {
   let tool: ToolItemState
   let waiting: Bool
   @State private var open: Bool?
+  @Environment(\.chatSize) private var chatSize
 
   private var shown: Bool { open ?? (tool.state == .running) }
 
@@ -656,8 +820,8 @@ private struct SubagentView: View {
           Spacer(minLength: 8)
           SubagentClock(tool: tool)
         }
-        .chatBodyFont()
-        .frame(minHeight: 18)
+        .font(.system(size: ChatType.small(ChatSize.points(chatSize))))
+        .frame(minHeight: 22)
         .contentShape(.rect)
       }
       .buttonStyle(.plain)
@@ -698,7 +862,7 @@ private struct SubagentClock: View {
         Text(verbatim: ChatTime.duration(ms))
       }
     }
-    .font(.system(size: 11))
+    .font(.system(size: 12))
     .foregroundStyle(.tertiary)
     .monospacedDigit()
   }
@@ -739,14 +903,20 @@ private struct NestedRow: View {
   }
 }
 
-/// One call: its icon (or its status glyph while it runs, waits on your permission or after it failed), the verb, its
-/// argument in code type.
+/// One call (Figma 157 ④ A): its icon (or its status glyph while it runs, waits on your permission or after it
+/// failed), the verb in the secondary colour, its argument quieter — in code type only for a command; 26 pt among a
+/// group's rows. Without `icon` (a call alone, 157 ⑥ A) only a status glyph shows.
 struct ToolRowView: View {
   let call: ChatItemState
-  /// Bound when the row opens to more (its diff, its task list); clicking it toggles.
+  /// Bound when the row opens to more (its task list); clicking it toggles.
   let open: Binding<Bool>?
   /// The agent waits on you to allow this call (138C): the waiting glyph, named 等你处理, in place of the running one.
   var waiting = false
+  var icon = true
+  /// A chevron after it, turned down when open; nil for none.
+  var chevron: Bool?
+  @Environment(\.chatSize) private var chatSize
+  @Environment(\.chatWeight) private var weight
 
   var body: some View {
     if let open {
@@ -762,15 +932,34 @@ struct ToolRowView: View {
   }
 
   private var label: some View {
-    HStack(spacing: 8) {
-      mark.frame(width: 16, height: 16)
-      Text(call.verb).chatBodyFont().help(Text(verbatim: call.toolName))
+    let s = ChatSize.points(chatSize)
+    return HStack(spacing: 8) {
+      if icon || status { mark.frame(width: 16, height: 16) }
+      Text(call.verb)
+        .font(.system(size: ChatType.small(s), weight: ChatWeight.font(weight)))
+        .foregroundStyle(.secondary)
+        .help(Text(verbatim: call.toolName))
       if !call.argument.isEmpty {
-        Text(verbatim: call.argument).font(ChatFont.code).lineLimit(1).truncationMode(.middle)
+        Text(verbatim: call.argument)
+          .font(call.isShell ? .system(size: ChatType.caption(s), design: .monospaced) : .system(size: ChatType.small(s)))
+          .foregroundStyle(.tertiary)
+          .lineLimit(1)
+          .truncationMode(.middle)
+      }
+      if let chevron {
+        Image(systemName: "chevron.right")
+          .font(.system(size: 9, weight: .semibold))
+          .foregroundStyle(.tertiary)
+          .rotationEffect(.degrees(chevron ? 90 : 0))
       }
     }
-    .foregroundStyle(.secondary)
-    .frame(minHeight: 18)
+    .frame(minHeight: icon ? 26 : 22)
+  }
+
+  /// It runs, waits or failed: its glyph shows even without the icon.
+  private var status: Bool {
+    guard case .tool(let tool) = call else { return false }
+    return tool.state != .ok
   }
 
   @ViewBuilder private var mark: some View {
@@ -785,7 +974,7 @@ struct ToolRowView: View {
         .foregroundStyle(.red)
         .accessibilityLabel(Text("失败"))
     default:
-      Image(systemName: call.symbol).font(.system(size: 12))
+      Image(systemName: call.symbol).font(.system(size: 12)).foregroundStyle(.secondary)
     }
   }
 }
@@ -797,6 +986,7 @@ private struct RunRowView: View {
   /// The calls and thoughts of the group running now (StepPart.live).
   let done: [ChatItemState]
   let session: ChatSession
+  @Environment(\.chatSize) private var chatSize
 
   var body: some View {
     let tools = done.compactMap { if case .tool(let tool) = $0 { tool } else { nil } }
@@ -808,30 +998,30 @@ private struct RunRowView: View {
           Button {
             session.toggleSteps(done)
           } label: {
-            Text(verbatim: StepSummary.counted(tools)).chatBodyFont().contentShape(.rect)
+            Text(verbatim: StepSummary.counted(tools)).font(.system(size: ChatType.small(ChatSize.points(chatSize)))).contentShape(.rect)
           }
           .buttonStyle(.plain)
           .foregroundStyle(.secondary)
-          Text(verbatim: "·").chatBodyFont().foregroundStyle(.tertiary)
+          Text(verbatim: "·").font(.system(size: ChatType.small(ChatSize.points(chatSize)))).foregroundStyle(.tertiary)
         }
         HStack(spacing: 8) {
           Group {
             if let verb = run.verb {
               HStack(spacing: 8) {
-                Text(verbatim: verb).chatBodyFont().help(Text(verbatim: run.name ?? ""))
+                Text(verbatim: verb).font(.system(size: ChatType.small(ChatSize.points(chatSize)))).help(Text(verbatim: run.name ?? ""))
                 if let arg = run.arg, !arg.isEmpty {
                   Text(verbatim: arg).font(ChatFont.code).lineLimit(1).truncationMode(.middle)
                 }
               }
             } else {
-              Text("思考中").chatBodyFont()
+              Text("思考中").font(.system(size: ChatType.small(ChatSize.points(chatSize))))
             }
           }
           .foregroundStyle(.secondary)
           .shimmer()
           TimelineView(.periodic(from: .now, by: 0.1)) { context in
             Text(verbatim: GuiFeed.runClock(context.date.timeIntervalSince1970 * 1000 - run.since))
-              .font(.system(size: 11))
+              .font(.system(size: ChatType.caption(ChatSize.points(chatSize))))
               .monospacedDigit()
               .foregroundStyle(.tertiary)
           }
@@ -840,11 +1030,11 @@ private struct RunRowView: View {
       }
       .frame(minHeight: 18)
       if open {
-        StepRows(calls: done, session: session).padding(.leading, 24)
+        StepRows(calls: done, session: session).padding(.leading, 16)
       } else {
         // Figma 112F: the pictures its calls took, as under a folded group.
         ForEach(tools.filter { !$0.images.isEmpty }, id: \.id) { tool in
-          ImageRow(paths: tool.images).padding(.leading, 24)
+          ImageRow(paths: tool.images).padding(.leading, 16)
         }
       }
     }
@@ -909,6 +1099,9 @@ extension ChatItemState {
     if case .tool(let tool) = self { return tool.name }
     return ""
   }
+
+  /// A shell call (its argument in code type, Figma 157 A).
+  fileprivate var isShell: Bool { ["Bash", "BashOutput"].contains(toolName) }
 
   fileprivate var argument: String {
     guard case .tool(let tool) = self else { return "" }
@@ -1051,7 +1244,13 @@ enum StepSummary {
       }
       return phrase(kind, counts[kind] ?? 0)
     }
-    .joined(separator: String(ui: "，"))
+    .joined(separator: " · ")
+  }
+
+  /// Thinking's line (Figma 157 ③ A): 「思考了 8 秒」, or 「思考」 when the agent gave no time.
+  static func thought(seconds: Int?) -> String {
+    guard let seconds else { return String(ui: "思考") }
+    return String(ui: "思考了 \(max(1, seconds)) 秒")
   }
 
   private static func phrase(_ kind: Kind, _ n: Int) -> String {
@@ -1075,4 +1274,9 @@ enum StepSummary {
     case .other(let name): String(ui: "用了 \(name) \(n) 次")
     }
   }
+}
+
+extension ToolItemState {
+  /// A shell call with output: its row opens to its console (Figma 157 ⑥ A).
+  var hasConsole: Bool { ["Bash", "BashOutput"].contains(name) && !(output ?? "").isEmpty }
 }
