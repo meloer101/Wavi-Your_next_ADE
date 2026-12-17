@@ -758,7 +758,7 @@
       var prompt: PromptState?
 
       var body: some View {
-        ZStack(alignment: .bottom) {
+        ZStack {
           VStack(spacing: 0) {
             TranscriptView(sessionID: "shot", session: session)
               .frame(width: 680)
@@ -766,14 +766,20 @@
             Spacer(minLength: 0)
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-          VStack(spacing: 8) {
-            if jump { JumpToLatest {} }
-            if session.isEmpty, session.project != nil { WelcomeLine(session: session).padding(.bottom, 104) }
-            if let prompt { PromptCard(sessionID: "shot", prompt: prompt, agent: .claude) }
-            ComposerView(sessionID: "shot", agent: .claude)
+          // As SessionDetail: an overlay under the composer's safe-area inset, so in the middle of the chat above it
+          // (76: the toolbar over the chat).
+          .overlay {
+            if session.isEmpty, session.project != nil { WelcomeLine(session: session).padding(.top, 76) }
           }
-          .frame(width: 680)
-          .padding(.bottom, 16)
+          .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 8) {
+              if jump { JumpToLatest {} }
+              if let prompt { PromptCard(sessionID: "shot", prompt: prompt, agent: .claude) }
+              ComposerView(sessionID: "shot", agent: .claude)
+            }
+            .frame(width: 680)
+            .padding(.bottom, 16)
+          }
           if image != nil { ImagePreviewView(state: .constant(image)) }
         }
         .frame(width: 1160, height: 900)
