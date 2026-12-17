@@ -20,8 +20,8 @@ final class ToolbarSource {
   var claimed: (String) -> AutoClaimed? = { _ in nil }
   /// Shows a session in this window.
   var show: (String) -> Void = { _ in }
-  /// The + menu's choice: a new tab of that agent in a session's worktree.
-  var startTab: (String, AgentKind) -> Void = { _, _ in }
+  /// The + menu's choice: a new tab of that agent, in that 界面, in a session's worktree.
+  var startTab: (String, AgentKind, SessionUi?) -> Void = { _, _, _ in }
 }
 
 /// The toolbar's content. Its inputs stay the same across switches and its body reads no session: each item reads the
@@ -87,8 +87,8 @@ private struct ShownTabBar: View {
     SessionTabBar(
       tabs: source.state().worktree(of: panes.current).tabs,
       selection: Binding(get: { [panes] in panes.current }, set: { [panes] in panes.current = $0 })
-    ) { [panes, source] kind in
-      source.startTab(panes.current, kind)
+    ) { [panes, source] kind, ui in
+      source.startTab(panes.current, kind, ui)
     }
   }
 }
@@ -334,8 +334,8 @@ private struct MoreMenu: View {
 struct SessionTabBar: View {
   let tabs: [SessionTabState]
   @Binding var selection: String
-  /// A new tab in this worktree with that agent.
-  let start: (AgentKind) -> Void
+  /// A new tab in this worktree with that agent, in that 界面 (nil for 终端).
+  let start: (AgentKind, SessionUi?) -> Void
   @Environment(SessionTabs.self) private var sessions
   @Environment(WorkspaceStore.self) private var store
   @Environment(PaneLayout.self) private var panes: PaneLayout?
@@ -347,6 +347,8 @@ struct SessionTabBar: View {
   /// What a tab does, the same object every time: a tab's inputs change only when its own look does, so a switch
   /// redraws the two tabs whose selection changed, not every tab (ROADMAP P14).
   @State private var actions = TabActions()
+  /// Where + pops its menu up from.
+  @State private var anchor = MenuAnchor.Box()
 
   static let space = "tabStrip"
 
@@ -389,45 +391,34 @@ struct SessionTabBar: View {
     return actions
   }
 
-  /// The current tab's agent first (⌘T), the other installed agents, the ones not installed greyed, then 终端
-  /// (new-session/model.ts `newTabMenu`).
+  /// + (PRD F4 入口): NewTabMenu, a GUI | CLI segment over the agents, under the button.
   private var newTabMenu: some View {
-    let current = store.isPreview ? AgentKind.agent(.claude) : (store.session(selection)?.kind ?? .shell)
-    let installed = store.agents.listed
-    let first: [AgentKind] = current == .shell || current.agent.map(installed.contains) == true ? [current] : []
-    let others = installed.map { AgentKind.agent($0) }.filter { $0 != current }
-    let missing = CliAgent.allCases.filter { !installed.contains($0) }
-    return Menu {
-      ForEach(first + others, id: \.self) { kind in
-        let button = Button(Self.name(kind)) { start(kind) }
-        if kind == current { button.keyboardShortcut("t") } else { button }
-      }
-      if !missing.isEmpty {
-        Divider()
-        ForEach(missing, id: \.self) { agent in
-          Button(agent.spec.label) {}.disabled(true)
-        }
-      }
-      if current != .shell {
-        Divider()
-        Button(Self.name(.shell)) { start(.shell) }
-      }
+    Button {
+      openNewTabMenu()
     } label: {
       Image(systemName: "plus")
         .font(.system(size: 13, weight: .medium))
         .frame(width: 32, height: 32)
         .contentShape(.circle)
     }
-    .menuStyle(.button)
     .buttonStyle(.plain)
-    .menuIndicator(.hidden)
+    .background(MenuAnchor(box: anchor))
     .fixedSize()
     .disabled(store.newTabRequest(like: selection) == nil && !store.isPreview)
     .help(Text("新建会话"))
     .accessibilityLabel(Text("新建会话"))
   }
 
-  private static func name(_ kind: AgentKind) -> String { kind.agent?.spec.label ?? String(ui: "终端") }
+  private func openNewTabMenu() {
+    guard let view = anchor.view else { return }
+    let session = store.isPreview ? nil : store.session(selection)
+    let current = store.isPreview ? AgentKind.agent(.claude) : (session?.kind ?? .shell)
+    let currentUi: SessionUi? = current == .shell ? nil : (session?.ui ?? .cli)
+    NewTabMenu.popUp(
+      in: view, current: current, currentUi: currentUi,
+      ui: NewTabMenu.firstUi(current: currentUi, project: store.project(of: selection)?.id), agents: store.agents,
+      start: start)
+  }
 
   // MARK: - Dragging (Tabs.tsx, split/drag.ts)
 

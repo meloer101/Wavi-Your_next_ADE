@@ -500,9 +500,9 @@ struct MainWindow: View {
     selection = .session(id)
   }
 
-  /// The tab strip's + menu: a new tab of `kind` in the worktree of `id`.
-  private func startTab(like id: String, kind: AgentKind) {
-    guard let request = store.newTabRequest(like: id, kind: kind) else { return }
+  /// The tab strip's + menu: a new tab of `kind` in the worktree of `id`, in the 界面 its segment chose.
+  private func startTab(like id: String, kind: AgentKind, ui: SessionUi?) {
+    guard let request = store.newTabRequest(like: id, kind: kind, ui: ui) else { return }
     guard let created = request.ui == .gui ? guis.create(request) : store.create(request) else { return }
     show(created)
   }
@@ -678,7 +678,7 @@ struct MainWindow: View {
     toolbar.commands = { menuCommands }
     toolbar.claimed = { id in autoClaimed(id) }
     toolbar.show = { id in show(id) }
-    toolbar.startTab = { id, kind in startTab(like: id, kind: kind) }
+    toolbar.startTab = { id, kind, ui in startTab(like: id, kind: kind, ui: ui) }
     return toolbar
   }
 

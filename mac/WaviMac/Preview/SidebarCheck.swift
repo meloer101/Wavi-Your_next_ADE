@@ -1,7 +1,7 @@
 // Debug builds only: `-WaviSidebarCheck <out.json>` (with `-WaviProfile <dir>`) checks the sidebar's and the tab
 // strip's workspace side (ROADMAP N4 P5) on a git repository it makes, then quits (0 when every check passed):
 // - branches follow HEAD (a new project's main record, then `git checkout -b` in it), the rows carry worktree and branch;
-// - a tab dragged to another place reorders the worktree's sessions; + with another agent asks for that agent;
+// - a tab dragged to another place reorders the worktree's sessions; + asks for an agent in the 界面 its segment chose;
 // - 按状态分组 and a folded status group are saved in the workspace and leave ⌘1–⌘9's rows;
 // - 移除项目 drops the project with its sessions; 在右侧分屏 on a tab puts it right of the shown session.
 // `-WaviSidebarShots <dir>`: the sidebar drawn off screen by project (with the preview's PR tags, 141I) and by status
@@ -69,6 +69,57 @@
       return process.terminationStatus
     }
 
+    /// + 's menu (PRD F4 入口): the segment starts at the tab's 界面, greys what cannot run in the chosen one, moves ⌘T,
+    /// and a row picked after switching starts in the new 界面.
+    private static func newTabMenu() -> [Result] {
+      let agents = AgentAvailability(agents: [.claude, .codex, .crush], programs: [])
+      func flat(_ ui: SessionUi) -> [NewTabMenu.Row] {
+        NewTabMenu.rows(current: .agent(.claude), currentUi: .cli, ui: ui, agents: agents).flatMap { $0 }
+      }
+      func row(_ rows: [NewTabMenu.Row], _ kind: AgentKind) -> NewTabMenu.Row? { rows.first { $0.kind == kind } }
+      let cli = flat(.cli)
+      let gui = flat(.gui)
+      var picked: (AgentKind, SessionUi?)?
+      let menu = NewTabMenu.make(current: .agent(.claude), currentUi: .cli, ui: .cli, agents: agents) {
+        picked = ($0, $1)
+      }
+      let target = menu.items.first?.representedObject as? NewTabMenu.Target
+      func item(_ title: String) -> NSMenuItem? { menu.items.first { $0.title == title } }
+      let crushBefore = item("Crush")?.isEnabled
+      target?.control?.selectedSegment = 0
+      if let control = target?.control { target?.switched(control) }
+      let crushAfter = item("Crush")
+      let claudeAfter = item("Claude Code")
+      if let codex = item("Codex") { target?.pick(codex) }
+      let pickedCodex = picked
+      let terminal = item(String(ui: "终端"))
+      var pickedShell: (AgentKind, SessionUi?)?
+      if let terminal {
+        picked = nil
+        target?.pick(terminal)
+        pickedShell = picked
+      }
+      return [
+        Result(
+          check: "+ menu rows: CLI marks ⌘T on the tab's agent; GUI greys Crush with its reason and drops ⌘T",
+          pass: row(cli, .agent(.claude))?.shortcut == true && row(cli, .agent(.crush))?.enabled == true
+            && row(gui, .agent(.crush))?.enabled == false && row(gui, .agent(.crush))?.reason?.isEmpty == false
+            && row(gui, .agent(.claude))?.shortcut == false && row(gui, .agent(.claude))?.enabled == true
+            && row(gui, .shell)?.enabled == true && row(gui, .agent(.amp))?.enabled == false,
+          detail: "cli \(cli), gui \(gui)"),
+        Result(
+          check:
+            "+ menu: switching the segment to GUI greys Crush and moves ⌘T off; Codex then starts as GUI, 终端 as nil",
+          pass: crushBefore == true && crushAfter?.isEnabled == false && crushAfter?.toolTip != nil
+            && claudeAfter?.keyEquivalent == "" && pickedCodex?.0 == .agent(.codex) && pickedCodex?.1 == .gui
+            && pickedShell?.0 == .shell && pickedShell?.1 == nil,
+          detail:
+            "crush \(String(describing: crushBefore)) → \(String(describing: crushAfter?.isEnabled)), claude ⌘ "
+            + "\(claudeAfter?.keyEquivalent ?? "nil"), codex \(String(describing: pickedCodex)), terminal "
+            + "\(String(describing: pickedShell))"),
+      ]
+    }
+
     private static func live(_ store: WorkspaceStore) async -> [Result] {
       var results: [Result] = []
       func check(_ name: String, _ pass: Bool, _ detail: String) {
@@ -121,13 +172,17 @@
       store.moveTab(ids[2], to: 3)
       let back = store.shell.worktree(of: ids[0]).tabs.map(\.id)
       check("and dragged past the last tab ends them", back == [ids[0], ids[1], ids[2]], "\(back)")
-      let claude = store.newTabRequest(like: ids[0], kind: .agent(.claude))
-      let shell = store.newTabRequest(like: ids[0], kind: .shell)
+      let claude = store.newTabRequest(like: ids[0], kind: .agent(.claude), ui: .cli)
+      let shell = store.newTabRequest(like: ids[0], kind: .shell, ui: nil)
+      let codexGui = store.newTabRequest(like: ids[0], kind: .agent(.codex), ui: .gui)
+      let crushGui = store.newTabRequest(like: ids[0], kind: .agent(.crush), ui: .gui)
       check(
-        "+ with another agent asks for it in the same worktree",
-        claude?.agent == .agent(.claude) && claude?.ui != nil && claude?.plan == .current && shell?.agent == .shell
-          && shell?.ui == nil,
-        "claude \(String(describing: claude)), shell \(String(describing: shell))")
+        "+ asks for the agent in the same worktree, in the 界面 its segment chose (CLI only where there is no GUI)",
+        claude?.agent == .agent(.claude) && claude?.ui == .cli && claude?.plan == .current && shell?.agent == .shell
+          && shell?.ui == nil && codexGui?.ui == .gui && crushGui?.ui == .cli,
+        "claude \(String(describing: claude?.ui)), shell \(String(describing: shell)), codex \(String(describing: codexGui?.ui)), "
+          + "crush \(String(describing: crushGui?.ui))")
+      results.append(contentsOf: newTabMenu())
 
       // Grouping, saved.
       let sessions = SessionTabs(state: { store.shell }, status: store.makeStatus())
