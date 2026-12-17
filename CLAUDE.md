@@ -2,7 +2,7 @@
 
 macOS terminal for running many CLI coding agents (Claude Code, Codex) in parallel. Electron + xterm.js + node-pty + React 19 + zustand, built with electron-vite.
 
-**Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). Since 2026-12-16 (PRD v1.338) the author uses the native app daily: the test build `~/Applications/Wavi Native Test.app` (signed Release from main, reinstalled after each merge once the author has quit it), with the Electron app (`npm run app:install`) kept installed as the fallback. R0 passes after 3 days of that daily use with no WaviMac crash report in `~/Library/Logs/DiagnosticReports`; the two crash kinds never reproduced are no longer a gate (ROADMAP 「进行中：原生重写」 R0). Priority until then: what the author hits in daily use, not measurement-driven tuning. The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
+**Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). Since 2026-12-16 (PRD v1.338) the author uses the native app daily: the test build `~/Applications/Wavi Native Test.app` (signed Release from main: `bash mac/install-test.sh` after each merge — incremental, in its own cache; while the app runs it swaps in when the author quits it and reopens it; never quit it for them), with the Electron app (`npm run app:install`) kept installed as the fallback. R0 passes after 3 days of that daily use with no WaviMac crash report in `~/Library/Logs/DiagnosticReports`; the two crash kinds never reproduced are no longer a gate (ROADMAP 「进行中：原生重写」 R0). Priority until then: what the author hits in daily use, not measurement-driven tuning. The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
 
 - Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
 - Progress: `docs/ROADMAP.md` — what is done, in progress and not started.
@@ -15,6 +15,7 @@ macOS terminal for running many CLI coding agents (Claude Code, Codex) in parall
 ```bash
 npm run dev        # app with hot reload (own "Wavi Dev" profile, never the installed app's)
 npm run app:install:mac  # native Release build → /Applications/Wavi.app (paused since 2026-12-13; not the installed app)
+bash mac/install-test.sh  # after each merge: main's Release build → ~/Applications/Wavi Native Test.app (the author's daily app)
 npm run app:install  # the installed app (since 2026-12-13): /Applications/Wavi.app linked to this checkout; `npm run build` updates it
 npm run check      # typecheck + lint + dependency rules (.dependency-cruiser.cjs) + knip (`lint:dead`: unused files, exports, dependencies) + vitest — must pass before merging into main
 npm run audit:fields  # on demand, ~3 min, not in check: fields production code writes but never reads (TSV; candidates only)
