@@ -208,7 +208,8 @@
         weights.append(
           "\(value): stored \(stored), rows redrawn \(rows), composer \(font.map { "\($0.fontName)" } ?? "none")")
         redrawn = redrawn && stored == value && rows > 0
-        composerFollows = composerFollows && font == NSFont.systemFont(ofSize: CGFloat(ChatSize.standard), weight: nsWeight)
+        composerFollows =
+          composerFollows && font == NSFont.systemFont(ofSize: CGFloat(ChatSize.standard), weight: nsWeight)
       }
       check(
         "字重 细 / 常规 / 中等 is stored and redraws the chat rows and the composer on screen",

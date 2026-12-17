@@ -86,7 +86,8 @@ struct TranscriptView: View {
       }
       if let tasks = layout.tasks, tasks.atFoot {
         TaskListView(todos: tasks.list).opacity(layout.footFaded(editingAt: editingAt) ? 0.35 : 1)
-          .padding(.top, now.run != nil ? Rhythm.gap(.activity, .activity) : lastKind.map { Rhythm.gap($0, .activity) } ?? 0)
+          .padding(
+            .top, now.run != nil ? Rhythm.gap(.activity, .activity) : lastKind.map { Rhythm.gap($0, .activity) } ?? 0)
       }
       if let notice = now.notice {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -571,7 +572,9 @@ private struct ThinkingGroupView: View {
   let session: ChatSession
 
   var body: some View {
-    let thoughts = calls.compactMap { if case .thinking(_, let text, let seconds) = $0 { (text, seconds) } else { nil } }
+    let thoughts = calls.compactMap {
+      if case .thinking(_, let text, let seconds) = $0 { (text, seconds) } else { nil }
+    }
     let seconds = thoughts.compactMap(\.1)
     let open = session.opens(calls)
     VStack(alignment: .leading, spacing: 6) {
@@ -941,7 +944,9 @@ struct ToolRowView: View {
         .help(Text(verbatim: call.toolName))
       if !call.argument.isEmpty {
         Text(verbatim: call.argument)
-          .font(call.isShell ? .system(size: ChatType.caption(s), design: .monospaced) : .system(size: ChatType.small(s)))
+          .font(
+            call.isShell ? .system(size: ChatType.caption(s), design: .monospaced) : .system(size: ChatType.small(s))
+          )
           .foregroundStyle(.tertiary)
           .lineLimit(1)
           .truncationMode(.middle)
@@ -998,7 +1003,8 @@ private struct RunRowView: View {
           Button {
             session.toggleSteps(done)
           } label: {
-            Text(verbatim: StepSummary.counted(tools)).font(.system(size: ChatType.small(ChatSize.points(chatSize)))).contentShape(.rect)
+            Text(verbatim: StepSummary.counted(tools)).font(.system(size: ChatType.small(ChatSize.points(chatSize))))
+              .contentShape(.rect)
           }
           .buttonStyle(.plain)
           .foregroundStyle(.secondary)
@@ -1008,7 +1014,8 @@ private struct RunRowView: View {
           Group {
             if let verb = run.verb {
               HStack(spacing: 8) {
-                Text(verbatim: verb).font(.system(size: ChatType.small(ChatSize.points(chatSize)))).help(Text(verbatim: run.name ?? ""))
+                Text(verbatim: verb).font(.system(size: ChatType.small(ChatSize.points(chatSize)))).help(
+                  Text(verbatim: run.name ?? ""))
                 if let arg = run.arg, !arg.isEmpty {
                   Text(verbatim: arg).font(ChatFont.code).lineLimit(1).truncationMode(.middle)
                 }

@@ -59,7 +59,8 @@ struct DiffBlockView: View {
         VStack(alignment: .leading, spacing: 0) {
           ForEach(Array(diff.lines.enumerated()), id: \.offset) { i, line in
             DiffLineView(
-              line: line, number: i < diff.numbers.count ? diff.numbers[i] : nil, numbered: !diff.numbers.isEmpty, size: s)
+              line: line, number: i < diff.numbers.count ? diff.numbers[i] : nil, numbered: !diff.numbers.isEmpty,
+              size: s)
           }
         }
         .padding(.vertical, 4)
@@ -78,8 +79,10 @@ struct DiffBlockView: View {
         .font(.system(size: ChatType.small(s)))
         .lineLimit(1)
         .truncationMode(.head)
-      Text(verbatim: "+\(diff.added)").foregroundStyle(.green).font(.system(size: ChatType.caption(s), design: .monospaced))
-      Text(verbatim: "−\(diff.removed)").foregroundStyle(.red).font(.system(size: ChatType.caption(s), design: .monospaced))
+      Text(verbatim: "+\(diff.added)").foregroundStyle(.green).font(
+        .system(size: ChatType.caption(s), design: .monospaced))
+      Text(verbatim: "−\(diff.removed)").foregroundStyle(.red).font(
+        .system(size: ChatType.caption(s), design: .monospaced))
       Spacer(minLength: 0)
       if open != nil {
         Image(systemName: "chevron.right")
