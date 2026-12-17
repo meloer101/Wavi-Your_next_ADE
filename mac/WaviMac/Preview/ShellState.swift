@@ -191,7 +191,7 @@ enum ShellScreen: String {
   case overview
 }
 
-/// The right panel's views, in the order of the toolbar's panel buttons and … menu.
+/// The right panel's views, in the order of the toolbar's … row.
 enum InspectorView: String, CaseIterable, Identifiable {
   case browser
   case git

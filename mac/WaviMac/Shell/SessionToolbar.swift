@@ -1,7 +1,7 @@
 // The session screen's toolbar (Figma 138A): the worktree's session tabs on the leading side; on the trailing side
-// 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the four panel buttons and …, whose
-// glass menu (GlassMenu.swift, Figma 150B) has 终端 / 模拟器, then 重命名… / 在 Finder 中显示 / 复制路径 / 移到新窗口 /
-// 关闭会话, each with its symbol. Toolbar items, so the system draws the glass and its shadows. A tab turns into a field
+// 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the `run` script and …, which opens
+// into a row of icons over itself (MoreBar.swift, Figma 156C): the six right-panel views, the paperclip and 移到新窗口.
+// Toolbar items, so the system draws the glass and its shadows. A tab turns into a field
 // for its name on a double click or 重命名… (Figma 140F); + opens the agent menu (141J), a tab's menu has 在右侧分屏
 // and 移到新窗口 (141K), and a tab drags to reorder, into the panes (141L) or out of the window into a new one (142B). A
 // tab another pane or window shows has a hairline outline (142A).
@@ -50,24 +50,10 @@ struct SessionToolbar: ToolbarContent {
       ShownGitButton(panes: panes)
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
-    // The right panel's views, grouped with their spacer: a builder takes ten items.
-    Group {
-      ToolbarItemGroup(placement: .primaryAction) {
-        ForEach([InspectorView.browser, .git, .worktree, .files]) { view in
-          PanelToggle(view: view, panes: panes)
-        }
-      }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-    }
-    // One group, since a builder takes ten items: the paperclip (Figma 143A, the files' paths into the shown session),
-    // then the worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
-    Group {
-      ToolbarItem(placement: .primaryAction) { AttachFilesButton(panes: panes) }
-      ToolbarSpacer(.fixed, placement: .primaryAction)
-      ShownRunScript(panes: panes, store: store)
-    }
+    // The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
+    ShownRunScript(panes: panes, store: store)
     ToolbarItem(placement: .primaryAction) {
-      MoreMenu(panes: panes, source: source)
+      MoreButton(panes: panes, source: source)
     }
   }
 }
@@ -208,109 +194,66 @@ private struct ShownRunScript: ToolbarContent {
       ToolbarItem(placement: .primaryAction) {
         RunScriptButton(session: id) { [panes] in panes.current = $0 }
       }
+      ToolbarSpacer(.fixed, placement: .primaryAction)
     }
   }
 }
 
-/// Opens the right panel on one view; pressing it again closes the panel. The open view's glyph is accent blue
-/// (Figma 138H–M); … is tinted the same way for 终端 and 模拟器. The shown session's view is read here, the button
-/// only redraws when its own view opens or closes.
-private struct PanelToggle: View {
-  let view: InspectorView
-  let panes: PaneLayout
-
-  var body: some View {
-    PanelToggleButton(view: view, open: InspectorPanels.shared.view(panes.current) == view, panes: panes)
-  }
-}
-
-private struct PanelToggleButton: View {
-  let view: InspectorView
-  let open: Bool
-  let panes: PaneLayout
-
-  var body: some View {
-    Button { [view, panes] in
-      let panels = InspectorPanels.shared
-      panels.set(panes.current, panels.view(panes.current) == view ? nil : view)
-    } label: {
-      Label {
-        Text(view.title)
-      } icon: {
-        Image(systemName: view.symbol)
-          .foregroundStyle(open ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-      }
-    }
-  }
-}
-
-/// … : a click opens its glass menu under the button (GlassMenu.swift, Figma 150B): 终端 / 模拟器, then 重命名… /
-/// 在 Finder 中显示 / 复制路径 / 移到新窗口 / 关闭会话, each with its symbol. The rows are built at the click, for the
-/// session shown then: a command the window cannot run now (the palette, a sheet or a close confirmation in front) is
-/// greyed.
-private struct MoreMenu: View {
+/// … (Figma 156A / 156C, PRD v1.350): tinted while one of the right panel's views is open; a click opens its row
+/// (MoreBar.swift) over the button. The icons are built at the click, for the session shown then: the open view is
+/// tinted, and 移到新窗口 is greyed when the window cannot move a session out now (the palette, a sheet or a close
+/// confirmation in front, or no room for another window).
+private struct MoreButton: View {
   let panes: PaneLayout
   let source: ToolbarSource
-  @Environment(WorkspaceStore.self) private var store
   /// Made once the button is on screen, as GitSplitButton's.
   @State private var anchor: MenuAnchor.Box?
+
+  private static let views: [InspectorView] = [.browser, .git, .worktree, .files, .terminal, .simulator]
 
   var body: some View {
     let anchor = anchor ?? MenuAnchor.Box()
     let open = InspectorPanels.shared.view(panes.current)
     Button {
-      GlassMenu.show(items(), from: anchor.view)
+      MoreBar.show(slots(), from: anchor.view)
     } label: {
       Label("更多", systemImage: "ellipsis")
     }
     .background(MenuAnchor(box: anchor))
-    .tint(open == .terminal || open == .simulator ? .accentColor : .primary)
+    .tint(open.map(Self.views.contains) == true ? .accentColor : .primary)
     .foregroundStyle(.tint)
     .onAppear { if self.anchor == nil { self.anchor = anchor } }
     #if DEBUG
       .task {
-        // `-WaviMoreMenu YES`: the menu open for the screenshot (150B).
-        guard UserDefaults.standard.bool(forKey: "WaviMoreMenu") else { return }
-        try? await Task.sleep(for: .seconds(2))
-        GlassMenu.show(items(), from: anchor.view)
+        // `-WaviMoreBar YES`: the row opens 2 s after the button shows, for the screenshot (156C); `-WaviMoreBar 0.9`:
+        // after that many seconds, so a snapshot catches it opening.
+        guard let raw = UserDefaults.standard.string(forKey: "WaviMoreBar") else { return }
+        try? await Task.sleep(for: .seconds(Double(raw) ?? 2))
+        MoreBar.show(slots(), from: anchor.view)
       }
     #endif
   }
 
-  private func items() -> [[GlassMenuItem]] {
+  private func slots() -> [MoreBarSlot] {
     let id = panes.current
-    let commands = source.commands()
-    let path = store.worktree(of: id)?.path
-    let views = [InspectorView.terminal, .simulator].map { view in
-      GlassMenuItem(id: "\(view)", title: String(ui: view.title), symbol: view.symbol) {
-        InspectorPanels.shared.set(id, view)
+    let shown = InspectorPanels.shared.view(id)
+    let moveOut = source.commands()?.moveToNewWindow
+    let views = Self.views.map { view in
+      MoreBarSlot(title: String(ui: view.title), symbol: view.symbol, tinted: shown == view) {
+        let panels = InspectorPanels.shared
+        panels.set(id, panels.view(id) == view ? nil : view)
       }
     }
-    return [
-      views,
-      [
-        GlassMenuItem(id: "rename", title: String(ui: "重命名…"), symbol: "pencil", enabled: commands?.rename != nil) {
-          commands?.rename?()
-        },
-        GlassMenuItem(id: "finder", title: String(ui: "在 Finder 中显示"), symbol: "folder", enabled: path != nil) {
-          if let path { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)]) }
-        },
-        GlassMenuItem(id: "copyPath", title: String(ui: "复制路径"), symbol: "doc.on.doc", enabled: path != nil) {
-          guard let path else { return }
-          NSPasteboard.general.clearContents()
-          NSPasteboard.general.setString(path, forType: .string)
-        },
-        GlassMenuItem(
-          id: "newWindow", title: String(ui: "移到新窗口"), symbol: "macwindow.badge.plus",
-          enabled: commands?.moveToNewWindow != nil
-        ) { commands?.moveToNewWindow?() },
-      ],
-      [
-        GlassMenuItem(
-          id: "close", title: String(ui: "关闭会话"), symbol: "xmark",
-          keys: GlassMenuKeys(key: "w", modifiers: .command), enabled: commands?.closeSession != nil
-        ) { commands?.closeSession?() }
-      ],
+    return views + [
+      MoreBarSlot(
+        title: String(ui: "添加文件或文件夹"), help: String(ui: "添加文件或文件夹 · 也可以拖进终端，或 ⌘V 粘贴截图"),
+        symbol: "paperclip"
+      ) {
+        if !id.isEmpty { TerminalFileInput.pick(session: id) }
+      },
+      MoreBarSlot(title: String(ui: "移到新窗口"), symbol: "macwindow.badge.plus", enabled: moveOut != nil) {
+        moveOut?()
+      },
     ]
   }
 }

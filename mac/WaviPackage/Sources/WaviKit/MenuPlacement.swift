@@ -8,7 +8,7 @@ public enum MenuPlacement {
 
   /// The menu's frame: its top on the toolbar's bottom edge (8 pt under the button's glass, where the system opens
   /// a toolbar menu), its leading edge on the button's; when that would cross the window's trailing edge, its
-  /// trailing edge on the button's instead (the … button sits at that edge).
+  /// trailing edge on the button's instead.
   public static func frame(anchor: CGRect, size: CGSize, toolbarBottom: CGFloat, windowWidth: CGFloat) -> CGRect {
     var x = anchor.minX
     if x + size.width > windowWidth - margin { x = anchor.maxX - size.width }

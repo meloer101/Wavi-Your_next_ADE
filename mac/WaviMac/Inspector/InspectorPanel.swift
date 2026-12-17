@@ -1,7 +1,7 @@
 // The right panel (Figma 138H–M, frame and pane header): a floating panel like the sidebar's (PRD v1.325 ④), 320 wide and
 // resizable from its leading edge.
 // Its first row is the pane header of the Electron app (src/renderer/panels/PaneHeader.tsx): the view's title, the
-// project, the view's own actions and × . The toolbar's panel buttons and … menu are the only switcher between views.
+// project, the view's own actions and × . The toolbar's … row is the only switcher between views.
 // The views work on the selected session's worktree (InspectorContext); the simulator is the window's one (SimulatorView);
 // the browser keeps one page per worktree (BrowserPages).
 import SwiftUI
