@@ -342,6 +342,19 @@ struct SendLaunch {
   var id: String?
 }
 
+/// A message just sent, drawn at once until the agent's copy of it is among the items (ChatPane.tsx `pending`): Claude
+/// replays it only once it takes it, so without it the run row came before your message.
+struct PendingSendState {
+  let user: UserItemState
+  /// Your messages among the items when it was sent: one more means the agent's copy arrived.
+  let users: Int
+  /// The turn it started has begun: when that turn ends without the agent's copy (a message the agent keeps no copy
+  /// of), it goes.
+  var began = false
+  /// The composer as it was, put back when the send fails.
+  let draft: DraftState
+}
+
 /// Figma 147L: a workflow run waiting for 运行 (its permission prompt).
 struct WorkflowAskState: Equatable {
   let id: String
@@ -372,7 +385,7 @@ enum RewindChoice: Equatable {
 /// backend that does not offer it (the preview's) needs nothing.
 @MainActor
 protocol ChatBackend: AnyObject {
-  func send(_ text: String, attachments: [String])
+  func send(_ text: String, attachments: [String]) async -> GuiSendResult
   /// Interrupts the running turn.
   func stop()
   func choose(model: String)
@@ -427,6 +440,7 @@ final class ChatSession {
   var items: [ChatItemState] {
     didSet {
       blockCache = nil
+      if let pendingSend, Self.sentUsers(items) > pendingSend.users { self.pendingSend = nil }
       bindLaunch(after: oldValue)
       if hasItems == items.isEmpty { hasItems = !items.isEmpty }
     }
@@ -434,9 +448,17 @@ final class ChatSession {
   /// The chat has items: what `isEmpty` reads, so a view that only asks whether the chat is empty (the welcome line,
   /// the composer's agent switch) does not run again for every item that comes.
   private(set) var hasItems = false
+  /// The message just sent, until the agent's copy of it arrives.
+  private(set) var pendingSend: PendingSendState? {
+    didSet { blockCache = nil }
+  }
   /// A turn is running: the composer shows stop instead of send.
   var busy: Bool {
-    didSet { if busy != oldValue { blockCache = nil } }
+    didSet {
+      guard busy != oldValue else { return }
+      blockCache = nil
+      if busy { pendingSend?.began = true } else if pendingSend?.began == true { pendingSend = nil }
+    }
   }
   /// The transcript's blocks and turn ends, worked out once per change of the items or of `busy`, not on every draw.
   @ObservationIgnored private var blockCache: TranscriptLayout?
@@ -509,27 +531,28 @@ final class ChatSession {
     self.contextUsed = contextUsed
   }
 
-  /// The transcript's blocks (model.ts `buildFeed`) and the finished turns' ends; reading it observes `items` and
-  /// `busy`.
+  /// The transcript's blocks (model.ts `buildFeed`) and the finished turns' ends; reading it observes `items`,
+  /// `pendingSend` and `busy`.
   var layout: TranscriptLayout {
     let items = items
+    let pending = pendingSend
     let busy = busy
     if let blockCache { return blockCache }
-    let blocks = TranscriptBlock.blocks(of: items, busy: busy)
+    let blocks = TranscriptBlock.blocks(of: Self.withPending(items, pending), busy: busy)
     let layout = TranscriptLayout(blocks: blocks, ends: TranscriptBlock.turnEnds(blocks, ongoing: busy))
     blockCache = layout
     return layout
   }
 
   /// Figma 147K: nothing said, running or waiting yet.
-  var isEmpty: Bool { !hasItems && !busy }
+  var isEmpty: Bool { !hasItems && !busy && pendingSend == nil }
 
   /// Figma 147K: the model menu lists the agents first (nothing said yet, and an agent to switch to).
   var switchesAgent: Bool { isEmpty && backend != nil && agentChoices.contains { !$0.current && $0.use == .ready } }
 
-  /// Sends the draft and empties the composer; nothing when there is nothing to send. To the agent when there is one
-  /// (its echo puts the message in the transcript; while a turn runs it waits in the queue, ChatPane `willQueue`);
-  /// the preview appends it at once.
+  /// Sends the draft and empties the composer; nothing when there is nothing to send. To the agent when there is one:
+  /// drawn at once until its echo replaces it, unless a turn runs or messages wait, when it joins the queue (ChatPane
+  /// `willQueue`); a failed send goes back into the composer. The preview appends it at once.
   func send(from: CGPoint? = nil) {
     guard !draft.isEmpty, !switching else { return }
     let text = draft.text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -537,11 +560,52 @@ final class ChatSession {
     if let from { launch = SendLaunch(text: text, from: from, at: Date()) }
     notice = nil
     if let backend {
-      backend.send(text, attachments: files)
+      let willQueue = busy || pendingSend != nil || items.contains { $0.id.hasPrefix("gui-queued-") }
+      var pendingId: String?
+      if !willQueue {
+        let user = UserItemState(id: "gui-pending-\(UUID().uuidString)", text: text, files: files, at: Self.now())
+        pendingSend = PendingSendState(user: user, users: Self.sentUsers(items), draft: draft)
+        launch?.id = user.id
+        pendingId = user.id
+      }
+      Task {
+        let result = await backend.send(text, attachments: files)
+        settle(result, pendingId: pendingId)
+      }
     } else {
       items.append(.user(UserItemState(id: UUID().uuidString, text: text, files: files, at: Self.now())))
     }
     draft = DraftState()
+  }
+
+  /// What became of a send: queued behind a turn, it is drawn in the queue instead; failed, the reason shows under the
+  /// transcript and a message that was drawn at once goes back into an empty composer.
+  private func settle(_ result: GuiSendResult, pendingId: String?) {
+    let mine = pendingSend.flatMap { $0.user.id == pendingId ? $0 : nil }
+    switch result {
+    case .ok(let queued):
+      if queued, mine != nil { pendingSend = nil }
+    case .failed(let reason):
+      notice = reason
+      guard let mine else { return }
+      pendingSend = nil
+      if draft.isEmpty { draft = mine.draft }
+    }
+  }
+
+  /// Your messages the agent has (not the ones waiting in the queue).
+  static func sentUsers(_ items: [ChatItemState]) -> Int {
+    items.reduce(0) { if case .user(let user) = $1, !user.id.hasPrefix("gui-queued-") { $0 + 1 } else { $0 } }
+  }
+
+  /// The items with the message just sent after the transcript proper: before the streamed reply and the queue.
+  static func withPending(_ items: [ChatItemState], _ pending: PendingSendState?) -> [ChatItemState] {
+    guard let pending else { return items }
+    var at = items.endIndex
+    while at > items.startIndex, items[at - 1].id == "gui-live" || items[at - 1].id.hasPrefix("gui-queued-") { at -= 1 }
+    var out = items
+    out.insert(.user(pending.user), at: at)
+    return out
   }
 
   /// The message just sent arrived: the motion belongs to that bubble only (not a queued one, not an earlier message

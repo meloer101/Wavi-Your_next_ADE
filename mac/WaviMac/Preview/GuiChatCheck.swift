@@ -53,7 +53,11 @@
       var workflowAnswers: [(String, Bool)] = []
       var stoppedTasks: [String] = []
 
-      func send(_ text: String, attachments: [String]) { sent.append(text) }
+      var sendResult = GuiSendResult.ok(queued: false)
+      func send(_ text: String, attachments: [String]) async -> GuiSendResult {
+        sent.append(text)
+        return sendResult
+      }
       func stop() { picked.append("stop") }
       func choose(model: String) { picked.append("model \(model)") }
       func choose(effort: String) { picked.append("effort \(effort)") }
@@ -573,23 +577,82 @@
       toggles.picks.fast = nil
       check("a switch that went away reads off", on && !fast.wrappedValue, "")
 
-      // The send motion belongs to the bubble the message became, not a queued one or an earlier same text.
+      // A message sent while no turn runs is drawn at once, before the run row's turn (the agent echoes it only once it
+      // takes it), carries the send motion, and gives way to the agent's copy; the queue still binds on echo.
       let sends = blankChat()
       let sendsBackend = FakeBackend()
       sends.backend = sendsBackend
       sends.items = [.user(UserItemState(id: "old", text: "继续"))]
       sends.draft.text = "继续"
       sends.send(from: CGPoint(x: 10, y: 10))
+      let pendingId = sends.pendingSend?.user.id
+      let drawnAtOnce = sends.layout.blocks.last.map { $0.id == pendingId && $0.isUser } ?? false
+      sends.busy = true
+      let runAfter = sends.layout.blocks.last?.id == pendingId
       sends.items += [.user(UserItemState(id: "gui-queued-1", text: "继续"))]
-      let queued = sends.launch?.id
+      let beforeQueue = sends.layout.blocks.map(\.id).suffix(2) == [pendingId ?? "", "gui-queued-1"]
       sends.items = [
         .user(UserItemState(id: "old", text: "继续")), .text(id: "a", text: AgentText("好")),
         .user(UserItemState(id: "new", text: "继续")),
       ]
+      await Task.yield()
       check(
-        "the send motion goes to the echoed message only",
-        queued == nil && sends.launch?.id == "new" && sendsBackend.sent == ["继续"],
-        "queued \(queued ?? "nil"), bound \(sends.launch?.id ?? "nil")")
+        "a sent message is drawn at once, before the run row and the queue, and gives way to the agent's copy",
+        pendingId != nil && drawnAtOnce && runAfter && beforeQueue && sends.pendingSend == nil
+          && sends.launch?.id == pendingId && !sends.layout.blocks.contains { $0.id == pendingId }
+          && sendsBackend.sent == ["继续"],
+        "pending \(pendingId ?? "nil"), at once \(drawnAtOnce), queue \(beforeQueue), left \(sends.pendingSend != nil)")
+
+      // A message the agent keeps no copy of goes when the turn it started ends.
+      let uncopied = blankChat()
+      let uncopiedBackend = FakeBackend()
+      uncopied.backend = uncopiedBackend
+      uncopied.draft.text = "/compact"
+      uncopied.send()
+      uncopied.busy = true
+      let keptWhileRunning = uncopied.pendingSend != nil
+      uncopied.busy = false
+      check(
+        "a sent message the agent never echoes goes when its turn ends",
+        keptWhileRunning && uncopied.pendingSend == nil && uncopied.layout.blocks.isEmpty,
+        "kept \(keptWhileRunning), left \(uncopied.pendingSend != nil), blocks \(uncopied.layout.blocks.map(\.id))")
+
+      // While a turn runs it joins the queue: nothing is drawn at once.
+      let busySend = blankChat()
+      let busySendBackend = FakeBackend()
+      busySend.backend = busySendBackend
+      busySend.busy = true
+      busySend.draft.text = "下一步"
+      busySend.send()
+      check(
+        "a message sent during a turn is not drawn at once",
+        busySend.pendingSend == nil && busySend.layout.blocks.isEmpty, "")
+      await Task.yield()
+      check("…and still goes to the agent", busySendBackend.sent == ["下一步"], "\(busySendBackend.sent)")
+
+      // A failed send takes the drawn message away and puts it back into the composer with its reason.
+      let failing = blankChat()
+      let failingBackend = FakeBackend()
+      failingBackend.sendResult = .failed(reason: "没发出去")
+      failing.backend = failingBackend
+      failing.draft.text = "试试"
+      failing.send()
+      let shownBefore = failing.pendingSend != nil && !failing.isEmpty
+      for _ in 0..<20 where failing.pendingSend != nil { await Task.yield() }
+      check(
+        "a failed send goes back into the composer",
+        shownBefore && failing.pendingSend == nil && failing.draft.text == "试试" && failing.notice == "没发出去",
+        "draft \(failing.draft.text), notice \(failing.notice ?? "nil")")
+
+      // Queued by the agent after all (its turn began before the chat knew): the queue draws it instead.
+      let late = blankChat()
+      let lateBackend = FakeBackend()
+      lateBackend.sendResult = .ok(queued: true)
+      late.backend = lateBackend
+      late.draft.text = "排队"
+      late.send()
+      for _ in 0..<20 where late.pendingSend != nil { await Task.yield() }
+      check("a send the agent queued is not drawn twice", late.pendingSend == nil && late.draft.isEmpty, "")
 
       // The run row's tool keeps its own items under it, not at the top.
       let rows = blankChat()

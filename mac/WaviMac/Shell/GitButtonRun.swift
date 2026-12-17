@@ -542,7 +542,7 @@ enum AgentInput {
         throw GitStepError(String(ui: "会话还没有启动"))
       }
       // The user's click: the turn it starts is theirs (GuiEntry.send notes it).
-      backend.send(text, attachments: [])
+      Task { _ = await backend.send(text, attachments: []) }
       note(session, text)
       return
     }

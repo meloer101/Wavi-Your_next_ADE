@@ -281,13 +281,11 @@ final class GuiSessions {
 
   // MARK: - Actions
 
-  fileprivate func send(_ entry: GuiEntry, _ text: String, _ attachments: [String]) {
-    guard let session = entry.session else { return }
-    Task {
-      if case .failed(let reason) = await session.send(text, attachments: attachments) {
-        print("[gui] \(entry.id) could not send:", reason)
-      }
-    }
+  fileprivate func send(_ entry: GuiEntry, _ text: String, _ attachments: [String]) async -> GuiSendResult {
+    guard let session = entry.session else { return .failed(reason: GuiHostTextUnavailable.reason) }
+    let result = await session.send(text, attachments: attachments)
+    if case .failed(let reason) = result { print("[gui] \(entry.id) could not send:", reason) }
+    return result
   }
 
   /// Figma 147K: the agents an empty session's model menu lists (model.ts `guiAgentMenu`): every agent with a GUI, in
@@ -529,9 +527,9 @@ final class GuiEntry: ChatBackend {
 
   /// The composer's send (the user's message, or a git button's on their click): the turn it starts is theirs
   /// (`noteUserLine`, PRD F21 v1.198), so a report-woken leader's turn the user took over still notifies.
-  func send(_ text: String, attachments: [String]) {
+  func send(_ text: String, attachments: [String]) async -> GuiSendResult {
     SessionInput.noteUserLine(id)
-    owner?.send(self, text, attachments)
+    return await owner?.send(self, text, attachments) ?? .failed(reason: GuiHostTextUnavailable.reason)
   }
   func stop() { _ = session?.interrupt() }
   func choose(model: String) { owner?.set(self, .model, model) }
