@@ -8954,40 +8954,6 @@
         }
       }
     },
-    "思考了" : {
-      "comment" : "A step summary: the agent thought, no duration given.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thought"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "思考了"
-          }
-        }
-      }
-    },
-    "思考了 %@" : {
-      "comment" : "A step summary: the agent thought for this long (8s, 1m 5s).",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Thought for %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "思考了 %@"
-          }
-        }
-      }
-    },
     "思考了 %lld 次" : {
       "comment" : "A step summary in the GUI transcript: what a run of tool calls did.",
       "localizations" : {
