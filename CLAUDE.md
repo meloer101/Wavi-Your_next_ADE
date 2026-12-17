@@ -2,7 +2,7 @@
 
 macOS terminal for running many CLI coding agents (Claude Code, Codex) in parallel. Electron + xterm.js + node-pty + React 19 + zustand, built with electron-vite.
 
-**Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). Since 2026-12-16 (PRD v1.338) the author uses the native app daily: the test build `~/Applications/Wavi Native Test.app` (signed Release from main: `bash mac/install-test.sh` after each merge — incremental, in its own cache; while the app runs it swaps in when the author quits it and reopens it; never quit it for them), with the Electron app (`npm run app:install`) kept installed as the fallback. R0 passes after 3 days of that daily use with no WaviMac crash report in `~/Library/Logs/DiagnosticReports`; the two crash kinds never reproduced are no longer a gate (ROADMAP 「进行中：原生重写」 R0). Priority until then: what the author hits in daily use, not measurement-driven tuning. The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
+**Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). Since 2026-12-16 (PRD v1.338) the author uses the native app daily: the test build `~/Applications/Wavi Native Test.app` (signed Release from main: `bash mac/install-test.sh` after each batch merge — incremental, in its own cache; while the app runs it swaps in when the author quits it and reopens it; never quit it for them), with the Electron app (`npm run app:install`) kept installed as the fallback. R0 passes after 3 days of that daily use with no WaviMac crash report in `~/Library/Logs/DiagnosticReports`; the two crash kinds never reproduced are no longer a gate (ROADMAP 「进行中：原生重写」 R0). Priority until then: what the author hits in daily use, not measurement-driven tuning. The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
 
 - Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
 - Progress: `docs/ROADMAP.md` — what is done, in progress and not started.
@@ -15,7 +15,7 @@ macOS terminal for running many CLI coding agents (Claude Code, Codex) in parall
 ```bash
 npm run dev        # app with hot reload (own "Wavi Dev" profile, never the installed app's)
 npm run app:install:mac  # native Release build → /Applications/Wavi.app (paused since 2026-12-13; not the installed app)
-bash mac/install-test.sh  # after each merge: main's Release build → ~/Applications/Wavi Native Test.app (the author's daily app)
+bash mac/install-test.sh  # after each batch merge: main's Release build → ~/Applications/Wavi Native Test.app (the author's daily app)
 npm run app:install  # the installed app (since 2026-12-13): /Applications/Wavi.app linked to this checkout; `npm run build` updates it
 npm run check      # typecheck + lint + dependency rules (.dependency-cruiser.cjs) + knip (`lint:dead`: unused files, exports, dependencies) + vitest — must pass before merging into main
 npm run audit:fields  # on demand, ~3 min, not in check: fields production code writes but never reads (TSV; candidates only)
@@ -23,7 +23,7 @@ npm run test:e2e   # build + Playwright Electron smoke test — the full run, on
 npm run check:mac  # native app (mac/): layer imports, package tests via xcodebuild, swift format lint, xcodegen + app build; last step of `npm run check`
 ```
 
-In a fresh worktree run `npm install` first. While developing, run `npm run typecheck`, `npm run lint` and only the tests of what changed (`npx vitest run <paths>`, `npx playwright test e2e/<spec> --project=parallel` after `npx electron-vite build`); before a branch merges into main, run the full `npm run check` and only the e2e specs of what changed. The native app's full `mac/check.sh` (10–25 min) runs once per merge into main, by whoever merges: while developing — executors included — run only the package tests and `-Wavi…Check` launches of what changed, and after a small fix on a branch that already passed, rerun only the step the fix touches, never the whole script again. After the merge, run `npm run build` in the main checkout: the installed Wavi is the Electron app linked to that checkout (`npm run app:install`) and its `wavi` CLI runs that checkout's `out/main/wavi-cli.js`, so a merge without it leaves the app the user is looking at unchanged. A running Wavi keeps the old build until the user quits and reopens it; never quit it for them. The full `npm run test:e2e` runs once before a release. A failure unrelated to the change (load timeouts in the git-heavy tests) is rerun alone, not with another full run.
+In a fresh worktree run `npm install` first. Finished branches merge into main in batches, only when the author says so (「合并」): until then each checked branch waits unmerged, and the commander does not merge on its own initiative. A batch merge: merge the waiting branches into main one by one, resolving conflicts there; one Sonnet review of the batch's combined diff; then once for the whole batch `npm run check` (with the e2e specs of what changed), `npm run build` in the main checkout and `bash mac/install-test.sh`; when a check fails, fix the branch it points to and rerun only the failing step. While developing, run `npm run typecheck`, `npm run lint` and only the tests of what changed (`npx vitest run <paths>`, `npx playwright test e2e/<spec> --project=parallel` after `npx electron-vite build`). The native app's full `mac/check.sh` (10–25 min) runs once per batch merge, by whoever merges: while developing — executors included — run only the package tests and `-Wavi…Check` launches of what changed, and after a small fix on a branch that already passed, rerun only the step the fix touches, never the whole script again. After the merge, run `npm run build` in the main checkout: the installed Wavi is the Electron app linked to that checkout (`npm run app:install`) and its `wavi` CLI runs that checkout's `out/main/wavi-cli.js`, so a merge without it leaves the app the user is looking at unchanged. A running Wavi keeps the old build until the user quits and reopens it; never quit it for them. The full `npm run test:e2e` runs once before a release. A failure unrelated to the change (load timeouts in the git-heavy tests) is rerun alone, not with another full run.
 
 ## Layout and ownership
 
@@ -84,7 +84,7 @@ Who does which work:
 
 - A small change (1–2 files, no change to an interface, a data model or a dependency direction): the commander makes it itself, since a brief costs more than the change. Anything larger goes to the executor, after the user has confirmed the plan.
 - A search with a known target (one file, one symbol, one page): the commander. A broad one (many files, several sources, the web): Sonnet.
-- Review: Sonnet, once before a branch merges into main. It adds a second read; it does not replace the commander reading the diff and running the checks.
+- Review: Sonnet, once per batch merge, on the combined diff. It adds a second read; it does not replace the commander reading the diff and running the checks.
 
 The loop:
 
@@ -92,9 +92,9 @@ The loop:
 2. Commander: commit what the executor needs (`--base head` copies no uncommitted change), `wavi run claude --model claude-opus-5-5` with the brief, end the turn.
 3. Executor: implement, run the brief's checks, commit, `wavi report`.
 4. Commander: `wavi read <id>`, read the diff, run the acceptance checks itself in that worktree.
-5. Sonnet: review the diff, by risk: every unit that touches the daemon, storage, a data path or security; UI units once at the end of their phase. The review before a branch merges into main stays.
+5. Sonnet: review the diff, by risk: every unit that touches the daemon, storage, a data path or security; UI units once at the end of their phase. The review of each batch merge stays.
 6. Commander: open the lines each finding cites, drop the ones that do not hold, send the rest to the executor in one `wavi send <id>`; back to 4.
-7. Commander: the merge checks in Commands, then merge into main and `npm run build` in the main checkout without asking, then the report to the user. Each step merges as soon as it is committed and its checks pass; never stack finished steps for one merge. Pushing still needs the user's word.
+7. Commander: the report to the user; the branch waits unmerged. When the author says 「合并」, the batch merge in Commands for every waiting branch, then the report. Pushing still needs the user's word.
 
 Hand-offs. The executor and Sonnet see nothing of the commander's conversation, so each one stands alone:
 
@@ -105,7 +105,7 @@ Hand-offs. The executor and Sonnet see nothing of the commander's conversation, 
 Rules:
 
 - A report is a claim. The record is the diff and the checks the commander ran itself.
-- Parallel executors are paced one by one: when one reports, check it, merge it and dispatch its next unit at once; never hold a finished executor until the others finish a round.
+- Parallel executors are paced one by one: when one reports, check it and dispatch its next unit at once; never hold a finished executor until the others finish a round.
 - One executor session per independent deliverable; a correction goes through `wavi send`, never a second session. Parallel sessions only for parts that share no files and do not depend on each other.
 - After two correction rounds that fail the same check, the commander stops sending: it rewrites the plan or writes the change itself, and tells the user which and why.
 - When a decision rests on one fact from a search, the commander reads that source itself.
