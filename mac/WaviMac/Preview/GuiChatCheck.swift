@@ -5,7 +5,9 @@
 //   the agent and put the message back in the composer;
 // - folding thresholds at the transcript's line height; Markdown blocks and the highlighter's code colours;
 // - a subagent's items under its call; the run row (the running call, or 思考中) and its clock;
-// - Figma 153: a run's parts (what folds, what stands alone, the live group the run row sums up) and a thought's line.
+// - Figma 153: a run's parts (what folds, what stands alone, the live group the run row sums up) and a thought's line;
+// - the agent's newest task list at the transcript's foot while a task is left, back in its place once all are done, not
+//   for a subagent's list, faded while an earlier message is edited (PRD v1.346).
 // `-WaviGuiChatShots <dir>`: the Figma 147 and 153 frames this unit draws, off screen, light and dark. The run sets 界面语言 to
 // 中文 (Figma 147's text) and puts the setting back before it quits.
 #if DEBUG
@@ -125,6 +127,7 @@
       await fixes(check)
       pictures(check)
       await welcome(check)
+      tasks(check)
       return results
     }
 
@@ -310,17 +313,20 @@
       check(
         "a subagent, a question and the call waiting on you split the run", apart == "[a] s q w [c]", apart)
       let tasks = ChatItemState.tool(
-        ToolItemState(id: "t2", name: "TodoWrite", todos: [TodoState(text: "改", status: .inProgress)]))
+        ToolItemState(id: "t2", name: "TodoWrite", todos: [TodoState(text: "改", status: .completed)]))
       let todo = ChatItemState.tool(
         ToolItemState(id: "t1", name: "TodoWrite", todos: [TodoState(text: "找", status: .completed)]))
-      let shown = TranscriptBlock.taskList(in: [
-        tool("a"), todo, .user(UserItemState(id: "u", text: "")), tool("b"), tasks,
-      ])
-      let noTasks = TranscriptBlock.taskList(in: [todo, .user(UserItemState(id: "u", text: "")), tool("b")])
-      let listed = ids(StepPart.of([tool("a"), todo, tool("b"), tasks], apart: [shown ?? ""]))
+      let turns = [tool("a"), todo, .user(UserItemState(id: "u", text: "")), tool("b"), tasks]
+      let shown = TranscriptBlock.taskList(in: turns, busy: true)
+      let idle = TranscriptBlock.taskList(in: turns, busy: false)
+      let noTasks = TranscriptBlock.taskList(
+        in: [todo, .user(UserItemState(id: "u", text: "")), tool("b")], busy: true)
+      let listed = ids(StepPart.of([tool("a"), todo, tool("b"), tasks], apart: [shown?.callID ?? ""]))
       check(
-        "a running turn's last task list stands alone as its card; earlier ones and other turns' fold",
-        shown == "t2" && noTasks == nil && listed == "[a t1 b] t2", "\(shown ?? "nil"), \(noTasks ?? "nil"), \(listed)")
+        "a running turn's last finished task list stands alone as its card; earlier ones, other turns' and idle fold",
+        shown == ShownTasks(callID: "t2", list: [TodoState(text: "改", status: .completed)], atFoot: false)
+          && idle == nil && noTasks == nil && listed == "[a t1 b] t2",
+        "\(String(describing: shown)), \(String(describing: idle)), \(String(describing: noTasks)), \(listed)")
       let running = ids(StepPart.of([tool("r"), tool("e", "Edit", state: .running, diff: true)], apart: []))
       check("an edit still running stays in its group (the run row has it)", running == "[r e]", running)
       let live = StepPart.live(
@@ -938,6 +944,69 @@
         "menu \(after), switches \(backend.switches.count - before)")
     }
 
+    // MARK: - Task list at the foot (PRD v1.346)
+
+    static func todo(_ text: String, _ status: TodoState.Status) -> TodoState { TodoState(text: text, status: status) }
+
+    static func taskItems(done: Bool) -> [ChatItemState] {
+      let old = [todo("读代码", .completed)]
+      let new = [
+        todo("改 cookie 的写法", .completed), todo("跑测试", done ? .completed : .inProgress),
+        todo("更新文档", done ? .completed : .pending),
+      ]
+      return [
+        .user(UserItemState(id: "u", text: "把登录改成 cookie 会话", at: ChatSession.clock(14, 20))),
+        .tool(ToolItemState(id: "td0", name: "TodoWrite", todos: old)),
+        .tool(ToolItemState(id: "r1", name: "Read", arg: "server/auth/session.ts")),
+        .tool(ToolItemState(id: "td1", name: "TodoWrite", todos: new)),
+        .tool(ToolItemState(id: "e1", name: "Edit", arg: "server/auth/cookie.ts")),
+        .text(id: "t1", text: AgentText("cookie 的写法改好了，接着跑测试。")),
+        .tool(ToolItemState(id: "b1", name: "Bash", arg: "pnpm vitest run cookie", state: .ok)),
+      ]
+    }
+
+    private static func tasks(_ check: (String, Bool, String) -> Void) {
+      let open = blankChat()
+      open.items = taskItems(done: false)
+      open.busy = true
+      let foot = open.layout.tasks
+      check(
+        "a task left: the newest list is at the transcript's foot, after the blocks that came later",
+        foot?.atFoot == true && foot?.callID == "td1"
+          && foot?.list.map(\.text) == ["改 cookie 的写法", "跑测试", "更新文档"],
+        "foot \(String(describing: foot))")
+      let done = blankChat()
+      done.items = taskItems(done: true)
+      done.busy = true
+      let back = done.layout.tasks
+      check(
+        "every task done: nothing at the foot, the list is its card where it was written",
+        back?.atFoot == false && back?.callID == "td1", "tasks \(String(describing: back))")
+      let sub = blankChat()
+      sub.items = [
+        .user(UserItemState(id: "u", text: "查一下")),
+        .tool(
+          ToolItemState(
+            id: "ag", name: "Agent", arg: "排查", state: .running,
+            children: [.tool(ToolItemState(id: "s1", name: "TodoWrite", todos: [todo("子任务", .pending)]))])),
+      ]
+      sub.busy = true
+      check(
+        "a subagent's list is not at the foot", sub.layout.tasks == nil, "tasks \(String(describing: sub.layout.tasks))"
+      )
+      // Editing the message before the call fades the list (147C); editing one after it does not.
+      let edited = blankChat()
+      edited.items =
+        taskItems(done: false) + [.user(UserItemState(id: "u2", text: "顺便改一下文档", at: ChatSession.clock(14, 30)))]
+      let layout = edited.layout
+      let at = { (id: String) in layout.blocks.firstIndex { $0.id == id } }
+      let before = layout.footFaded(editingAt: at("u"))
+      let after = layout.footFaded(editingAt: at("u2"))
+      check(
+        "the list at the foot fades while a message before its call is edited, not one after it",
+        before && !after && !layout.footFaded(editingAt: nil), "before \(before), after \(after)")
+    }
+
     // MARK: - Pictures
 
     /// Figma 147's chat column, 1160 × 900 as the frames crop it (the window without its sidebar): the transcript from
@@ -1092,6 +1161,16 @@
       m.busy = true
       m.workflows = ["wf1": reviewRun(now: ChatSession.now())]
       draw(dir, "147M", Frame(session: m), m)
+      // PRD v1.346: the task list at the foot while a task is left; back in its place once all are done.
+      let t = blankChat()
+      t.items = taskItems(done: false)
+      t.busy = true
+      t.run = RunRowState(since: ChatSession.now() - 3400)
+      draw(dir, "tasks-foot", Frame(session: t), t)
+      let td = blankChat()
+      td.items = taskItems(done: true)
+      td.busy = true
+      draw(dir, "tasks-done", Frame(session: td), td)
     }
 
     /// The session's pictures as Feed.tsx draws them and the preview steps through them (model.ts `galleryOf`,

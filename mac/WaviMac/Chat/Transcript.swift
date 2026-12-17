@@ -3,6 +3,8 @@
 // (「读取了 6 个文件，搜索了 3 次」, model.ts `groupView`) that open to their rows, the moment anything comes after them; an
 // edit stands alone with its diff, a subagent with what it does under it (147H). The part still running is not drawn
 // where it is: the run row sums it up before the call running now (153B). A finished turn ends in copy · time (147A).
+// While a task of the agent's newest list is left, that list is drawn at the transcript's foot, under the run row (as
+// Claude Code draws it under its spinner), and the call that wrote it is a row opening to it (PRD v1.346).
 import AppKit
 import SwiftUI
 import WaviKit
@@ -52,7 +54,7 @@ struct TranscriptView: View {
     let layout = now.layout
     let editingAt = now.editing.flatMap { id in layout.blocks.firstIndex { $0.id == id } }
     // Figma 153B: while the run row shows, the part still running is summed up in it, not drawn in its block.
-    let apart = Set([now.waiting, layout.tasks].compactMap { $0 })
+    let apart = Set([now.waiting, layout.tasks?.callID].compactMap { $0 })
     let live = now.run == nil ? nil : layout.blocks.last.flatMap { StepPart.live(of: $0, apart: apart) }
     // A run that is all the live part has nothing left to draw: no block, so no gap above the run row.
     let drawn = Array(layout.blocks.enumerated()).filter { index, block in
@@ -64,7 +66,8 @@ struct TranscriptView: View {
         // A user message is told whether a turn runs, and a dispatch graph gets the hold: neither follows the session
         // while the chat is off screen; other blocks get neither, so a turn starting or a switch reruns none of them.
         BlockView(
-          block: block, session: session, waiting: now.waiting, apart: apart, end: layout.ends[block.id],
+          block: block, session: session, waiting: now.waiting, apart: apart,
+          atFoot: layout.tasks.flatMap { $0.atFoot ? $0.callID : nil }, end: layout.ends[block.id],
           busy: block.isUser && now.busy, hold: block.isDispatch ? hold : nil,
           wakes: block.isDispatch ? wakes : 0, hidden: index == layout.blocks.count - 1 ? live?.id : nil
         )
@@ -73,6 +76,9 @@ struct TranscriptView: View {
       }
       if let run = now.run {
         RunRowView(run: run, done: live?.calls ?? [], session: session)
+      }
+      if let tasks = layout.tasks, tasks.atFoot {
+        TaskListView(todos: tasks.list).opacity(layout.footFaded(editingAt: editingAt) ? 0.35 : 1)
       }
       if let notice = now.notice {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -138,11 +144,18 @@ enum TranscriptBlock: Identifiable {
     return blocks
   }
 
-  /// The task list a running turn shows as its card: the turn's last task list call; earlier ones fold.
-  static func taskList(in items: [ChatItemState]) -> String? {
+  /// The task list shown on its own (model.ts `currentTodos`): the agent's newest list (a subagent's sits in its call's
+  /// children) at the transcript's foot while a task in it is left; once all are done, the running turn's last list as
+  /// its card where it was written. Earlier lists, and a finished one of another turn or of no running turn, fold.
+  static func taskList(in items: [ChatItemState], busy: Bool) -> ShownTasks? {
+    var thisTurn = true
     for item in items.reversed() {
-      if item.startsTurn { return nil }
-      if case .tool(let tool) = item, tool.todos != nil { return tool.id }
+      if item.startsTurn { thisTurn = false }
+      guard case .tool(let tool) = item, let todos = tool.todos else { continue }
+      if todos.contains(where: { $0.status != .completed }) {
+        return ShownTasks(callID: tool.id, list: todos, atFoot: true)
+      }
+      return busy && thisTurn ? ShownTasks(callID: tool.id, list: todos, atFoot: false) : nil
     }
     return nil
   }
@@ -201,16 +214,36 @@ struct TurnEnd: Equatable {
 struct TranscriptLayout {
   let blocks: [TranscriptBlock]
   let ends: [String: TurnEnd]
-  /// While a turn runs, the task list call it shows as its card (`TranscriptBlock.taskList`).
-  let tasks: String?
+  /// The task list shown on its own (`TranscriptBlock.taskList`).
+  let tasks: ShownTasks?
+
+  /// Figma 147C: the list at the foot fades with the rest while a message before the call that wrote it is edited
+  /// (`editingAt`: the edited message's block).
+  func footFaded(editingAt: Int?) -> Bool {
+    guard let editingAt, let tasks, tasks.atFoot else { return false }
+    let at = blocks.firstIndex { block in
+      if case .steps(_, let calls) = block { return calls.contains { $0.id == tasks.callID } }
+      return false
+    }
+    return (at ?? 0) > editingAt
+  }
+}
+
+/// A task list shown on its own and the call that wrote it: at the transcript's foot (PRD v1.346), or as its card.
+struct ShownTasks: Equatable {
+  let callID: String
+  let list: [TodoState]
+  let atFoot: Bool
 }
 
 private struct BlockView: View {
   let block: TranscriptBlock
   let session: ChatSession
   let waiting: String?
-  /// Calls drawn on their own rows: the one waiting on you, the running turn's task list.
+  /// Calls drawn on their own rows: the one waiting on you, the task list shown.
   let apart: Set<String>
+  /// The call whose list is at the transcript's foot: a row opening to it here.
+  let atFoot: String?
   let end: TurnEnd?
   /// A turn runs (for your messages only).
   let busy: Bool
@@ -228,7 +261,8 @@ private struct BlockView: View {
       switch block {
       case .steps(_, let calls):
         StepsView(
-          parts: StepPart.of(calls, apart: apart).filter { $0.id != hidden }, session: session, waiting: waiting)
+          parts: StepPart.of(calls, apart: apart).filter { $0.id != hidden }, session: session, waiting: waiting,
+          atFoot: atFoot)
       case .item(.user(let user)):
         UserMessageView(user: user, session: session, busy: busy)
       case .workflow(let tool):
@@ -346,8 +380,8 @@ enum ChatActions {
 enum StepPart: Identifiable {
   /// Calls and thinking folded into one row.
   case group([ChatItemState])
-  /// A subagent, a question or plan the agent asks, the call waiting on you, the running turn's task list (its card),
-  /// or an edit that went through (its diff under its row, Figma 138A2).
+  /// A subagent, a question or plan the agent asks, the call waiting on you, the task list shown (its card, or a row
+  /// opening to it while it is at the transcript's foot), or an edit that went through (its diff under its row, Figma 138A2).
   case alone(ChatItemState)
 
   /// A group keeps its first item's id while it grows, so one you opened stays open.
@@ -400,28 +434,37 @@ private struct StepsView: View {
   let session: ChatSession
   /// The call waiting on your permission (`PromptStore.waitingToolID`).
   let waiting: String?
+  /// The call whose list is at the transcript's foot.
+  let atFoot: String?
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       ForEach(parts) { part in
         switch part {
         case .group(let calls): StepGroupView(calls: calls, session: session)
-        case .alone(let call): CallView(call: call, waiting: call.id == waiting)
+        case .alone(let call): CallView(call: call, waiting: call.id == waiting, atFoot: call.id == atFoot)
         }
       }
     }
   }
 }
 
-/// A call on its own row: the task list as its card, an edit with its diff under it (open until you close it; not while it waits on you, the card
+/// A call on its own row: the task list as its card (a row opening to it while the list is at the transcript's foot), an edit with its diff under it (open until you close it; not while it waits on you, the card
 /// shows it), a subagent with what it does, or the row alone.
 private struct CallView: View {
   let call: ChatItemState
   let waiting: Bool
+  let atFoot: Bool
   @State private var open = true
+  @State private var listOpen = false
 
   var body: some View {
     switch call {
+    case .tool(let tool) where tool.todos != nil && atFoot:
+      VStack(alignment: .leading, spacing: 4) {
+        ToolRowView(call: call, open: $listOpen, waiting: waiting)
+        if listOpen { TaskListView(todos: tool.todos ?? []).padding(.leading, 24) }
+      }
     case .tool(let tool) where tool.todos != nil:
       TaskListView(todos: tool.todos ?? [])
     case .tool(let tool) where GuiFeed.isSubagentTool(tool.name):
@@ -700,7 +743,7 @@ private struct NestedRow: View {
 /// argument in code type.
 struct ToolRowView: View {
   let call: ChatItemState
-  /// Bound when the row opens to more (its diff); clicking it toggles.
+  /// Bound when the row opens to more (its diff, its task list); clicking it toggles.
   let open: Binding<Bool>?
   /// The agent waits on you to allow this call (138C): the waiting glyph, named 等你处理, in place of the running one.
   var waiting = false
