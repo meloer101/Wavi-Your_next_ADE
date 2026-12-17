@@ -95,24 +95,22 @@ final class Favicons {
   }
 
   /// The site a link names (`host`, `host:port` past the default) and its root URL; nil for a link not to ask about:
-  /// not https, no host, a dot-less name, localhost, `.local`, or an address in a loopback, private or link-local range.
+  /// not https, no host, a dot-less name, localhost, `.local`, or a host that is not a DNS name. An address literal in
+  /// any spelling (`127.1`, `0x7f.0.0.1`, `017.0.0.1`, `[::1]`) ends in a label that is not a top-level domain, so none is
+  /// asked. A public name that resolves to a private address is not caught here: the host is not resolved first.
   nonisolated static func site(of url: URL) -> (String, URL)? {
     guard url.scheme?.lowercased() == "https", let host = url.host()?.lowercased(), host.contains("."),
-      !host.hasSuffix(".local"), !host.hasSuffix(".localhost"), !host.hasSuffix(".internal"), !isPrivateAddress(host)
+      !host.hasSuffix(".local"), !host.hasSuffix(".localhost"), !host.hasSuffix(".internal"), isDomainName(host)
     else { return nil }
     let site = url.port.map { "\(host):\($0)" } ?? host
     guard let root = URL(string: "https://\(site)/") else { return nil }
     return (site, root)
   }
 
-  /// IPv4 / IPv6 literals of loopback, private, link-local, CGNAT or unspecified ranges (any IPv6 literal, to be safe).
-  nonisolated static func isPrivateAddress(_ host: String) -> Bool {
-    if host.contains(":") || host.hasPrefix("[") { return true }
-    let parts = host.split(separator: ".").compactMap { Int($0) }
-    guard parts.count == 4, host.split(separator: ".").count == 4 else { return false }
-    let (a, b) = (parts[0], parts[1])
-    return a == 0 || a == 10 || a == 127 || (a == 169 && b == 254) || (a == 172 && (16...31).contains(b))
-      || (a == 192 && b == 168) || (a == 100 && (64...127).contains(b)) || a >= 224
+  /// A host whose last label is a top-level domain: letters only, or an internationalized one (`xn--…`).
+  nonisolated static func isDomainName(_ host: String) -> Bool {
+    let tld = host.split(separator: ".", omittingEmptySubsequences: false).last ?? ""
+    return tld.wholeMatch(of: /[a-z]{2,63}|xn--[a-z0-9-]{1,59}/) != nil
   }
 
   // MARK: - Loading (off the main actor)
@@ -122,7 +120,8 @@ final class Favicons {
     return caches.appending(path: Bundle.main.bundleIdentifier ?? "Wavi").appending(path: "Favicons")
   }()
 
-  /// A site that had no icon is not asked again for a week.
+  /// A site that had no icon is not asked again for a week. One that could not be reached (offline, a timeout, a 5xx
+  /// or 429 answer) is asked again the next time a link to it is drawn.
   nonisolated private static let retryAfter: TimeInterval = 7 * 24 * 3600
 
   /// The site's icon from disk, else from the site (and kept on disk); nil when it has none.
@@ -136,38 +135,57 @@ final class Favicons {
     {
       return nil
     }
-    let image = await fetch(root: root)
+    let (image, unreachable) = await fetch(root: root)
     if let folder { try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true) }
     if let image, let file, let tiff = image.tiffRepresentation,
       let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:])
     {
       try? png.write(to: file)
-    } else if image == nil, let none {
+    } else if image == nil, !unreachable, let none {
       try? Data().write(to: none)
     }
     return image
   }
 
-  /// The site's /favicon.ico, else the first icon on the same host that its home page links.
-  nonisolated private static func fetch(root: URL) async -> NSImage? {
-    if let image = await image(at: root.appending(path: "favicon.ico")) { return image }
-    guard let page = await data(at: root, limit: 256 * 1024), let html = String(data: page, encoding: .utf8) else {
-      return nil
+  /// What one request gave: its body, an answer that holds none (4xx, too large, empty), or no answer to go by.
+  private enum Fetched {
+    case body(Data)
+    case missing
+    case unreachable
+  }
+
+  /// The site's /favicon.ico, else the first icon on the same host that its home page links; `unreachable` when a
+  /// request on the way got no answer to go by, so its lack of an icon is not remembered.
+  nonisolated private static func fetch(root: URL) async -> (NSImage?, unreachable: Bool) {
+    var unreachable = false
+    func image(at url: URL) async -> NSImage? {
+      switch await data(at: url, limit: 512 * 1024) {
+      case .body(let data):
+        guard data.first != UInt8(ascii: "<"), let image = NSImage(data: data), image.isValid, image.size.width > 0
+        else { return nil }
+        return image
+      case .missing: return nil
+      case .unreachable:
+        unreachable = true
+        return nil
+      }
+    }
+    if let image = await image(at: root.appending(path: "favicon.ico")) { return (image, false) }
+    let html: String
+    switch await data(at: root, limit: 256 * 1024) {
+    case .body(let page):
+      guard let text = String(data: page, encoding: .utf8) else { return (nil, unreachable) }
+      html = text
+    case .missing: return (nil, unreachable)
+    case .unreachable: return (nil, true)
     }
     for href in iconLinks(html) {
       guard let url = URL(string: href, relativeTo: root)?.absoluteURL, url.host() == root.host(),
         url.port == root.port, url.scheme == "https"
       else { continue }
-      if let image = await image(at: url) { return image }
+      if let image = await image(at: url) { return (image, false) }
     }
-    return nil
-  }
-
-  nonisolated private static func image(at url: URL) async -> NSImage? {
-    guard let data = await data(at: url, limit: 512 * 1024), data.first != UInt8(ascii: "<"),
-      let image = NSImage(data: data), image.isValid, image.size.width > 0
-    else { return nil }
-    return image
+    return (nil, unreachable)
   }
 
   nonisolated private static let session: URLSession = {
@@ -180,22 +198,23 @@ final class Favicons {
     return URLSession(configuration: config, delegate: SameHost(), delegateQueue: nil)
   }()
 
-  /// The body of a 2xx answer, read until `limit` bytes (nil past it).
-  nonisolated private static func data(at url: URL, limit: Int) async -> Data? {
-    guard let (bytes, response) = try? await session.bytes(from: url),
-      let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-      http.expectedContentLength <= Int64(limit)
-    else { return nil }
+  /// The body of a 2xx answer, read until `limit` bytes (`missing` past it).
+  nonisolated private static func data(at url: URL, limit: Int) async -> Fetched {
+    guard let (bytes, response) = try? await session.bytes(from: url), let http = response as? HTTPURLResponse else {
+      return .unreachable
+    }
+    if http.statusCode == 429 || http.statusCode >= 500 { return .unreachable }
+    guard (200..<300).contains(http.statusCode), http.expectedContentLength <= Int64(limit) else { return .missing }
     var data = Data()
     do {
       for try await byte in bytes {
         data.append(byte)
-        if data.count > limit { return nil }
+        if data.count > limit { return .missing }
       }
     } catch {
-      return nil
+      return .unreachable
     }
-    return data.isEmpty ? nil : data
+    return data.isEmpty ? .missing : .body(data)
   }
 
   /// The `href`s of a page's `<link rel="… icon …">` tags, in order.

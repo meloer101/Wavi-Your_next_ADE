@@ -373,11 +373,15 @@
         "https://github.com/a", "https://example.com:8443/x", "http://github.com/a", "https://localhost:3000/",
         "https://127.0.0.1/", "https://192.168.1.1/", "https://10.0.0.5/", "https://printer.local/",
         "https://intranet/",
-        "https://[::1]/",
+        "https://[::1]/", "https://127.1/", "https://0x7f.0.0.1/", "https://017.0.0.1/", "https://8.8.8.8/",
+        "https://xn--fiqs8s.xn--fiqz9s/",
       ].map { Favicons.site(of: URL(string: $0)!)?.0 ?? "-" }
       check(
-        "only https links to public hosts are asked for an icon, with their port",
-        asked == ["github.com", "example.com:8443", "-", "-", "-", "-", "-", "-", "-", "-"], "\(asked)")
+        "only https links to public names are asked for an icon, with their port; no address literal in any spelling",
+        asked == [
+          "github.com", "example.com:8443", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-", "-",
+          "xn--fiqs8s.xn--fiqz9s",
+        ], "\(asked)")
       let lines = await CodeHighlighter.shared.lines("let x = \"a\"", language: "swift")
       let roles = (lines ?? []).flatMap { $0 }.compactMap { Highlight.role($0.kind)?.rawValue }
       let coloured = lines.map { CodeBlockView.attributed($0).runs.contains { $0.foregroundColor != nil } } ?? false
