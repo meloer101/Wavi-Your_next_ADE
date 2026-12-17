@@ -232,6 +232,7 @@
     static let crons = [
       SessionCron(schedule: "*/10 * * * *", recurring: true, prompt: "看看 CI 过了没有"),
       SessionCron(schedule: "0 17 * * *", recurring: true, prompt: "汇总今天的改动"),
+      SessionCron(schedule: "23 6 * * *", recurring: false, prompt: "看一下 check.sh 和 review 的结果"),
     ]
 
     /// Two worktrees whose uncommitted work edits the same file, as the radar reports them.
@@ -412,9 +413,10 @@
         scheduledRow?.scheduled == true && store.session(lead)?.scheduledBy?.name == "每日依赖检查",
         "row \(String(describing: scheduledRow?.scheduled))")
       status.handle(lead, .crons(crons))
-      let loop = LoopBadge.text(crons[0], count: facts.crons[lead]?.count ?? 0, lang: lang)
+      let whens = (facts.crons[lead] ?? []).map { LoopList.when($0, lang: lang) }
       check(
-        "Claude's /loop timers: the first one's schedule and how many", loop == "每 10 分钟 · Claude 的 /loop · 2 条", loop)
+        "Claude's /loop timers: a repeating one by its schedule, a one-off once at its time",
+        whens == ["每 10 分钟", "每天 17:00", "一次 · 06:23"], whens.joined(separator: " / "))
 
       // A dispatched session folds under its starter.
       store.updateSession(child) { $0.dispatchedBy = parent }
@@ -663,13 +665,13 @@
               .background(Color(nsColor: SettingsColors.content)))
         ),
         (
-          "142K-schedule", CGSize(width: 640, height: 420),
+          "154B-loop", CGSize(width: 640, height: 420),
           AnyView(
             HStack(alignment: .top, spacing: 16) {
               sidebar().frame(width: 264)
               VStack(alignment: .leading, spacing: 12) {
-                ScheduledByChip(name: "每日依赖检查")
-                LoopBadge(session: "storage")
+                LoopMark(session: "storage")
+                LoopList(crons: crons, lang: status.lang)
               }
             })
         ),

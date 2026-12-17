@@ -120,6 +120,17 @@ public struct AgentQuestion: Hashable, Sendable {
 }
 
 public enum AgentEvents {
+  /// A one-off timer's time of day, `06:23`, when its minute and hour are plain numbers: it fires once, so
+  /// `cronLabel`'s `每天 06:23` would misread it. Nil otherwise.
+  public static func cronTime(_ cron: String) -> String? {
+    let fields = cron.split(whereSeparator: \.isWhitespace)
+    guard fields.count == 5, let minute = Int(fields[0]), let hour = Int(fields[1]), (0..<60).contains(minute),
+      (0..<24).contains(hour)
+    else { return nil }
+    func pad(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+    return "\(pad(hour)):\(pad(minute))"
+  }
+
   /// A cron as Figma 67I′ reads it: every N minutes → `每 10 分钟`, every N hours → `每 2 小时`, `0 17 * * *` →
   /// `每天 17:00`; anything else as written.
   public static func cronLabel(_ cron: String, lang: Lang) -> String {

@@ -1,8 +1,7 @@
-// What the session toolbar shows of a session's hooks besides its status (PRD F11 / F24, Figma 142C / 142F / 142K):
+// What the session toolbar shows of a session's hooks besides its status (PRD F11 / F24, Figma 142C / 142F / 154B):
 // the todo chip and its list (session-meta/MetaChips.tsx `TodoChip`, `TodoList`), /compact beside the meter once the
-// context runs high (`MetersChip`), the 定时任务 that opened the session (SessionHeader.tsx's `scheduledBy` button) and
-// Claude's own timers (schedules/LoopBadge.tsx). Display only, except /compact, which puts the command into the input
-// line without Enter, and the 定时任务 chip, which opens the 定时任务 sheet.
+// context runs high (`MetersChip`), and Claude's own timers as ↻ on their session's tab (schedules/LoopBadge.tsx's
+// list). Display only, except /compact, which puts the command into the input line without Enter.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -174,63 +173,31 @@ enum CompactCommand {
   }
 }
 
-/// `由定时任务「每日依赖检查」开出` (Figma 142K): the session a 定时任务 opened; a click opens the 定时任务 sheet.
-struct ScheduledByChip: View {
-  let name: String
-  @Environment(Overlays.self) private var overlays
-
-  var body: some View {
-    Button {
-      overlays.schedules = true
-    } label: {
-      Label {
-        Text("由定时任务「\(name)」开出").lineLimit(1)
-      } icon: {
-        Image(systemName: "clock")
-      }
-      .labelStyle(.titleAndIcon)
-      .font(.system(size: 13))
-      .padding(.horizontal, 8)
-    }
-    .walkFrame("scheduled-by:\(name)")
-  }
-}
-
-/// `↻ 每 10 分钟 · Claude 的 /loop` (Figma 142K, LoopBadge.tsx): the session's own Claude timers, the first one's
-/// schedule and how many; under the pointer every timer with its prompt.
-struct LoopBadge: View {
+/// ↻ after a tab's title while the session's Claude has /loop timers (Figma 154B / 154C): which sessions have them shows
+/// on the tabs themselves; under the pointer every timer with its prompt.
+struct LoopMark: View {
   let session: String
   @Environment(StatusStore.self) private var status
   @State private var hover = false
 
   var body: some View {
-    let crons = status.facts.crons[session] ?? []
-    if let first = crons.first {
-      let lang = status.lang
-      HStack(spacing: 6) {
-        Image(systemName: "arrow.clockwise")
-        Text(verbatim: Self.text(first, count: crons.count, lang: lang))
-          .lineLimit(1)
-      }
-      .font(.system(size: 13))
-      .padding(.horizontal, 8)
-      .contentShape(.rect)
-      .onHover { hover = $0 }
-      .popover(isPresented: $hover, arrowEdge: .bottom) {
-        LoopList(crons: crons, lang: lang)
-      }
-      .accessibilityElement(children: .combine)
+    if let crons = status.facts.crons[session], !crons.isEmpty {
+      Image(systemName: "arrow.clockwise")
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(.secondary)
+        .contentShape(.rect)
+        .onHover { hover = $0 }
+        .popover(isPresented: $hover, arrowEdge: .bottom) {
+          LoopList(crons: crons, lang: status.lang)
+        }
+        .accessibilityLabel(Text("Claude 的 /loop"))
+        .walkFrame("loop:\(session)")
     }
-  }
-
-  static func text(_ first: SessionCron, count: Int, lang: Lang) -> String {
-    let head = String(ui: "\(AgentEvents.cronLabel(first.schedule, lang: lang)) · Claude 的 /loop")
-    return count > 1 ? head + " · " + String(ui: "\(count) 条") : head
   }
 }
 
 /// The /loop popover: `Claude 的 /loop · N 条`, then each timer's schedule (`一次 · …` for a one-off) and its prompt.
-private struct LoopList: View {
+struct LoopList: View {
   let crons: [SessionCron]
   let lang: Lang
 
@@ -239,9 +206,8 @@ private struct LoopList: View {
       Text(verbatim: String(ui: "Claude 的 /loop") + " · " + String(ui: "\(crons.count) 条"))
         .font(.system(size: 13, weight: .semibold))
       ForEach(Array(crons.enumerated()), id: \.offset) { _, cron in
-        let when = AgentEvents.cronLabel(cron.schedule, lang: lang)
         VStack(alignment: .leading, spacing: 2) {
-          Text(verbatim: cron.recurring ? when : String(ui: "一次 · \(when)"))
+          Text(verbatim: Self.when(cron, lang: lang))
             .font(.system(size: 11))
             .foregroundStyle(.secondary)
           Text(verbatim: cron.prompt)
@@ -252,5 +218,11 @@ private struct LoopList: View {
     }
     .padding(14)
     .frame(minWidth: 240, maxWidth: 360, alignment: .leading)
+  }
+
+  /// `每 10 分钟` for a repeating timer; `一次 · 06:23` for a one-off, which fires once whatever its cron repeats.
+  static func when(_ cron: SessionCron, lang: Lang) -> String {
+    if cron.recurring { return AgentEvents.cronLabel(cron.schedule, lang: lang) }
+    return String(ui: "一次 · \(AgentEvents.cronTime(cron.schedule) ?? AgentEvents.cronLabel(cron.schedule, lang: lang))")
   }
 }
