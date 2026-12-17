@@ -440,6 +440,7 @@
 
 - [x] App 图标（2026-12-13，PRD v1.319）：黑水晶里的浮世绘大浪，`scripts/app-icon/render.py appicon` 写出 `mac/WaviMac/Assets.xcassets/AppIcon.appiconset`，`mac/project.yml` 设 `ASSETCATALOG_COMPILER_APPICON_NAME`。已验证：Release 构建并装到 /Applications，`NSWorkspace.icon(forFile:)` 画出的 512 / 64 / 32 px 图标和渲染稿一致，没有被 macOS 26 套上灰色底板。未验证：Dock 里重开后的样子。
 - [x] 侧栏面板深色不再像一块平板（2026-12-16）：之前按 Figma MCP 截图调，那张图画不出 138A2「Liquid Glass」组件的 GLASS 效果，所以外圈是 1 pt 的亮白线、外面一圈 45 % 的暗影。改按 Figma 桌面版的渲染：亮边换成 0.5 pt 发丝线（白 22 % → 12 %），内暗边加宽到 12 pt 并调淡，阴影降到 15 %（`mac/WaviMac/Shell/SidebarPanel.swift`，设置窗口和右侧栏共用这块面板）。浅色不变。
+- [x] GUI 对话一段做完就收、思考写第一句（2026-12-17，PRD v1.344，Figma 153B / 153D）：`mac/WaviMac/Chat/Transcript.swift` 移植 `model.ts` 的 `stepParts`（`StepPart`）：两段文字之间的调用在后面一有内容就收成摘要，改了文件的调用、子 agent、提问 / 计划、等你确认的调用和在跑这一轮最后一次任务清单单独成行；在跑的那组不画在原处，并进运行行（「已做的摘要 · 正在跑的调用」，点开看各行，`ChatSession.openSteps` 记着你点开的组）；只有一个调用的组是那一行、不带 ›；思考是第一行小字（`ThoughtLine`，去掉 Markdown 标记，展开状态在 `ChatSession.openThoughts`），没字的思考不占位置，子 agent 下同样。已验证：`-WaviGuiChatCheck` 67/67（main 上原有 57 + 10 条新的）、`-WaviGuiChatShots` 的 153B / 153D 深浅两套对过 Figma、`-WaviStressCheck -WaviPreview` 60 s 通过、`-WaviKeyCheck -WaviPreview` 26/26。没在真 agent 会话里看过。
 - [ ] 设置里的「App 图标」选择器（黑水晶 / 透明水晶，PRD v1.319）：先出 Figma 稿给作者确认。
 - [x] 智能体标志恢复品牌色（2026-12-15，PRD v1.336）：图标包有彩色版的 11 个 agent 原样画彩色版，只有单色版的 6 个仍跟文字色；`mac/WaviMac/Assets.xcassets/Agents` 由 `src/main/remote/phone-assets.test.ts` 从 `src/shared/agent-icon-color-svg.ts` 写出（渲染方式 original，Kimi 另有深色版），`-WaviNewSessionCheck` 查 agent 菜单里哪些是彩色。手机、Electron、官网不变。
 

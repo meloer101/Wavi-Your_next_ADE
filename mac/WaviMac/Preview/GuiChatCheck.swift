@@ -4,8 +4,9 @@
 // - an edited message's versions (‹ 2 / 2 ›), switching to the earlier one (read-only) and back; edit and rewind reach
 //   the agent and put the message back in the composer;
 // - folding thresholds at the transcript's line height; Markdown blocks and the highlighter's code colours;
-// - a subagent's items under its call; the run row (the running call, or 思考中) and its clock.
-// `-WaviGuiChatShots <dir>`: the Figma 147 frames this unit draws, off screen, light and dark. The run sets 界面语言 to
+// - a subagent's items under its call; the run row (the running call, or 思考中) and its clock;
+// - Figma 153: a run's parts (what folds, what stands alone, the live group the run row sums up) and a thought's line.
+// `-WaviGuiChatShots <dir>`: the Figma 147 and 153 frames this unit draws, off screen, light and dark. The run sets 界面语言 to
 // 中文 (Figma 147's text) and puts the setting back before it quits.
 #if DEBUG
   import AppKit
@@ -118,6 +119,7 @@
         results.append(Result(check: name, pass: pass, detail: detail))
       }
       await transcript(check)
+      steps(check)
       composer(check)
       await workflow(check)
       await fixes(check)
@@ -271,6 +273,129 @@
       check(
         "the run clock and a subagent's time read as Figma 147F / 147H",
         GuiFeed.runClock(3400) == "3.4s" && ChatTime.duration(72_000) == "1 分 12 秒", GuiFeed.runClock(3400))
+    }
+
+    // MARK: - Steps (Figma 153)
+
+    private static func steps(_ check: (String, Bool, String) -> Void) {
+      func tool(_ id: String, _ name: String = "Read", state: ToolCallState = .ok, diff: Bool = false) -> ChatItemState
+      {
+        .tool(
+          ToolItemState(
+            id: id, name: name, arg: id, state: state,
+            diff: diff ? FileDiffState(path: id, lines: ["+a"], added: 1, removed: 0) : nil))
+      }
+      func ids(_ parts: [StepPart]) -> String {
+        parts.map { part in
+          switch part {
+          case .group(let calls): "[" + calls.map(\.id).joined(separator: " ") + "]"
+          case .alone(let call): call.id
+          }
+        }
+        .joined(separator: " ")
+      }
+      let think = ChatItemState.thinking(id: "t1", text: "", seconds: 3)
+      let folded = ids(StepPart.of([think, tool("a"), tool("b", "Bash")], apart: []))
+      check("calls and thinking between two texts fold into one group", folded == "[t1 a b]", folded)
+      let edits = ids(
+        StepPart.of(
+          [tool("r"), tool("e", "Edit", diff: true), tool("x", "Edit", state: .error, diff: true), tool("b", "Bash")],
+          apart: []))
+      check(
+        "an edit that went through stands alone; a failed one stays folded (model.ts stepParts)",
+        edits == "[r] e [x b]", edits)
+      let apart = ids(
+        StepPart.of(
+          [tool("a"), tool("s", "Agent"), tool("q", "AskUserQuestion"), tool("w", "Bash"), tool("c")], apart: ["w"]))
+      check(
+        "a subagent, a question and the call waiting on you split the run", apart == "[a] s q w [c]", apart)
+      let tasks = ChatItemState.tool(
+        ToolItemState(id: "t2", name: "TodoWrite", todos: [TodoState(text: "改", status: .inProgress)]))
+      let todo = ChatItemState.tool(
+        ToolItemState(id: "t1", name: "TodoWrite", todos: [TodoState(text: "找", status: .completed)]))
+      let shown = TranscriptBlock.taskList(in: [
+        tool("a"), todo, .user(UserItemState(id: "u", text: "")), tool("b"), tasks,
+      ])
+      let noTasks = TranscriptBlock.taskList(in: [todo, .user(UserItemState(id: "u", text: "")), tool("b")])
+      let listed = ids(StepPart.of([tool("a"), todo, tool("b"), tasks], apart: [shown ?? ""]))
+      check(
+        "a running turn's last task list stands alone as its card; earlier ones and other turns' fold",
+        shown == "t2" && noTasks == nil && listed == "[a t1 b] t2", "\(shown ?? "nil"), \(noTasks ?? "nil"), \(listed)")
+      let running = ids(StepPart.of([tool("r"), tool("e", "Edit", state: .running, diff: true)], apart: []))
+      check("an edit still running stays in its group (the run row has it)", running == "[r e]", running)
+      let live = StepPart.live(
+        of: .steps(id: "r", calls: [tool("r"), tool("e", "Edit", diff: true), tool("b")]), apart: [])
+      let none = StepPart.live(of: .steps(id: "r", calls: [tool("r"), tool("e", "Edit", diff: true)]), apart: [])
+      check(
+        "the live group is the run's last group; none when the run ends in an edit (153B)",
+        live?.id == "group-b" && none == nil, "\(live?.id ?? "nil"), \(none?.id ?? "nil")")
+      let words = StepSummary.counted([ToolItemState(id: "x", name: "Bash", arg: "xcodebuild")])
+      check("the run row counts even one call (运行了 1 条命令)", words == "运行了 1 条命令", words)
+      let lines = [
+        StepSummary.firstLine("**Locating the welcome text**\n\nI need to find it."),
+        StepSummary.firstLine("\n\n  ## 先找欢迎语\n然后改"), StepSummary.firstLine(" \n"),
+        StepSummary.firstLine("- 先看 `foo.ts`"), StepSummary.firstLine("---\n1. 读文件"),
+      ]
+      check(
+        "a thought's line is its first line without Markdown marks; none when it has no words (153D)",
+        lines == ["Locating the welcome text", "先找欢迎语", nil, "先看 foo.ts", "读文件"], "\(lines)")
+      let quiet = TranscriptBlock.blocks(of: [
+        .text(id: "x1", text: AgentText("a")), .thinking(id: "q", text: " \n", seconds: 2),
+        .text(id: "x2", text: AgentText("b")),
+      ])
+      check("a thought with no words holds no block (153D)", quiet.map(\.id) == ["x1", "x2"], "\(quiet.map(\.id))")
+      let chat = blankChat()
+      chat.toggleSteps([tool("a"), tool("b")])
+      let grown = chat.opens([tool("t0", "TodoWrite"), tool("a"), tool("b"), tool("c")])
+      chat.toggleSteps([tool("t0", "TodoWrite"), tool("a"), tool("b")])
+      check(
+        "a group you opened stays open when it grows or gains a first item; closing it forgets it",
+        grown && chat.openSteps.isEmpty, "grown \(grown), left \(chat.openSteps)")
+    }
+
+    /// Figma 153's conversation: the welcome line found in two runs, the second still running.
+    static func welcomeChat(running: Bool) -> ChatSession {
+      let chat = blankChat()
+      func bash(_ id: String, _ arg: String) -> ChatItemState { .tool(ToolItemState(id: id, name: "Bash", arg: arg)) }
+      func read(_ id: String, _ arg: String) -> ChatItemState { .tool(ToolItemState(id: id, name: "Read", arg: arg)) }
+      chat.items = [
+        .user(UserItemState(id: "u", text: "欢迎语改成「开工吧」，中英文都改", at: ChatSession.clock(14, 20))),
+        .text(id: "w1", text: AgentText("我先找一下欢迎语在哪里定义。")),
+        .thinking(
+          id: "k1",
+          text:
+            "欢迎语应该在 Localizable.xcstrings 里，先按英文原文搜。\n中文是「让我们在 <项目> 中开工吧」，键是中文，所以两种都搜一遍，看是代码里拼的还是目录里一整句。",
+          seconds: 6),
+        bash("b1", "grep -rn \"get to work\" mac/ --include=*.swift"),
+        bash("b2", "sed -n 15640,15660p mac/WaviMac/Localizable.xcstrings"),
+        bash("b3", "grep -rn \"中开工吧\" mac/ --include=*.swift"),
+        read("r1", "mac/WaviMac/Chat/Composer.swift"),
+        .thinking(id: "k2", text: "文案是 Composer 里的 WelcomeLine 拼出来的，看看谁在用它。", seconds: 4),
+        bash("b4", "grep -rn \"WelcomeLine\" mac/ --include=*.swift"),
+        read("r2", "mac/WaviMac/Session/SessionDetail.swift"),
+        .thinking(id: "k3", text: "只改 Composer 里中英两处就够了。", seconds: 3),
+        .text(id: "w2", text: AgentText("欢迎语在 Composer.swift 的 WelcomeLine 里拼出来，中英文各改一处，改完构建一遍。")),
+      ]
+      guard running else { return chat }
+      chat.items += [
+        .thinking(id: "k4", text: "先改 Composer 里的两处。", seconds: 2),
+        .tool(
+          ToolItemState(
+            id: "e1", name: "Edit", arg: "mac/WaviMac/Chat/Composer.swift",
+            diff: FileDiffState(
+              path: "mac/WaviMac/Chat/Composer.swift",
+              lines: [
+                "   Text(\"让我们在 \\(project) 中\")", "-  Text(\"开工吧\").bold()", "+  Text(\"开工吧\")",
+                "+    .fontWeight(.semibold)",
+              ], added: 2, removed: 1))),
+        read("r3", "mac/WaviMac/Localizable.xcstrings"),
+        bash("b5", "grep -rn \"开工吧\" mac/WaviMac"),
+      ]
+      chat.busy = true
+      chat.run = RunRowState(
+        verb: "运行", name: "Bash", arg: "xcodebuild -scheme WaviMac -configuration Debug build",
+        since: ChatSession.now() - 12_400)
+      return chat
     }
 
     // MARK: - Composer (commit 2)
@@ -920,6 +1045,14 @@
         ]
       h.run = RunRowState(since: ChatSession.now() - 800)
       draw(dir, "147H", Frame(session: h), h)
+      // 153B: the run before the agent's words folded, the edit with its diff, the live group in the run row.
+      let live = welcomeChat(running: true)
+      draw(dir, "153B", Frame(session: live), live)
+      // 153D: the first run opened, its first thought opened to all it says.
+      let opened = welcomeChat(running: false)
+      opened.openSteps = ["k1"]
+      opened.openThoughts = ["k1"]
+      draw(dir, "153D", Frame(session: opened), opened)
       // 147D: `/re` typed, the menu over the composer.
       let d = ChatSession.preview()["cookie"]!
       d.commands = commands
