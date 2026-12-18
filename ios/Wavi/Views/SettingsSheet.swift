@@ -1,5 +1,5 @@
-// 会话设置 (Figma 64A–64F, 模式 per 67C / 67D): a pill over the composer says the session's model · effort · 模式 (permission); tapping it opens
-// a sheet with one row each, and a page per row to pick from. Only this session changes, never the agent's defaults.
+// 会话设置 (Figma C13 `2644:1719`, 64A–64F, 模式 per 67C / 67D): the composer's model · effort · 模式 (permission) row opens a
+// sheet with one row each, and a page per row to pick from. Only this session changes, never the agent's defaults.
 // A terminal session mid-turn is locked until the turn ends (64E); an agent whose terminal has no way to change them
 // for one session only shows them (64F).
 import SwiftUI
@@ -12,40 +12,6 @@ private func kindLabel(_ kind: String) -> String {
   case "model": String(localized: "模型")
   case "effort": String(localized: "思考程度")
   default: String(localized: "模式")
-  }
-}
-
-/// The pill over the composer (64A): Opus 5.5 · 高 · 询问 ⌄; dimmed while locked.
-struct SettingsPill: View {
-  let session: RemoteSession
-  let settings: SessionSettings
-  @State private var open = false
-
-  var body: some View {
-    Button { open = true } label: {
-      HStack(spacing: 6) {
-        ForEach(Array(settings.items.enumerated()), id: \.offset) { index, item in
-          if index > 0 { Text("·").foregroundStyle(Color.textSecondary) }
-          Text(item.currentLabel).foregroundStyle(index == 0 ? Color.textPrimary : Color.textSecondary)
-            .fontWeight(index == 0 ? .medium : .regular)
-        }
-        Icon("chevron.down", size: 14).foregroundStyle(Color.textSecondary)
-      }
-      .font(.ui(.footnote))
-      .lineLimit(1)
-      .padding(.leading, 12)
-      .padding(.trailing, 10)
-      .frame(minHeight: 32)
-      // Glass like the composer under it: the conversation scrolls beneath both.
-      .glass(16, interactive: true)
-      .contentShape(Capsule())
-    }
-    .buttonStyle(.plain)
-    .opacity(settings.locked != nil ? 0.4 : 1)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .accessibilityLabel("会话设置")
-    .accessibilityValue(settings.items.map(\.currentLabel).joined(separator: String(localized: "，", comment: "Between the items of a list")))
-    .sheet(isPresented: $open) { SessionSettingsSheet(session: session.id) }
   }
 }
 

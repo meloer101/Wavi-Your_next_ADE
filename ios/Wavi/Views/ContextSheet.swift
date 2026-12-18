@@ -141,8 +141,7 @@ struct ContextRing: View {
       }
       .padding(.horizontal, 8)
       .frame(minWidth: 32, minHeight: 32)
-      .glass(16, interactive: true)
-      .contentShape(Capsule())
+            .contentShape(Capsule())
     }
     .buttonStyle(.plain)
     .accessibilityLabel(String(localized: "context 已用 \(percentText(context.percent))"))

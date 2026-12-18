@@ -131,16 +131,21 @@ private func busyLabel(_ label: String, busy: Bool, primary: Bool) -> some View 
   Group { if busy { Spinner(color: primary ? .solidOn : .textPrimary) } else { Text(label).lineLimit(1) } }
 }
 
-private struct PermissionAsk: View {
+struct PermissionAsk: View {
   let prompt: RemotePrompt
   @Binding var error: String?
   let close: () -> Void
   @Environment(AppModel.self) private var model
   @Environment(\.dynamicTypeSize) private var typeSize
   @State private var busy: String?
+  /// Figma C9: 拒绝 turned the buttons into a field for why, in place.
+  @State var denying = false
+  @State private var reason = ""
+  @FocusState private var reasonFocused: Bool
 
   var body: some View {
     let input = prompt.input ?? [:]
+    let agent = model.session(prompt.sessionId).map { Shared.agent($0.agent).name } ?? ""
     FittedSheet {
       VStack(alignment: .leading, spacing: 12) {
         Head(label: String(localized: "等你确认"), since: prompt.createdAt)
@@ -153,38 +158,66 @@ private struct PermissionAsk: View {
         if let description = input["description"]?.string { Text(description).font(.ui(.callout)).foregroundStyle(Color.textPrimary) }
       }
     } actions: {
-      if prompt.answerable {
+      if prompt.answerable && denying {
+        if let error { Notice(tone: .danger, message: error) }
+        TextField("拒绝的理由（可以不写）", text: $reason, axis: .vertical)
+          .font(.ui(.body))
+          .lineLimit(2...5)
+          .focused($reasonFocused)
+          .padding(12)
+          .background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
+          .overlay(RoundedRectangle(cornerRadius: Metric.radiusControl).strokeBorder(Color.accentColor, lineWidth: reasonFocused ? 1.5 : 0))
+          .onAppear { reasonFocused = true }
+        HStack(spacing: 8) {
+          Button("取消") { denying = false }.buttonStyle(.wavi).disabled(busy != nil)
+          answerButton(agent.isEmpty ? String(localized: "拒绝") : String(localized: "拒绝并告诉 \(agent)"), "deny", danger: true,
+            message: reason.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+      } else if prompt.answerable {
         if let error { Notice(tone: .danger, message: error) }
         // Side by side, 允许 on the right (46″); one above the other, 允许 first, once the text is too big for two.
         if typeSize.isAccessibilitySize {
           answerButton(String(localized: "允许"), "allow-once", primary: true)
-          answerButton(String(localized: "拒绝"), "deny")
+          denyButton
         } else {
           HStack(spacing: 8) {
-            answerButton(String(localized: "拒绝"), "deny")
+            denyButton
             answerButton(String(localized: "允许"), "allow-once", primary: true)
           }
         }
-        if prompt.canAllowAlways == true { answerButton(allowAlwaysLabel(prompt.allowAlways?.rules), "allow-always") }
+        if prompt.canAllowAlways == true {
+          Button(allowAlwaysLabel(prompt.allowAlways?.rules)) { send("allow-always") }
+            .font(.ui(.subheadline))
+            .frame(minHeight: Metric.touch)
+            .disabled(busy != nil)
+        }
       } else {
         TerminalOnly(text: String(localized: "这个确认只能在 Mac 的终端里回答"), close: close)
       }
     }
   }
 
-  private func answerButton(_ label: String, _ decision: String, primary: Bool = false) -> some View {
-    Button {
-      busy = decision
-      error = nil
-      Task {
-        let result = await model.answer(prompt, .permission(prompt: prompt.id, decision: decision))
-        busy = nil
-        if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
-      }
-    } label: {
-      busyLabel(label, busy: busy == decision, primary: primary)
+  private var denyButton: some View {
+    Button { denying = true } label: { Text("拒绝").lineLimit(1) }
+      .buttonStyle(.wavi)
+      .disabled(busy != nil)
+  }
+
+  private func send(_ decision: String, message: String? = nil) {
+    busy = decision
+    error = nil
+    Task {
+      let result = await model.answer(prompt, .permission(prompt: prompt.id, decision: decision, message: message.flatMap { $0.isEmpty ? nil : $0 }))
+      busy = nil
+      if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
     }
-    .buttonStyle(.wavi(primary: primary))
+  }
+
+  private func answerButton(_ label: String, _ decision: String, primary: Bool = false, danger: Bool = false, message: String? = nil) -> some View {
+    Button { send(decision, message: message) } label: {
+      busyLabel(label, busy: busy == decision, primary: primary || danger)
+    }
+    .buttonStyle(.wavi(primary: primary, danger: danger))
     .disabled(busy != nil)
   }
 }

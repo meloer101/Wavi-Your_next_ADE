@@ -1,5 +1,6 @@
-// The context ring and its sheet drawn to PNGs, dark and light (PRD F22 v1.230 ④, Figma 104C1 / 104C2; the sheet is Figma 108
-// since v1.232): the 会话设置 row with the ring in its normal state and in its high state, and the sheet's three states. `test-results/context/` when the shell names WAVI_SHOT_DIR, the simulator's temporary folder otherwise.
+// The context ring and its sheet drawn to PNGs, dark and light (PRD F22 v1.230 ④; since v1.354 the ring sits at the end of
+// the composer, Figma Composer `2627:249`, and the sheet is C14): the composer at rest with the ring in its normal state and
+// in its high state, and the sheet's three states. `test-results/context/` when the shell names WAVI_SHOT_DIR, the simulator's temporary folder otherwise.
 import Foundation
 import SwiftUI
 import Testing
@@ -23,17 +24,12 @@ private func session(_ context: RemoteContext?, settings: SessionSettings? = set
 private let normal = RemoteContext(percent: 42, usedTokens: 84_000, windowTokens: 200_000, markPercent: 92, high: false)
 private let high = RemoteContext(percent: 86, usedTokens: 172_000, windowTokens: 200_000, markPercent: 92, high: true)
 
-/// The row as SessionView draws it.
+/// The composer as SessionView draws it.
 private struct Row: View {
   let session: RemoteSession
 
   var body: some View {
-    HStack(spacing: 8) {
-      if let settings = session.settings { SettingsPill(session: session, settings: settings) }
-      Spacer(minLength: 0)
-      if let context = session.context { ContextRing(session: session.id, context: context) }
-    }
-    .padding(.horizontal, Metric.margin)
+    Composer(remote: session)
     .padding(.vertical, 12)
     .frame(maxWidth: .infinity)
     .background(Color.bgApp)

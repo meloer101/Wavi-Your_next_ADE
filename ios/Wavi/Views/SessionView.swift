@@ -31,14 +31,18 @@ struct SessionView: View {
       if let changed {
         ToolbarItem(placement: .topBarTrailing) {
           NavigationLink(value: Route.changes(id)) {
-            HStack(spacing: 8) {
-              Icon("arrow.trianglehead.branch")
-              Text("\(changed)").font(.ui(.callout, medium: true)).monospacedDigit()
+            HStack(spacing: 6) {
+              Image(systemName: "arrow.trianglehead.branch")
+              Text("\(changed)").monospacedDigit()
             }
-            .foregroundStyle(Color.textPrimary)
+            .font(.ui(.subheadline, medium: true))
           }
           .accessibilityLabel("变更")
         }
+      }
+      if let session {
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) { SessionMenu(session: session) }
       }
     }
     // Coming back from a tool, Git · 变更 or the camera, the feed is still the one on screen (RootView unwatches when the
@@ -50,20 +54,20 @@ struct SessionView: View {
     }
   }
 
+  /// Session Title `2623:175`: the status glyph and the name, 项目 · 分支 under them.
   private func title(_ session: RemoteSession?) -> some View {
-    VStack(spacing: 2) {
-      Text(session?.title ?? String(localized: "会话")).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(1)
+    VStack(spacing: 0) {
+      HStack(spacing: 4) {
+        if let session { StatusGlyph(status: session.status) }
+        Text(session?.title ?? String(localized: "会话")).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(1)
+      }
       if let session {
-        HStack(spacing: 8) {
-          StatusGlyph(status: session.status)
-          let project = model.sessions.projects.first { $0.id == session.projectId }?.name
-          let place = [project, session.branch].compactMap { $0 }.joined(separator: " · ")
-          if !place.isEmpty { Text(place).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1) }
-          // Laid out 14 high: a 16 pt box is taller than the footnote line and would push the text apart.
-          AgentMark(agent: session.agent, size: 16).padding(.vertical, -1)
-        }
+        let project = model.sessions.projects.first { $0.id == session.projectId }?.name
+        let place = [project, session.branch].compactMap { $0 }.joined(separator: " · ")
+        if !place.isEmpty { Text(place).font(.ui(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1) }
       }
     }
+    .accessibilityElement(children: .combine)
   }
 
   private func feed(_ session: RemoteSession) -> some View {
@@ -127,17 +131,7 @@ struct SessionView: View {
     .safeAreaBar(edge: .bottom) {
       VStack(spacing: 8) {
         PromptBar(prompts: prompts)
-        // 104C1: the session's settings, and at the right end of the same row its context ring.
-        let settings = session.settings.flatMap { $0.items.isEmpty ? nil : $0 }
-        if settings != nil || session.context != nil {
-          HStack(spacing: 8) {
-            if let settings { SettingsPill(session: session, settings: settings) }
-            Spacer(minLength: 0)
-            if let context = session.context { ContextRing(session: id, context: context) }
-          }
-          .padding(.horizontal, Metric.margin)
-        }
-        Composer(session: id, running: session.status == .running)
+        Composer(remote: session)
       }
     }
     .overlay(alignment: .topLeading) {
@@ -312,18 +306,13 @@ private func startsTurn(_ blocks: [TranscriptBlock], at index: Int) -> Bool {
   return index == 0 || isUser(blocks[index - 1])
 }
 
-/// The agent's mark in a 24 solid circle, alone on its row (Figma 64A).
+/// The agent's mark (20, in its colours), alone on its row where its turn starts.
 struct AgentAvatar: View {
   let agent: String
-  @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 24
+  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 20
 
   var body: some View {
-    // Never under 24, so that the mark keeps its 16 at the small text sizes without reaching the edge.
-    let side = max(24, scaled)
-    // The shell glyph is an Icon, which scales with the text size itself.
-    AgentMark(agent: agent, size: agent == "shell" ? 16 : max(16, side * 0.67), color: .solidOn)
-      .frame(width: side, height: side)
-      .background(Color.solidFill, in: Circle())
+    AgentMark(agent: agent, size: side)
   }
 }
 

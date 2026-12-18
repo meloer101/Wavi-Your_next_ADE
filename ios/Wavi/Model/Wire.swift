@@ -572,7 +572,8 @@ enum PhoneCommand: Sendable {
   case feed(session: String, before: Int)
   case send(session: String, text: String, photos: [RemotePhoto])
   case interrupt(session: String)
-  case permission(prompt: String, decision: String)
+  /// `message`: with a deny, why (the agent reads it, PRD F22 v1.354, Figma C9).
+  case permission(prompt: String, decision: String, message: String? = nil)
   /// 继续规划 / 批准，编辑时问我 / 批准并自动接受编辑 a GUI session's plan (PRD F22 v1.220 ①, the phone's sheet is Figma 100).
   case plan(prompt: String, decision: String)
   case answer(prompt: String, answers: [String: String])
@@ -599,7 +600,7 @@ enum PhoneCommand: Sendable {
   case githubStart(project: String, kind: String, number: Int)
 
   /// A permission answer's decision (for the receipt it leaves).
-  var decision: String? { if case .permission(_, let d) = self { return d } else { return nil } }
+  var decision: String? { if case .permission(_, let d, _) = self { return d } else { return nil } }
 
   var fields: [String: JSONValue] {
     switch self {
@@ -608,7 +609,10 @@ enum PhoneCommand: Sendable {
     case .feed(let s, let before): return ["type": .string("feed"), "session": .string(s), "before": .number(Double(before))]
     case .send(let s, let text, let photos): return ["type": .string("send"), "session": .string(s), "text": .string(text), "photos": .from(photos)]
     case .interrupt(let s): return ["type": .string("interrupt"), "session": .string(s)]
-    case .permission(let p, let d): return ["type": .string("permission"), "prompt": .string(p), "decision": .string(d)]
+    case .permission(let p, let d, let m):
+      var out: [String: JSONValue] = ["type": .string("permission"), "prompt": .string(p), "decision": .string(d)]
+      if let m { out["message"] = .string(m) }
+      return out
     case .plan(let p, let d): return ["type": .string("plan"), "prompt": .string(p), "decision": .string(d)]
     case .answer(let p, let a): return ["type": .string("answer"), "prompt": .string(p), "answers": .object(a.mapValues { .string($0) })]
     case .newSessionInfo(let p): return ["type": .string("new-session-info"), "project": .string(p)]
