@@ -27,7 +27,7 @@ func prependFeed(_ feed: Feed, start: Int, items: [ChatItem]) -> Feed {
 struct SessionGroup: Identifiable, Sendable {
   struct Row: Identifiable, Sendable {
     let session: RemoteSession
-    /// Only in 等你处理, where rows of several projects mix.
+    /// Where rows of several projects mix: 等你处理, and every section of 按状态.
     let projectName: String?
     var id: String { session.id }
   }
@@ -54,6 +54,20 @@ func groupSessions(_ list: RemoteSessionList) -> [SessionGroup] {
     if !rows.isEmpty { groups.append(SessionGroup(id: project.id, title: project.name, rows: rows.map { .init(session: $0, projectName: nil) })) }
   }
   return groups
+}
+
+/// 按状态 (the list's top-left menu): the board's sections in its order (等你处理 first), each row with its project; folded
+/// members stay in their parent's fold as in 按项目.
+func groupSessionsByStatus(_ list: RemoteSessionList) -> [SessionGroup] {
+  let names = Dictionary(list.projects.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+  let held = foldedIds(list)
+  return BoardGroupKey.allCases.compactMap { key in
+    let rows = list.sessions.filter { BoardGroupKey($0.status) == key && ($0.status == .needsYou || !held.contains($0.id)) }
+      .sorted { $0.activity > $1.activity }
+    guard !rows.isEmpty else { return nil }
+    let id = key == .needsYou ? SessionGroup.needsYouId : key.rawValue
+    return SessionGroup(id: id, title: key.label, rows: rows.map { .init(session: $0, projectName: names[$0.projectId]) })
+  }
 }
 
 /// The sessions some listed parent's fold holds: a session leaves its project's rows only when a parent lists it among its

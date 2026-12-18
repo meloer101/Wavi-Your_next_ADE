@@ -86,7 +86,7 @@ struct ChangesView: View {
         }
         if let exits, let pr = prLine(exits) {
           HStack(spacing: 8) {
-            Icon("git-pull-request", size: 14)
+            Icon("arrow.trianglehead.pull", size: 14)
             Text(pr).font(.ui(.footnote)).lineLimit(1)
           }
           .foregroundStyle(Color.textSecondary)
@@ -113,7 +113,7 @@ struct ChangesView: View {
         }
         Spacer(minLength: 0)
         Counts(added: f.added, removed: f.removed)
-        Icon("chevron-right", size: 14).foregroundStyle(Color.textSecondary).opacity(openable ? 1 : 0)
+        Icon("chevron.right", size: 14).foregroundStyle(Color.textSecondary).opacity(openable ? 1 : 0)
       }
       .padding(.horizontal, Metric.margin)
       .padding(.vertical, 8)
@@ -283,7 +283,7 @@ struct ShipSheet: View {
       if ship.fields.contains("draft") && editable(ship) {
         Button { edit { $0.draft.toggle() } } label: {
           HStack(spacing: 8) {
-            Icon(texts.draft ? "square-check" : "square", size: 20)
+            Icon(texts.draft ? "checkmark.square" : "square", size: 20)
             Text("草稿").font(.ui(.subheadline))
           }
           .foregroundStyle(Color.textPrimary)
@@ -417,8 +417,8 @@ private struct StepMark: View {
   var body: some View {
     switch state {
     case .working: Spinner(color: .textSecondary)
-    case .done: Icon("check", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14)
-    case .failed: Icon("x", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14)
+    case .done: Icon("checkmark", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14)
+    case .failed: Icon("xmark", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14)
     case .pending: Circle().strokeBorder(Color.textHint, lineWidth: 1.5).frame(width: 14, height: 14)
     }
   }

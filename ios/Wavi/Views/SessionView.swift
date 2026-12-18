@@ -32,7 +32,7 @@ struct SessionView: View {
         ToolbarItem(placement: .topBarTrailing) {
           NavigationLink(value: Route.changes(id)) {
             HStack(spacing: 8) {
-              Icon("git-branch")
+              Icon("arrow.trianglehead.branch")
               Text("\(changed)").font(.ui(.callout, medium: true)).monospacedDigit()
             }
             .foregroundStyle(Color.textPrimary)
@@ -379,7 +379,7 @@ private struct ReceiptRow: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      Icon(receipt.onPhone ? "smartphone" : "square-terminal", size: 14)
+      Icon(receipt.onPhone ? "iphone" : "apple.terminal", size: 14)
       Text(receipt.text).font(.ui(.footnote)).lineLimit(1)
     }
     .foregroundStyle(Color.textSecondary)
@@ -403,7 +403,7 @@ private struct MessageMeta: View {
         UIPasteboard.general.string = item.text ?? ""
         copies += 1
       } label: {
-        Icon("copy", size: 16).frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
+        Icon("document.on.document", size: 16).frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(String(localized: "复制"))
@@ -435,7 +435,7 @@ struct FoldRow: View {
         HStack(spacing: 8) {
           if let agent { AgentAvatar(agent: agent) }
           Text(workedFor(fold.ms)).font(.ui(.subheadline))
-          Icon("chevron-right", size: 14).rotationEffect(.degrees(open ? 90 : 0))
+          Icon("chevron.right", size: 14).rotationEffect(.degrees(open ? 90 : 0))
         }
         .foregroundStyle(Color.textSecondary)
         .padding(.vertical, 4)
@@ -584,13 +584,12 @@ private struct SummaryWords: View {
 
   @MainActor private static var images: [String: UIImage] = [:]
 
-  /// An asset icon at the size it has inside a line of text, drawn once per name and size.
+  /// An SF Symbol at the size it has inside a line of text, made once per name and size.
   @MainActor private static func image(_ name: String, side: CGFloat) -> UIImage? {
     let key = "\(name)@\(side)"
     if let image = images[key] { return image }
-    guard let asset = UIImage(named: "Icons/\(name)") else { return nil }
-    let size = CGSize(width: side, height: side)
-    let image = UIGraphicsImageRenderer(size: size).image { _ in asset.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+    guard let image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: side * 0.94))?
+      .withRenderingMode(.alwaysTemplate) else { return nil }
     images[key] = image
     return image
   }
@@ -676,7 +675,7 @@ private struct ThoughtRow: View {
     HStack(spacing: 8) {
       Icon(words.icon("Think"), size: 14)
       Text(words.thought(item.ms)).font(.ui(.subheadline))
-      if item.hasThought { Icon(open ? "chevron-down" : "chevron-right", size: 14) }
+      if item.hasThought { Icon(open ? "chevron.down" : "chevron.right", size: 14) }
     }
     .foregroundStyle(Color.textSecondary)
     .padding(.vertical, 6)
@@ -699,11 +698,11 @@ private struct TurnRow: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      Icon("file", size: 16).foregroundStyle(Color.textPrimary)
+      Icon("document", size: 16).foregroundStyle(Color.textPrimary)
       Text("这一轮改了 \(turn.files) 个文件").font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary)
       Spacer(minLength: 0)
       Counts(added: turn.added, removed: turn.removed)
-      Icon("chevron-right", size: 14).foregroundStyle(Color.textSecondary)
+      Icon("chevron.right", size: 14).foregroundStyle(Color.textSecondary)
     }
     .padding(12)
     .background(Color.fillSubtle, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
@@ -774,7 +773,7 @@ private struct UserText: View {
         Button { model.setMessageOpen(key, !open) } label: {
           HStack(spacing: 4) {
             Text(open ? "收起" : "展开")
-            Icon("chevron-down", size: 12).rotationEffect(.degrees(open ? 180 : 0))
+            Icon("chevron.down", size: 12).rotationEffect(.degrees(open ? 180 : 0))
           }
           .font(.ui(.footnote))
           .foregroundStyle(Color.textPrimary)
@@ -829,8 +828,8 @@ struct ToolMark: View {
   var body: some View {
     switch state {
     case "running": Spinner(color: .textSecondary).accessibilityLabel("运行中")
-    case "error": Icon("x", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14).accessibilityLabel("出错")
-    default: Icon("check", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14).accessibilityLabel("完成")
+    case "error": Icon("xmark", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14).accessibilityLabel("出错")
+    default: Icon("checkmark", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14).accessibilityLabel("完成")
     }
   }
 }

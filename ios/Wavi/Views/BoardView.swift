@@ -500,7 +500,7 @@ struct GitHubRowView: View {
     let color: Color = piece.meta.mark == .x ? .statusError : piece.meta.tone == .attention ? .statusAttention : .textSecondary
     return HStack(spacing: 2) {
       if let mark = piece.meta.mark {
-        Icon(mark == .check ? "check" : mark == .x ? "x" : "circle", size: 12)
+        Icon(mark == .check ? "checkmark" : mark == .x ? "xmark" : "circle", size: 12)
           .foregroundStyle(mark == .x ? Color.statusError : Color.textSecondary)
       }
       if piece.meta.mark != .check && piece.meta.mark != .circle {
@@ -512,7 +512,7 @@ struct GitHubRowView: View {
   }
 
   private var glyph: String {
-    if row.item.kind != "pr" { return "circle-dot" }
-    return row.pr?.draft == true ? "git-pull-request-draft" : "git-pull-request"
+    if row.item.kind != "pr" { return "smallcircle.filled.circle" }
+    return "arrow.trianglehead.pull"
   }
 }

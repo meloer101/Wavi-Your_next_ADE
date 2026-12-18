@@ -161,7 +161,7 @@ struct TurnView: View {
                   }
                   Spacer(minLength: 0)
                   Counts(added: added, removed: removed)
-                  Icon("chevron-right", size: 14).foregroundStyle(Color.textSecondary)
+                  Icon("chevron.right", size: 14).foregroundStyle(Color.textSecondary)
                 }
                 .padding(.horizontal, Metric.margin)
                 .padding(.vertical, 8)

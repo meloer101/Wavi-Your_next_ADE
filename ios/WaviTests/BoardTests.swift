@@ -224,10 +224,9 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
   @Test func theOpenSessionIsTheOneOfTheTabOnScreen() {
     let path: [Route] = [.session("a"), .changes("a")]
     let boardPath: [Route] = [.session("b")]
-    #expect(openSession(tab: .sessions, path: path, boardPath: boardPath) == "a")
-    #expect(openSession(tab: .board, path: path, boardPath: []) == nil)
-    #expect(openSession(tab: .board, path: path, boardPath: boardPath) == "b")
-    #expect(openSession(tab: .sessions, path: [], boardPath: boardPath) == nil)
+    #expect(openSession(path) == "a")
+    #expect(openSession([]) == nil)
+    #expect(openSession(boardPath) == "b")
   }
 
   // Item 4: the answer of a scope no longer on screen is dropped and leaves the spinner for the request still wanted.

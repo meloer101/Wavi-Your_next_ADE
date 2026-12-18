@@ -70,7 +70,7 @@ struct NewSessionView: View {
           Section {
             // The item being handed over (Figma 103G): its glyph, `#142` in mono, then its title, standing alone above 项目.
             HStack(spacing: 8) {
-              Icon(handoff.start.link.kind == "pr" ? "git-pull-request" : "circle-dot", size: 16).foregroundStyle(Color.textSecondary)
+              Icon(handoff.start.link.kind == "pr" ? "arrow.trianglehead.pull" : "smallcircle.filled.circle", size: 16).foregroundStyle(Color.textSecondary)
               Text("#\(handoff.start.link.number)").font(.mono(.footnote)).foregroundStyle(Color.textSecondary)
               Text(handoff.itemTitle).font(.ui(.subheadline)).foregroundStyle(Color.textPrimary).lineLimit(1)
             }
@@ -166,7 +166,7 @@ struct NewSessionView: View {
           if handoff == nil {
             Button("取消") { dismiss() }
           } else {
-            CircleIconButton(name: "arrow-left", label: String(localized: "返回")) { dismiss() }
+            CircleIconButton(name: "chevron.left", label: String(localized: "返回")) { dismiss() }
           }
         }
         ToolbarItem(placement: .confirmationAction) {

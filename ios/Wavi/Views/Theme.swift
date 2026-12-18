@@ -1,19 +1,11 @@
-// The phone's tokens (Figma 「手机 · iOS」 section 59, the Mobile and Mobile · Layout variables): neutrals are black or
-// white with an alpha (OpenAI Style, the author's design-system file), so they read on glass; the colours that mean
-// something (status, diff) come from the desktop's tokens.css through Resources/Shared.json, so a status reads the same
-// on phone and Mac. Type follows the iOS text styles and Dynamic Type (the system face, PingFang for CJK); JetBrains Mono
-// for code, paths and counts scales with them. Icons are the desktop's Hugeicons stroke-rounded set (24-unit strokes).
+// The phone's tokens: iOS 26's own (PRD F22 v1.354, Figma 「IOS设计体系」 `2613:53509`, section 1 基础). Surfaces, text,
+// separators and fills are the system's semantic colours, so light, dark, Increase Contrast and elevated sheets come
+// from iOS; the accent is the system blue. The colours that mean something (status, diff, the waiting tint) are the
+// `Wavi · iOS` variables, which alias the system accents. Type is the iOS text styles with Dynamic Type; JetBrains Mono
+// for code, paths and counts scales with them. Icons are SF Symbols, by name.
 import SwiftUI
 
 extension Color {
-  /// One token, its dark and light values.
-  fileprivate static func token(_ dark: UInt32, _ light: UInt32, alpha darkAlpha: Double = 1, _ lightAlpha: Double = 1) -> Color {
-    Color(uiColor: UIColor { trait in
-      let (rgb, a) = trait.userInterfaceStyle == .dark ? (dark, darkAlpha) : (light, lightAlpha)
-      return UIColor(red: CGFloat(rgb >> 16 & 0xff) / 255, green: CGFloat(rgb >> 8 & 0xff) / 255, blue: CGFloat(rgb & 0xff) / 255, alpha: a)
-    })
-  }
-
   /// A colour from Shared.json (`#rrggbb` or `#rrggbbaa` per theme).
   fileprivate static func shared(_ name: String) -> Color {
     guard let pair = Shared.data.colors[name] else { fatalError("Shared.json has no colour \(name): run the phone-assets test with WAVI_WRITE_PHONE_ASSETS=1") }
@@ -21,56 +13,59 @@ extension Color {
     return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
   }
 
+  /// A system colour at one alpha in light and another in dark.
+  fileprivate static func tint(_ base: UIColor, _ light: CGFloat, _ dark: CGFloat) -> Color {
+    Color(uiColor: UIColor { base.resolvedColor(with: $0).withAlphaComponent($0.userInterfaceStyle == .dark ? dark : light) })
+  }
+
   // Surfaces
-  static let bgApp = token(0x000000, 0xffffff)
-  /// Inset code blocks, grouped lists and form groups.
-  static let bgGrouped = token(0x222222, 0xededed)
+  static let bgApp = Color(uiColor: .systemBackground)
+  /// Inset code blocks and fields on a plain background (`surface/code`).
+  static let bgGrouped = Color(uiColor: .secondarySystemBackground)
   /// Sheets, menus and alerts; also the opaque stand-in for glass under Reduce Transparency.
-  static let bgSheet = token(0x1a1a1a, 0xffffff)
-  static let fillSubtle = token(0xffffff, 0x000000, alpha: 0.04, 0.04)
+  static let bgSheet = Color(uiColor: .systemBackground)
+  static let fillSubtle = Color(uiColor: .quaternarySystemFill)
   /// Secondary buttons, the selected segment.
-  static let fillStrong = token(0xffffff, 0x000000, alpha: 0.11, 0.08)
+  static let fillStrong = Color(uiColor: .tertiarySystemFill)
   // Lines
-  static let hairline = token(0xffffff, 0x000000, alpha: 0.07, 0.08)
-  static let lineStrong = token(0xffffff, 0x000000, alpha: 0.44, 0.44)
-  // Text: three roles, and icons are never grey (they take textPrimary unless they belong to a secondary line)
-  static let textPrimary = token(0xffffff, 0x000000)
-  static let textSecondary = token(0xffffff, 0x000000, alpha: 0.6, 0.6)
+  static let hairline = Color(uiColor: .separator)
+  static let lineStrong = Color(uiColor: .tertiaryLabel)
+  // Text: three roles; icons take the colour of their line
+  static let textPrimary = Color(uiColor: .label)
+  static let textSecondary = Color(uiColor: .secondaryLabel)
   /// Placeholders and disabled text only.
-  static let textHint = token(0xffffff, 0x000000, alpha: 0.44, 0.44)
-  // The primary button
-  static let solidFill = token(0xffffff, 0x000000)
-  static let solidOn = token(0x000000, 0xffffff)
-  static let link = token(0x5ea1ff, 0x2f6fd6)
-  static let scrim = token(0x000000, 0x000000, alpha: 0.75, 0.35)
-  // Notices that are not a session status (connection, pairing, send failures): always with words. The Figma 「Mobile」
-  // variables of their own (PRD v1.141), not the desktop's status colours, so not read from Shared.json.
-  static let noticeInfo = token(0x5ea1ff, 0x2f6fd6)
-  static let noticeInfoTint = token(0x5ea1ff, 0x5ea1ff, alpha: 0.12, 0.12)
-  static let noticeSuccess = token(0x3dd68c, 0x1e8e5a)
-  static let noticeSuccessTint = token(0x3dd68c, 0x3dd68c, alpha: 0.12, 0.12)
-  static let noticeWarning = token(0xffb224, 0xb86e00)
-  static let noticeWarningTint = token(0xffb224, 0xffb224, alpha: 0.12, 0.12)
-  static let noticeDanger = token(0xff5c5c, 0xd23b3b)
-  static let noticeDangerTint = token(0xff5c5c, 0xff5c5c, alpha: 0.12, 0.12)
-  // Status and diff: the desktop's values
-  static let statusWorking = shared("status-working")
-  static let statusAttention = shared("status-attention")
-  static let statusAttentionBg = shared("status-attention-bg")
-  static let statusDone = shared("status-done")
-  static let statusError = shared("status-error")
-  static let statusIdle = shared("status-idle")
-  static let diffAddFg = shared("diff-add-fg")
-  static let diffAddBg = shared("diff-add-bg")
-  static let diffDelFg = shared("diff-del-fg")
-  static let diffDelBg = shared("diff-del-bg")
+  static let textHint = Color(uiColor: .tertiaryLabel)
+  // The primary button: the system blue with white on it
+  static let solidFill = Color.accentColor
+  static let solidOn = Color.white
+  static let link = Color.accentColor
+  // Notices that are not a session status (connection, pairing, send failures): always with words.
+  static let noticeInfo = Color(uiColor: .systemBlue)
+  static let noticeInfoTint = tint(.systemBlue, 0.12, 0.16)
+  static let noticeSuccess = Color(uiColor: .systemGreen)
+  static let noticeSuccessTint = tint(.systemGreen, 0.12, 0.16)
+  static let noticeWarning = Color(uiColor: .systemOrange)
+  static let noticeWarningTint = tint(.systemOrange, 0.12, 0.16)
+  static let noticeDanger = Color(uiColor: .systemRed)
+  static let noticeDangerTint = tint(.systemRed, 0.12, 0.16)
+  // Status and diff: `Wavi · iOS` status/*, diff/*, surface/waiting-tint
+  static let statusWorking = Color(uiColor: .systemBlue)
+  static let statusAttention = Color(uiColor: .systemPink)
+  static let statusAttentionBg = tint(.systemPink, 0.10, 0.16)
+  static let statusDone = Color(uiColor: .systemGreen)
+  static let statusError = Color(uiColor: .systemRed)
+  static let statusIdle = Color(uiColor: .tertiaryLabel)
+  static let diffAddFg = Color(uiColor: .systemGreen)
+  static let diffAddBg = tint(.systemGreen, 0.14, 0.18)
+  static let diffDelFg = Color(uiColor: .systemRed)
+  static let diffDelBg = tint(.systemRed, 0.12, 0.18)
   /// 看板 · 进度's cards (PRD F22 v1.229 ②): the desktop board's `--card-<tone>` fill and its quieter line colour, so a
   /// status has the same colour on the phone and on the Mac.
   static func card(_ tone: CardTone) -> Color { shared("card-\(tone.rawValue)") }
   static func cardMeta(_ tone: CardTone) -> Color { shared("card-\(tone.rawValue)-meta") }
-  /// The Live Activity's Lock Screen card and its quiet buttons (Figma 47D / 47E; the island is always black).
-  static let activityBackground = token(0x141414, 0xffffff, alpha: 0.82, 0.8)
-  static let activityButton = token(0xffffff, 0x000000, alpha: 0.14, 0.06)
+  /// The Live Activity's Lock Screen card and its quiet buttons (the island is always black).
+  static let activityBackground = tint(.systemBackground, 0.8, 0.82)
+  static let activityButton = Color(uiColor: .tertiarySystemFill)
 }
 
 extension UIColor {
@@ -125,13 +120,10 @@ enum TypeStyle {
 }
 
 extension Font {
-  /// The UI face for a text style; titles and the headline are medium, the rest regular unless asked.
+  /// The UI face for a text style at the system's weight for it (the large title bold, the headline semibold);
+  /// `medium` makes a body-sized style semibold, as iOS emphasises a row's title.
   static func ui(_ style: TypeStyle, medium: Bool = false) -> Font {
-    let heavy: Bool = switch style {
-    case .largeTitle, .title2, .title3, .headline: true
-    default: medium
-    }
-    return .system(style.system, weight: heavy ? .medium : .regular)
+    medium ? .system(style.system, weight: .semibold) : .system(style.system)
   }
 
   /// A fixed size, for marks drawn inside a fixed box (an agent's letter, the island's counters).
@@ -149,20 +141,23 @@ extension Font {
   }
 }
 
-/// A Hugeicons stroke-rounded icon (as on the desktop), in the colour of the text around it.
-/// Grows with the text (Dynamic Type), as SF Symbols do.
+/// An SF Symbol in the colour of the text around it, `size` points high at the default text size; grows with Dynamic
+/// Type. Names follow SF Symbols 7 (`document`, `arrow.trianglehead.branch`), as the Mac's do.
 struct Icon: View {
   let name: String
   var size: CGFloat = 16
+  var weight: Font.Weight = .regular
   @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
 
-  init(_ name: String, size: CGFloat = 16) {
+  init(_ name: String, size: CGFloat = 16, weight: Font.Weight = .regular) {
     self.name = name
     self.size = size
+    self.weight = weight
   }
 
   var body: some View {
-    Image("Icons/\(name)").resizable().renderingMode(.template).frame(width: size * scale, height: size * scale).accessibilityHidden(true)
+    Image(systemName: name).font(.system(size: size * scale * 0.94, weight: weight)).frame(width: size * scale, height: size * scale)
+      .accessibilityHidden(true)
   }
 }
 

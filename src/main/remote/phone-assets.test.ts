@@ -1,7 +1,8 @@
 // What the iPhone app (ios/, PRD F22) takes from the desktop instead of keeping its own copy: status words, agent names
-// and marks, the icons it uses (Hugeicons, src/renderer/ui/glyphs.ts), the words of generated branch names and the
-// link's limits, and the words and icons of a chat's tool rows (the desktop's gui/model.ts). The native Mac app (mac/, PRD §6.21)
-// takes the agent marks the same way, in their brand colours where the pack has them (PRD v1.336). This test writes
+// and marks, the words of generated branch names and the link's limits, and the words of a chat's tool rows with the
+// SF Symbol of each (the desktop's gui/model.ts and shared/symbols.ts; the phone draws SF Symbols, PRD v1.354). The phone
+// and the native Mac app (mac/, PRD §6.21) take the agent marks in their brand colours where the pack has them (PRD
+// v1.336, v1.354). This test writes
 // them into ios/ and mac/ from the shared modules and fails when the files there differ, so the Swift apps cannot drift;
 // `WAVI_WRITE_PHONE_ASSETS=1 npx vitest run src/main/remote/phone-assets.test.ts` writes them after a change here.
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,75 +15,38 @@ import { withLang, type Lang } from '../../shared/i18n'
 import { ADJECTIVES, NOUNS } from '../../shared/new-session'
 import { DEFAULT_REMOTE_PORT, PAIRING_ALPHABET, PAIRING_CODE_LENGTH, REMOTE_LIMITS, REMOTE_PROTOCOL } from '../../shared/remote'
 import { STATUS_LABEL } from '../../shared/session-status'
-import { GLYPH_STROKE_WIDTH, GLYPH_VIEW_BOX, glyphElements, type GlyphName } from '../../renderer/ui/glyphs'
-import { GROUP_WORDS, phoneToolWords, TOOL_ICONS } from '../../renderer/gui/model'
+import { SYMBOLS, type SymbolName } from '../../shared/symbols'
+import { GROUP_WORDS, phoneToolWords, TOOL_ICONS, type ToolIcon } from '../../renderer/gui/model'
 
 const IOS = join(__dirname, '../../../ios/Wavi')
 const SHARED = join(IOS, 'Resources/Shared.json')
 const MARKS = join(IOS, 'Assets.xcassets/Agents')
-const ICONS = join(IOS, 'Assets.xcassets/Icons')
 const MAC_MARKS = join(__dirname, '../../../mac/WaviMac/Assets.xcassets/Agents')
-/** The icons the app draws, by asset name (`Image("Icons/git-branch")`): the glyphs of ui/glyphs.ts by name. */
-const ICON_NAMES: Record<string, GlyphName> = {
-  'arrow-left': 'ArrowLeft',
-  'arrow-up': 'ArrowUp',
-  bot: 'Bot',
-  brain: 'Brain',
-  camera: 'Camera',
-  check: 'Check',
-  copy: 'Copy',
-  'chevron-down': 'ChevronDown',
-  'chevron-left': 'ChevronLeft',
-  'chevron-right': 'ChevronRight',
-  circle: 'Circle',
-  'circle-dot': 'CircleDot',
-  'clipboard-list': 'ClipboardList',
-  'external-link': 'ExternalLink',
-  file: 'File',
-  'file-plus': 'FilePlus',
+/** A tool row's icon as the desktop's SF Symbol (shared/symbols.ts), which the phone draws by name. */
+const TOOL_SYMBOL: Record<ToolIcon, SymbolName> = {
   'file-text': 'FileText',
-  'folder-search': 'FolderSearch',
-  'git-branch': 'GitBranch',
-  'git-pull-request': 'GitPullRequest',
-  'git-pull-request-draft': 'GitPullRequestDraft',
-  globe: 'Globe',
-  image: 'Image',
-  'layout-list': 'LayoutList',
-  'list-todo': 'ListTodo',
-  'message-square': 'MessageSquare',
-  'move-right': 'ArrowRight',
+  'file-plus': 'FilePlus',
   pencil: 'Pencil',
-  plus: 'Plus',
-  search: 'Search',
-  smartphone: 'Smartphone',
-  sparkles: 'Sparkles',
-  square: 'SquareOutline',
-  'square-check': 'SquareCheck',
-  'square-terminal': 'SquareTerminal',
-  stop: 'Square',
   terminal: 'Terminal',
-  toggle: 'ToggleLeft',
+  stop: 'Square',
+  search: 'Search',
+  'folder-search': 'FolderSearch',
+  globe: 'Globe',
+  bot: 'Bot',
+  'list-todo': 'ListTodo',
+  sparkles: 'Sparkles',
+  'clipboard-list': 'ClipboardList',
   trash: 'Trash2',
-  'triangle-alert': 'TriangleAlert',
-  'user-round': 'UserRound',
-  wrench: 'Wrench',
-  x: 'X'
+  'move-right': 'ArrowRight',
+  brain: 'Brain',
+  toggle: 'ToggleLeft',
+  image: 'Image',
+  wrench: 'Wrench'
 }
 const WRITE = process.env.WAVI_WRITE_PHONE_ASSETS === '1'
 const TOKENS = join(__dirname, '../../renderer/styles/tokens.css')
-/** The colours that mean something (status, diff): the phone reads them from Shared.json so the two apps agree. */
+/** The colours the phone still takes from the desktop: 看板 · 进度's card fills (status and diff are iOS's own, PRD v1.354). */
 const MEANING_TOKENS = [
-  'status-working',
-  'status-attention',
-  'status-attention-bg',
-  'status-done',
-  'status-error',
-  'status-idle',
-  'diff-add-fg',
-  'diff-add-bg',
-  'diff-del-fg',
-  'diff-del-bg',
-  // 看板 · 进度's cards take the desktop board's fills and their quieter line colour (PRD F22 v1.229 ②).
   'card-attention',
   'card-attention-hover',
   'card-attention-meta',
@@ -123,7 +87,8 @@ const byLang = <T>(build: () => T): Record<Lang, T> => ({ zh: withLang('zh', bui
 
 /** A chat's tool rows as the desktop words and draws them (PRD v1.266 ⑦): gui/model.ts is their one source. */
 function toolWords(): unknown {
-  return { icons: TOOL_ICONS, kinds: GROUP_WORDS, ...byLang(phoneToolWords) }
+  const icons = Object.fromEntries(Object.entries(TOOL_ICONS).map(([tool, icon]) => [tool, SYMBOLS[TOOL_SYMBOL[icon]]]))
+  return { icons, kinds: GROUP_WORDS, ...byLang(phoneToolWords) }
 }
 
 function shared(): string {
@@ -132,7 +97,11 @@ function shared(): string {
     colors: meaningColors(),
     // Both languages: the phone shows the one iOS picked for it (PRD F22), whatever the Mac's is.
     statusLabel: byLang(() => ({ ...STATUS_LABEL })),
-    agents: [...CLI_AGENTS.map((id) => ({ id, name: byLang(() => agentName(id)), mark: AGENT_ICON_SVG[id] !== undefined })), { id: 'shell', name: byLang(() => agentName('shell')), mark: false }],
+    agents: [
+      // `color`: the mark is drawn in its own colours (the asset's colour file), else in the text colour (PRD v1.354).
+      ...CLI_AGENTS.map((id) => ({ id, name: byLang(() => agentName(id)), mark: AGENT_ICON_SVG[id] !== undefined, color: AGENT_ICON_COLOR_SVG[id] !== undefined })),
+      { id: 'shell', name: byLang(() => agentName('shell')), mark: false, color: false }
+    ],
     branchWords: { adjectives: ADJECTIVES, nouns: NOUNS },
     toolWords: toolWords(),
     limits: REMOTE_LIMITS,
@@ -209,11 +178,11 @@ function spellPath(d: string): string {
 const marks = () => imagesets(Object.fromEntries(Object.entries(AGENT_ICON_SVG).filter((e): e is [string, string] => e[1] !== undefined).map(([id, svg]) => [id, forCoreSvg(svg)])))
 
 /**
- * The Mac app's marks (PRD v1.336): an agent the pack has in colour gets its colour file, drawn as it is (`original`);
- * the rest are the phone's one-colour templates. A `currentColor` part of a colour file (Kimi's letter) follows the
+ * The marks of both apps (PRD v1.336, v1.354): an agent the pack has in colour gets its colour file, drawn as it is
+ * (`original`); the rest are one-colour templates in the text colour. A `currentColor` part of a colour file (Kimi's letter) follows the
  * text: black, and white under the dark appearance.
  */
-function macMarks(): Record<string, string> {
+function colorMarks(): Record<string, string> {
   const files = marks()
   for (const [id, svg] of Object.entries(AGENT_ICON_COLOR_SVG)) {
     if (svg === undefined) continue
@@ -236,14 +205,6 @@ function macMarks(): Record<string, string> {
   return files
 }
 
-/** The desktop's glyphs at 24 pt (the desktop's stroke width), path data spelled for CoreSVG. */
-const iconSvg = (glyph: GlyphName) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="${GLYPH_VIEW_BOX}" fill="none" stroke="currentColor" stroke-width="${GLYPH_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round">${glyphElements(glyph)
-    .map(({ tag, attrs }) => `<${tag} ${Object.entries(attrs).map(([k, v]) => `${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}="${v}"`).join(' ')}/>`)
-    .join('')}</svg>`
-
-const icons = () => imagesets(Object.fromEntries(Object.entries(ICON_NAMES).map(([name, glyph]) => [name, forCoreSvg(iconSvg(glyph))])))
-
 function sync(dir: string, want: Record<string, string>): void {
   if (WRITE) {
     rmSync(dir, { recursive: true, force: true })
@@ -265,13 +226,7 @@ describe('the iPhone app’s copy of src/shared', () => {
     expect(readFileSync(SHARED, 'utf8')).toBe(shared())
   })
 
-  it('has an icon asset for every tool’s icon', () => {
-    expect(Object.values(TOOL_ICONS).filter((icon) => !Object.hasOwn(ICON_NAMES, icon))).toEqual([])
-  })
+  it('ios/Wavi/Assets.xcassets/Agents', () => sync(MARKS, colorMarks()))
 
-  it('ios/Wavi/Assets.xcassets/Agents', () => sync(MARKS, marks()))
-
-  it('ios/Wavi/Assets.xcassets/Icons', () => sync(ICONS, icons()))
-
-  it('mac/WaviMac/Assets.xcassets/Agents', () => sync(MAC_MARKS, macMarks()))
+  it('mac/WaviMac/Assets.xcassets/Agents', () => sync(MAC_MARKS, colorMarks()))
 })

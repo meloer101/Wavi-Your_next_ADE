@@ -30,7 +30,7 @@ struct PromptBar: View {
             Text(promptLabel(prompt))
               .font(.ui(.subheadline, medium: true)).foregroundStyle(Color.statusAttention).lineLimit(1)
             Spacer(minLength: 0)
-            Icon("chevron-right", size: 14).rotationEffect(.degrees(-90)).foregroundStyle(Color.textSecondary)
+            Icon("chevron.right", size: 14).rotationEffect(.degrees(-90)).foregroundStyle(Color.textSecondary)
           }
           .padding(.horizontal, Metric.margin)
           .frame(minHeight: Metric.touch)
@@ -346,7 +346,7 @@ private struct Radio: View {
     ZStack {
       if on {
         shape.fill(Color.solidFill)
-        if multi { Icon("check", size: 14).foregroundStyle(Color.solidOn).dynamicTypeSize(.large) } else { Circle().fill(Color.solidOn).frame(width: 8, height: 8) }
+        if multi { Icon("checkmark", size: 14).foregroundStyle(Color.solidOn).dynamicTypeSize(.large) } else { Circle().fill(Color.solidOn).frame(width: 8, height: 8) }
       } else {
         shape.strokeBorder(Color.lineStrong, lineWidth: 1.5)
       }

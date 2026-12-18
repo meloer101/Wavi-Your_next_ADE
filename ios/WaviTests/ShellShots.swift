@@ -1,0 +1,121 @@
+// The app's shell on iOS 26 (PRD F22 v1.354, Figma B1 `2638:3`, B2 `2638:217`, B4 `2639:1409`, F1 `2650:2421`, F2
+// `2650:2551`): the tabs with the session list and the accessory over the tab bar, the list without the Mac, search, and
+// settings, dark and light. The repo has no stand-in Mac, so this test is the host (a written cache under an AppModel staged
+// as connected). `test-results/shell/` when the shell names WAVI_SHOT_DIR, the simulator's temporary folder otherwise, the
+// paths in the test log. Menus and sheets are system surfaces in their own windows that a window capture does not contain:
+// they are looked at in the simulator.
+import Foundation
+import SwiftUI
+import Testing
+import UIKit
+@testable import Wavi
+
+private let pairing = Pairing(device: "settings-shot", secret: WaviCrypto.b64u(Data(repeating: 7, count: 32)),
+  macName: "MacBook Pro", urls: ["ws://127.0.0.1:9"])
+
+private let now = Date().timeIntervalSince1970 * 1000
+private let minute: Double = 60_000
+
+private func session(_ id: String, _ title: String, _ status: SessionStatus, project: String = "p1", branch: String, activity: Double,
+  since: Double? = nil, action: String? = nil, agent: String = "claude") -> RemoteSession {
+  RemoteSession(id: id, projectId: project, title: title, agent: agent, status: status, action: action, since: since,
+    activity: activity, branch: branch, reply: nil, ship: nil, shipNotice: nil)
+}
+
+private let sessions = RemoteSessionList(
+  projects: [RemoteProject(id: "p1", name: "terminal-reborn"), RemoteProject(id: "p2", name: "wavi-site")],
+  sessions: [
+    session("s1", "Cookie 会话迁移", .needsYou, branch: "auth-fix", activity: now - 48_000, since: now - 48_000,
+      action: "等你确认：npm test -- src/auth"),
+    session("s2", "补 auth 的测试", .needsYou, branch: "auth-tests", activity: now - 2 * minute, since: now - 2 * minute,
+      action: "等你回答：重试用哪种策略？", agent: "codex"),
+    session("s3", "前端和审阅分工", .running, branch: "dispatch-board", activity: now - 6 * minute, action: "编辑 src/renderer/board.tsx"),
+    session("s4", "新建会话面板", .doneUnread, branch: "new-session-sheet", activity: now - 12 * minute, action: "做完了 · 改了 4 个文件 +38 −12"),
+    session("s5", "合并预检", .running, branch: "merge-precheck", activity: now - 4 * minute, action: "运行 npm test -- src/git", agent: "gemini"),
+    session("s6", "发版脚本", .error, project: "p2", branch: "release", activity: now - 60 * minute, action: "API 报错：overloaded_error", agent: "opencode"),
+    session("s7", "第二版首页", .idle, project: "p2", branch: "main", activity: now - 3 * 60 * minute, agent: "cursor")
+  ])
+
+private let prompts = [
+  RemotePrompt(kind: "permission", id: "p1", sessionId: "s1", createdAt: now - 48_000, answerable: true, tool: "Bash",
+    input: ["command": .string("npm test -- src/auth")]),
+  RemotePrompt(kind: "question", id: "p2", sessionId: "s2", createdAt: now - 2 * minute, answerable: true)
+]
+
+private let board = GitHubBoard(gh: "ready", projects: [
+  GitHubBoard.Project(project: "p1", board: BoardProject(state: "ready", repo: GitHubRepo(host: "github.com", owner: "jacoy", name: "terminal-reborn"),
+    issues: [BoardItem(kind: "issue", number: 142, title: "refresh 失败后会话掉线", author: "jacoy", labels: ["bug"], comments: 2, updatedAt: now - 3 * 86_400_000)],
+    prs: nil, message: nil))
+])
+
+private struct Host<Content: View>: View {
+  @ViewBuilder let content: Content
+  var body: some View { NavigationStack { content } }
+}
+
+@MainActor private func model(connected: Bool) async -> AppModel {
+  let cache = PhoneCache(root: FileManager.default.temporaryDirectory.appendingPathComponent("wavi-shell-shots", isDirectory: true))
+  cache.saveSessions(sessions, heardAt: now - 12 * minute, scope: PhoneCache.scope(pairing))
+  await cache.flush()
+  let model = AppModel(pairing: pairing, cache: cache, connects: false)
+  if connected { model.stageForShots(link: .open(url: "ws://100.101.2.3:7429"), prompts: prompts) }
+  return model
+}
+
+private func shotFolder() -> URL {
+  let fallback = FileManager.default.temporaryDirectory
+  guard let wanted = ProcessInfo.processInfo.environment["WAVI_SHOT_DIR"], !wanted.isEmpty else { return fallback }
+  let url = URL(fileURLWithPath: wanted, isDirectory: true)
+  return (try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)) == nil ? fallback : url
+}
+
+/// `scrollTo`: how far the page is scrolled before the frame is taken (a scroll view in the hierarchy).
+@MainActor
+private func shot<V: View>(_ view: V, _ style: UIUserInterfaceStyle, named name: String, scrolled: Bool = false, connected: Bool = true) async throws {
+  let size = CGSize(width: 402, height: 874)
+  let model = await model(connected: connected)
+  guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else {
+    Issue.record("\(name): no window scene to draw in")
+    return
+  }
+  let window = UIWindow(windowScene: scene)
+  window.frame = CGRect(origin: .zero, size: size)
+  window.overrideUserInterfaceStyle = style
+  let host = UIHostingController(rootView: view.environment(model))
+  host.view.backgroundColor = .clear
+  window.rootViewController = host
+  window.makeKeyAndVisible()
+  try await Task.sleep(for: .milliseconds(600))
+  if scrolled, let scroll = firstScrollView(in: host.view) {
+    scroll.setContentOffset(CGPoint(x: 0, y: max(0, scroll.contentSize.height - scroll.bounds.height + scroll.adjustedContentInset.bottom)), animated: false)
+    try await Task.sleep(for: .milliseconds(300))
+  }
+  host.view.layoutIfNeeded()
+  let image = UIGraphicsImageRenderer(size: size).image { _ in
+    window.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+  }
+  let path = shotFolder().appendingPathComponent("\(name).png")
+  try image.pngData()?.write(to: path)
+  print("SHOT \(name): \(path.path) \(Int(size.width))x\(Int(size.height))")
+  window.isHidden = true
+}
+
+private func firstScrollView(in view: UIView) -> UIScrollView? {
+  if let scroll = view as? UIScrollView, scroll.contentSize.height > 0 { return scroll }
+  for sub in view.subviews { if let found = firstScrollView(in: sub) { return found } }
+  return nil
+}
+
+@Suite @MainActor struct ShellShots {
+  /// B1 with the accessory (RootView itself), B2 without the Mac, B4 with a query, F1 and F2; dark and light.
+  @Test func tabsListSearchAndSettings() async throws {
+    UserDefaults.standard.set("sessions", forKey: "start.tab")
+    for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
+      try await shot(RootView(), style, named: "list-\(name)")
+      try await shot(RootView(), style, named: "list-offline-\(name)", connected: false)
+      try await shot(Host { SearchView(query: "auth", board: board) }, style, named: "search-\(name)")
+      try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
+      try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
+    }
+  }
+}

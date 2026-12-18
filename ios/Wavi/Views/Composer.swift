@@ -80,7 +80,7 @@ struct Composer: View {
   private var attach: some View {
     Menu {
       Button { shooting = true } label: { Label { Text("拍照") } icon: { Icon("camera", size: 20) } }
-      Button { picking = true } label: { Label { Text("照片") } icon: { Icon("image", size: 20) } }
+      Button { picking = true } label: { Label { Text("照片") } icon: { Icon("photo", size: 20) } }
     } label: {
       Icon("plus", size: 20).foregroundStyle(Color.textPrimary).frame(width: control, height: control)
     }
@@ -97,7 +97,7 @@ struct Composer: View {
       if sends { send() } else { stop() }
     } label: {
       Group {
-        if sends { Icon("arrow-up", size: 20) } else { RoundedRectangle(cornerRadius: 2.5).frame(width: 12, height: 12) }
+        if sends { Icon("arrow.up", size: 20) } else { RoundedRectangle(cornerRadius: 2.5).frame(width: 12, height: 12) }
       }
       .foregroundStyle(Color.solidOn)
       .frame(width: control, height: control)
@@ -116,7 +116,7 @@ struct Composer: View {
           Image(uiImage: p.image).resizable().scaledToFill().frame(width: 72, height: 72).clipShape(RoundedRectangle(cornerRadius: Metric.radiusControl))
             .overlay(alignment: .topTrailing) {
               Button { photos.removeAll { $0.id == p.id } } label: {
-                Icon("x", size: 12).foregroundStyle(Color.textPrimary).frame(width: 22, height: 22).background(Color.bgSheet, in: Circle())
+                Icon("xmark", size: 12).foregroundStyle(Color.textPrimary).frame(width: 22, height: 22).background(Color.bgSheet, in: Circle())
               }
               .padding(4)
               .accessibilityLabel("移除照片")

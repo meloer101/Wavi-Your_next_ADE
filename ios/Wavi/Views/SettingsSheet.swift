@@ -29,7 +29,7 @@ struct SettingsPill: View {
           Text(item.currentLabel).foregroundStyle(index == 0 ? Color.textPrimary : Color.textSecondary)
             .fontWeight(index == 0 ? .medium : .regular)
         }
-        Icon("chevron-down", size: 14).foregroundStyle(Color.textSecondary)
+        Icon("chevron.down", size: 14).foregroundStyle(Color.textSecondary)
       }
       .font(.ui(.footnote))
       .lineLimit(1)
@@ -96,7 +96,7 @@ struct SessionSettingsSheet: View {
   private func header(_ title: String, back: Bool) -> some View {
     HStack(spacing: 8) {
       if back {
-        Button { page = nil; error = nil } label: { Icon("chevron-left", size: 20).frame(width: 36, height: 36) }
+        Button { page = nil; error = nil } label: { Icon("chevron.left", size: 20).frame(width: 36, height: 36) }
           .buttonStyle(.plain).foregroundStyle(Color.textPrimary).accessibilityLabel("返回")
       }
       Text(title).font(.ui(.headline)).foregroundStyle(Color.textPrimary)
@@ -142,20 +142,20 @@ private struct Row: View {
       HStack(spacing: 8) {
         if let checked {
           Group {
-            if busy { Spinner(color: .textSecondary) } else if checked { Icon("check", size: 20).foregroundStyle(Color.textPrimary) } else { Color.clear }
+            if busy { Spinner(color: .textSecondary) } else if checked { Icon("checkmark", size: 20).foregroundStyle(Color.textPrimary) } else { Color.clear }
           }
           .frame(width: 20, height: 20)
         }
         Text(label).font(.ui(.callout)).foregroundStyle(Color.textPrimary).frame(maxWidth: .infinity, alignment: .leading)
         if risky {
           HStack(spacing: 4) {
-            Icon("triangle-alert", size: 14)
+            Icon("exclamationmark.triangle", size: 14)
             Text("不再询问").font(.ui(.footnote, medium: true))
           }
           .foregroundStyle(Color.noticeWarning)
         }
         if let value { Text(value).font(.ui(.callout)).foregroundStyle(Color.textSecondary).lineLimit(1) }
-        if chevron { Icon("chevron-right", size: 14).foregroundStyle(Color.textSecondary) }
+        if chevron { Icon("chevron.right", size: 14).foregroundStyle(Color.textSecondary) }
       }
       .padding(.leading, 16)
       .padding(.trailing, 12)

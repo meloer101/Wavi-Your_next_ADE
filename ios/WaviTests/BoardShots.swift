@@ -182,10 +182,10 @@ private struct ShotsTabs<Content: View>: View {
 
   var body: some View {
     TabView(selection: .constant(RootTab.board)) {
-      Tab(value: RootTab.sessions) { Color.bgApp } label: { Label("会话", image: "Icons/message-square") }
+      Tab(value: RootTab.sessions) { Color.bgApp } label: { Label("会话", systemImage: "bubble.left") }
       Tab(value: RootTab.board) {
         NavigationStack { content }
-      } label: { Label("看板", image: "Icons/layout-list") }
+      } label: { Label("看板", systemImage: "square.grid.2x2") }
     }
   }
 }
@@ -281,8 +281,8 @@ private func shot<V: View>(_ view: V, _ style: UIUserInterfaceStyle, named name:
   private struct ShotsList: View {
     var body: some View {
       TabView(selection: .constant(RootTab.sessions)) {
-        Tab(value: RootTab.sessions) { NavigationStack { SessionsView() } } label: { Label("会话", image: "Icons/message-square") }
-        Tab(value: RootTab.board) { Color.bgApp } label: { Label("看板", image: "Icons/layout-list") }
+        Tab(value: RootTab.sessions) { NavigationStack { SessionsView() } } label: { Label("会话", systemImage: "bubble.left") }
+        Tab(value: RootTab.board) { Color.bgApp } label: { Label("看板", systemImage: "square.grid.2x2") }
       }
     }
   }

@@ -33,12 +33,12 @@ struct GitHubItemView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
-        CircleIconButton(name: "arrow-left", label: String(localized: "返回")) { dismiss() }
+        CircleIconButton(name: "chevron.left", label: String(localized: "返回")) { dismiss() }
       }
       if let detail {
         ToolbarItem(placement: .topBarTrailing) {
           HStack(spacing: 8) {
-            CircleIconButton(name: "external-link", label: String(localized: "在 GitHub 打开")) {
+            CircleIconButton(name: "arrow.up.forward.square", label: String(localized: "在 GitHub 打开")) {
               if let url = URL(string: detail.url) { openURL(url) }
             }
             Button { Task { await askAgent() } } label: {
@@ -103,7 +103,7 @@ struct GitHubItemView: View {
         .padding(.bottom, 4)
       ForEach(Array(pr.checks.enumerated()), id: \.offset) { index, check in
         HStack(spacing: 8) {
-          Icon(check.verdict == "failed" ? "x" : check.verdict == "pending" ? "circle" : "check", size: 14)
+          Icon(check.verdict == "failed" ? "xmark" : check.verdict == "pending" ? "circle" : "checkmark", size: 14)
             .foregroundStyle(check.verdict == "failed" ? Color.statusError : Color.textSecondary)
           Text(check.name).font(.ui(.footnote)).foregroundStyle(Color.textPrimary).lineLimit(1)
           Spacer(minLength: 8)

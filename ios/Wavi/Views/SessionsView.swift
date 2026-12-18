@@ -1,60 +1,70 @@
-// 会话列表 (Figma 61A, states 62A–62D and 63B1–63B3): a small centred title with the connection under it, 等你处理
-// first, then by project; each row has its status (shape + text), current action, how long it has waited, project ·
-// branch and the agent's mark (no model name, PRD v1.116). Without a link the last list stays, dimmed, under a notice.
+// 会话列表 (PRD F22 v1.354, Figma B1 `2638:3`, B2 `2638:217`, B3 `2638:396`): a large title with the Mac and the link
+// under it, then an inset grouped list — 等你处理 first, then by project (or by status, from the top-left menu); each
+// section folds. A row has its status (shape + text), current action, how long it has waited, the branch and the agent's
+// mark (no model name, PRD v1.116). Long press and swipe act on the session. Without a link the last list stays, dimmed,
+// under a notice.
 import SwiftUI
+
+/// How the list is cut: by project (the window's sidebar order) or by status (the board's order).
+enum ListGrouping: String { case project, status }
 
 struct SessionsView: View {
   @Environment(AppModel.self) private var model
   @State private var unpairing = false
   @State private var creating = false
-  @State private var settings = false
   /// The parents whose members are shown, kept on this phone and shared with 看板 (PRD v1.243).
   @AppStorage(FoldOpen.key) private var openFolds = ""
+  @AppStorage("sessions.grouping") private var grouping: ListGrouping = .project
+  /// Folded sections, kept on this phone (`\n`-joined ids).
+  @AppStorage("sessions.folded") private var folded = ""
+  @State private var archiving: RemoteSession?
+  @State private var failure: String?
 
   var body: some View {
     content
-      .background(Color.bgApp)
       .navigationTitle("会话")
-      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        // 设置 (Figma 105A): my picture, or the user-round mark; a picture stands on its own, without glass around it.
         ToolbarItem(placement: .topBarLeading) {
-          Button { settings = true } label: {
-            // The mark alone, like the plus button: the system draws the glass circle around it.
-            if MyAvatar.shared.image == nil { Icon("user-round", size: 20) } else { AvatarDisc(size: 36) }
-          }
-          .accessibilityLabel("设置")
-        }
-        .sharedBackgroundVisibility(MyAvatar.shared.image == nil ? .automatic : .hidden)
-        ToolbarItem(placement: .principal) {
-          Button { unpairing = true } label: {
-            VStack(spacing: 2) {
-              Text("会话").font(.ui(.headline)).foregroundStyle(Color.textPrimary)
-              ConnectionLine(words: model.connection, busy: model.link == .connecting)
+          Menu {
+            Picker("分组", selection: $grouping) {
+              Text("按项目").tag(ListGrouping.project)
+              Text("按状态").tag(ListGrouping.status)
             }
+          } label: {
+            Image(systemName: "line.3.horizontal.decrease")
           }
-          .buttonStyle(.plain)
-          .accessibilityHint("连接详情")
+          .accessibilityLabel("分组")
         }
         ToolbarItem(placement: .topBarTrailing) {
-          Button { creating = true } label: { Icon("plus", size: 20) }
+          Button { creating = true } label: { Image(systemName: "plus") }
+            .buttonStyle(.glassProminent)
             .disabled(!model.isOpen)
             .accessibilityLabel("新建会话")
         }
       }
       .sheet(isPresented: $creating) { NewSessionView() }
       .confirmationDialog(model.macName, isPresented: $unpairing, titleVisibility: .visible) {
-        // 105B: the app settings, and the one thing the title is about.
-        Button("设置") { settings = true }
-        Button("取消配对", role: .destructive) { model.forget() }
+        Button("重试") { model.wake() }
       } message: {
         Text(dialogText)
       }
-      .navigationDestination(isPresented: $settings) { AppSettingsView() }
+      .confirmationDialog("归档这个 worktree？", isPresented: archivingShown, titleVisibility: .visible, presenting: archiving) { session in
+        Button("归档", role: .destructive) { Task { await archive(session) } }
+      } message: { _ in
+        Text("停止它的 agent 并从列表里收起，文件夹留着，可以在 Mac 上恢复")
+      }
+      .alert("没有做成", isPresented: failureShown) {
+        Button("好") {}
+      } message: {
+        Text(failure ?? "")
+      }
   }
 
+  private var archivingShown: Binding<Bool> { Binding { archiving != nil } set: { if !$0 { archiving = nil } } }
+  private var failureShown: Binding<Bool> { Binding { failure != nil } set: { if !$0 { failure = nil } } }
+
   @ViewBuilder private var content: some View {
-    let groups = groupSessions(model.sessions)
+    let groups = grouping == .status ? groupSessionsByStatus(model.sessions) : groupSessions(model.sessions)
     if model.link == .refused {
       EmptyState(title: String(localized: "\(model.macName) 不认识这台手机"), action: String(localized: "重新配对")) { model.forget() }
     } else if groups.isEmpty && model.isOpen {
@@ -70,36 +80,75 @@ struct SessionsView: View {
 
   private func list(_ groups: [SessionGroup]) -> some View {
     let stale = !model.isOpen
-    return ScrollView {
-      // The notice reads the same clock as the rows: offline nothing else changes, so it would keep its first minute.
-      TimelineView(.periodic(from: .now, by: 15)) { context in
-        let now = context.date.timeIntervalSince1970 * 1000
-        VStack(alignment: .leading, spacing: 0) {
+    // The notice reads the same clock as the rows: offline nothing else changes, so it would keep its first minute.
+    return TimelineView(.periodic(from: .now, by: 15)) { context in
+      let now = context.date.timeIntervalSince1970 * 1000
+      List {
+        Section {
+          Button { unpairing = true } label: { ConnectionLine(words: model.connection, busy: model.link == .connecting) }
+            .buttonStyle(.plain)
+            .accessibilityHint("连接详情")
           if stale {
             Notice(tone: .warning, message: staleNotice(heardAt: model.heardAt, now: now), action: String(localized: "重试")) { model.wake() }
-              .padding(.horizontal, Metric.margin)
-              .padding(.top, 4)
           }
-          LazyVStack(alignment: .leading, spacing: 0) {
-            ForEach(groups) { group in
-              GroupHeader(title: group.title, count: group.rows.count, project: true, attention: group.id == SessionGroup.needsYouId)
-              ForEach(group.rows) { row in
-                NavigationLink(value: Route.session(row.session.id)) {
-                  SessionRow(session: row.session, projectName: row.projectName, now: now, stale: stale)
+        }
+        .listRowBackground(Color.clear)
+        .listRowInsets(EdgeInsets(top: 0, leading: 4, bottom: 4, trailing: 4))
+        .listSectionSpacing(8)
+        ForEach(groups) { group in
+          Section(isExpanded: expanded(group.id)) {
+            ForEach(group.rows) { row in
+              NavigationLink(value: Route.session(row.session.id)) {
+                SessionRow(session: row.session, projectName: row.projectName, now: now, stale: stale)
+              }
+              .navigationLinkIndicatorVisibility(.hidden)
+              .contextMenu { actions(row.session) }
+              .swipeActions(edge: .trailing) {
+                Button("归档", systemImage: "archivebox") { archiving = row.session }.tint(.red)
+                if row.session.status == .running {
+                  Button("中断", systemImage: "stop.circle") { Task { await interrupt(row.session) } }.tint(.orange)
                 }
-                .buttonStyle(RowStyle())
-                FoldList(session: row.session, list: model.sessions, now: now, open: FoldOpen.ids(openFolds)) { openFolds = FoldOpen.toggled(openFolds, $0) }
+              }
+              FoldList(session: row.session, list: model.sessions, now: now, open: FoldOpen.ids(openFolds)) {
+                openFolds = FoldOpen.toggled(openFolds, $0)
               }
             }
+          } header: {
+            SectionHeader(title: group.title, count: group.rows.count, attention: group.id == SessionGroup.needsYouId)
           }
         }
       }
-      .padding(.bottom, 40)
+      .listStyle(.insetGrouped)
+      .refreshable { await model.refresh() }
     }
-    .refreshable { await model.refresh() }
   }
 
-  /// The addresses this phone tries (and why each failed while there is no link): what to check when it cannot connect.
+  @ViewBuilder private func actions(_ session: RemoteSession) -> some View {
+    if session.status == .running {
+      Button("中断", systemImage: "stop.circle") { Task { await interrupt(session) } }
+    }
+    Button("归档…", systemImage: "archivebox", role: .destructive) { archiving = session }
+  }
+
+  private func expanded(_ id: String) -> Binding<Bool> {
+    Binding {
+      !folded.split(separator: "\n").contains(Substring(id))
+    } set: { open in
+      var ids = Set(folded.split(separator: "\n").map(String.init))
+      if open { ids.remove(id) } else { ids.insert(id) }
+      folded = ids.sorted().joined(separator: "\n")
+    }
+  }
+
+  private func interrupt(_ session: RemoteSession) async {
+    if let error = await model.call(.interrupt(session: session.id)).error { failure = error }
+  }
+
+  private func archive(_ session: RemoteSession) async {
+    if let error = await model.call(.archive(session: session.id)).error { failure = error }
+  }
+
+/// The addresses this phone tries (and why each failed while there is no link): what to check when it cannot connect.
   private var dialogText: String {
     var lines = model.addresses.map { a in
       let host = a.url.replacing(/^wss?:\/\//, with: "")
@@ -110,41 +159,55 @@ struct SessionsView: View {
   }
 }
 
-/// The connection under a screen title (Figma 59 Mobile/ConnectionTitle): the words say it, the small mark is never
-/// the only signal.
+/// The Mac and the link under the large title (B1): `● MacBook Pro · Tailscale`; the words say it, the dot is never the
+/// only signal.
 struct ConnectionLine: View {
   let words: ConnectionWords
   var busy = false
 
   var body: some View {
     let color: Color = switch words.tone {
-    case .quiet: .textSecondary
+    case .quiet: .statusDone
     case .warning: .noticeWarning
     case .danger: .noticeDanger
     }
-    HStack(spacing: 8) {
-      if busy { Spinner(color: .textSecondary) } else if words.tone != .quiet { Circle().fill(color).frame(width: 6, height: 6) }
-      Text(words.text).foregroundStyle(color)
+    HStack(spacing: 6) {
+      if busy { ProgressView().controlSize(.mini) } else { Circle().fill(color).frame(width: 7, height: 7) }
+      Text(words.text).foregroundStyle(Color.textSecondary)
+      Image(systemName: "chevron.down").font(.caption2.weight(.semibold)).foregroundStyle(Color.textHint)
     }
     .font(.ui(.footnote))
     .lineLimit(1)
   }
 }
 
-/// A group of rows. `project`: a project (or 等你处理) in the session list, which outranks the session rows under it;
-/// otherwise a quiet subsection label (未提交 / 已提交 in Git · 变更). Its label sits closer to its rows than to the
-/// group above (24 above, 8 below).
+/// A list section's header (Section Header `2623:74`): 等你处理 with its mark, or a project / status, and the count.
+struct SectionHeader: View {
+  let title: String
+  let count: Int
+  var attention = false
+
+  var body: some View {
+    HStack(spacing: 6) {
+      if attention { Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.statusAttention) }
+      Text(title).font(.ui(.headline)).foregroundStyle(Color.textPrimary)
+      Text("\(count)").font(.ui(.headline)).foregroundStyle(Color.textHint)
+    }
+    .textCase(nil)
+    .accessibilityElement(children: .combine)
+  }
+}
+
+/// A quiet subsection label (未提交 / 已提交 in Git · 变更), closer to its rows than to the group above (24 above, 8 below).
 struct GroupHeader: View {
   let title: String
   let count: Int
-  var project = false
-  var attention = false
   var countLabel: String?
 
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text(title).font(project ? .ui(.headline) : .ui(.subheadline, medium: true)).foregroundStyle(project ? Color.textPrimary : Color.textSecondary)
-      Text(countLabel ?? "\(count)").font(project ? .ui(.footnote) : .ui(.subheadline)).foregroundStyle(attention ? Color.statusAttention : Color.textSecondary)
+      Text(title).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textSecondary)
+      Text(countLabel ?? "\(count)").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
     }
     .padding(.horizontal, Metric.margin)
     .padding(.top, 24)
@@ -153,35 +216,37 @@ struct GroupHeader: View {
   }
 }
 
-private struct SessionRow: View {
+/// One row (Session Row `2623:150`): glyph · title · time / the action or status sentence (pink while it waits, red on an
+/// error) / the branch (项目 · 分支 in 等你处理) and the agent's mark. Half opacity while the list is old.
+struct SessionRow: View {
   let session: RemoteSession
   let projectName: String?
   let now: Double
   var stale = false
 
   var body: some View {
-    let waiting = session.status == .needsYou
+    let tone: Color = switch session.status {
+    case .needsYou: .statusAttention
+    case .error: .statusError
+    default: .textSecondary
+    }
     HStack(alignment: .top, spacing: 12) {
-      StatusGlyph(status: session.status).padding(.top, 3).opacity(stale ? 0.4 : 1)
+      StatusGlyph(status: session.status)
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text(session.title).font(.ui(.callout, medium: true)).foregroundStyle(Color.textPrimary).lineLimit(1)
+          Text(session.title).font(.ui(.body)).foregroundStyle(Color.textPrimary).lineLimit(1)
           Spacer(minLength: 0)
-          Text(rowTime(session, now: now)).font(.ui(.footnote)).monospacedDigit().foregroundStyle(Color.textSecondary)
+          Text(rowTime(session, now: now)).font(.ui(.subheadline)).monospacedDigit().foregroundStyle(session.status == .needsYou ? Color.statusAttention : Color.textSecondary)
         }
-        Text(session.action ?? session.status.label).font(.ui(.subheadline)).foregroundStyle(waiting ? Color.statusAttention : Color.textSecondary).lineLimit(1)
+        Text(session.action ?? session.status.label).font(.ui(.subheadline)).foregroundStyle(tone).lineLimit(1)
         HStack(spacing: 8) {
-          Text([projectName, session.branch].compactMap { $0 }.joined(separator: " · ")).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
+          Text([projectName, session.branch].compactMap { $0 }.joined(separator: " · ")).font(.ui(.footnote)).foregroundStyle(Color.textHint).lineLimit(1)
           Spacer(minLength: 0)
-          // Laid out 14 high: a 16 pt box is taller than the footnote line and would push the text apart.
           AgentMark(agent: session.agent, size: 16).padding(.vertical, -1)
         }
       }
-      .opacity(stale ? 0.5 : 1)
     }
-    .padding(.horizontal, Metric.margin)
-    .padding(.vertical, 12)
-    .contentShape(Rectangle())
+    .opacity(stale ? 0.5 : 1)
     .accessibilityElement(children: .combine)
   }
 }

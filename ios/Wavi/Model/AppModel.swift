@@ -202,6 +202,16 @@ final class AppModel {
     client?.networkChanged()
   }
 
+  #if DEBUG
+  /// Screenshot tests only: hold the app as if the Mac were connected and had sent these prompts (the repo has no
+  /// stand-in Mac).
+  func stageForShots(link: LinkState, prompts: [RemotePrompt] = []) {
+    self.link = link
+    self.prompts = prompts
+    if case .open = link { heardAt = Date().timeIntervalSince1970 * 1000 }
+  }
+  #endif
+
   var isOpen: Bool { if case .open = link { return true } else { return false } }
 
   /// What the connection line under the titles says.
