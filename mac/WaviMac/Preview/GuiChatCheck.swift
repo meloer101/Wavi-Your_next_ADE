@@ -366,6 +366,13 @@
         "thinking reads 思考了 N 秒, or 思考 without a time (157 ③ A)",
         StepSummary.thought(seconds: 8) == "思考了 8 秒" && StepSummary.thought(seconds: nil) == "思考",
         StepSummary.thought(seconds: 8))
+      let thoughtHeight = { (text: String) in
+        NSHostingView(rootView: ThoughtText(text: text).frame(width: 400)).fittingSize.height
+      }
+      check(
+        "an opened thought ends at its last line: no blank lines after its words (157 ③ A)",
+        thoughtHeight("\n先看 SameSite 的默认值\n\n\n  \n") == thoughtHeight("先看 SameSite 的默认值"),
+        "\(thoughtHeight("\n先看 SameSite 的默认值\n\n\n  \n")) vs \(thoughtHeight("先看 SameSite 的默认值"))")
       let icons = Favicons.iconLinks(
         "<link rel=\"shortcut icon\" href=\"/f.png\"><link rel='stylesheet' href='x.css'><LINK REL=icon HREF=a.ico>")
       check("a page's icon links are read from its <link rel=icon> tags", icons == ["/f.png", "a.ico"], "\(icons)")
