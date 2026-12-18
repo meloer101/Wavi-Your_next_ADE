@@ -106,9 +106,12 @@ public enum ChatMarkdown {
         } else if ChatMarkdown.listMarker(line) != nil {
           flush()
           out.append(list())
-        } else if paragraph.isEmpty, i + 1 < lines.count, line.contains("|"),
-          let alignments = ChatMarkdown.delimiterRow(lines[i + 1])
+        } else if i + 1 < lines.count, line.contains("|"), let alignments = ChatMarkdown.delimiterRow(lines[i + 1]),
+          ChatMarkdown.cells(line).count == alignments.count
         {
+          // As on GitHub, a table may follow a paragraph's line with no blank line between (`**验证**` then the
+          // table); its header has as many cells as its delimiter row.
+          flush()
           out.append(table(alignments))
         } else {
           paragraph.append(trimmed)

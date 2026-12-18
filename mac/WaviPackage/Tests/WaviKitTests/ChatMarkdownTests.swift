@@ -61,6 +61,13 @@ import Testing
   #expect(ChatMarkdown.blocks("#nope") == [.paragraph("#nope")])
   #expect(ChatMarkdown.blocks("- - -") == [.rule])
   #expect(ChatMarkdown.blocks("a | b") == [.paragraph("a | b")])
+  // A table right under a paragraph's line, as GitHub draws it; a header of another width is no table.
+  #expect(
+    ChatMarkdown.blocks("**验证**\n| 检查 | 状态 |\n|---|---|\n| vitest | 已验证 |") == [
+      .paragraph("**验证**"),
+      .table(header: ["检查", "状态"], alignments: [.leading, .leading], rows: [["vitest", "已验证"]]),
+    ])
+  #expect(ChatMarkdown.blocks("a | b | c\n|---|---|") == [.paragraph("a | b | c\n|---|---|")])
   #expect(ChatMarkdown.blocks("```\nunclosed") == [.code(language: nil, code: "unclosed")])
   #expect(
     ChatMarkdown.blocks("- a\n\n- b") == [
