@@ -163,6 +163,61 @@
       let mark = await js(main, "return window.mark ?? 'gone'")
       check("reload loads the page again", reloaded && mark == "\"gone\"", "mark \(mark)")
 
+      // A route the page pushes itself is remembered (host.ts `did-navigate-in-page`); history.back returns to /b.
+      let browserJson = (profile as NSString).appendingPathComponent("browser.json")
+      _ = await js(main, "history.pushState({}, '', '/route'); return 1")
+      let routed = await wait(ms: 3000) { pages.state(main).url == "\(base)/route" }
+      try? await Task.sleep(for: .milliseconds(800))
+      let routeSaved = (try? String(contentsOfFile: browserJson, encoding: .utf8)) ?? ""
+      _ = await js(main, "history.back(); return 1")
+      let unrouted = await wait(ms: 3000) { pages.state(main).url == "\(base)/b" && drawn?.url == "\(base)/b" }
+      check(
+        "a route the page pushes itself is remembered in browser.json",
+        routed && routeSaved.contains("\(base)/route") && unrouted,
+        "routed \(routed), back \(unrouted), saved \(routeSaved)")
+
+      // The page's confirm / prompt and file chooser are sheets on the window; the answer reaches the page. The dialog
+      // waits 300 ms: a page blocked in confirm() would hold back this script's own answer.
+      // Presses the sheet's button with this title, as a click would; nil title: cancels an open panel.
+      func answerSheet(_ title: String?) async -> NSWindow? {
+        guard let window = pages.webView(main)?.window,
+          await wait(ms: 3000, { window.attachedSheet != nil }), let sheet = window.attachedSheet
+        else { return nil }
+        func buttons(_ view: NSView) -> [NSButton] {
+          ((view as? NSButton).map { [$0] } ?? []) + view.subviews.flatMap(buttons)
+        }
+        if let title {
+          buttons(sheet.contentView ?? NSView()).first { $0.title == title }?.performClick(nil)
+        } else {
+          (sheet as? NSOpenPanel)?.cancel(nil)
+        }
+        return sheet
+      }
+      _ = await js(main, "setTimeout(() => { window.said = confirm('sure?') }, 300); return 1")
+      let confirmed = await answerSheet(String(ui: "好")) != nil
+      let said = await js(main, "return window.said")
+      _ = await js(main, "setTimeout(() => { window.said = confirm('sure?') }, 300); return 1")
+      let declined = await answerSheet(String(ui: "取消")) != nil
+      let saidNo = await js(main, "return window.said")
+      _ = await js(main, "setTimeout(() => { window.named = prompt('name?', 'wavi') }, 300); return 1")
+      let prompted = await answerSheet(String(ui: "好")) != nil
+      let named = await js(main, "return window.named")
+      check(
+        "confirm and prompt show as sheets and answer the page",
+        confirmed && said == "true" && declined && saidNo == "false" && prompted && named == "\"wavi\"",
+        "confirm \(confirmed) \(said), cancel \(declined) \(saidNo), prompt \(prompted) \(named)")
+      _ = await js(
+        main,
+        "const i = document.createElement('input'); i.type = 'file'; i.id = 'pick';"
+          + " i.style = 'position:fixed;left:0;top:0;width:200px;height:100px;z-index:9'; document.body.append(i);"
+          + " return 1")
+      if let view = pages.webView(main) { BrowserAgentRunner.click(view, at: CGPoint(x: 50, y: 50)) }
+      let chooser = await answerSheet(nil)
+      _ = await js(main, "document.getElementById('pick')?.remove(); return 1")
+      check(
+        "a file input's click opens the open panel as a sheet", chooser is NSOpenPanel,
+        "sheet \(String(describing: chooser))")
+
       // ⇧⌘E and Esc while the keyboard is outside the page: the panel's own (invisible) buttons take them, as AppKit
       // routes a key equivalent through the window.
       if let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {

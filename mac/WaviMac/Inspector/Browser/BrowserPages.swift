@@ -385,6 +385,7 @@ final class BrowserPages {
     guard pages[page.worktree] === page else { return }
     var state = state(page.worktree)
     let view = page.webView
+    let before = state.url
     if let url = view.url?.absoluteString, BrowserRules.isAllowedUrl(url) { state.url = url }
     state.title = view.title ?? ""
     state.loading = view.isLoading
@@ -393,6 +394,14 @@ final class BrowserPages {
     state.live = ObjectIdentifier(view)
     if let loadError { state.loadError = loadError }
     if states[page.worktree] != state { states[page.worktree] = state }
+    // A route the page changed itself (pushState, a hash) is remembered too (host.ts `did-navigate-in-page`).
+    if state.url != before { remember(page) }
+  }
+
+  /// The window a page's dialog or file chooser is a sheet on: the one showing it, never the park window.
+  func sheetWindow(_ page: BrowserPage) -> NSWindow? {
+    guard let window = page.webView.window, window !== parkWindow, window.isVisible else { return nil }
+    return window
   }
 
   func loadFailed(_ page: BrowserPage, url: String, text: String) {

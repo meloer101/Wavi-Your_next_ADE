@@ -6,7 +6,8 @@
 // certificates are accepted for this machine's host names only (v1.298); every other host keeps WebKit's check.
 // Pop-ups follow `decidePopup`: right after the user (or an agent's `wavi browser click`) pressed a key or the mouse, a
 // sized pop-up (a sign-in window) opens as an in-app window that keeps `window.opener` (BrowserPopup), another site in
-// the system browser. Downloads and permission requests are refused, with a notice for the first two. The page's
+// the system browser. Downloads and permission requests are refused, with a notice for the first two; the page's
+// JavaScript dialogs and file chooser are sheets on the app's window while the page is on screen. The page's
 // console entries, uncaught errors and requests are recorded for the console row and `wavi browser console` /
 // `network` (BrowserScripts.recorder); its right-click menu is the app's (后退 / 刷新 / 复制 / 粘贴 / 检查元素, Figma 145B), and
 // ⌘L / ⌘R / ⇧⌘R / ⌘[ / ⌘] / ⇧⌘E act on the browser while the page has the keyboard; the app's own ⌘ chords are not
@@ -408,6 +409,71 @@ extension BrowserPage: WKUIDelegate {
     let popup = BrowserPopup(page: self, configuration: configuration, features: windowFeatures)
     popups.append(popup)
     return popup.webView
+  }
+
+  // The page's alert / confirm / prompt and file chooser are sheets on the window showing it (Electron shows them
+  // too). A page that is not on screen (the panel closed, or parked for an agent) gets WebKit's answer without a sheet:
+  // OK, false, null, no files.
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo
+  ) async {
+    _ = await dialog(message, frame: frame, cancel: false)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo
+  ) async -> Bool {
+    await dialog(message, frame: frame, cancel: true) != nil
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+    initiatedByFrame frame: WKFrameInfo
+  ) async -> String? {
+    await dialog(prompt, frame: frame, cancel: true, field: defaultText ?? "")
+  }
+
+  func webView(
+    _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo
+  ) async -> [URL]? {
+    guard let window = owner?.sheetWindow(self) else { return nil }
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = parameters.allowsDirectories
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    return await panel.beginSheetModal(for: window) == .OK ? panel.urls : nil
+  }
+
+  /// Camera and microphone: refused, like every other permission (host.ts `ALLOWED_PERMISSIONS`).
+  func webView(
+    _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType
+  ) async -> WKPermissionDecision {
+    .deny
+  }
+
+  /// One JavaScript dialog as Safari words it: the page's host as the title, its text below. Returns the field's text
+  /// (empty without a field) for OK, nil for Cancel or when the page is not on screen.
+  private func dialog(_ message: String, frame: WKFrameInfo, cancel: Bool, field: String? = nil) async -> String? {
+    guard let window = owner?.sheetWindow(self) else { return nil }
+    let origin = frame.securityOrigin
+    let host = origin.port == 0 ? origin.host : "\(origin.host):\(origin.port)"
+    let alert = NSAlert()
+    alert.messageText = host.isEmpty ? String(ui: "此网页显示") : String(ui: "\(host) 上的网页显示")
+    alert.informativeText = message
+    alert.addButton(withTitle: String(ui: "好"))
+    if cancel { alert.addButton(withTitle: String(ui: "取消")) }
+    var input: NSTextField?
+    if let field {
+      let text = NSTextField(string: field)
+      text.frame = NSRect(x: 0, y: 0, width: 280, height: 22)
+      alert.accessoryView = text
+      alert.window.initialFirstResponder = text
+      input = text
+    }
+    guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return nil }
+    return input?.stringValue ?? ""
   }
 }
 

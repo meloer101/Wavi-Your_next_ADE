@@ -357,6 +357,24 @@
         }
       }
     },
+    "%@ 上的网页显示" : {
+      "comment" : "Right panel browser view (PRD F17): title of a page's alert / confirm / prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page at %@ says:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的网页显示"
+          }
+        }
+      }
+    },
     "%@ 屏幕" : {
       "comment" : "iOS Simulator view: accessibility label of the device's screen; the argument is the device name",
       "extractionState" : "manual",
@@ -12206,6 +12224,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模拟器"
+          }
+        }
+      }
+    },
+    "此网页显示" : {
+      "comment" : "Right panel browser view (PRD F17): title of a page's alert / confirm / prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page says:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此网页显示"
           }
         }
       }
