@@ -1,7 +1,7 @@
 // Debug builds only: `-WaviMoreBarCheck <out.json>` (with `-WaviPreview`) opens the toolbar's … column (MoreBar.swift,
 // Figma 156D) from inside the app with test icons and quits (0 when every check passed): it hangs from the trailing
 // toolbar item, as wide as it, its top on the item's, and covers none of the toolbar's other items; it opens; the pointer highlights an icon; a click runs
-// the icon under it and closes the row; a greyed icon does nothing; … closes without running anything; so do Esc and a
+// the icon under it and closes the column; a greyed icon does nothing; … closes without running anything; so do Esc and a
 // click outside; closing at once during the animated close tears it down; closed before it opened, it never opens.
 // Events go through the app's own queue (no system-wide input).
 #if DEBUG
@@ -138,7 +138,7 @@
 
     private static func settle(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
 
-    /// Esc, down, through the app's queue, so the row's event monitor sees it as a typed one.
+    /// Esc, down, through the app's queue, so the column's event monitor sees it as a typed one.
     private static func press(_ window: NSWindow, _ code: UInt16) {
       if let event = NSEvent.keyEvent(
         with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,

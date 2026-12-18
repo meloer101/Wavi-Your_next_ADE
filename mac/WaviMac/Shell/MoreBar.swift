@@ -56,7 +56,7 @@ final class MoreBar {
 
   private static var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
-  /// Opens the column over the toolbar item that holds `anchor`; with the item in the toolbar's » overflow (no anchor in a
+  /// Opens the column down from the toolbar item that holds `anchor`; with the item in the toolbar's » overflow (no anchor in a
   /// window), at the key window's toolbar's trailing edge.
   static func show(_ slots: [MoreBarSlot], from anchor: NSView?) {
     shown?.teardown()
