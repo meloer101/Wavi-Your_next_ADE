@@ -1,14 +1,13 @@
-// The toolbar's … row (PRD v1.350, Figma 156A / 156C): a click on … lays a capsule over the button, the same size,
-// in a child panel of the window, and the capsule springs out to the left over the toolbar items there: the six
-// right-panel views, the paperclip and 移到新窗口, coming in right to left, each from a small blurred point, while the
-// dots turn upright with a bounce. … again, any icon, a click elsewhere or Esc closes it back onto the button. A panel
-// and not a wider toolbar item: a toolbar with the git button, the meter and /compact has no room left for the row in a
-// 1440 pt window, and the system would move the whole item into the » overflow.
+// The toolbar's … column (PRD v1.350 / v1.353, Figma 156A / 156D): a click on … lays a capsule over the button, the
+// same size, in a child panel of the window, and the capsule springs down from it over the content: the six right-panel
+// views, the paperclip and 移到新窗口, coming in top to bottom, each from a small blurred point, while the dots at the
+// top turn upright with a bounce. … again, any icon, a click elsewhere or Esc closes it back onto the button. Going down,
+// it covers none of the toolbar's items.
 import AppKit
 import SwiftUI
 import WaviKit
 
-/// One icon of the row.
+/// One icon of the column.
 struct MoreBarSlot {
   let title: String
   /// The tooltip, when it says more than the title.
@@ -23,21 +22,21 @@ struct MoreBarSlot {
 @MainActor
 @Observable
 final class MoreBarModel {
-  /// The icons, then … at the trailing end.
+  /// The icons, under … at the top.
   let slots: [MoreBarSlot]
-  let closedWidth: CGFloat
-  let height: CGFloat
+  let width: CGFloat
+  let closedHeight: CGFloat
   var open = false
   var hovered: Int?
 
-  init(slots: [MoreBarSlot], closedWidth: CGFloat, height: CGFloat) {
+  init(slots: [MoreBarSlot], width: CGFloat, closedHeight: CGFloat) {
     self.slots = slots
-    self.closedWidth = closedWidth
-    self.height = height
+    self.width = width
+    self.closedHeight = closedHeight
   }
 
-  var openWidth: CGFloat { CGFloat(slots.count + 1) * MoreBar.slot + 2 * MoreBar.inset }
-  var width: CGFloat { open ? openWidth : closedWidth }
+  var openHeight: CGFloat { CGFloat(slots.count + 1) * MoreBar.slot + 2 * MoreBar.inset }
+  var height: CGFloat { open ? openHeight : closedHeight }
 }
 
 @MainActor
@@ -45,7 +44,7 @@ final class MoreBar {
   static let slot: CGFloat = 32
   static let inset: CGFloat = 2
 
-  /// The row on screen; one at a time.
+  /// The column on screen; one at a time.
   private(set) static var shown: MoreBar?
 
   let model: MoreBarModel
@@ -57,7 +56,7 @@ final class MoreBar {
 
   private static var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
 
-  /// Opens the row over the toolbar item that holds `anchor`; with the item in the toolbar's » overflow (no anchor in a
+  /// Opens the column over the toolbar item that holds `anchor`; with the item in the toolbar's » overflow (no anchor in a
   /// window), at the key window's toolbar's trailing edge.
   static func show(_ slots: [MoreBarSlot], from anchor: NSView?) {
     shown?.teardown()
@@ -71,7 +70,7 @@ final class MoreBar {
     bar.open()
   }
 
-  /// Closes the row onto the button, animated unless `now`.
+  /// Closes the column onto the button, animated unless `now`.
   static func close(now: Bool = false) {
     guard let bar = shown, now || !bar.closing else { return }
     bar.closing = true
@@ -96,7 +95,7 @@ final class MoreBar {
   }
 
   private init(_ slots: [MoreBarSlot], parent: NSWindow, over button: CGRect) {
-    model = MoreBarModel(slots: slots, closedWidth: button.width, height: button.height)
+    model = MoreBarModel(slots: slots, width: button.width, closedHeight: button.height)
     self.parent = parent
     panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     panel.isOpaque = false
@@ -105,9 +104,9 @@ final class MoreBar {
     panel.isReleasedWhenClosed = false
     panel.hidesOnDeactivate = false
     panel.appearance = parent.effectiveAppearance
-    let width = model.openWidth
-    // Just the open capsule: nothing beside it takes a click meant for the toolbar or the window.
-    let frame = CGRect(x: button.maxX - width, y: button.minY, width: width, height: button.height)
+    let height = model.openHeight
+    // Just the open capsule, hanging from the button's top: nothing beside it takes a click meant for the window.
+    let frame = CGRect(x: button.minX, y: button.maxY - height, width: button.width, height: height)
     panel.contentView = MoreBarContentView(model: model, size: frame.size)
     panel.setFrame(parent.convertToScreen(frame), display: false)
   }
@@ -144,7 +143,7 @@ final class MoreBar {
     }
   }
 
-  /// Esc closes the row; other keys go on. A click outside closes it and still does what it was for.
+  /// Esc closes the column; other keys go on. A click outside closes it and still does what it was for.
   private func consumes(_ event: NSEvent) -> Bool {
     if event.type == .keyDown {
       guard event.keyCode == 53 else { return false }
@@ -155,7 +154,7 @@ final class MoreBar {
     return false
   }
 
-  /// Runs the slot at `index`: … closes the row, an icon closes it and does its action.
+  /// Runs the slot at `index`: … closes the column, an icon closes it and does its action.
   func run(_ index: Int) {
     guard !closing else { return }
     guard model.slots.indices.contains(index) else {
@@ -184,8 +183,8 @@ final class MoreBar {
 }
 
 /// The panel's view: it takes the clicks and the pointer itself (a non-activating panel never becomes key, so it tracks
-/// always and takes the first click), and draws the capsule through SwiftUI. Slot `index` (… is the last, `count`)
-/// sits `count - index` slots in from the trailing inset.
+/// always and takes the first click), and draws the capsule through SwiftUI. … (slot `count`) sits at the top inset and
+/// slot `index` `index + 1` slots below it.
 private final class MoreBarContentView: NSView {
   private let model: MoreBarModel
   private let host: NSHostingView<MoreBarView>
@@ -214,11 +213,12 @@ private final class MoreBarContentView: NSView {
   /// The slot under the pointer: an icon's index, the icons' count for …, nil outside the capsule.
   private func slot(_ event: NSEvent) -> Int? {
     let point = convert(event.locationInWindow, from: nil)
-    let x = bounds.maxX - MoreBar.inset - point.x
-    guard x >= -MoreBar.inset, x <= model.width - MoreBar.inset else { return nil }
+    let y = point.y - MoreBar.inset
+    guard bounds.contains(point), y <= model.height - MoreBar.inset else { return nil }
     let count = model.slots.count
-    let index = count - Int(max(0, x) / MoreBar.slot)
-    return index >= 0 && (model.open || index == count) ? index : nil
+    let row = Int(max(0, y) / MoreBar.slot)
+    if row == 0 { return count }
+    return model.open && row <= count ? row - 1 : nil
   }
 
   private func hover(_ event: NSEvent?) {
@@ -231,7 +231,7 @@ private final class MoreBarContentView: NSView {
   override func mouseMoved(with event: NSEvent) { hover(event) }
   override func mouseDragged(with event: NSEvent) { hover(event) }
   override func mouseExited(with event: NSEvent) { hover(nil) }
-  /// A click left of the capsule while it is still opening or closing closes the row.
+  /// A click below the capsule while it is still opening or closing closes the column.
   override func mouseDown(with event: NSEvent) {
     pressed = slot(event)
     if pressed == nil { MoreBar.close() }
@@ -253,7 +253,13 @@ private struct MoreBarView: View {
   let model: MoreBarModel
 
   var body: some View {
-    HStack(spacing: 0) {
+    VStack(spacing: 0) {
+      SlotIcon(symbol: "ellipsis", hovered: model.hovered == model.slots.count)
+        .rotationEffect(.degrees(model.open ? 90 : 0))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("更多"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { MoreBar.close() }
       if model.open {
         ForEach(model.slots.indices, id: \.self) { index in
           let slot = model.slots[index]
@@ -269,31 +275,25 @@ private struct MoreBarView: View {
             .transition(entrance(index))
         }
       }
-      SlotIcon(symbol: "ellipsis", hovered: model.hovered == model.slots.count)
-        .rotationEffect(.degrees(model.open ? 90 : 0))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("更多"))
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { MoreBar.close() }
     }
     .font(.system(size: 13, weight: .medium))
-    .padding(.horizontal, MoreBar.inset)
-    .frame(width: model.width, height: model.height, alignment: .trailing)
+    .padding(.vertical, MoreBar.inset)
+    .frame(width: model.width, height: model.height, alignment: .top)
     .background(Capsule().fill(Color(nsColor: Self.fill)))
     .clipShape(.capsule)
     .overlay(Capsule().strokeBorder(Color(nsColor: Self.rim), lineWidth: 0.5))
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .accessibilityElement(children: .contain)
   }
 
-  /// Coming in: from a small blurred point, the icon nearest … first; going: a quick fade, left to right.
+  /// Coming in: from a small blurred point, the icon nearest … first; going: a quick fade, bottom to top.
   private func entrance(_ index: Int) -> AnyTransition {
     if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return .identity }
-    let fromRight = model.slots.count - 1 - index
+    let fromBottom = model.slots.count - 1 - index
     return .asymmetric(
       insertion: .modifier(active: Bloom(shown: false), identity: Bloom(shown: true))
-        .animation(.spring(duration: 0.46, bounce: 0.5).delay(0.06 + 0.032 * Double(fromRight))),
-      removal: .opacity.animation(.easeOut(duration: 0.12).delay(0.014 * Double(index))))
+        .animation(.spring(duration: 0.46, bounce: 0.5).delay(0.06 + 0.032 * Double(index))),
+      removal: .opacity.animation(.easeOut(duration: 0.12).delay(0.014 * Double(fromBottom))))
   }
 }
 
@@ -310,7 +310,7 @@ private struct SlotIcon: View {
   }
 }
 
-/// An icon of the row on its way in: shrunk, blurred and clear.
+/// An icon of the column on its way in: shrunk, blurred and clear.
 private struct Bloom: ViewModifier {
   let shown: Bool
 
