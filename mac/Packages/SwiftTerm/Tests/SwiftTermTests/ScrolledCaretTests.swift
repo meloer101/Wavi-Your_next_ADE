@@ -30,7 +30,7 @@ final class ScrolledCaretTests: XCTestCase {
     let view = view()
     view.scrollUp(lines: 2)
     view.feed(text: "\u{1b}[?25l\u{1b}[?25h")
-    view.updateCursorPosition()
+    // Before the next display update, so `showCursor` itself is what keeps the caret out.
     XCTAssertNil(view.caretView.superview)
   }
 
