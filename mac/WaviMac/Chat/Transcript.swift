@@ -593,14 +593,15 @@ private struct ThinkingGroupView: View {
   }
 }
 
-/// A thought's whole text (Figma 157 ③ A): the small size on S + 7 lines, secondary, right of a hairline.
-private struct ThoughtText: View {
+/// A thought's whole text (Figma 157 ③ A): the small size on S + 7 lines, secondary, right of a hairline. The blank
+/// lines and spaces around its words are left out, so the hairline ends at its last line.
+struct ThoughtText: View {
   let text: String
   @Environment(\.chatSize) private var chatSize
 
   var body: some View {
     let s = ChatSize.points(chatSize)
-    Text(verbatim: text)
+    Text(verbatim: text.trimmingCharacters(in: .whitespacesAndNewlines))
       .font(.system(size: ChatType.small(s)))
       .lineSpacing(ChatType.spacing(ChatType.small(s), line: s + 7))
       .foregroundStyle(.secondary)
