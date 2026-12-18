@@ -2,7 +2,7 @@
 // workspace and starts a terminal in its daemon) checks that 设置 · 外观 takes effect (ROADMAP N4 P4), then quits (0
 // when every check passed). It changes the app's `appearance.*` defaults the way the pane does and puts the values it
 // found back before it quits.
-// - Pure: the Chinese font menu's groups; 行高's 0.05 steps; the preview's rows; the chat's size and column; 对话's fonts (English family,
+// - Pure: the Chinese font menu's groups; 行高's 0.05 steps; the preview's rows; the chat's size, 行高 and column; 对话's fonts (English family,
 //   Chinese cascade, system font when empty or missing).
 // - A terminal in a window of its own: 字号, 英文字体, 中文字体, 连字 and 行高 reach it at once (cell, rows, family,
 //   cascade); ⌘+ steps from the new size; 读屏模式 puts it in the accessibility tree with its screen as the value.
@@ -24,7 +24,7 @@
 
     private static let keys = [
       "appearance.latinFont", "appearance.cjkFont", "appearance.fontSize", "appearance.lineHeight",
-      "appearance.ligatures", "appearance.screenReader", AppLang.key, ChatSize.key,
+      "appearance.ligatures", "appearance.screenReader", AppLang.key, ChatSize.key, ChatLineHeight.key,
     ]
 
     static func scheduleIfRequested(
@@ -155,6 +155,12 @@
             ChatColumn.width(.medium, inspectorOpen: false), ChatColumn.width(.wide, inspectorOpen: true),
           ] == [680, 600, 960, 1280] && ChatColumn.width(.full, inspectorOpen: false) == .infinity,
         "13: \(ChatSize.points(13)) on \(ChatSize.lineHeight(13)), composer at 16: \(composer.font?.pointSize ?? 0)")
+
+      let lines = [1.65, 2.0, 1.0, 9].map { ChatType.bodyLine(14, $0) }
+      let gaps = [1.65, 2.0, 1.0].map { ChatFont.bodySpacing(14, $0) }
+      check(
+        "对话 · 行高 at 14: the agent's lines 23 by default, 28 at 2.0, 14 at 1.0, 23 out of range; the user's gaps 3, 8, 0",
+        lines == [23, 28, 14, 23] && gaps == [3, 8, 0], "lines \(lines), gaps \(gaps)")
       return results
     }
 

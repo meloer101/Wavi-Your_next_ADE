@@ -190,16 +190,21 @@ extension TodoState {
 /// The transcript's two type styles (Figma `Wavi/Transcript/Regular`, `Wavi/Code/Regular`; code in SF Mono, the system's
 /// monospaced face). The body is `chatBodyFont()`, which takes 设置 · 外观's 字重.
 enum ChatFont {
-  /// 13 pt text on 19 pt lines.
-  static let bodySpacing: CGFloat = 3
+  /// The user's messages: 3 pt between lines at 对话 · 行高's default, moved by as much as the setting moves the agent's
+  /// body lines (`ChatType.bodyLine`).
+  static func bodySpacing(_ s: CGFloat, _ ratio: Double) -> CGFloat {
+    max(0, 3 + ChatType.bodyLine(s, ratio) - ChatType.bodyLine(s, ChatLineHeight.standard))
+  }
   static let code = Font.system(size: 12, design: .monospaced)
 }
 
 /// The agent's words' type scale (PRD v1.351, Figma 159 「默认排版规格」): every size, line and gap follows the body size
 /// S (设置 · 外观's 对话字号, 14 by default), so the user's size keeps the whole scale in step.
 enum ChatType {
-  /// Body lines: S × 1.65 (23 at 14).
-  static func bodyLine(_ s: CGFloat) -> CGFloat { (s * 1.65).rounded() }
+  /// Body lines: S × 对话 · 行高 (1.65 by default: 23 at 14).
+  static func bodyLine(_ s: CGFloat, _ ratio: Double) -> CGFloat {
+    (s * CGFloat(ChatLineHeight.valid(ratio))).rounded()
+  }
   /// Tables, callout titles, the lines of steps and thinking: S − 1 on S + 6 (13 / 20).
   static func small(_ s: CGFloat) -> CGFloat { s - 1 }
   static func smallLine(_ s: CGFloat) -> CGFloat { s + 6 }
@@ -240,6 +245,20 @@ private struct ChatBodyFont: ViewModifier {
       ChatFontProbe.drawn[weight, default: 0] += 1
     #endif
     return content.font(.system(size: ChatSize.points(size), weight: ChatWeight.font(weight)))
+  }
+}
+
+extension View {
+  /// The user's message lines (`ChatFont.bodySpacing`) at 设置 · 外观's 对话字号 and 行高.
+  func chatMessageLineSpacing() -> some View { modifier(ChatMessageLineSpacing()) }
+}
+
+private struct ChatMessageLineSpacing: ViewModifier {
+  @Environment(\.chatSize) private var size
+  @Environment(\.chatLineHeight) private var ratio
+
+  func body(content: Content) -> some View {
+    content.lineSpacing(ChatFont.bodySpacing(ChatSize.points(size), ratio))
   }
 }
 

@@ -134,6 +134,17 @@ enum ChatSize {
   static func lineHeight(_ size: Double) -> CGFloat { (points(size) * 19 / 13).rounded() }
 }
 
+/// 对话 · 行高 (PRD v1.355): the agent's body lines as a multiple of 对话字号, v1.351's 1.65 by default; the user's
+/// messages move by as much (`ChatFont.bodySpacing`). Headings, small lines, code and the composer keep their own.
+/// The native app's own setting, like 对话's fonts: the settings file shared with Electron has no such field.
+enum ChatLineHeight {
+  static let key = "appearance.chat.lineHeight"
+  static let standard = 1.65
+
+  /// 1.0–2.2, the 行高 menu's range; the default for anything else.
+  static func valid(_ value: Double) -> Double { (1.0...2.2).contains(value) ? value : standard }
+}
+
 /// 对话宽度 (map.ts `CHAT_COLUMN`): the chat column. 窄 is 138A's 680 (600 with the right panel open), 中 and 宽
 /// Electron's 960 and 1280, 铺满 the whole session column.
 enum ChatColumn {
@@ -157,6 +168,8 @@ extension EnvironmentValues {
   @Entry var chatCJKFont = ChatTypeface.defaultCJK
   /// 设置 · 外观's 对话字号 (ChatSize), set by the main window.
   @Entry var chatSize = ChatSize.standard
+  /// 设置 · 外观's 对话 行高 (ChatLineHeight), set by the main window.
+  @Entry var chatLineHeight = ChatLineHeight.standard
   /// 设置 · 外观's 对话宽度 (ChatColumn), set by the main window.
   @Entry var chatWidth = AppSettings.defaults.appearance.chat.width
 }
@@ -172,6 +185,7 @@ struct AppearancePane: View {
   @AppStorage(ChatTypeface.latinKey) private var chatLatinFont = ChatTypeface.defaultLatin
   @AppStorage(ChatTypeface.cjkKey) private var chatCJKFont = ChatTypeface.defaultCJK
   @AppStorage(ChatSize.key) private var chatSize = ChatSize.standard
+  @AppStorage(ChatLineHeight.key) private var chatLineHeight = ChatLineHeight.standard
   @AppStorage(ChatWeight.key) private var chatWeight = AppSettings.defaults.appearance.chat.fontWeight
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   @AppStorage("appearance.screenReader") private var screenReader = AppSettings.defaults.appearance.screenReader
@@ -233,6 +247,9 @@ struct AppearancePane: View {
         }
         SettingsRow(label: "对话字号") {
           numberMenu("chatSize", Self.chatSizes, selection: $chatSize)
+        }
+        SettingsRow(label: "行高") {
+          numberMenu("chatLineHeight", Self.lineHeights(current: chatLineHeight), selection: $chatLineHeight)
         }
         SettingsRow(label: "字重") {
           Picker("字重", selection: $chatWeight) {
@@ -349,7 +366,7 @@ struct AppearancePane: View {
     case "latinFont", "chatLatinFont": String(ui: "英文字体")
     case "cjkFont", "chatCJKFont": String(ui: "中文字体")
     case "fontSize": String(ui: "字号")
-    case "lineHeight": String(ui: "行高")
+    case "lineHeight", "chatLineHeight": String(ui: "行高")
     case "chatSize": String(ui: "对话字号")
     case "chatWidth": String(ui: "对话宽度")
     default: id

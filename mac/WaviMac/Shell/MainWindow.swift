@@ -27,6 +27,8 @@ struct MainWindow: View {
   @AppStorage(ChatWeight.key) private var chatWeight = 400
   /// 设置 · 外观's 对话字号 and 对话宽度, handed down to the chat (ChatSize, ChatColumn).
   @AppStorage(ChatSize.key) private var chatSize = ChatSize.standard
+  /// 设置 · 外观's 对话 行高, handed down to the messages (ChatLineHeight).
+  @AppStorage(ChatLineHeight.key) private var chatLineHeight = ChatLineHeight.standard
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   /// 设置 · 外观's 对话 英文字体 / 中文字体, handed down to the messages (ChatTypeface).
   @AppStorage(ChatTypeface.latinKey) private var chatLatinFont = ChatTypeface.defaultLatin
@@ -244,6 +246,7 @@ struct MainWindow: View {
       // 设置 · 外观 · 界面语言: every Text in the window looks its string up in it.
       .environment(\.locale, AppLang.locale(AppLang.shared.lang))
       .environment(\.chatSize, chatSize)
+      .environment(\.chatLineHeight, chatLineHeight)
       .environment(\.chatWidth, chatWidth)
       .environment(\.chatLatinFont, chatLatinFont)
       .environment(\.chatCJKFont, chatCJKFont)

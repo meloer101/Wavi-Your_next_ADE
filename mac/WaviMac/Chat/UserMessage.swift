@@ -288,13 +288,13 @@ private struct FoldedBubble: View {
   }
 
   private func probe(_ text: String) -> some View {
-    Text(verbatim: text).chatMessageFont().lineSpacing(ChatFont.bodySpacing).fixedSize()
+    Text(verbatim: text).chatMessageFont().chatMessageLineSpacing().fixedSize()
   }
 
   private var words: some View {
     Text(verbatim: text)
       .chatMessageFont()
-      .lineSpacing(ChatFont.bodySpacing)
+      .chatMessageLineSpacing()
       .textSelection(.enabled)
       .fixedSize(horizontal: false, vertical: true)
   }
@@ -324,7 +324,7 @@ private struct InlineEdit: View {
       TextField("编辑消息", text: $text, axis: .vertical)
         .textFieldStyle(.plain)
         .chatBodyFont()
-        .lineSpacing(ChatFont.bodySpacing)
+        .chatMessageLineSpacing()
         .focused($focused)
         .onSubmit(save)
         .onKeyPress(.escape) {
