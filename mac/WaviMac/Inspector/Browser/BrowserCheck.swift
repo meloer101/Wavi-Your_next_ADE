@@ -269,16 +269,48 @@
         tagged && portShown && drawn?.selected == [":\(server.port) check"], "drawn \(String(describing: drawn))")
       pages.fixedPorts = nil
 
-      // 6. The phone toggle lays the page out 375 wide.
+      // 6. The phone toggle: the view is 375 wide; a page without a viewport meta is laid out 980 wide and zoomed to
+      // fit (Electron's mobile emulation), one with `width=device-width` 375. An agent's click and 标注's element
+      // question go through the zoom: a target at CSS x 600–800 is inside the 375-point view.
       let desktop = pages.webView(main)?.frame.width ?? -1
       pages.setMobile(main, true)
       let narrow = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - 375) < 1 } ?? false }
-      let inner = await js(main, "return innerWidth")
+      let wide = await wait(ms: 3000) { (pages.webView(main)?.pageZoom ?? 1) < 0.5 }
+      let innerNoMeta = await js(main, "return innerWidth")
+      _ = await js(
+        main,
+        "const t = document.createElement('div'); t.id = 'target';"
+          + " t.style = 'position:fixed;left:600px;top:20px;width:200px;height:100px;background:#ccc';"
+          + " t.onclick = () => { window.hit = 'yes' }; document.body.append(t); return 1")
+      var clicked = "no page"
+      var box = "no element"
+      if let view = pages.webView(main) {
+        BrowserAgentRunner.click(view, at: CGPoint(x: 700, y: 70))
+        try? await Task.sleep(for: .milliseconds(300))
+        clicked = await js(main, "return window.hit ?? 'missed'")
+        let zoom = view.pageZoom
+        let found = await BrowserAnnotateQuery.element(view, at: CGPoint(x: 700 * zoom, y: 70 * zoom), worktree: main)
+        if let found {
+          box = "\(found.box.x) \(found.box.y) \(found.box.width) \(found.box.height) at zoom \(zoom)"
+          let expected = (x: 600 * zoom, width: 200 * zoom)
+          if abs(found.box.x - expected.x) > 1.5 || abs(found.box.width - expected.width) > 1.5 { box = "wrong " + box }
+        }
+      }
+      pages.navigate(main, "\(base)/phone")
+      let phoneShown = await shown(main, "\(base)/phone")
+      let fit = await wait(ms: 3000) { pages.webView(main)?.pageZoom == 1 }
+      let innerMeta = await js(main, "return innerWidth")
       pages.setMobile(main, false)
-      let restored = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - desktop) < 1 } ?? false }
+      let restored = await wait(ms: 3000) {
+        pages.webView(main).map { abs($0.frame.width - desktop) < 1 && $0.pageZoom == 1 } ?? false
+      }
       check(
-        "手机视口 lays the page out 375 wide, and back", narrow && inner == "375" && restored,
-        "desktop \(desktop), mobile innerWidth \(inner), now \(pages.webView(main)?.frame.width ?? -1)")
+        "手机视口 is 375 wide: a page without a viewport meta laid out at 980, one with device-width at 375, and back",
+        narrow && wide && innerNoMeta == "980" && phoneShown && fit && innerMeta == "375" && restored,
+        "desktop \(desktop), no meta \(innerNoMeta), meta \(innerMeta), now \(pages.webView(main)?.frame.width ?? -1)")
+      check(
+        "under the phone viewport's zoom an agent's click and 标注's element question hit the CSS target",
+        clicked == "\"yes\"" && !box.hasPrefix("wrong") && box != "no element", "click \(clicked), box \(box)")
 
       // 7. A worktree .html through wavi-file: the stylesheet applied and the module (and its import) ran.
       let id = BrowserRules.worktreeKey(main)
@@ -397,6 +429,8 @@
       "/": "<!doctype html><title>Home</title><h1>home</h1>",
       "/b": "<!doctype html><title>Page B</title><h1>b</h1>",
       "/c": "<!doctype html><title>Page C</title><h1>c</h1>",
+      "/phone":
+        "<!doctype html><meta name=viewport content=\"width=device-width, initial-scale=1\"><title>Phone</title><h1>p</h1>",
     ]
 
     private init(listener: NWListener) { self.listener = listener }

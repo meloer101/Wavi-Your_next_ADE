@@ -15,6 +15,23 @@ public enum BrowserRules {
   public static let maxUrlLength = 8192
   /// `MOBILE_WIDTH` (host.ts): the phone viewport.
   public static let mobileWidth = 375
+
+  /// The width a phone lays a page out at, from its viewport meta's `content` (nil: the page has none), as Electron's
+  /// mobile emulation does (host.ts `applyEmulation`): `width=device-width`, or only an initial scale, is the phone's
+  /// own width; `width=<n>` is n (100…10 000); no meta, or one with neither, is 980 (PRD F17 · 浏览器).
+  public static func mobileLayoutWidth(_ content: String?) -> Int {
+    guard let content else { return 980 }
+    var fields: [String: String] = [:]
+    for part in content.split(whereSeparator: { $0 == "," || $0 == ";" }) {
+      let pair = part.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+      if pair.count == 2 { fields[pair[0]] = pair[1] }
+    }
+    if let width = fields["width"] {
+      if width == "device-width" { return mobileWidth }
+      if let number = Double(width), number.isFinite { return min(10000, max(100, Int(number.rounded()))) }
+    }
+    return fields["initial-scale"] != nil ? mobileWidth : 980
+  }
   /// `MAX_PAGES` (host.ts): live pages per window; the least recently shown one beyond this is closed.
   public static let maxPages = 4
   /// `MAX_REMEMBERED` (remembered.ts).

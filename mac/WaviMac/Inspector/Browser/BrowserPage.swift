@@ -44,6 +44,8 @@ final class BrowserPage: NSObject {
   private var requestIndex: [String: Int] = [:]
   private var requestsDropped = 0
   private var observations: [NSKeyValueObservation] = []
+  /// The document's viewport meta `content` (nil: none), reported by the recorder once the document is parsed.
+  private var viewportContent: String?
 
   static let maxConsole = 200
   static let maxRequests = 200
@@ -173,6 +175,9 @@ final class BrowserPage: NSObject {
       updateRequest(str("id")) { $0.status = self.num(message, "status") }
     case "failed":
       updateRequest(str("id")) { $0.failed = str("error").isEmpty ? "failed" : str("error") }
+    case "viewport":
+      viewportContent = message["content"] as? String
+      applyViewport()
     case "resource":
       let status = num("status")
       let failed = message["failed"] as? String
@@ -225,6 +230,15 @@ final class BrowserPage: NSObject {
   }
 
   /// A new document of the main frame: its console starts empty and the refs point into the old one.
+  /// The phone viewport (PRD F17): the page laid out at its phone width (`mobileLayoutWidth`) and zoomed to fit 375,
+  /// as Electron's mobile emulation draws a page without a viewport meta at 980 wide; zoom 1 otherwise.
+  func applyViewport() {
+    let mobile = owner?.state(worktree).mobile ?? false
+    let width = BrowserRules.mobileLayoutWidth(viewportContent)
+    let zoom = mobile ? Double(BrowserRules.mobileWidth) / Double(width) : 1
+    if webView.pageZoom != zoom { webView.pageZoom = zoom }
+  }
+
   private func newDocument() {
     console = []
     refs = [:]

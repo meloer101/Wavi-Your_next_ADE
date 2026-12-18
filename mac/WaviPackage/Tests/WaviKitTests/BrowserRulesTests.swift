@@ -13,6 +13,21 @@ private func list(_ name: String, in value: JSONValue? = v) -> [JSONValue] { val
 private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
 
 @Suite struct BrowserRulesTests {
+  // Swift only: the phone viewport's layout width (Chromium's mobile emulation in the Electron version).
+  @Test func aPhoneLaysAPageOutByItsViewportMeta() {
+    #expect(BrowserRules.mobileLayoutWidth(nil) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("") == 980)
+    #expect(BrowserRules.mobileLayoutWidth("user-scalable=no") == 980)
+    #expect(BrowserRules.mobileLayoutWidth("width=device-width, initial-scale=1") == 375)
+    #expect(BrowserRules.mobileLayoutWidth(" Width = Device-Width ") == 375)
+    #expect(BrowserRules.mobileLayoutWidth("initial-scale=1.0") == 375)
+    #expect(BrowserRules.mobileLayoutWidth("width=600") == 600)
+    #expect(BrowserRules.mobileLayoutWidth("width=1024; initial-scale=1") == 1024)
+    #expect(BrowserRules.mobileLayoutWidth("width=20") == 100)
+    #expect(BrowserRules.mobileLayoutWidth("width=99999") == 10000)
+    #expect(BrowserRules.mobileLayoutWidth("width=wide") == 980)
+  }
+
   // Swift only (review fixes): a request WebKit names no page for is not the main frame; a symlink's target that is a
   // dotfile is not served.
   @Test func aRequestWithoutItsPageIsNotTheMainFrame() {

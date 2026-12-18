@@ -110,6 +110,11 @@ enum BrowserScripts {
         }
         return send0.apply(this, arguments)
       }
+      // The viewport meta, for the phone viewport's layout width (BrowserRules.mobileLayoutWidth).
+      document.addEventListener('DOMContentLoaded', () => {
+        const meta = document.querySelector('meta[name="viewport"]')
+        post({ k: 'viewport', content: meta ? cut(meta.getAttribute('content') || '') : null })
+      })
       // Everything else the page loads (scripts, styles, images, fonts): finished entries of the resource timeline.
       try {
         new PerformanceObserver((list) => {

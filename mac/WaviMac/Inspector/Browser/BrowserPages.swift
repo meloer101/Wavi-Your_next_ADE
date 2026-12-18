@@ -207,6 +207,7 @@ final class BrowserPages {
     var state = state(worktree)
     state.mobile = mobile
     states[worktree] = state
+    pages[worktree]?.applyViewport()
     if BrowserRules.isAllowedUrl(state.url) { remember(worktree, url: state.url, mobile: mobile) }
   }
 
