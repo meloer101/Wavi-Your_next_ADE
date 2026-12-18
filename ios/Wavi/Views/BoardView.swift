@@ -1,5 +1,5 @@
-// 看板 (PRD F22 v1.229, Figma 103 / 103′): the second tab. A segmented 进度 | GitHub at the top — remembered on this phone
-// — and under it the desktop board's two pages. 进度 is the sessions grouped by status, each a card in its status colour:
+// 看板 (PRD F22 v1.229, v1.354; Figma E1 `2647:2074`, E2 `2647:2243`, E3 `2647:2310`): the second tab. A large title with
+// ＋ (a new session), a segmented 进度 | GitHub under it — remembered on this phone — and the desktop board's two pages. 进度 is the sessions grouped by status, each a card in its status colour:
 // sections one under the other on a phone, five equal columns in landscape. GitHub is each project's open issues and PRs
 // through the Mac's gh: a row opens the item, and from there the item can be opened on GitHub or handed to an agent.
 import SwiftUI
@@ -34,6 +34,7 @@ struct BoardView: View {
   /// Which scope is being asked for and whether its answer is still wanted: two taps in a row leave two requests in
   /// flight, and the first one's answer must not land under the second one's tabs (BoardRequest).
   @State private var request = BoardRequest()
+  @State private var creating = false
 
   var body: some View {
     GeometryReader { proxy in
@@ -44,7 +45,8 @@ struct BoardView: View {
           Text("GitHub").tag(BoardPage.github)
         }
         .pickerStyle(.segmented)
-        .frame(width: 176)
+        .frame(maxWidth: landscape ? 240 : .infinity)
+        .padding(.horizontal, Metric.margin)
         .padding(.top, 4)
         .padding(.bottom, 8)
         switch page {
@@ -53,9 +55,20 @@ struct BoardView: View {
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+      // Landscape (E2) gives the five columns the whole height: no title bar.
+      .toolbar(landscape ? .hidden : .visible, for: .navigationBar)
     }
-    .background(Color.bgApp)
-    .toolbar(.hidden, for: .navigationBar)
+    .background(Color(uiColor: .systemGroupedBackground))
+    .navigationTitle("看板")
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        Button { creating = true } label: { Image(systemName: "plus") }
+          .buttonStyle(.glassProminent)
+          .disabled(!connected)
+          .accessibilityLabel("新建会话")
+      }
+    }
+    .sheet(isPresented: $creating) { NewSessionView() }
     .onAppear {
       if let data = fixture?.board, board == nil { board = data }
     }
@@ -360,15 +373,16 @@ struct GitHubList: View {
   var body: some View {
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 0) {
-        HStack(spacing: 24) {
+        // E3: the scopes as capsules, the chosen one filled with the text colour.
+        HStack(spacing: 8) {
           ForEach(BoardScope.allCases, id: \.self) { option in
             Button { scope = option } label: {
-              VStack(spacing: 6) {
-                Text(option.label).font(.ui(.subheadline, medium: option == scope))
-                  .foregroundStyle(option == scope ? Color.textPrimary : Color.textSecondary)
-                Rectangle().fill(option == scope ? Color.textPrimary : Color.clear).frame(height: 2)
-              }
-              .contentShape(Rectangle())
+              Text(option.label).font(.ui(.subheadline, medium: option == scope))
+                .foregroundStyle(option == scope ? Color.bgApp : Color.textPrimary)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 32)
+                .background(option == scope ? Color.textPrimary : Color.fillStrong, in: Capsule())
+                .contentShape(Capsule())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(option == scope ? .isSelected : [])

@@ -198,24 +198,6 @@ struct SectionHeader: View {
   }
 }
 
-/// A quiet subsection label (未提交 / 已提交 in Git · 变更), closer to its rows than to the group above (24 above, 8 below).
-struct GroupHeader: View {
-  let title: String
-  let count: Int
-  var countLabel: String?
-
-  var body: some View {
-    HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text(title).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textSecondary)
-      Text(countLabel ?? "\(count)").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-    }
-    .padding(.horizontal, Metric.margin)
-    .padding(.top, 24)
-    .padding(.bottom, 8)
-    .accessibilityElement(children: .combine)
-  }
-}
-
 /// One row (Session Row `2623:150`): glyph · title · time / the action or status sentence (pink while it waits, red on an
 /// error) / the branch (项目 · 分支 in 等你处理) and the agent's mark. Half opacity while the list is old.
 struct SessionRow: View {
