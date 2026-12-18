@@ -1,6 +1,6 @@
-// Debug builds only: `-WaviMoreBarCheck <out.json>` (with `-WaviPreview`) opens the toolbar's … row (MoreBar.swift,
-// Figma 156C) from inside the app with test icons and quits (0 when every check passed): it lies over the trailing
-// toolbar item, as tall as it, its trailing edge on the item's; it opens; the pointer highlights an icon; a click runs
+// Debug builds only: `-WaviMoreBarCheck <out.json>` (with `-WaviPreview`) opens the toolbar's … column (MoreBar.swift,
+// Figma 156D) from inside the app with test icons and quits (0 when every check passed): it hangs from the trailing
+// toolbar item, as wide as it, its top on the item's, and covers none of the toolbar's other items; it opens; the pointer highlights an icon; a click runs
 // the icon under it and closes the row; a greyed icon does nothing; … closes without running anything; so do Esc and a
 // click outside; closing at once during the animated close tears it down; closed before it opened, it never opens.
 // Events go through the app's own queue (no system-wide input).
@@ -36,7 +36,10 @@
       guard let window = NSApp.windows.first(where: { $0.isVisible && $0.toolbar != nil && $0.canBecomeMain }),
         let last = window.toolbar?.items.compactMap(\.view).filter({ $0.window != nil && $0.frame.width > 0 })
           .max(by: { frame($0).maxX < frame($1).maxX })
-      else { return [Result(check: "… row", pass: false, detail: "no window with a toolbar")] }
+      else {
+        let windows = NSApp.windows.map { "\($0.className) visible \($0.isVisible) \($0.frame)" }
+        return [Result(check: "… column", pass: false, detail: "no window with a toolbar: \(windows)")]
+      }
 
       var ran: [String] = []
       let slots = ["a", "b", "off", "c"].map { name in
@@ -44,15 +47,22 @@
       }
       let count = slots.count
 
-      // Over the trailing item: the capsule's trailing edge on the item's, as tall as it.
+      // Hanging from the trailing item: its sides and top on the item's, reaching down past it.
       MoreBar.show(slots, from: last)
       await settle(0.7)
       let item = frame(last)
       let capsule = MoreBar.shown?.frame(in: window) ?? .zero
       check(
-        "over the trailing item: its trailing edge, top and bottom on the item's",
-        abs(capsule.maxX - item.maxX) < 1 && abs(capsule.minY - item.minY) < 1 && abs(capsule.maxY - item.maxY) < 1,
+        "hangs from the trailing item: its sides and top on the item's, longer than it",
+        abs(capsule.minX - item.minX) < 1 && abs(capsule.maxX - item.maxX) < 1 && abs(capsule.maxY - item.maxY) < 1
+          && capsule.height > item.height * CGFloat(count),
         "capsule \(capsule) · item \(item)")
+      let others = (window.toolbar?.items ?? []).compactMap(\.view)
+        .filter { $0 !== last && $0.window != nil && $0.frame.width > 0 && !$0.isHidden }.map(frame)
+      check(
+        "it covers none of the toolbar's other items",
+        capsule.width > 0 && !others.contains { $0.intersects(capsule.insetBy(dx: 1, dy: 1)) },
+        "capsule \(capsule) · others \(others)")
       check("it opens", MoreBar.shown?.model.open == true, "open \(String(describing: MoreBar.shown?.model.open))")
       check("one panel", window.childWindows?.count == 1, "child windows \(window.childWindows?.count ?? 0)")
 
@@ -60,12 +70,10 @@
         check("the pointer and clicks", false, "no panel")
         return results
       }
-      // Slot `index`'s centre in the panel (… is `count`).
+      // Slot `index`'s centre in the panel (… is `count`, at the top).
       let slot = { (index: Int) -> NSPoint in
-        let fromTrailing = CGFloat(count - index) + 0.5
-        return NSPoint(
-          x: panel.frame.width - MoreBar.inset - fromTrailing * MoreBar.slot,
-          y: panel.frame.height / 2)
+        let row = CGFloat(index == count ? 0 : index + 1) + 0.5
+        return NSPoint(x: panel.frame.width / 2, y: panel.frame.height - MoreBar.inset - row * MoreBar.slot)
       }
       move(panel, to: slot(1))
       await settle(0.15)

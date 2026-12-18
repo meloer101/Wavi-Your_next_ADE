@@ -1,6 +1,7 @@
 // The session screen's toolbar (Figma 138A): the worktree's session tabs on the leading side; on the trailing side
 // 恢复后发送“继续” and the usage meter (Usage/, Figma 139J), the git split button, the `run` script and …, which opens
-// into a row of icons over itself (MoreBar.swift, Figma 156C): the six right-panel views, the paperclip and 移到新窗口.
+// into a column of icons down from itself (MoreBar.swift, Figma 156D): the six right-panel views, the paperclip and
+// 移到新窗口.
 // Toolbar items, so the system draws the glass and its shadows. A tab turns into a field
 // for its name on a double click or 重命名… (Figma 140F); + opens the agent menu (141J), a tab's menu has 在右侧分屏
 // and 移到新窗口 (141K), and a tab drags to reorder, into the panes (141L) or out of the window into a new one (142B). A
@@ -199,8 +200,8 @@ private struct ShownRunScript: ToolbarContent {
   }
 }
 
-/// … (Figma 156A / 156C, PRD v1.350): tinted while one of the right panel's views is open; a click opens its row
-/// (MoreBar.swift) over the button. The icons are built at the click, for the session shown then: the open view is
+/// … (Figma 156A / 156D, PRD v1.350 / v1.353): tinted while one of the right panel's views is open; a click opens its
+/// column (MoreBar.swift) down from the button. The icons are built at the click, for the session shown then: the open view is
 /// tinted, and 移到新窗口 is greyed when the window cannot move a session out now (the palette, a sheet or a close
 /// confirmation in front, or no room for another window).
 private struct MoreButton: View {
@@ -225,7 +226,7 @@ private struct MoreButton: View {
     .onAppear { if self.anchor == nil { self.anchor = anchor } }
     #if DEBUG
       .task {
-        // `-WaviMoreBar YES`: the row opens 2 s after the button shows, for the screenshot (156C); `-WaviMoreBar 0.9`:
+        // `-WaviMoreBar YES`: the column opens 2 s after the button shows, for the screenshot (156D); `-WaviMoreBar 0.9`:
         // after that many seconds, so a snapshot catches it opening.
         guard let raw = UserDefaults.standard.string(forKey: "WaviMoreBar") else { return }
         try? await Task.sleep(for: .seconds(Double(raw) ?? 2))
