@@ -68,6 +68,7 @@ import Testing
       .table(header: ["检查", "状态"], alignments: [.leading, .leading], rows: [["vitest", "已验证"]]),
     ])
   #expect(ChatMarkdown.blocks("a | b | c\n|---|---|") == [.paragraph("a | b | c\n|---|---|")])
+  #expect(ChatMarkdown.blocks("说明\nfoo |\n---") == [.paragraph("说明\nfoo |"), .rule])
   #expect(ChatMarkdown.blocks("```\nunclosed") == [.code(language: nil, code: "unclosed")])
   #expect(
     ChatMarkdown.blocks("- a\n\n- b") == [
