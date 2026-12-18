@@ -1412,7 +1412,9 @@ extension TerminalView {
         let buffer = terminal.displayBuffer
         let vy = buffer.yBase + buffer.y
         
-        if vy >= buffer.yDisp + buffer.rows {
+        // Wavi: no caret while the view is scrolled up into the scrollback, as Ghostty draws it: the caret follows the
+        // program's live cursor, so over the scrollback it hopped across old lines as an agent redrew its screen.
+        if vy >= buffer.yDisp + buffer.rows || buffer.yDisp < buffer.yBase {
             caretView.removeFromSuperview()
             return
         } else if terminal.cursorHidden == false && caretView.superview != self {

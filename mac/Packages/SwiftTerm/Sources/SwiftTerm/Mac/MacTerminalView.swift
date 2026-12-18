@@ -1484,7 +1484,9 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     }
     
     open func showCursor(source: Terminal) {
-        if caretView.superview == nil {
+        // Wavi: a view scrolled up into the scrollback shows no caret (`updateCursorPosition`).
+        let buffer = terminal.displayBuffer
+        if caretView.superview == nil && buffer.yDisp >= buffer.yBase {
             addSubview(caretView)
         }
     }
