@@ -85,12 +85,13 @@ struct InlineText: View {
   var line: CGFloat?
   var weight: NSFont.Weight?
   @Environment(\.chatSize) private var chatSize
+  @Environment(\.chatLineHeight) private var lineHeight
   @Environment(\.colorScheme) private var scheme
 
   var body: some View {
     let s = ChatSize.points(chatSize)
     let points = size ?? s
-    let spacing = ChatType.spacing(points, line: line ?? ChatType.bodyLine(s))
+    let spacing = ChatType.spacing(points, line: line ?? ChatType.bodyLine(s, lineHeight))
     let drawn = Self.text(text, size: points, favicons: Favicons.shared, dark: scheme == .dark)
     drawn
       .modifier(MessageFontModifier(points: size, weight: weight))
