@@ -692,7 +692,7 @@ struct MainWindow: View {
         sessionContent(id, inPane: inPane, shown: shown)
       }
       if inspector != nil {
-        InspectorPanel(view: inspectorBinding, width: $panelWidth, context: inspectorContext)
+        InspectorPanel(view: inspectorBinding, width: $panelWidth, context: inspectorContext, panes: panes)
           .background(GitPanelAnchor())
           .environment(\.inspectorActions, inspectorActions)
           .padding(.top, 4)
