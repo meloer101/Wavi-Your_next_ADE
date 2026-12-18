@@ -47,7 +47,8 @@
 
       // `-WaviMoreBarFullScreen YES`: the same checks with the window in full screen, whose toolbar is a window of its own
       // at the screen's top edge.
-      if UserDefaults.standard.bool(forKey: "WaviMoreBarFullScreen"), !window.styleMask.contains(.fullScreen) {
+      let wantsFullScreen = UserDefaults.standard.bool(forKey: "WaviMoreBarFullScreen")
+      if wantsFullScreen, !window.styleMask.contains(.fullScreen) {
         NSApp.activate()
         // `-WaviMoreBarScreen 1`: on that screen (an external display, where the toolbar reaches the top edge).
         let index = UserDefaults.standard.integer(forKey: "WaviMoreBarScreen")
@@ -59,10 +60,12 @@
         window.toggleFullScreen(nil)
         for _ in 0..<40 where !window.styleMask.contains(.fullScreen) { await settle(0.25) }
         await settle(1.5)
-        guard window.styleMask.contains(.fullScreen) else {
-          return [Result(check: "full screen", pass: false, detail: "the window did not go full screen")]
-        }
       }
+      if wantsFullScreen, !window.styleMask.contains(.fullScreen) {
+        return [Result(check: "full screen", pass: false, detail: "the window did not go full screen")]
+      }
+      // The … button's own anchor, as a click opens the column; the item itself when that button is another window's.
+      let opener = button?.view.flatMap { $0.window === last.window ? $0 : nil } ?? last
       // In full screen the toolbar is drawn in a window of its own, and the column is that window's child.
       let host = last.window ?? window
       let mode = window.styleMask.contains(.fullScreen) ? "full screen" : "windowed"
@@ -74,7 +77,7 @@
 
       // Hanging from the trailing item: its sides and top on the item's, reaching down past it. Opened from the …
       // button, as a click opens it.
-      MoreBar.show(slots, from: button?.view ?? last)
+      MoreBar.show(slots, from: opener)
       await settle(0.7)
       let item = frame(last)
       let capsule = MoreBar.shown?.frame(in: host) ?? .zero
@@ -82,7 +85,7 @@
         "hangs from the trailing item: its sides and top on the item's, longer than it",
         abs(capsule.minX - item.minX) < 1 && abs(capsule.maxX - item.maxX) < 1 && abs(capsule.maxY - item.maxY) < 1
           && capsule.height > item.height * CGFloat(count),
-        "\(mode) · from \(button?.view == nil ? "the item" : "the button") · capsule \(capsule) · item \(item)")
+        "\(mode) · from \(opener === last ? "the item" : "the button") · capsule \(capsule) · item \(item)")
       let others = (window.toolbar?.items ?? []).compactMap(\.view)
         .filter { $0 !== last && $0.window != nil && $0.frame.width > 0 && !$0.isHidden }.map(frame)
       check(
@@ -115,26 +118,26 @@
       await settle(0.5)
       check("a click runs the icon under it and closes", ran == ["b"] && MoreBar.shown == nil, "ran \(ran)")
 
-      MoreBar.show(slots, from: last)
+      MoreBar.show(slots, from: opener)
       await settle(0.7)
       click(panelOf(host), at: slot(count))
       await settle(0.5)
       check("… closes without running anything", ran == ["b"] && MoreBar.shown == nil, "ran \(ran)")
 
-      MoreBar.show(slots, from: last)
+      MoreBar.show(slots, from: opener)
       await settle(0.7)
       press(window, 53)
       await settle(0.5)
       check("Esc closes", ran == ["b"] && MoreBar.shown == nil, "ran \(ran)")
 
-      MoreBar.show(slots, from: last)
+      MoreBar.show(slots, from: opener)
       await settle(0.7)
       click(window, at: NSPoint(x: window.frame.width / 2, y: window.frame.height / 2))
       await settle(0.5)
       check("a click outside closes", ran == ["b"] && MoreBar.shown == nil, "ran \(ran)")
 
       // Closing at once while the animated close runs (the window resizing or losing the keyboard then).
-      MoreBar.show(slots, from: last)
+      MoreBar.show(slots, from: opener)
       await settle(0.7)
       MoreBar.close()
       MoreBar.close(now: true)
@@ -144,7 +147,7 @@
         "child windows \(host.childWindows?.count ?? 0)")
 
       // Closed in the same turn it opened: it never springs open.
-      MoreBar.show(slots, from: last)
+      MoreBar.show(slots, from: opener)
       let bar = MoreBar.shown
       MoreBar.close()
       await settle(0.1)
