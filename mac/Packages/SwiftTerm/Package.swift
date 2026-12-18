@@ -10,6 +10,8 @@
 //   kitty keyboard's `CSI ? u` restored the cursor. `Tests/SwiftTermTests` covers it (`swift test`, in mac/check.sh).
 // - `Terminal.scroll` leaves a view scrolled up into the scrollback in place while output arrives (its `userScrolling`
 //   flag was never set). `Tests/SwiftTermTests` covers it.
+// - A view scrolled up into the scrollback shows no caret (`updateCursorPosition`, `showCursor`), as Ghostty draws it.
+//   `Tests/SwiftTermTests` covers it.
 import PackageDescription
 
 let package = Package(
