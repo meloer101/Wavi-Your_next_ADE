@@ -149,6 +149,12 @@ final class BrowserPage: NSObject {
 
   fileprivate func received(_ body: Any) {
     guard let message = body as? [String: Any], let kind = message["k"] as? String else { return }
+    if kind == "batch" {
+      for item in message["items"] as? [Any] ?? [] where (item as? [String: Any])?["k"] as? String != "batch" {
+        received(item)
+      }
+      return
+    }
     let str = { (key: String) in message[key] as? String ?? "" }
     let num = { (key: String) in (message[key] as? NSNumber)?.intValue ?? 0 }
     switch kind {
