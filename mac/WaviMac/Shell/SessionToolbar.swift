@@ -223,7 +223,12 @@ private struct MoreButton: View {
     .background(MenuAnchor(box: anchor))
     .tint(open.map(Self.views.contains) == true ? .accentColor : .primary)
     .foregroundStyle(.tint)
-    .onAppear { if self.anchor == nil { self.anchor = anchor } }
+    .onAppear {
+      if self.anchor == nil { self.anchor = anchor }
+      #if DEBUG
+        MoreBarCheck.button = anchor
+      #endif
+    }
     #if DEBUG
       .task {
         // `-WaviMoreBar YES`: the column opens 2 s after the button shows, for the screenshot (156D); `-WaviMoreBar 0.9`:

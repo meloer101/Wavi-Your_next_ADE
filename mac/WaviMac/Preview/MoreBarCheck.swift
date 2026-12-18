@@ -9,6 +9,9 @@
 
   @MainActor
   enum MoreBarCheck {
+    /// The … button's anchor, so the column opens from where a click opens it.
+    static var button: MenuAnchor.Box?
+
     private struct Result: Encodable {
       let check: String
       let pass: Bool
@@ -17,7 +20,8 @@
 
     static func scheduleIfRequested(_ defaults: UserDefaults = .standard) {
       guard let path = defaults.string(forKey: "WaviMoreBarCheck") else { return }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+      // 3.5 s: a window restored to full screen has finished going there.
+      DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) {
         Task { @MainActor in
           let results = await run()
           let encoder = JSONEncoder()
@@ -41,22 +45,44 @@
         return [Result(check: "… column", pass: false, detail: "no window with a toolbar: \(windows)")]
       }
 
+      // `-WaviMoreBarFullScreen YES`: the same checks with the window in full screen, whose toolbar is a window of its own
+      // at the screen's top edge.
+      if UserDefaults.standard.bool(forKey: "WaviMoreBarFullScreen"), !window.styleMask.contains(.fullScreen) {
+        NSApp.activate()
+        // `-WaviMoreBarScreen 1`: on that screen (an external display, where the toolbar reaches the top edge).
+        let index = UserDefaults.standard.integer(forKey: "WaviMoreBarScreen")
+        if index > 0, NSScreen.screens.indices.contains(index) {
+          let screen = NSScreen.screens[index].visibleFrame
+          window.setFrame(CGRect(x: screen.minX + 40, y: screen.minY + 40, width: 1440, height: 900), display: true)
+          await settle(0.5)
+        }
+        window.toggleFullScreen(nil)
+        for _ in 0..<40 where !window.styleMask.contains(.fullScreen) { await settle(0.25) }
+        await settle(1.5)
+        guard window.styleMask.contains(.fullScreen) else {
+          return [Result(check: "full screen", pass: false, detail: "the window did not go full screen")]
+        }
+      }
+      // In full screen the toolbar is drawn in a window of its own, and the column is that window's child.
+      let host = last.window ?? window
+      let mode = window.styleMask.contains(.fullScreen) ? "full screen" : "windowed"
       var ran: [String] = []
       let slots = ["a", "b", "off", "c"].map { name in
         MoreBarSlot(title: name, symbol: "circle", enabled: name != "off") { ran.append(name) }
       }
       let count = slots.count
 
-      // Hanging from the trailing item: its sides and top on the item's, reaching down past it.
-      MoreBar.show(slots, from: last)
+      // Hanging from the trailing item: its sides and top on the item's, reaching down past it. Opened from the …
+      // button, as a click opens it.
+      MoreBar.show(slots, from: button?.view ?? last)
       await settle(0.7)
       let item = frame(last)
-      let capsule = MoreBar.shown?.frame(in: window) ?? .zero
+      let capsule = MoreBar.shown?.frame(in: host) ?? .zero
       check(
         "hangs from the trailing item: its sides and top on the item's, longer than it",
         abs(capsule.minX - item.minX) < 1 && abs(capsule.maxX - item.maxX) < 1 && abs(capsule.maxY - item.maxY) < 1
           && capsule.height > item.height * CGFloat(count),
-        "capsule \(capsule) · item \(item)")
+        "\(mode) · from \(button?.view == nil ? "the item" : "the button") · capsule \(capsule) · item \(item)")
       let others = (window.toolbar?.items ?? []).compactMap(\.view)
         .filter { $0 !== last && $0.window != nil && $0.frame.width > 0 && !$0.isHidden }.map(frame)
       check(
@@ -64,9 +90,9 @@
         capsule.width > 0 && !others.contains { $0.intersects(capsule.insetBy(dx: 1, dy: 1)) },
         "capsule \(capsule) · others \(others)")
       check("it opens", MoreBar.shown?.model.open == true, "open \(String(describing: MoreBar.shown?.model.open))")
-      check("one panel", window.childWindows?.count == 1, "child windows \(window.childWindows?.count ?? 0)")
+      check("one panel", host.childWindows?.count == 1, "child windows \(host.childWindows?.count ?? 0)")
 
-      guard let panel = window.childWindows?.first else {
+      guard let panel = host.childWindows?.first else {
         check("the pointer and clicks", false, "no panel")
         return results
       }
@@ -91,7 +117,7 @@
 
       MoreBar.show(slots, from: last)
       await settle(0.7)
-      click(panelOf(window), at: slot(count))
+      click(panelOf(host), at: slot(count))
       await settle(0.5)
       check("… closes without running anything", ran == ["b"] && MoreBar.shown == nil, "ran \(ran)")
 
@@ -114,8 +140,8 @@
       MoreBar.close(now: true)
       check(
         "closing at once during the animated close tears it down",
-        MoreBar.shown == nil && window.childWindows?.isEmpty == true,
-        "child windows \(window.childWindows?.count ?? 0)")
+        MoreBar.shown == nil && host.childWindows?.isEmpty == true,
+        "child windows \(host.childWindows?.count ?? 0)")
 
       // Closed in the same turn it opened: it never springs open.
       MoreBar.show(slots, from: last)

@@ -97,7 +97,8 @@ final class MoreBar {
   private init(_ slots: [MoreBarSlot], parent: NSWindow, over button: CGRect) {
     model = MoreBarModel(slots: slots, width: button.width, closedHeight: button.height)
     self.parent = parent
-    panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+    panel = MoreBarPanel(
+      contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     panel.isOpaque = false
     panel.backgroundColor = .clear
     panel.hasShadow = false
@@ -180,6 +181,12 @@ final class MoreBar {
     parent?.removeChildWindow(panel)
     panel.orderOut(nil)
   }
+}
+
+/// The column's panel, kept where it is put: AppKit moves a window that reaches into the menu bar's band down below it,
+/// and in full screen on a display without a notch the toolbar, and the column's top on the button, sit in that band.
+private final class MoreBarPanel: NSPanel {
+  override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
 }
 
 /// The panel's view: it takes the clicks and the pointer itself (a non-activating panel never becomes key, so it tracks
