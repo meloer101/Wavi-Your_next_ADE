@@ -305,7 +305,8 @@ public enum ChatMarkdown {
 
   /// A table's delimiter row (`| --- | :-: |`): each cell's alignment; nil when the line is not one.
   static func delimiterRow(_ line: String) -> [ChatMarkdownAlignment]? {
-    guard line.contains("-") else { return nil }
+    // As on GitHub, a delimiter row has a pipe: a bare `---` under a line is a rule, never a one-column table.
+    guard line.contains("-"), line.contains("|") else { return nil }
     let cells = cells(line)
     guard !cells.isEmpty else { return nil }
     var out: [ChatMarkdownAlignment] = []
