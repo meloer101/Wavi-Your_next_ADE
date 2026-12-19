@@ -667,8 +667,7 @@ private struct SectionHeader<Menu: View>: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
           .contentShape(.rect)
       }
-      // The pane starts on the session pills' leading edge, 4 in from the title's frame.
-      .buttonStyle(StateButtonStyle(shape: .rounded(6), bleed: EdgeInsets(top: 0, leading: -4, bottom: 0, trailing: 0)))
+      .buttonStyle(.plain)  // plain: the whole header row draws its hover pane (below)
       if let count {
         Text(verbatim: "\(count)")
           .monospacedDigit()
@@ -714,6 +713,14 @@ private struct SectionHeader<Menu: View>: View {
     .font(.system(size: 11, weight: .bold))
     // The system's header row is taller than 138A2's 34 pt and puts the name 2 pt low.
     .offset(y: -2)
+    // Hovering anywhere on the row lays one pane under all of it, + … and ⌄ included, on the session pills' edges (4
+    // in from the title's frame; the chevron's 16 trailing padding outside it). Inside the system's header cell, which
+    // clips: after the 2 pt lift, 3 in from the cell's top and bottom, so its rounded corners show.
+    .background {
+      if hovering || StateButtonStyle.hoverAll {
+        StatePane(shape: .rounded(6)).padding(.leading, 4).padding(.trailing, 16).padding(.vertical, 3)
+      }
+    }
     .onHover { hovering = $0 }
   }
 }
