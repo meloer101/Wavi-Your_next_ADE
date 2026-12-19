@@ -1,12 +1,12 @@
-// The built-in browser's pages (PRD F17 · 浏览器; src/main/browser/host.ts, remembered.ts, store.ts and
-// state/link-actions.ts): one page per worktree, at most four live (the least recently shown one beyond that is closed
-// and only its address kept), each worktree's address and phone toggle remembered in `<profile>/browser.json`. This
-// is also the app's one way to open an address in the right panel: a port tag, 创建 PR / 打开 PR (PrPage) and a link
-// in a session's terminal load it in the worktree's page and post `showRequest`, which the window showing the session
-// (else the one with the keyboard) answers by showing the session and the panel's 浏览器 view (BrowserRequests). A
-// page is one native view, drawn in one window at a time: when two windows' panels show the same worktree, the window
-// that showed it last has it and the other's well stays empty until it is that window's again (`host`). The listening
-// ports come from WaviCore's PortScanner, watched for the sessions of the worktree the view shows.
+// The built-in browser's pages (PRD F17 · 浏览器, v1.356; src/main/browser/host.ts, remembered.ts, store.ts and
+// state/link-actions.ts): each worktree has its tabs (at most `BrowserRules.maxTabs`), one of them current; at most four
+// pages are live across every tab (the least recently shown one beyond that is closed and only its address kept), and
+// each worktree's tabs and phone toggle are remembered in `<profile>/browser.json`. Everything that names a worktree
+// (the address field, 创建 PR / 打开 PR (PrPage), a link in a session's terminal, `wavi browser`) works on its current
+// tab, and the last three post `showRequest`, which the window showing the session (else the one with the keyboard)
+// answers by showing the session and the panel's 浏览器 view (BrowserRequests). A page is one native view, drawn in one
+// window at a time: when two windows' panels show the same worktree, the window that showed it last has it and the
+// other's well stays empty until it is that window's again (`host`).
 import AppKit
 import CryptoKit
 import SwiftUI
@@ -14,15 +14,15 @@ import WaviCore
 import WaviKit
 import WebKit
 
-/// One worktree's page as the view draws it (`BrowserPageState`).
+/// One tab's page as the view draws it (`BrowserPageState`).
 struct BrowserPageState: Equatable {
-  /// "" = nothing opened yet (13E).
+  /// "" = nothing opened yet: a new tab.
   var url = ""
   var title = ""
   var loading = false
   var canGoBack = false
   var canGoForward = false
-  /// The 375-wide phone viewport.
+  /// The 375-wide phone viewport (the worktree's, the same in each of its tabs).
   var mobile = false
   /// The last main-frame load failed: user-facing text.
   var loadError: String?
@@ -34,14 +34,22 @@ struct BrowserPageState: Equatable {
   var documents = 0
 }
 
+/// A worktree's tabs, in order, and the current one.
+struct BrowserTabs: Equatable {
+  var ids: [UUID]
+  var current: UUID
+}
+
 @MainActor
 @Observable
 final class BrowserPages {
   static let shared = BrowserPages()
 
-  /// Each worktree's page as last reported.
-  private(set) var states: [String: BrowserPageState] = [:]
-  /// One line under the toolbar per worktree: a refused address, a blocked pop-up or download.
+  /// Each tab's page as last reported.
+  private(set) var states: [UUID: BrowserPageState] = [:]
+  /// Each worktree's tabs once one of them changed; before that they are read from browser.json (`tabs(_:)`).
+  private(set) var tabLists: [String: BrowserTabs] = [:]
+  /// One line at the bottom per worktree: a refused address, a blocked pop-up or download.
   private(set) var notices: [String: String] = [:]
   /// Bumped to ask the window for the 浏览器 view (and a session).
   private(set) var showRequest: ShowRequest?
@@ -52,8 +60,8 @@ final class BrowserPages {
     let session: String?
   }
 
-  /// ⌘L or ⇧⌘E pressed while a page had the keyboard: the worktree's view answers (focus its address field, toggle
-  /// 标注).
+  /// ⌘L or ⇧⌘E pressed while a page had the keyboard, or a new tab: the worktree's view answers (focus its address
+  /// field, toggle 标注).
   private(set) var keyRequest: KeyRequest?
 
   struct KeyRequest: Equatable {
@@ -62,10 +70,9 @@ final class BrowserPages {
     let action: BrowserAgent.PageAction
   }
 
-  /// Each worktree's 标注, kept until the page loads another document (PRD v1.301).
+  /// Each worktree's 标注 on its current tab, kept until the page loads another document or the tab changes (PRD
+  /// v1.301).
   private(set) var annotations: [String: [BrowserAnnotate.Annotation]] = [:]
-  /// The worktrees whose view is in 标注 (the panel's title row draws its button on).
-  private(set) var annotating: Set<String> = []
   /// The windows whose 浏览器 view shows each worktree's page; the one that showed it last draws it.
   private(set) var hosts = WindowHosts()
 
@@ -88,21 +95,17 @@ final class BrowserPages {
     if next != hosts { hosts = next }
   }
 
-  func setAnnotating(_ worktree: String, _ on: Bool) {
-    guard annotating.contains(worktree) != on else { return }
-    if on { annotating.insert(worktree) } else { annotating.remove(worktree) }
-  }
-
   /// 标注 can start: a page is shown, loaded and without an error.
   func canAnnotate(_ worktree: String) -> Bool {
     let state = state(worktree)
     return !state.url.isEmpty && state.loadError == nil && !state.loading && webView(worktree) != nil
   }
 
-  /// The listening ports of the watched sessions.
-  @ObservationIgnored let scanner: PortScanner
-  @ObservationIgnored private var roots: [PortScanner.Root] = []
-  @ObservationIgnored private var pages: [String: BrowserPage] = [:]
+  @ObservationIgnored private var pages: [UUID: BrowserPage] = [:]
+  /// Tabs read from browser.json and not changed since: their worktree and address (`state(tab:)` before a load).
+  @ObservationIgnored private var restored: [String: BrowserTabs] = [:]
+  @ObservationIgnored private var restoredUrls: [UUID: String] = [:]
+  @ObservationIgnored private var worktreeOfTab: [UUID: String] = [:]
   @ObservationIgnored private var lastExternalAt = 0.0
   @ObservationIgnored private var remembered: [String: BrowserRules.RememberedPage]?
   @ObservationIgnored private var rememberedOrder: [String] = []
@@ -115,53 +118,130 @@ final class BrowserPages {
   @ObservationIgnored var worktreeOf: @MainActor (String) -> String? = { _ in nil }
   /// Where an address that is not the panel's goes (the system browser); the check notes them instead.
   @ObservationIgnored var openOutside: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
-  #if DEBUG
-    /// The check's and the preview's listening ports, instead of the scanner's.
-    @ObservationIgnored var fixedPorts: [ListeningPort]?
-  #endif
 
-  private init() {
-    var rootsOf: () -> [PortScanner.Root] = { [] }
-    scanner = PortScanner(roots: { rootsOf() })
-    rootsOf = { [weak self] in self?.roots ?? [] }
+  private init() {}
+
+  // MARK: - Tabs (PRD v1.356, Figma 160E)
+
+  /// The worktree's tabs: as changed in this run, else from browser.json (one tab per remembered address), else one
+  /// new tab. Reading never changes observed state (the view's body asks), so a tab made here is kept aside.
+  func tabs(_ worktree: String) -> BrowserTabs {
+    if let list = tabLists[worktree] ?? restored[worktree] { return list }
+    let saved = remembered(worktree)
+    let urls = saved?.tabs ?? [""]
+    let ids = urls.map { _ in UUID() }
+    for (id, url) in zip(ids, urls) {
+      restoredUrls[id] = url
+      worktreeOfTab[id] = worktree
+    }
+    let list = BrowserTabs(ids: ids, current: ids[min(saved?.current ?? 0, ids.count - 1)])
+    restored[worktree] = list
+    return list
   }
 
-  // MARK: - Pages
+  /// The tab's title: the page's, else its host, else 新标签页.
+  func title(tab: UUID) -> String {
+    let state = state(tab: tab)
+    if !state.title.isEmpty { return state.title }
+    if let host = WebURL.parse(state.url)?.hostAndPort, !host.isEmpty { return host }
+    return state.url.isEmpty ? String(ui: "新标签页") : state.url
+  }
 
-  func state(_ worktree: String) -> BrowserPageState {
-    if let state = states[worktree] { return state }
-    let saved = remembered(worktree)
-    return BrowserPageState(url: saved?.url ?? "", mobile: saved?.mobile ?? false)
+  /// + : a new tab after the current one, its address field focused.
+  func newTab(_ worktree: String) {
+    var list = tabs(worktree)
+    guard list.ids.count < BrowserRules.maxTabs else { return }
+    let id = UUID()
+    worktreeOfTab[id] = worktree
+    states[id] = BrowserPageState(mobile: state(worktree).mobile)
+    list.ids.insert(id, at: (list.ids.firstIndex(of: list.current) ?? list.ids.count - 1) + 1)
+    list.current = id
+    setTabs(worktree, list)
+    keyRequest = KeyRequest(serial: (keyRequest?.serial ?? 0) + 1, worktree: worktree, action: .focusAddress)
+  }
+
+  func selectTab(_ worktree: String, _ tab: UUID) {
+    var list = tabs(worktree)
+    guard list.ids.contains(tab), list.current != tab else { return }
+    list.current = tab
+    setTabs(worktree, list)
+    shown(worktree)
+  }
+
+  /// × : the tab and its page go; the next one (else the one before) is current. The last tab leaves a new one.
+  func closeTab(_ worktree: String, _ tab: UUID) {
+    var list = tabs(worktree)
+    guard let index = list.ids.firstIndex(of: tab) else { return }
+    let mobile = state(tab: tab).mobile
+    if let page = pages.removeValue(forKey: tab) { page.close() }
+    states[tab] = nil
+    restoredUrls[tab] = nil
+    worktreeOfTab[tab] = nil
+    list.ids.remove(at: index)
+    if list.ids.isEmpty {
+      let id = UUID()
+      worktreeOfTab[id] = worktree
+      states[id] = BrowserPageState(mobile: mobile)
+      list.ids = [id]
+    }
+    if list.current == tab { list.current = list.ids[min(index, list.ids.count - 1)] }
+    setTabs(worktree, list)
+    shown(worktree)
+  }
+
+  /// A change of the worktree's tabs or current tab: the notice and the 标注 were the old tab's.
+  private func setTabs(_ worktree: String, _ list: BrowserTabs) {
+    restored[worktree] = nil
+    if tabLists[worktree] != list { tabLists[worktree] = list }
+    setNotice(worktree, nil)
+    setAnnotations(worktree, [])
+    remember(worktree)
+  }
+
+  private func current(_ worktree: String) -> UUID { tabs(worktree).current }
+
+  // MARK: - Pages (the worktree's current tab)
+
+  func state(_ worktree: String) -> BrowserPageState { state(tab: current(worktree)) }
+
+  func state(tab: UUID) -> BrowserPageState {
+    if let state = states[tab] { return state }
+    let worktree = worktreeOfTab[tab] ?? ""
+    return BrowserPageState(url: restoredUrls[tab] ?? "", mobile: remembered(worktree)?.mobile ?? false)
   }
 
   func notice(_ worktree: String) -> String? { notices[worktree] }
 
-  /// The live view of the worktree's page, if it has one.
-  func webView(_ worktree: String) -> WKWebView? { pages[worktree]?.webView }
+  /// The live view of the worktree's current page, if it has one.
+  func webView(_ worktree: String) -> WKWebView? { pages[current(worktree)]?.webView }
 
-  /// The view shows the worktree: its page comes back from the remembered address when it was closed.
+  /// The view shows the worktree: its current page comes back from its address when it was closed.
   func shown(_ worktree: String) {
-    let page = pages[worktree] ?? reopen(worktree)
+    let tab = current(worktree)
+    let page = pages[tab] ?? reopen(tab)
     page?.lastShown = Date().timeIntervalSince1970
   }
 
   func navigate(_ worktree: String, _ url: String) {
     guard BrowserRules.isAllowedUrl(url) else { return }
-    let page = pages[worktree] ?? create(worktree, scope: BrowserRules.pageScope(url))
+    let tab = current(worktree)
+    let page = pages[tab] ?? create(worktree, tab: tab, scope: BrowserRules.pageScope(url))
     load(page, url)
   }
 
   func back(_ worktree: String) {
-    guard let page = pages[worktree] else {
-      _ = reopen(worktree)
+    let tab = current(worktree)
+    guard let page = pages[tab] else {
+      _ = reopen(tab)
       return
     }
     if page.webView.canGoBack { page.webView.goBack() }
   }
 
   func forward(_ worktree: String) {
-    guard let page = pages[worktree] else {
-      _ = reopen(worktree)
+    let tab = current(worktree)
+    guard let page = pages[tab] else {
+      _ = reopen(tab)
       return
     }
     if page.webView.canGoForward { page.webView.goForward() }
@@ -169,11 +249,12 @@ final class BrowserPages {
 
   /// `hard` (⇧⌘R): past the cache.
   func reload(_ worktree: String, hard: Bool = false) {
-    guard let page = pages[worktree] else {
-      _ = reopen(worktree)
+    let tab = current(worktree)
+    guard let page = pages[tab] else {
+      _ = reopen(tab)
       return
     }
-    let state = state(worktree)
+    let state = state(tab: tab)
     // After a failed load the view has no committed address to reload: load the address again.
     if state.loadError != nil, !state.url.isEmpty {
       load(page, state.url)
@@ -203,12 +284,15 @@ final class BrowserPages {
     if annotations[worktree] ?? [] != list { annotations[worktree] = list.isEmpty ? nil : list }
   }
 
+  /// The phone viewport, for every tab of the worktree.
   func setMobile(_ worktree: String, _ mobile: Bool) {
-    var state = state(worktree)
-    state.mobile = mobile
-    states[worktree] = state
-    pages[worktree]?.applyViewport()
-    if BrowserRules.isAllowedUrl(state.url) { remember(worktree, url: state.url, mobile: mobile) }
+    for tab in tabs(worktree).ids {
+      var state = state(tab: tab)
+      state.mobile = mobile
+      states[tab] = state
+      pages[tab]?.applyViewport()
+    }
+    remember(worktree)
   }
 
   /// 用系统浏览器打开: the page's address, or for a file page the file itself (checked as the handler checks it).
@@ -231,7 +315,8 @@ final class BrowserPages {
 
   // MARK: - Opening from elsewhere (link-actions.ts)
 
-  /// Loads `url` in the worktree's page and shows the panel's 浏览器 view (`openInBrowser`); `session` is shown first.
+  /// Loads `url` in the worktree's current tab and shows the panel's 浏览器 view (`openInBrowser`); `session` is shown
+  /// first.
   func open(_ url: String, worktree: String, session: String? = nil) {
     setNotice(worktree, nil)
     navigate(worktree, url)
@@ -287,43 +372,22 @@ final class BrowserPages {
     return BrowserRules.fileUrl(worktreeId: BrowserRules.worktreeKey(worktree), relativePath: relative)
   }
 
-  // MARK: - Ports (PRD F14)
+  // MARK: - `wavi browser` (BrowserAgentRunner): the worktree's current tab, shown or not
 
-  /// Watches these sessions' process trees; [] stops the scanner.
-  func watch(_ next: [PortScanner.Root]) {
-    let same =
-      next.count == roots.count && zip(next, roots).allSatisfy { $0.sessionId == $1.sessionId && $0.pid == $1.pid }
-    if same { return }
-    roots = next
-    scanner.rootsChanged()
-  }
-
-  /// The ports of a worktree's sessions, each once, sorted (`mergePorts`).
-  func ports(of sessions: [String]) -> [ListeningPort] {
-    #if DEBUG
-      if let fixedPorts { return fixedPorts }
-    #endif
-    return ListeningPorts.merge(sessions.map(scanner.portsOf))
-  }
-
-  /// A port tag's click: its address in the worktree's page.
-  func openPort(_ port: ListeningPort, worktree: String) {
-    setNotice(worktree, nil)
-    navigate(worktree, ListeningPorts.url(port))
-  }
-
-  // MARK: - `wavi browser` (BrowserAgentRunner): the worktree's page, shown or not
-
-  /// The address the worktree's page is on or last had ("" when it never had one).
+  /// The address the worktree's current page is on or last had ("" when it never had one).
   func currentUrl(_ worktree: String) -> String { state(worktree).url }
 
-  /// The worktree's page: live, else its remembered address opened again; nil when it has none. Never shown.
-  func agentPage(_ worktree: String) -> BrowserPage? { pages[worktree] ?? reopen(worktree) }
+  /// The worktree's current page: live, else its address opened again; nil when it has none. Never shown.
+  func agentPage(_ worktree: String) -> BrowserPage? {
+    let tab = current(worktree)
+    return pages[tab] ?? reopen(tab)
+  }
 
   /// A page for `url` in the right data store (made if there is none); its load starts with `agentLoad`.
   func agentPrepare(_ worktree: String, url: String) -> BrowserPage {
     let scope = BrowserRules.pageScope(url)
-    guard let page = pages[worktree] else { return create(worktree, scope: scope) }
+    let tab = current(worktree)
+    guard let page = pages[tab] else { return create(worktree, tab: tab, scope: scope) }
     return page.scope == scope ? page : rescope(page, scope)
   }
 
@@ -343,7 +407,8 @@ final class BrowserPages {
     if view.window == nil {
       let window = parkWindow ?? Self.makeParkWindow()
       parkWindow = window
-      let size = state(page.worktree).mobile ? NSSize(width: CGFloat(BrowserRules.mobileWidth), height: 800) : parkSize
+      let mobile = state(tab: page.tab).mobile
+      let size = mobile ? NSSize(width: CGFloat(BrowserRules.mobileWidth), height: 800) : parkSize
       view.frame = NSRect(origin: .zero, size: size)
       view.autoresizingMask = []
       window.contentView?.addSubview(view)
@@ -382,9 +447,15 @@ final class BrowserPages {
 
   // MARK: - From the pages
 
+  /// Whether the page is its tab's live one (a closed or swapped page may still report).
+  private func owns(_ page: BrowserPage) -> Bool { pages[page.tab] === page }
+
+  /// Whether the page is its worktree's current tab's (the console row, the notice and 标注 are that tab's).
+  private func isCurrent(_ page: BrowserPage) -> Bool { owns(page) && current(page.worktree) == page.tab }
+
   func pageChanged(_ page: BrowserPage, loadError: String??) {
-    guard pages[page.worktree] === page else { return }
-    var state = state(page.worktree)
+    guard owns(page) else { return }
+    var state = state(tab: page.tab)
     let view = page.webView
     let before = state.url
     if let url = view.url?.absoluteString, BrowserRules.isAllowedUrl(url) { state.url = url }
@@ -394,9 +465,9 @@ final class BrowserPages {
     state.canGoForward = view.canGoForward
     state.live = ObjectIdentifier(view)
     if let loadError { state.loadError = loadError }
-    if states[page.worktree] != state { states[page.worktree] = state }
+    if states[page.tab] != state { states[page.tab] = state }
     // A route the page changed itself (pushState, a hash) is remembered too (host.ts `did-navigate-in-page`).
-    if state.url != before { remember(page) }
+    if state.url != before { remember(page.worktree) }
   }
 
   /// The window a page's dialog or file chooser is a sheet on: the one showing it, never the park window.
@@ -406,28 +477,25 @@ final class BrowserPages {
   }
 
   func loadFailed(_ page: BrowserPage, url: String, text: String) {
-    guard pages[page.worktree] === page else { return }
-    var state = state(page.worktree)
+    guard owns(page) else { return }
+    var state = state(tab: page.tab)
     if BrowserRules.isAllowedUrl(url) { state.url = url }
     state.loadError = text
     state.loading = false
     state.console = BrowserAgent.ConsoleSummary()
     state.documents += 1
-    states[page.worktree] = state
-    setAnnotations(page.worktree, [])
+    states[page.tab] = state
+    if isCurrent(page) { setAnnotations(page.worktree, []) }
     // The address is still what the user wants here: a server that is not up yet will be.
-    remember(page)
+    remember(page.worktree)
   }
 
-  func remember(_ page: BrowserPage) {
-    let state = state(page.worktree)
-    if BrowserRules.isAllowedUrl(state.url) { remember(page.worktree, url: state.url, mobile: state.mobile) }
-  }
+  func remember(_ page: BrowserPage) { remember(page.worktree) }
 
   /// A main-frame navigation into the other data store: the same address in a new view of that store.
   func cross(_ page: BrowserPage, to url: String) {
     Task { @MainActor in
-      if self.pages[page.worktree] === page { self.load(page, url) }
+      if self.owns(page) { self.load(page, url) }
     }
   }
 
@@ -441,7 +509,7 @@ final class BrowserPages {
     case .sameView:
       // Next turn: the load may swap (close) this very view.
       Task { @MainActor in
-        if self.pages[page.worktree] === page { self.load(page, url) }
+        if self.owns(page) { self.load(page, url) }
       }
     case .window:
       lastExternalAt = now
@@ -449,27 +517,27 @@ final class BrowserPages {
       lastExternalAt = now
       if let link = URL(string: url) { openOutside(link) }
     case .blocked:
-      setNotice(page.worktree, String(ui: "拦下了页面自己打开的新窗口"))
+      if isCurrent(page) { setNotice(page.worktree, String(ui: "拦下了页面自己打开的新窗口")) }
     }
     return decision
   }
 
   /// A console entry of the page: errors and warnings count in the console row.
   func consoleEntry(_ page: BrowserPage, _ entry: BrowserAgent.ConsoleEntry) {
-    guard pages[page.worktree] === page, entry.level == .error || entry.level == .warning else { return }
-    var state = state(page.worktree)
+    guard owns(page), entry.level == .error || entry.level == .warning else { return }
+    var state = state(tab: page.tab)
     state.console = BrowserAgent.addConsoleEntry(state.console, entry)
-    states[page.worktree] = state
+    states[page.tab] = state
   }
 
   /// A new document: its console starts empty, and the 标注 of the old one go.
   func documentChanged(_ page: BrowserPage) {
-    guard pages[page.worktree] === page else { return }
-    var state = state(page.worktree)
+    guard owns(page) else { return }
+    var state = state(tab: page.tab)
     state.console = BrowserAgent.ConsoleSummary()
     state.documents += 1
-    states[page.worktree] = state
-    setAnnotations(page.worktree, [])
+    states[page.tab] = state
+    if isCurrent(page) { setAnnotations(page.worktree, []) }
   }
 
   func downloadRefused(_ worktree: String, file: String?) {
@@ -479,14 +547,11 @@ final class BrowserPages {
 
   #if DEBUG
     /// `-WaviPreview`: the drawn page of Figma 138J (a sign-in form at localhost:5173/login, from a string, no
-    /// network) and two ports.
+    /// network).
     func showPreview(_ worktree: String) {
-      guard pages[worktree] == nil else { return }
-      fixedPorts = [
-        ListeningPort(port: 5173, pid: 1, host: "localhost", label: "vite"),
-        ListeningPort(port: 6006, pid: 2, host: "localhost", label: "storybook"),
-      ]
-      let page = create(worktree, scope: .local)
+      let tab = current(worktree)
+      guard pages[tab] == nil else { return }
+      let page = create(worktree, tab: tab, scope: .local)
       page.webView.loadHTMLString(BrowserPreview.html, baseURL: URL(string: "http://localhost:5173/login"))
     }
   #endif
@@ -497,54 +562,55 @@ final class BrowserPages {
     guard BrowserRules.isAllowedUrl(url), let link = URL(string: url) else { return }
     let scope = BrowserRules.pageScope(url)
     let page = scope == page.scope ? page : rescope(page, scope)
-    var state = state(page.worktree)
+    var state = state(tab: page.tab)
     state.url = url
     state.loadError = nil
     state.live = ObjectIdentifier(page.webView)
-    states[page.worktree] = state
+    states[page.tab] = state
     page.webView.load(URLRequest(url: link))
   }
 
-  /// The worktree's page from its remembered address; nil when it never had one.
-  private func reopen(_ worktree: String) -> BrowserPage? {
-    guard let saved = remembered(worktree) else { return nil }
-    let page = create(worktree, scope: BrowserRules.pageScope(saved.url))
-    load(page, saved.url)
+  /// The tab's page from its address; nil when it never had one.
+  private func reopen(_ tab: UUID) -> BrowserPage? {
+    let url = state(tab: tab).url
+    guard let worktree = worktreeOfTab[tab], BrowserRules.isAllowedUrl(url) else { return nil }
+    let page = create(worktree, tab: tab, scope: BrowserRules.pageScope(url))
+    load(page, url)
     return page
   }
 
-  /// The same worktree's page in the other data store (history does not carry over).
+  /// The same tab's page in the other data store (history does not carry over).
   private func rescope(_ page: BrowserPage, _ scope: BrowserRules.PageScope) -> BrowserPage {
-    pages[page.worktree] = nil
+    pages[page.tab] = nil
     page.close()
-    let next = create(page.worktree, scope: scope)
+    let next = create(page.worktree, tab: page.tab, scope: scope)
     next.lastShown = page.lastShown
     return next
   }
 
-  private func create(_ worktree: String, scope: BrowserRules.PageScope) -> BrowserPage {
-    evict(keeping: worktree)
-    let page = BrowserPage(worktree: worktree, scope: scope, store: dataStore(worktree, scope), owner: self)
-    pages[worktree] = page
-    var state = state(worktree)
+  private func create(_ worktree: String, tab: UUID, scope: BrowserRules.PageScope) -> BrowserPage {
+    evict(keeping: tab)
+    worktreeOfTab[tab] = worktree
+    let page = BrowserPage(worktree: worktree, tab: tab, scope: scope, store: dataStore(worktree, scope), owner: self)
+    pages[tab] = page
+    var state = state(tab: tab)
     state.live = ObjectIdentifier(page.webView)
-    states[worktree] = state
+    states[tab] = state
     return page
   }
 
-  /// At most `maxPages` live: the least recently shown other one is closed; its address stays remembered.
-  private func evict(keeping worktree: String) {
+  /// At most `maxPages` live across every tab: the least recently shown other one is closed; its address is kept.
+  private func evict(keeping tab: UUID) {
     guard pages.count >= BrowserRules.maxPages else { return }
-    guard let oldest = pages.values.filter({ $0.worktree != worktree }).min(by: { $0.lastShown < $1.lastShown })
-    else { return }
-    pages[oldest.worktree] = nil
+    guard let oldest = pages.values.filter({ $0.tab != tab }).min(by: { $0.lastShown < $1.lastShown }) else { return }
+    pages[oldest.tab] = nil
     oldest.close()
-    var state = state(oldest.worktree)
+    var state = state(tab: oldest.tab)
     state.live = nil
     state.loading = false
     state.canGoBack = false
     state.canGoForward = false
-    states[oldest.worktree] = state
+    states[oldest.tab] = state
   }
 
   /// The worktree's own data store for this machine and the LAN, one shared store for the web (partition.ts), each
@@ -589,13 +655,32 @@ final class BrowserPages {
     return remembered?[worktree]
   }
 
-  private func remember(_ worktree: String, url: String, mobile: Bool) {
-    let page = BrowserRules.RememberedPage(url: url, mobile: mobile)
+  /// The worktree's tabs with an address, in order; `url` is the current tab's (the last one with an address when the
+  /// current tab is new). A worktree whose tabs are all new is forgotten.
+  private func remember(_ worktree: String) {
+    let list = tabs(worktree)
+    let opened = list.ids.filter { BrowserRules.isAllowedUrl(state(tab: $0).url) }
+    _ = remembered(worktree)
+    guard !opened.isEmpty else {
+      if remembered?.removeValue(forKey: worktree) != nil {
+        rememberedOrder.removeAll { $0 == worktree }
+        scheduleSave()
+      }
+      return
+    }
+    let index = opened.firstIndex(of: list.current) ?? opened.count - 1
+    let urls = opened.map { state(tab: $0).url }
+    let page = BrowserRules.RememberedPage(
+      url: urls[index], mobile: state(tab: list.current).mobile, tabs: urls, current: index)
     if remembered(worktree) == page { return }
     remembered?[worktree] = page
     rememberedOrder.removeAll { $0 == worktree }
     rememberedOrder.append(worktree)
     while rememberedOrder.count > BrowserRules.maxRemembered { remembered?[rememberedOrder.removeFirst()] = nil }
+    scheduleSave()
+  }
+
+  private func scheduleSave() {
     if saveTask != nil { return }
     saveTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(500))
@@ -607,7 +692,11 @@ final class BrowserPages {
   private func flush() {
     let entries: [(String, OrderedJSON)] = rememberedOrder.compactMap { worktree in
       remembered?[worktree].map {
-        (worktree, .object(JSONObject([("url", .string($0.url)), ("mobile", .bool($0.mobile))])))
+        let fields: [(String, OrderedJSON)] = [
+          ("url", .string($0.url)), ("mobile", .bool($0.mobile)), ("tabs", .array($0.tabs.map { .string($0) })),
+          ("current", .number(Double($0.current))),
+        ]
+        return (worktree, .object(JSONObject(fields)))
       }
     }
     let text = OrderedJSON.object(JSONObject(entries)).stringify()

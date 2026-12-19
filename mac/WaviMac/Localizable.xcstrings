@@ -4414,6 +4414,24 @@
         }
       }
     },
+    "关闭标签页" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the tabs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭标签页"
+          }
+        }
+      }
+    },
     "关闭右侧栏" : {
       "comment" : "Pane header: closes the right panel",
       "localizations" : {
@@ -10553,6 +10571,42 @@
         }
       }
     },
+    "新标签页" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the tabs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新标签页"
+          }
+        }
+      }
+    },
+    "新建标签页" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the tabs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建标签页"
+          }
+        }
+      }
+    },
     "新建 Claude Code 会话" : {
       "comment" : "⌘K palette actions (Figma 140H)",
       "localizations" : {
@@ -14537,23 +14591,6 @@
         }
       }
     },
-    "端口用系统浏览器打开" : {
-      "comment" : "Settings · Shortcuts (Figma 139G): row",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open a port in the system browser"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端口用系统浏览器打开"
-          }
-        }
-      }
-    },
     "第 %lld 行" : {
       "comment" : "file preview header: the line a terminal link asked for",
       "extractionState" : "manual",
@@ -16825,24 +16862,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这个仓库的 archive 脚本要先在 Mac 上批准一次"
-          }
-        }
-      }
-    },
-    "这个会话还没有打开网页" : {
-      "comment" : "Right panel browser view (PRD F17)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This session hasn't opened a page yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个会话还没有打开网页"
           }
         }
       }

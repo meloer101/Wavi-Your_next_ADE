@@ -6,7 +6,7 @@
 // `site/git.txt` (symlinks to `../.env` and `../.git/config`) and `pr.html`; `<profile>/../tls`
 // holds a self-signed certificate. The check serves pages itself (Network.framework on 127.0.0.1, a random port) and
 // runs `openssl s_server -WWW` for https; nothing leaves this machine. Every action goes through the code a click
-// takes: PrPage for 创建 PR, the terminal's link callback (BrowserPages.terminalLink), the port tag's openPort, the
+// takes: PrPage for 创建 PR, the terminal's link callback (BrowserPages.terminalLink), the tab strip's new / select / close, the
 // toolbar's back / forward / reload / phone toggle, the window's show request for a session switch.
 #if DEBUG
   import AppKit
@@ -24,8 +24,10 @@
       var well: String
       var mobile: Bool
       var notice: String
-      var ports: [String]
-      var selected: [String]
+      /// The title row's tabs, by title.
+      var tabs: [String]
+      /// 标注 is on.
+      var annotating: Bool
     }
 
     /// The view as last drawn; nil until the 浏览器 view shows.
@@ -231,9 +233,9 @@
           if !window.performKeyEquivalent(with: down) { window.sendEvent(down) }
         }
         key(14, "e", [.command, .shift])
-        let on = await wait(ms: 3000) { pages.annotating.contains(main) }
+        let on = await wait(ms: 3000) { drawn?.annotating == true }
         key(53, "\u{1b}", [])
-        let off = await wait(ms: 3000) { !pages.annotating.contains(main) }
+        let off = await wait(ms: 3000) { drawn?.annotating == false }
         check(
           "⇧⌘E starts 标注 with the keyboard outside the page, Esc ends it", on && off,
           "on \(on), off \(off), first responder \(String(describing: window.firstResponder))")
@@ -258,16 +260,36 @@
         "two worktrees on the same local origin do not share cookies", otherShown && jar == "\"\"",
         "worktree a sees \(jar)")
 
-      // 5. A port tag: the session's listening port shows in the row; a click opens it and selects the tag.
-      let port = ListeningPort(port: Int(server.port), pid: 1, host: "localhost", label: "check")
-      pages.fixedPorts = [port]
-      let tagged = await wait(ms: 5000) { drawn?.ports == [":\(server.port) check"] }
-      pages.openPort(port, worktree: main)
-      let portShown = await shown(main, "http://localhost:\(server.port)/")
+      // 5. Tabs (PRD v1.356): + makes a new, empty current tab; each tab keeps its page (switching back does not load
+      // it again); browser.json keeps the tabs and the current one; × on the current tab shows its neighbour.
+      let browserFile = (profile as NSString).appendingPathComponent("browser.json")
+      pages.newTab(main)
+      let fresh = await wait(ms: 3000) { drawn?.tabs.count == 2 && drawn?.url == "" && drawn?.well == "empty" }
+      pages.navigate(main, "\(base)/c")
+      let second = await shown(main, "\(base)/c")
+      _ = await js(main, "window.second = 'yes'; return 1")
+      let titles = drawn?.tabs ?? []
+      let ids = pages.tabs(main).ids
+      pages.selectTab(main, ids[0])
+      let firstBack = await shown(main, "\(base)/b")
+      let firstKept = await js(main, "return window.kept ?? 'reloaded'")
+      pages.selectTab(main, ids[1])
+      let secondBack = await shown(main, "\(base)/c")
+      let secondKept = await js(main, "return window.second ?? 'reloaded'")
+      try? await Task.sleep(for: .milliseconds(800))
+      let tabsSaved = (try? String(contentsOfFile: browserFile, encoding: .utf8)) ?? ""
+      let savedRight =
+        tabsSaved.contains("\"tabs\":[\"\(base)/b\",\"\(base)/c\"],\"current\":1")
+        || tabsSaved.contains("\"tabs\": [\"\(base)/b\", \"\(base)/c\"], \"current\": 1")
+      pages.closeTab(main, ids[1])
+      let closed = await wait(ms: 3000) { drawn?.tabs == ["Page B"] && drawn?.url == "\(base)/b" }
       check(
-        "a port tag opens its page and is the selected one",
-        tagged && portShown && drawn?.selected == [":\(server.port) check"], "drawn \(String(describing: drawn))")
-      pages.fixedPorts = nil
+        "+ opens an empty tab; each tab keeps its page; × shows the tab beside it",
+        fresh && second && titles == ["Page B", "Page C"] && firstBack && firstKept == "\"yes\"" && secondBack
+          && secondKept == "\"yes\"" && closed,
+        "new \(fresh), titles \(titles), back \(firstBack) \(firstKept), \(secondBack) \(secondKept), closed \(closed) "
+          + "\(drawn?.tabs ?? [])")
+      check("browser.json keeps the tabs and the current one", savedRight, tabsSaved)
 
       // 6. The phone toggle: the view is 375 wide; a page without a viewport meta is laid out 980 wide and zoomed to
       // fit (Electron's mobile emulation), one with `width=device-width` 375. An agent's click and 标注's element

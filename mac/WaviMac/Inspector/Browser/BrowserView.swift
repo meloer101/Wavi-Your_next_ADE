@@ -1,13 +1,13 @@
-// The right panel's 浏览器 view (PRD F17 · 浏览器, Figma 138J / 145A / 145C; src/renderer/panels/browser/BrowserView.tsx,
-// BrowserBar.tsx): the toolbar (back · forward · reload · the address field with the host in primary and the rest in
-// tertiary text · 标注 · the 375 phone viewport · 用系统浏览器打开), under it the worktree's listening ports (a selected
-// tag for the port the page shows; a click opens it, ⌥-click in the system browser) or one notice line, then the
-// worktree's page in a rounded well, and at the bottom the console row (errors and warnings since the page loaded, and
-// 「发给 <agent>」 for the errors) or, while 标注 is on, its bar (BrowserAnnotateView). With nothing opened yet the well
-// says so (13E); a failed load shows its reason. One page per worktree (BrowserPages): a session switch shows the
-// other worktree's page, and coming back finds the first one as it was; two windows showing one worktree's page draw it
-// in the window that showed it last, the other's well empty (BrowserPages.host). ⇧⌘E toggles 标注, Esc leaves it; ⌘L
-// in the page focuses the address field.
+// The right panel's 浏览器 view (PRD F17 · 浏览器, v1.356, Figma 138J / 145A / 145C / 160E; src/renderer/panels/browser/
+// BrowserView.tsx, BrowserBar.tsx): the panel's title row is the worktree's tabs (BrowserTabStrip: the tabs · + · ×),
+// under it the toolbar (back · forward · reload · the address field with the host in primary and the rest in tertiary
+// text · 标注 · the 375 phone viewport · 用系统浏览器打开), then the current tab's page in a rounded well, and at the
+// bottom one notice line, or the console row (errors and warnings since the page loaded, and 「发给 <agent>」 for the
+// errors), or, while 标注 is on, its bar (BrowserAnnotateView). Nothing more sits above the page: with the session's
+// toolbar three rows (v1.356). A new tab's well is empty; a failed load shows its reason. The tabs are per worktree
+// (BrowserPages): a session switch shows the other worktree's, and coming back finds them as they were; two windows
+// showing one worktree's page draw it in the window that showed it last, the other's well empty (BrowserPages.host).
+// ⇧⌘E toggles 标注, Esc leaves it; ⌘L in the page focuses the address field.
 import AppKit
 import SwiftUI
 import WaviCore
@@ -16,41 +16,13 @@ import WebKit
 
 struct BrowserView: View {
   let context: InspectorContext
-  @Environment(BrowserPages.self) private var pages
-  @Environment(Terminals.self) private var terminals
-  @Environment(WorkspaceStore.self) private var store
 
   var body: some View {
     if let worktree = context.worktreePath {
-      BrowserWorktreeView(
-        worktree: worktree, session: context.sessionId, sessions: sessions(worktree), preview: context.preview
-      )
-      .id(worktree)
-      .task(id: worktree) { await watchPorts(worktree) }
+      BrowserWorktreeView(worktree: worktree, session: context.sessionId, preview: context.preview)
+        .id(worktree)
     } else {
       Spacer(minLength: 0)
-    }
-  }
-
-  /// Every session in the shown session's worktree: a dev server may run in a shell next to the agent.
-  private func sessions(_ worktree: String) -> [String] {
-    let ids = context.worktrees.first { $0.path == worktree }?.sessions ?? []
-    return ids.contains(context.sessionId) ? ids : [context.sessionId] + ids
-  }
-
-  /// While the view shows the worktree, the scanner watches its CLI sessions' running processes (port-watches.ts).
-  private func watchPorts(_ worktree: String) async {
-    defer { pages.watch([]) }
-    if context.preview { return }
-    while !Task.isCancelled {
-      var roots: [PortScanner.Root] = []
-      if case .ready(let daemon) = terminals.phase {
-        for id in sessions(worktree) where store.isCLI(id) {
-          if case .running(let pid) = daemon.terminal(id).state { roots.append((id, Int32(pid))) }
-        }
-      }
-      pages.watch(roots)
-      try? await Task.sleep(for: .seconds(1))
     }
   }
 }
@@ -58,7 +30,6 @@ struct BrowserView: View {
 struct BrowserWorktreeView: View {
   let worktree: String
   let session: String
-  let sessions: [String]
   let preview: Bool
   @Environment(BrowserPages.self) private var pages
   @Environment(WorkspaceStore.self) private var store
@@ -71,12 +42,16 @@ struct BrowserWorktreeView: View {
 
   var body: some View {
     let state = pages.state(worktree)
-    let ports = pages.ports(of: sessions)
     let canAnnotate = pages.canAnnotate(worktree)
     VStack(alignment: .leading, spacing: 12) {
       BrowserBar(
         worktree: worktree, state: state, annotating: shot != nil, canAnnotate: canAnnotate, toggleAnnotate: toggle)
-      if let notice = pages.notice(worktree) {
+      well(state)
+      if let shot {
+        AnnotateBar(
+          tool: $tool, count: pages.annotations[worktree]?.count ?? 0, sendLabel: sendLabel, busy: sending,
+          clear: { pages.setAnnotations(worktree, []) }, send: { send(shot, url: state.url) })
+      } else if let notice = pages.notice(worktree) {
         HStack(spacing: 6) {
           Image(systemName: "exclamationmark.circle")
           Text(verbatim: notice)
@@ -86,21 +61,7 @@ struct BrowserWorktreeView: View {
         }
         .font(.callout)
         .foregroundStyle(.secondary)
-        .frame(height: 20)
-      } else if !ports.isEmpty {
-        PortRow(ports: ports, pageUrl: state.url) { port, outside in
-          if outside, let link = URL(string: ListeningPorts.url(port)) {
-            pages.openOutside(link)
-          } else {
-            pages.openPort(port, worktree: worktree)
-          }
-        }
-      }
-      well(state)
-      if let shot {
-        AnnotateBar(
-          tool: $tool, count: pages.annotations[worktree]?.count ?? 0, sendLabel: sendLabel, busy: sending,
-          clear: { pages.setAnnotations(worktree, []) }, send: { send(shot, url: state.url) })
+        .frame(height: 28)
       } else if !state.url.isEmpty && state.loadError == nil {
         ConsoleRow(worktree: worktree, session: session, state: state, sendLabel: sendLabel)
       }
@@ -114,12 +75,7 @@ struct BrowserWorktreeView: View {
       pages.shown(worktree)
       pages.host(worktree, window: window)
     }
-    // The title row's 标注 shows whether it is on.
-    .onChange(of: shot != nil, initial: true) { _, on in pages.setAnnotating(worktree, on) }
-    .onDisappear {
-      pages.setAnnotating(worktree, false)
-      pages.unhost(worktree, window: window)
-    }
+    .onDisappear { pages.unhost(worktree, window: window) }
     // A page that loads or moves is not the one that was marked.
     .onChange(of: state.documents) { _, _ in shot = nil }
     .onChange(of: state.loading) { _, loading in if loading { shot = nil } }
@@ -137,7 +93,7 @@ struct BrowserWorktreeView: View {
       }
     }
     #if DEBUG
-      .onChange(of: drawn(state, ports), initial: true) { _, drawn in BrowserCheck.drawn = drawn }
+      .onChange(of: drawn(state, annotating: shot != nil), initial: true) { _, drawn in BrowserCheck.drawn = drawn }
     #endif
   }
 
@@ -145,14 +101,7 @@ struct BrowserWorktreeView: View {
   private func well(_ state: BrowserPageState) -> some View {
     Group {
       if state.url.isEmpty {
-        VStack(spacing: 8) {
-          Image(systemName: "globe")
-            .foregroundStyle(.secondary)
-          Text("这个会话还没有打开网页")
-            .font(.callout)
-            .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        Color.clear
       } else if let error = state.loadError {
         Text(verbatim: error)
           .font(.callout)
@@ -231,14 +180,13 @@ struct BrowserWorktreeView: View {
   }
 
   #if DEBUG
-    private func drawn(_ state: BrowserPageState, _ ports: [ListeningPort]) -> BrowserCheck.Drawn {
+    private func drawn(_ state: BrowserPageState, annotating: Bool) -> BrowserCheck.Drawn {
       let well =
         state.url.isEmpty
         ? "empty" : state.loadError != nil ? "error" : pages.webView(worktree) != nil ? "page" : "none"
       return BrowserCheck.Drawn(
         worktree: worktree, url: state.url, well: well, mobile: state.mobile, notice: pages.notice(worktree) ?? "",
-        ports: ports.map(BrowserRules.portText),
-        selected: ports.filter { BrowserRules.isOpenPort($0, pageUrl: state.url) }.map(BrowserRules.portText))
+        tabs: pages.tabs(worktree).ids.map { pages.title(tab: $0) }, annotating: annotating)
     }
   #endif
 }
@@ -264,9 +212,11 @@ private struct BrowserBar: View {
       BarButton(title: "刷新", symbol: "arrow.clockwise", disabled: state.url.isEmpty) { pages.reload(worktree) }
       address
         .padding(.leading, 6)
+      BrowserPageActions(worktree: worktree, state: state, annotating: annotating)
+        .padding(.leading, 6)
     }
     .frame(height: 24)
-    // ⇧⌘E while the panel has the keyboard; its button is in the panel's title row (BrowserPaneActions).
+    // ⇧⌘E while the panel has the keyboard; its button is at the toolbar's end (BrowserPageActions).
     .background {
       Button("") { toggleAnnotate() }
         .keyboardShortcut("e", modifiers: [.command, .shift])
@@ -341,30 +291,94 @@ private struct BrowserBar: View {
   }
 }
 
-/// 标注 · 手机视口 · 用系统浏览器打开 in the panel's title row (PRD v1.325 ⑥: 标注 · 手机视口 · 系统浏览器 · ×) for the
-/// worktree the browser shows; 标注 goes to that worktree's view as ⇧⌘E does.
-struct BrowserPaneActions: View {
-  let worktree: String?
+/// 标注 · 手机视口 · 用系统浏览器打开 at the toolbar's end (Figma 160E); 标注 goes to the worktree's view as ⇧⌘E does.
+private struct BrowserPageActions: View {
+  let worktree: String
+  let state: BrowserPageState
+  let annotating: Bool
   @Environment(BrowserPages.self) private var pages
 
   var body: some View {
-    if let worktree {
-      let state = pages.state(worktree)
-      let annotating = pages.annotating.contains(worktree)
-      HStack(spacing: 10) {
-        BarButton(
-          title: annotating ? "退出标注 ⇧⌘E" : "标注 ⇧⌘E", symbol: "square.and.pencil",
-          disabled: !pages.canAnnotate(worktree) && !annotating, active: annotating
-        ) { pages.pageAction(worktree, .annotate) }
-        BarButton(
-          title: state.mobile ? "退出手机视口" : "手机视口 375", symbol: "iphone", disabled: state.url.isEmpty,
-          active: state.mobile
-        ) { pages.setMobile(worktree, !state.mobile) }
-        BarButton(title: "用系统浏览器打开", symbol: "link", disabled: state.url.isEmpty) {
-          pages.openExternal(worktree)
-        }
+    HStack(spacing: 8) {
+      BarButton(
+        title: annotating ? "退出标注 ⇧⌘E" : "标注 ⇧⌘E", symbol: "square.and.pencil",
+        disabled: !pages.canAnnotate(worktree) && !annotating, active: annotating
+      ) { pages.pageAction(worktree, .annotate) }
+      BarButton(
+        title: state.mobile ? "退出手机视口" : "手机视口 375", symbol: "iphone", disabled: state.url.isEmpty,
+        active: state.mobile
+      ) { pages.setMobile(worktree, !state.mobile) }
+      BarButton(title: "用系统浏览器打开", symbol: "link", disabled: state.url.isEmpty) {
+        pages.openExternal(worktree)
       }
     }
+  }
+}
+
+/// The 浏览器 view's title row (Figma 160E, PRD v1.356): the worktree's tabs, then + (a new tab). The current tab is on
+/// the selected background with its ×; another shows its × while the pointer is on it. Too many to fit scroll sideways.
+struct BrowserTabStrip: View {
+  let worktree: String
+  @Environment(BrowserPages.self) private var pages
+
+  var body: some View {
+    let list = pages.tabs(worktree)
+    HStack(spacing: 4) {
+      ScrollView(.horizontal) {
+        HStack(spacing: 2) {
+          ForEach(list.ids, id: \.self) { tab in
+            BrowserTabItem(
+              title: pages.title(tab: tab), current: tab == list.current,
+              select: { pages.selectTab(worktree, tab) }, close: { pages.closeTab(worktree, tab) })
+          }
+        }
+      }
+      .scrollIndicators(.never)
+      Spacer(minLength: 0)
+      PaneAction(title: "新建标签页", symbol: "plus") { pages.newTab(worktree) }
+        .disabled(list.ids.count >= BrowserRules.maxTabs)
+    }
+  }
+}
+
+private struct BrowserTabItem: View {
+  let title: String
+  let current: Bool
+  let select: () -> Void
+  let close: () -> Void
+  @State private var hover = false
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Text(verbatim: title)
+        .lineLimit(1)
+        .truncationMode(.tail)
+        .foregroundStyle(current ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+        .frame(maxWidth: 140, alignment: .leading)
+      if current || hover {
+        Button(action: close) {
+          Image(systemName: "xmark")
+            .font(.system(size: 9, weight: .semibold))
+            .foregroundStyle(.secondary)
+            .frame(width: 12, height: 12)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .help(Text("关闭标签页"))
+        .accessibilityLabel(Text("关闭标签页"))
+      }
+    }
+    .font(.callout)
+    .padding(.leading, 8)
+    .padding(.trailing, current || hover ? 4 : 8)
+    .frame(height: 22)
+    .background(current ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
+    .contentShape(.rect)
+    .onTapGesture(perform: select)
+    .onHover { hover = $0 }
+    .help(Text(verbatim: title))
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(current ? [.isButton, .isSelected] : .isButton)
   }
 }
 
@@ -388,46 +402,6 @@ private struct BarButton: View {
     .help(Text(title))
     .accessibilityLabel(Text(title))
     .accessibilityAddTraits(active ? .isSelected : [])
-  }
-}
-
-/// 端口 · the worktree's listening ports (PortTags / BrowserView.tsx's row): borderless tags, the one the page shows on
-/// the selected background; a click opens it.
-private struct PortRow: View {
-  let ports: [ListeningPort]
-  let pageUrl: String
-  /// `outside`: ⌥ was held (the system browser).
-  let open: (ListeningPort, Bool) -> Void
-
-  var body: some View {
-    HStack(spacing: 4) {
-      Text("端口")
-        .foregroundStyle(.tertiary)
-        .padding(.trailing, 4)
-      ScrollView(.horizontal) {
-        HStack(spacing: 4) {
-          ForEach(ports, id: \.port) { port in
-            let selected = BrowserRules.isOpenPort(port, pageUrl: pageUrl)
-            Button {
-              open(port, NSEvent.modifierFlags.contains(.option))
-            } label: {
-              Text(verbatim: BrowserRules.portText(port))
-                .monospacedDigit()
-                .padding(.horizontal, 6)
-                .frame(height: 20)
-                .background(selected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 4))
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .help(Text("打开 \(ListeningPorts.url(port))"))
-            .accessibilityAddTraits(selected ? .isSelected : [])
-          }
-        }
-      }
-      .scrollIndicators(.never)
-    }
-    .font(.callout)
-    .frame(height: 20)
   }
 }
 

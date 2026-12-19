@@ -125,13 +125,6 @@ public enum BrowserRules {
     return (scheme + parsed.hostAndPort, rest == "/" ? "" : rest)
   }
 
-  /// The port a URL points at on this machine, or nil (`localPortOf`).
-  public static func localPortOf(_ url: String) -> Int? {
-    guard let parsed = WebURL.parse(url), localHost.test(parsed.hostAndPort) else { return nil }
-    if let port = parsed.port { return port }
-    return parsed.scheme == "https" ? 443 : 80
-  }
-
   /// Which cookie jar a page uses (`PageScope`): this machine and the LAN per worktree, every other site shared.
   public enum PageScope: String, Sendable {
     case local
@@ -175,19 +168,6 @@ public enum BrowserRules {
     let value = text.jsTrimmed
     if value.isEmpty || value.utf16.count > maxUrlLength || !isAllowedUrl(value) { return nil }
     return WebURL.parse(value)?.href
-  }
-
-  // MARK: - Ports in the view (view-model.ts)
-
-  /// Whether the page shows this port (same origin as the tag opens) (`isOpenPort`).
-  public static func isOpenPort(_ port: ListeningPort, pageUrl: String) -> Bool {
-    guard let page = WebURL.parse(pageUrl), let tag = WebURL.parse(ListeningPorts.url(port)) else { return false }
-    return page.origin == tag.origin || (port.host == "localhost" && localPortOf(pageUrl) == port.port)
-  }
-
-  /// `:5173 vite` (`portText`).
-  public static func portText(_ port: ListeningPort) -> String {
-    port.label.isEmpty ? ":\(port.port)" : ":\(port.port) \(port.label)"
   }
 
   // MARK: - Worktree files (partition.ts, file-scheme.ts)
@@ -302,13 +282,19 @@ public enum BrowserRules {
 
   // MARK: - Remembered pages (remembered.ts)
 
+  /// A worktree's remembered pages. `url` is the current tab's address, the one field (with `mobile`) the Electron
+  /// version reads and writes; the native app's tabs (PRD v1.356) are `tabs` with `current` the index of `url` in it.
   public struct RememberedPage: Equatable, Sendable {
     public var url: String
     public var mobile: Bool
+    public var tabs: [String]
+    public var current: Int
 
-    public init(url: String, mobile: Bool) {
+    public init(url: String, mobile: Bool, tabs: [String]? = nil, current: Int = 0) {
       self.url = url
       self.mobile = mobile
+      self.tabs = tabs ?? [url]
+      self.current = tabs == nil ? 0 : current
     }
   }
 
@@ -322,8 +308,28 @@ public enum BrowserRules {
         url.utf16.count <= maxUrlLength, isAllowedUrl(url)
       else { continue }
       result.removeAll { $0.worktree == worktree }
-      result.append((worktree, RememberedPage(url: url, mobile: raw["mobile"] == .bool(true))))
+      let mobile = raw["mobile"] == .bool(true)
+      let tabs = rememberedTabs(raw, url: url)
+      result.append((worktree, RememberedPage(url: url, mobile: mobile, tabs: tabs?.tabs, current: tabs?.current ?? 0)))
     }
     return Array(result.suffix(maxRemembered))
+  }
+
+  /// At most this many tabs per worktree (PRD v1.356).
+  public static let maxTabs = 10
+
+  /// The tabs of an entry, with the current one's index: as written when `tabs[current]` is `url`, else (the Electron
+  /// version wrote `url` last and dropped the tabs, or the entry is damaged) just `url`. Addresses that are not allowed
+  /// are dropped.
+  static func rememberedTabs(_ raw: OrderedJSON, url: String) -> (tabs: [String], current: Int)? {
+    guard case .array(let list)? = raw["tabs"], case .number(let index)? = raw["current"] else { return nil }
+    let tabs = list.compactMap { item -> String? in
+      guard let tab = item.string, tab.utf16.count <= maxUrlLength, isAllowedUrl(tab) else { return nil }
+      return tab
+    }
+    guard list.count == tabs.count, tabs.count <= maxTabs, index >= 0, index < Double(tabs.count),
+      index == index.rounded(), tabs[Int(index)] == url
+    else { return nil }
+    return (tabs, Int(index))
   }
 }

@@ -113,7 +113,6 @@ struct ShortcutsPane: View {
     case "reload": "刷新 / 强制刷新"
     case "history": "后退 / 前进"
     case "annotate": "标注页面"
-    case "port-outside": "端口用系统浏览器打开"
     case "file-preview": "预览"
     case "file-open": "用默认编辑器打开"
     case "file-reveal": "在 Finder 中显示"

@@ -19,6 +19,8 @@ import WebKit
 @MainActor
 final class BrowserPage: NSObject {
   let worktree: String
+  /// The tab of the worktree this page is (BrowserPages, PRD v1.356).
+  let tab: UUID
   let scope: BrowserRules.PageScope
   let webView: BrowserWebView
   weak var owner: BrowserPages?
@@ -53,8 +55,9 @@ final class BrowserPage: NSObject {
   /// Safari's tokens: sign-in pages refuse a browser that says it is embedded in an app (`pageUserAgent`).
   static let applicationName = "Version/26.0 Safari/605.1.15"
 
-  init(worktree: String, scope: BrowserRules.PageScope, store: WKWebsiteDataStore, owner: BrowserPages) {
+  init(worktree: String, tab: UUID, scope: BrowserRules.PageScope, store: WKWebsiteDataStore, owner: BrowserPages) {
     self.worktree = worktree
+    self.tab = tab
     self.scope = scope
     self.owner = owner
     let configuration = WKWebViewConfiguration()
@@ -233,7 +236,7 @@ final class BrowserPage: NSObject {
   /// The phone viewport (PRD F17): the page laid out at its phone width (`mobileLayoutWidth`) and zoomed to fit 375,
   /// as Electron's mobile emulation draws a page without a viewport meta at 980 wide; zoom 1 otherwise.
   func applyViewport() {
-    let mobile = owner?.state(worktree).mobile ?? false
+    let mobile = owner?.state(tab: tab).mobile ?? false
     let width = BrowserRules.mobileLayoutWidth(viewportContent)
     let zoom = mobile ? Double(BrowserRules.mobileWidth) / Double(width) : 1
     if webView.pageZoom != zoom { webView.pageZoom = zoom }
@@ -388,7 +391,7 @@ extension BrowserPage: WKNavigationDelegate {
     if error.code == NSURLErrorCancelled || (error.domain == WKErrorDomain && error.code == 102) { return }
     let url =
       (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString ?? webView.url?.absoluteString
-      ?? owner?.state(worktree).url ?? ""
+      ?? owner?.state(tab: tab).url ?? ""
     loadFailure = "Could not load \(url): \(error.localizedDescription)"
     if let index = requests.lastIndex(where: { $0.url == url && $0.type == "document" && $0.status == nil }) {
       requests[index].failed = error.localizedDescription
