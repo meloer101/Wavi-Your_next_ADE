@@ -354,8 +354,12 @@ enum Folders {
   static func withTemporary<T: Sendable>(_ prefix: String, _ body: (String) async throws -> T) async throws -> T {
     let base = NodePath.join(NSTemporaryDirectory(), "\(prefix)XXXXXX")
     var template = Array(base.utf8CString)
-    guard let made = mkdtemp(&template) else { throw FileSystemError(errno: errno, syscall: "mkdtemp", path: base) }
-    let dir = String(cString: made)
+    // The path is read inside the closure: a pointer mkdtemp returns for `&template` is dead after the call, and an
+    // optimised build read it back empty, so GIT_INDEX_FILE became a bare `index` in the worktree's root.
+    let made = template.withUnsafeMutableBufferPointer { buffer in
+      mkdtemp(buffer.baseAddress!).map { String(cString: $0) }
+    }
+    guard let dir = made else { throw FileSystemError(errno: errno, syscall: "mkdtemp", path: base) }
     defer { try? FileManager.default.removeItem(atPath: dir) }
     return try await body(dir)
   }
