@@ -164,6 +164,23 @@ private func command(_ value: JSONValue) -> GuiCommand {
   }
 }
 
+@Test func modelTilesShowThePickOrTheNewest() {
+  let families = GuiFeed.modelFamilies([
+    (value: "default", label: "默认"), (value: "opus-4-7", label: "Opus 4.7"), (value: "opus-5-5", label: "Opus 5.5"),
+    (value: "sonnet-5", label: "Sonnet 5"), (value: "sonnet-5-5", label: "Sonnet 5.5"),
+  ])
+  let tiles = GuiFeed.modelTiles(families, picked: "opus-4-7")
+  #expect(tiles.map(\.family.name) == ["默认", "Opus", "Sonnet"])
+  #expect(tiles.map(\.shown.value) == ["default", "opus-4-7", "sonnet-5-5"])
+  #expect(tiles.map(\.picked) == [false, true, false])
+  #expect(tiles.map { GuiFeed.modelNumber($0.shown) } == ["默认", "4.7", "5.5"])
+  #expect(GuiFeed.modelTiles(families, picked: nil).allSatisfy { !$0.picked })
+  // The search matches a family's name or any of its models' labels, case and outer spaces aside.
+  #expect(GuiFeed.modelTiles(families, picked: nil, query: " SON ").map(\.family.name) == ["Sonnet"])
+  #expect(GuiFeed.modelTiles(families, picked: nil, query: "4.7").map(\.family.name) == ["Opus"])
+  #expect(GuiFeed.modelTiles(families, picked: nil, query: "gpt").isEmpty)
+}
+
 @Test func zoomMatchesTheTS() {
   for vector in feed["zoom"]?.array ?? [] {
     let image = size(vector["image"])

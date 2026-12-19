@@ -72,6 +72,15 @@ public struct ModelFamily: Hashable, Sendable {
   public var versions: [ModelVersion]
 }
 
+/// One tile of the model picker (PRD F23 v1.362): a family, the version it shows and picks, and whether it holds the
+/// model in use.
+public struct ModelTile: Hashable, Sendable {
+  public var family: ModelFamily
+  /// The model in use when it is this family's, else the newest.
+  public var shown: ModelVersion
+  public var picked: Bool
+}
+
 public enum GuiFeed {
   // MARK: - Blocks
 
@@ -303,6 +312,31 @@ public enum GuiFeed {
   }
 
   // MARK: - The model menu
+
+  /// PRD F23 v1.362: past this many families the picker gets a search field and three columns of smaller tiles.
+  public static let modelTilesBeforeSearch = 6
+
+  /// PRD F23 v1.362: a tile per family, in the families' order; the family holding `picked` shows it, the others their
+  /// newest. `query` (trimmed, case-insensitive) keeps the families whose name or any model's label contains it.
+  public static func modelTiles(_ families: [ModelFamily], picked: String?, query: String = "") -> [ModelTile] {
+    let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+    return families.compactMap { family in
+      guard let newest = family.versions.first else { return nil }
+      if !needle.isEmpty,
+        !family.name.lowercased().contains(needle),
+        !family.versions.contains(where: { $0.label.lowercased().contains(needle) })
+      {
+        return nil
+      }
+      let mine = family.versions.first { $0.value == picked }
+      return ModelTile(family: family, shown: mine ?? newest, picked: mine != nil)
+    }
+  }
+
+  /// A model's version as its tile and the version row write it ("5.5"); its label when it has no number.
+  public static func modelNumber(_ version: ModelVersion) -> String {
+    version.version.isEmpty ? version.label : version.version.map(String.init).joined(separator: ".")
+  }
 
   /// Figma 103C / 147I: a model list grouped into families. The family is the label with its version number removed
   /// ("Opus 4.7" → "Opus", "GPT-5.5-Codex" → "GPT-Codex"; case-insensitive); a label with no number is its own family.
