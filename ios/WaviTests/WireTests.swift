@@ -193,7 +193,10 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       branch: try text(v, "branch"),
       prompt: try text(v, "prompt"),
       model: try text(v, "model"),
-      task: try decoded(v["task"], GitHubTask.self, "task")
+      task: try decoded(v["task"], GitHubTask.self, "task"),
+      effort: try text(v, "effort"),
+      permission: try text(v, "permission"),
+      photos: try decoded(v["photos"], [RemotePhoto].self, "photos")
     )
   case "changes": return .changes(session: try text(v, "session"))
   case "diff":
@@ -211,6 +214,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "show-on-mac": return .showOnMac(session: try text(v, "session"))
   case "archived": return .archived
   case "restore": return .restore(worktree: try text(v, "worktree"))
+  case "commands": return .commands(session: try text(v, "session"))
   default: throw Missing(what: "a PhoneCommand for \(type)")
   }
 }
@@ -313,6 +317,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "github-start": try expectRoundTrip(GitHubStart.self, data, label)
       case "archived": try expectRoundTrip(ArchivedList.self, data, label)
       case "restore": try expectRoundTrip(Restored.self, data, label)
+      case "commands": try expectRoundTrip(CommandList.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
       }
     }

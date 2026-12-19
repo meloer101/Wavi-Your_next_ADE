@@ -189,12 +189,51 @@ public struct RemoteAgentModels: Hashable, Sendable {
   public var gui: Bool
   public var models: [GuiConfigValue]
   public var current: String?
+  /// 思考程度 and 模式 (Figma B5): what a new session can start with (`startPicks`); nil leaves them out.
+  public var efforts: [GuiConfigValue]?
+  public var effort: String?
+  public var permissions: [GuiConfigValue]?
+  public var permission: GuiPermission?
 
   public var json: OrderedJSON {
-    .fields([
-      ("gui", .bool(gui)),
-      ("models", .array(models.map { .fields([("value", .string($0.value)), ("label", .string($0.label))]) })),
-      ("current", current.map(OrderedJSON.string)),
+    func list(_ values: [GuiConfigValue]) -> OrderedJSON {
+      .array(values.map { .fields([("value", .string($0.value)), ("label", .string($0.label))]) })
+    }
+    return .fields([
+      ("gui", .bool(gui)), ("models", list(models)), ("current", current.map(OrderedJSON.string)),
+      ("efforts", efforts.map(list)), ("effort", effort.map(OrderedJSON.string)),
+      ("permissions", permissions.map(list)), ("permission", permission.map { .string($0.rawValue) }),
+    ])
+  }
+
+  /// 新建会话's 思考程度 and 模式 rows: the efforts the agent's launch takes and the levels its UI offers, each
+  /// starting at what the agent last ran with when that is still offered.
+  public mutating func startPicks(_ agent: CliAgent, ui: SessionUi, picks: GuiPicks?, lang: Lang) {
+    let offered = LeaderPicks.efforts(agent)
+    efforts = offered.map { GuiConfigValue(value: $0, label: GuiChat.effortLabel($0, lang: lang)) }
+    effort = LeaderPicks.usedPick(picks?.effort, offered: offered)
+    let levels = ui == .gui ? GuiAgents.guiPermissionLevels(agent) : AgentLaunch.cliPermissionLevels(agent)
+    permissions = levels.map { GuiConfigValue(value: $0.rawValue, label: $0.label(lang)) }
+    permission = picks?.permission.flatMap { levels.contains($0) ? $0 : nil }
+  }
+}
+
+extension RemoteWindow {
+  /// / 命令 for the phone (Figma C4): the agent's list as the composer's / menu has it, commands before skills.
+  public static func commands(_ list: [GuiCommand]) -> OrderedJSON {
+    let ordered = list.filter { $0.kind != .skill } + list.filter { $0.kind == .skill }
+    return .fields([
+      (
+        "items",
+        .array(
+          ordered.prefix(500).map {
+            .fields([
+              ("name", .string($0.name)), ("description", .string($0.description)),
+              ("hint", $0.argumentHint.flatMap { $0.isEmpty ? nil : .string($0) }),
+              ("skill", .bool($0.kind == .skill)),
+            ])
+          })
+      )
     ])
   }
 }

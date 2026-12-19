@@ -736,7 +736,15 @@ public actor RemoteService {
 
     case .newSession(let request):
       guard root(request.project) != nil else { return fail(.noProject) }
-      return await askWindow(.main, .newSession(from: request))
+      let paths: [String]
+      do {
+        paths = try await RemotePhotos.save(dir: deps.attachmentsDir, photos: request.photos, toJpeg: deps.toJpeg)
+      } catch let problem as PhotoProblem {
+        return .failed(problem.message(lang))
+      } catch {
+        return fail(.photoNotSaved)
+      }
+      return await askWindow(.main, .newSession(from: request, paths: paths))
 
     // 看板 · GitHub (PRD F22 v1.229 ⑤, F9): gh's whole answer is read here, as the Mac's own tab reads it; all
     // projects ask at once (ten one after another would outlast the phone's 20 s).
@@ -829,6 +837,9 @@ public actor RemoteService {
       return await askWindow(.main, .archived)
     case .restore(let worktree):
       return await askWindow(.main, .restore(worktree: worktree))
+    // / 命令 (Figma C4): the session's own window holds its agent's list.
+    case .commands(let session):
+      return known(session) ? await askWindow(.ownerOrMain(session), .commands(session: session)) : fail(.noSession)
     }
   }
 }

@@ -205,11 +205,11 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   let asks = fakes.asks.withLock { $0 }
   #expect(asks.map(\.0) == [.owner("s1"), .ownerOrMain("s1"), .main, .main])
   #expect(asks[1].1 == .send(session: "s1", text: "hi", paths: []))
-  guard case .newSession(let passed) = asks[3].1 else {
+  guard case .newSession(let passed, let paths) = asks[3].1 else {
     Issue.record("not a new session")
     return
   }
-  #expect(passed.base == nil && passed.model == nil && passed.branch == "x")
+  #expect(passed.base == nil && passed.model == nil && passed.branch == "x" && paths.isEmpty)
 
   fakes.answer.withLock { $0 = nil }
   #expect(try await ask(service, .archive(session: "s1")) == .failed("No window on the Mac has this session open"))
@@ -223,7 +223,8 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   defer { fakes.cleanUp() }
   let service = RemoteService(fakes.deps)
   await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
-  let result = try await ask(service, .send(session: "s1", text: "", photos: [Remote.base64url(Data("text".utf8))]))
+  let result = try await ask(
+    service, .send(session: "s1", text: "", photos: [RemotePhoto(data: Remote.base64url(Data("text".utf8)))]))
   #expect(result == .failed(PhotoProblem.unsupported.message(.en)))
   #expect(fakes.asks.withLock { $0 }.isEmpty)
 }

@@ -1,8 +1,8 @@
 // 新建会话 (PRD F22 v1.354, Figma B5 `2639:1503`, B6 `2639:1594`; the system Form): the fields of the desktop's sheet
 // (PRD F4) in three sections — 位置 (project, new worktree / current folder, the branch it starts from and its name),
 // 智能体 (the agent, from every agent Wavi supports with the ones not installed on the Mac dimmed under them, and its
-// model, from the agent's own list on the Mac), 第一句话 (optional). ✕ closes, ✓ creates. The Mac's window creates it
-// the same way its own sheet does; the phone then opens it.
+// model, 思考程度 and 模式, from the agent's own lists on the Mac), 第一句话 (optional, with photos and files). ✕ closes,
+// ✓ creates. The Mac's window creates it the same way its own sheet does; the phone then opens it.
 import SwiftUI
 
 struct NewSessionView: View {
@@ -36,11 +36,19 @@ struct NewSessionView: View {
   /// The agent's models (not GUI: no row; none listed: only 默认) and the one picked (nil: the agent's default).
   @State private var models: AgentModels?
   @State private var pickedModel: String?
+  @State private var pickedEffort: String?
+  @State private var pickedPermission: String?
   @State private var prompt = ""
+  /// The first message's photos and files (Attachments.swift).
+  @State private var attachments: [Attachment] = []
+  @State private var picking = false
+  @State private var importing = false
+  @State private var shooting = false
   /// 交给 agent's editable task (the Mac's `taskPrompt`), sent as the first message.
   @State private var task = ""
   @State private var busy = false
   @State private var error: String?
+  @State private var attachError: String?
 
   init(handoff: Handoff? = nil, fixture: BoardFixture? = nil) {
     self.handoff = handoff
@@ -63,6 +71,11 @@ struct NewSessionView: View {
     let gui: Bool?
     let models: [Model]
     let current: String?
+    /// 思考程度 and 模式 (PRD F22 v1.354, Figma B5): absent from a Mac before them, and then no rows.
+    var efforts: [Model]? = nil
+    var effort: String? = nil
+    var permissions: [Model]? = nil
+    var permission: String? = nil
   }
 
   var body: some View {
@@ -135,11 +148,24 @@ struct NewSessionView: View {
             } else {
               agentMenu(installed: data.agents)
               modelRow
+              if let models { startRows(models) }
             }
           }
           if handoff == nil {
             Section("第一句话") {
-              TextField("", text: $prompt, axis: .vertical).lineLimit(3...8)
+              // Figma B5: the text, the photos and files, then their two buttons, in one row of the form.
+              VStack(alignment: .leading, spacing: 12) {
+                TextField("", text: $prompt, axis: .vertical).lineLimit(3...8)
+                if !attachments.isEmpty { AttachmentStrip(items: $attachments) }
+                if let attachError { Text(attachError).font(.ui(.footnote)).foregroundStyle(Color.noticeDanger) }
+                HStack(spacing: 20) {
+                  Button { picking = true } label: { Image(systemName: "photo") }.accessibilityLabel("照片")
+                  Button { importing = true } label: { Image(systemName: "doc") }.accessibilityLabel("文件")
+                }
+                .buttonStyle(.borderless)
+                .font(.system(size: 18))
+                .disabled(attachments.count >= Shared.data.limits.photos)
+              }
             }
           } else {
             Section("任务") {
@@ -171,6 +197,7 @@ struct NewSessionView: View {
     .onAppear {
       if project == nil { project = model.sessions.sessions.max { $0.activity < $1.activity }?.projectId ?? model.sessions.projects.first?.id }
     }
+    .attachmentSources($attachments, shooting: $shooting, picking: $picking, importing: $importing, error: $attachError)
     .task(id: project) { await load() }
     .task(id: agent) { await loadModels() }
   }
@@ -225,6 +252,26 @@ struct NewSessionView: View {
 
   private var modelLabel: some View { rowLabel("模型", "gauge.with.needle") }
 
+  /// 思考程度 and 模式 (Figma B5): the Mac's lists for the agent, starting at what it last ran with (默认 when none).
+  @ViewBuilder private func startRows(_ models: AgentModels) -> some View {
+    if let efforts = models.efforts, !efforts.isEmpty {
+      Picker(selection: $pickedEffort) {
+        if models.effort == nil { Text("默认").tag(String?.none) }
+        ForEach(efforts, id: \.value) { Text($0.label).tag(Optional($0.value)) }
+      } label: {
+        rowLabel("思考程度", "gauge.with.needle")
+      }
+    }
+    if let permissions = models.permissions, !permissions.isEmpty {
+      Picker(selection: $pickedPermission) {
+        if models.permission == nil { Text("默认").tag(String?.none) }
+        ForEach(permissions, id: \.value) { Text($0.label).tag(Optional($0.value)) }
+      } label: {
+        rowLabel("模式", "checkmark.shield")
+      }
+    }
+  }
+
   /// A row's name with its symbol in the text colour (a form tints label icons with the accent).
   private func rowLabel(_ title: LocalizedStringKey, _ symbol: String) -> some View {
     Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(Color.textPrimary) }
@@ -269,6 +316,8 @@ struct NewSessionView: View {
     let asked = agent
     models = nil
     pickedModel = nil
+    pickedEffort = nil
+    pickedPermission = nil
     let next: AgentModels
     if let models = fixture?.models {
       next = models
@@ -280,6 +329,8 @@ struct NewSessionView: View {
     }
     models = next
     pickedModel = next.current
+    pickedEffort = next.effort
+    pickedPermission = next.permission
   }
 
   private func create() async {
@@ -294,10 +345,12 @@ struct NewSessionView: View {
       // The Mac waits up to 60 s for the window to make the session: the task request gets longer than an ordinary one.
       result = await model.call(.newSession(project: project, workdir: workdir, agent: agent, base: worktree ? base : nil,
         branch: worktree ? branch.trimmingCharacters(in: .whitespaces) : nil, prompt: prompt, model: pickedModel,
-        task: GitHubTask(link: start.link, title: start.title, startAt: start.startAt)), timeout: 75)
+        task: GitHubTask(link: start.link, title: start.title, startAt: start.startAt), effort: pickedEffort,
+        permission: pickedPermission), timeout: 75)
     } else {
       result = await model.call(.newSession(project: project, workdir: workdir, agent: agent, base: worktree ? base : nil,
-        branch: worktree ? branch.trimmingCharacters(in: .whitespaces) : nil, prompt: prompt, model: pickedModel))
+        branch: worktree ? branch.trimmingCharacters(in: .whitespaces) : nil, prompt: prompt, model: pickedModel,
+        effort: pickedEffort, permission: pickedPermission, photos: attachments.map(\.photo)), timeout: attachments.isEmpty ? Link.requestSeconds : 75)
     }
     busy = false
     if let failure = result.error {

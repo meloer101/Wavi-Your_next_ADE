@@ -175,3 +175,36 @@ private func exits(_ c: OrderedCase) throws {
   #expect(RemoteWindow.runningExit(.pushBase, prOpen: false, agent: "", lang: .en)?.label == "Push")
   #expect(RemoteWindow.runningExit(.commit, prOpen: true, agent: "", lang: .zh) == nil)
 }
+
+/// 新建会话's 思考程度 and 模式 (Figma B5): the agent's launch efforts and its UI's levels, from its last picks.
+@Test func newSessionStartsFromTheAgentsLastPicks() {
+  var picks = GuiPicks()
+  picks.effort = "high"
+  picks.permission = .auto
+  var models = RemoteAgentModels(gui: true, models: [])
+  models.startPicks(.claude, ui: .gui, picks: picks, lang: .zh)
+  #expect(models.efforts?.map(\.value) == LeaderPicks.efforts(.claude))
+  #expect(models.efforts?.first { $0.value == "high" }?.label == "高")
+  #expect(models.effort == "high" && models.permission == .auto)
+  #expect(models.permissions?.map(\.value) == ["ask", "accept-edits", "auto", "full-access"])
+  // A pick the agent no longer offers is left out: the agent's own default.
+  picks.effort = "turbo"
+  picks.permission = .auto
+  models.startPicks(.pi, ui: .gui, picks: picks, lang: .zh)
+  #expect(models.effort == nil && models.permission == nil)
+  #expect(models.permissions?.map(\.value) == ["ask", "accept-edits", "full-access"])
+}
+
+/// / 命令 (Figma C4): commands, then skills, as the composer's / menu groups them.
+@Test func commandsListCommandsBeforeSkills() {
+  let json = RemoteWindow.commands([
+    GuiCommand(name: "pdf", description: "Read PDFs", kind: .skill),
+    GuiCommand(name: "review", description: "Review a PR", argumentHint: "<pr>"),
+    GuiCommand(name: "clear", description: "Clear", argumentHint: ""),
+  ])
+  #expect(
+    json.stringify()
+      == #"{"items":[{"name":"review","description":"Review a PR","hint":"<pr>","skill":false},"#
+      + #"{"name":"clear","description":"Clear","skill":false},{"name":"pdf","description":"Read PDFs","skill":true}]}"#
+  )
+}

@@ -4,7 +4,7 @@
 import { isCliAgent, usageVendor, type CliAgent, type UsageVendor } from './agents'
 import type { PendingPrompt } from './agent-events'
 import { parseGitHubLink, type BoardScope, type GitHubItemKind } from './github-board'
-import { GUI_MODEL_ID } from './gui-chat'
+import { GUI_MODEL_ID, GUI_PERMISSIONS, type GuiPermission } from './gui-chat'
 import { isStartAt } from './new-session'
 import { isSettingKind, parseSessionSettings, settingValue, type SessionSettings, type SettingKind } from './session-settings'
 import type { ChatItem } from './transcript-chat'
@@ -190,6 +190,14 @@ export interface RemoteAgentModels {
   gui: boolean
   models: { value: string; label: string }[]
   current?: string
+  /**
+   * 思考程度 and 模式 (Figma B5): what a new session of the agent can start with, and what it would start with.
+   * Only the native Mac sends them.
+   */
+  efforts?: { value: string; label: string }[]
+  effort?: string
+  permissions?: { value: GuiPermission; label: string }[]
+  permission?: GuiPermission
 }
 
 /** One row of the phone's session list (Figma 45B). */
@@ -319,6 +327,11 @@ export interface RemoteWindowSessions extends RemoteSessionList {
 export interface RemotePhoto {
   /** base64 of the file as the phone has it (HEIC, JPEG, PNG …); main sniffs the type. */
   data: string
+  /**
+   * A file's own name (`notes.pdf`), for a file picked in 文件 (Figma B5, C4): kept, after Wavi's prefix, so the agent
+   * sees its type. Without it the bytes must be a photo.
+   */
+  name?: string
 }
 
 /** 看板 · GitHub's 交给 agent (PRD F22 v1.229 ⑤): the item a new session works on. */
@@ -353,8 +366,12 @@ export type PhoneCommand =
   | { type: 'new-session-info'; project: string }
   /** The agent's models for 新建会话's 模型 row (RemoteAgentModels; none for an agent that runs only in a terminal). */
   | { type: 'agent-models'; agent: CliAgent }
-  /** `model`: picked under the agent (PRD F22 v1.161); the agent's own id, used when the session runs as GUI. */
-  | { type: 'new-session'; project: string; workdir: 'worktree' | 'current'; agent: CliAgent; base?: string; branch?: string; prompt?: string; model?: string; task?: RemoteTask }
+  /**
+   * `model`: picked under the agent (PRD F22 v1.161); the agent's own id, used when the session runs as GUI.
+   * `effort`, `permission`: 思考程度 and 模式 (Figma B5), from the `agent-models` answer's lists. `photos`: the first
+   * message's photos and files, handed to the agent with it.
+   */
+  | { type: 'new-session'; project: string; workdir: 'worktree' | 'current'; agent: CliAgent; base?: string; branch?: string; prompt?: string; model?: string; effort?: string; permission?: GuiPermission; photos?: RemotePhoto[]; task?: RemoteTask }
   /**
    * 看板 · GitHub (PRD F22 v1.229 ⑤, F9): every project's open issues and PRs from gh, one entry per project in the
    * list's order. Answers `{ gh }` when gh cannot answer at all (not installed, signed out), else the projects.
@@ -386,6 +403,16 @@ export type PhoneCommand =
   | { type: 'archived' }
   /** 恢复 an archived worktree, as ⌘K 历史 does; answers `{ session }`, its first session (null when it has none). */
   | { type: 'restore'; worktree: string }
+  /** The session's / 命令 (Figma C4): what its agent reported, `{ items: RemoteCommand[] }`; empty for a terminal session. */
+  | { type: 'commands'; session: string }
+
+/** One / 命令 entry: a command or a skill, as the Mac composer's / menu lists it. */
+export interface RemoteCommand {
+  name: string
+  description: string
+  hint?: string
+  skill: boolean
+}
 
 /** One archived worktree for 搜索 · 已归档: titled by its first session, else its branch; `at` is when it was archived (ms). */
 export interface RemoteArchived {
@@ -406,6 +433,11 @@ const isItemNumber = (v: unknown): v is number => typeof v === 'number' && Numbe
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
 const cleanText = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max && !v.includes('\0') ? v : null)
 const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/
+/** A file's own name: no folder, no control characters, not hidden. */
+// eslint-disable-next-line no-control-regex
+const FILE_NAME = /^(?!\.)[^/\\\u0000-\u001f\u007f]{1,120}$/
+const EFFORT = /^[a-z]{1,16}$/
+const isGuiPermission = (v: unknown): v is GuiPermission => typeof v === 'string' && (GUI_PERMISSIONS as readonly string[]).includes(v)
 /** A path inside the worktree, as git prints it. */
 const relPath = (v: unknown): string | null => {
   const path = cleanText(v, 4096)
@@ -420,7 +452,8 @@ function photos(raw: unknown): RemotePhoto[] | null {
     const p = record(item)
     if (!p || typeof p.data !== 'string' || p.data.length === 0) return null
     if (p.data.length > Math.ceil(REMOTE_LIMITS.photoBytes / 3) * 4 || !BASE64.test(p.data)) return null
-    out.push({ data: p.data })
+    if (p.name !== undefined && (typeof p.name !== 'string' || !FILE_NAME.test(p.name))) return null
+    out.push(typeof p.name === 'string' ? { data: p.data, name: p.name } : { data: p.data })
   }
   return out
 }
@@ -540,6 +573,10 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       if (v.model !== undefined && (typeof v.model !== 'string' || !GUI_MODEL_ID.test(v.model))) return null
       if (v.base !== undefined && (typeof v.base !== 'string' || !BRANCH.test(v.base))) return null
       if (v.branch !== undefined && (typeof v.branch !== 'string' || !BRANCH.test(v.branch))) return null
+      if (v.effort !== undefined && (typeof v.effort !== 'string' || !EFFORT.test(v.effort))) return null
+      if (v.permission !== undefined && !isGuiPermission(v.permission)) return null
+      const attached = photos(v.photos)
+      if (attached === null) return null
       const prompt = v.prompt === undefined ? undefined : cleanText(v.prompt, REMOTE_LIMITS.textChars)
       if (prompt === null) return null
       const handed = task(v.task)
@@ -554,6 +591,9 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
         ...(typeof v.branch === 'string' ? { branch: v.branch } : {}),
         ...(prompt && prompt.trim() ? { prompt } : {}),
         ...(typeof v.model === 'string' ? { model: v.model } : {}),
+        ...(typeof v.effort === 'string' ? { effort: v.effort } : {}),
+        ...(isGuiPermission(v.permission) ? { permission: v.permission } : {}),
+        ...(attached.length > 0 ? { photos: attached } : {}),
         ...(handed ? { task: handed } : {})
       }
     }
@@ -600,6 +640,8 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       return { id, type: 'archived' }
     case 'restore':
       return isId(v.worktree) ? { id, type: 'restore', worktree: v.worktree } : null
+    case 'commands':
+      return isId(v.session) ? { id, type: 'commands', session: v.session } : null
     default:
       return null
   }

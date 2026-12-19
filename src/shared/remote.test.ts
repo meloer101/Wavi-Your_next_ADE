@@ -25,7 +25,7 @@ describe('parsePhoneRequest', () => {
       type: 'send',
       session: 's1',
       text: '看截图',
-      photos: [{ data: 'AAAA' }]
+      photos: [{ name: 'IMG_1.HEIC', data: 'AAAA' }]
     })
     expect(parsePhoneRequest({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })).toEqual({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })
     // A reason with 拒绝 (a GUI session's card shows it to the agent); empty or absent leaves it out.
@@ -156,7 +156,7 @@ describe('parsePhoneRequest', () => {
   })
 
   it('takes a photo-only send', () => {
-    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ data: 'AAAA' }] })
+    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })
   })
 })
 

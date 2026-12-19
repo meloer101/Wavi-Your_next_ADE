@@ -176,7 +176,8 @@
         "text": "看截图",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "IMG_1.HEIC"
           }
         ]
       }
@@ -201,7 +202,8 @@
         "text": "",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "a.jpg"
           }
         ]
       }
@@ -225,7 +227,8 @@
         "text": "",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "a.jpg"
           }
         ]
       }
@@ -250,7 +253,8 @@
         "text": "",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "a.jpg"
           }
         ]
       }
@@ -1409,6 +1413,288 @@
           "title": "#139 Safari 17 上结算页白屏",
           "startAt": "refs/remotes/origin/feat/x extra"
         }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "prompt": "看这两个",
+        "effort": "high",
+        "permission": "auto",
+        "photos": [
+          {
+            "data": "AAAA"
+          },
+          {
+            "name": "需求 v2.pdf",
+            "data": "AAAA"
+          }
+        ]
+      },
+      "out": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "prompt": "看这两个",
+        "effort": "high",
+        "permission": "auto",
+        "photos": [
+          {
+            "data": "AAAA"
+          },
+          {
+            "data": "AAAA",
+            "name": "需求 v2.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "photos": []
+      },
+      "out": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude"
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "effort": "HIGH"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "effort": 3
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "effort": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "permission": "plan"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "permission": null
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "photos": null
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": ".env"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "report.final.pdf"
+          }
+        ]
+      },
+      "out": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "report.final.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "a/b.txt"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "a\\b"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "line\nbreak"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": ""
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": 7
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 9,
+        "type": "commands",
+        "session": "s1"
+      },
+      "out": {
+        "id": 9,
+        "type": "commands",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 9,
+        "type": "commands",
+        "session": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 9,
+        "type": "commands"
       },
       "out": null
     },

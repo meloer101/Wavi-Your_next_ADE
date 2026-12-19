@@ -550,10 +550,23 @@ struct FeedUpdate: Codable, Sendable {
 }
 
 struct RemotePhoto: Codable, Hashable, Sendable {
+  /// A photo's made-up name, or a file's own (文件, Figma B5 / C4): the Mac keeps a file's name, so its type shows.
   let name: String
   /// base64 of the file
   let data: String
 }
+
+/// One / 命令 entry (Figma C4): a command or a skill the session's agent reported.
+struct RemoteCommand: Codable, Hashable, Sendable, Identifiable {
+  let name: String
+  let description: String
+  var hint: String? = nil
+  let skill: Bool
+  var id: String { "\(skill ? "s" : "c"):\(name)" }
+}
+
+/// The answer to `commands`.
+struct CommandList: Codable, Sendable { let items: [RemoteCommand] }
 
 /// A file inside a session's folder, as the Mac reads it for the phone (src/shared/worktree-files.ts `FilePreview`):
 /// `kind` is text / binary / too-large / missing, and only text carries the file.
@@ -595,10 +608,11 @@ enum PhoneCommand: Sendable {
   case plan(prompt: String, decision: String)
   case answer(prompt: String, answers: [String: String])
   case newSessionInfo(project: String)
-  case newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?, task: GitHubTask?)
+  /// `effort`, `permission`: 思考程度 and 模式 (Figma B5); `photos`: the first message's photos and files.
+  case newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?, task: GitHubTask?, effort: String? = nil, permission: String? = nil, photos: [RemotePhoto] = [])
   /// The same command without a 看板 · GitHub task (the phone's own 新建会话): what every call site but the board's uses.
-  static func newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?) -> PhoneCommand {
-    .newSession(project: project, workdir: workdir, agent: agent, base: base, branch: branch, prompt: prompt, model: model, task: nil)
+  static func newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?, effort: String? = nil, permission: String? = nil, photos: [RemotePhoto] = []) -> PhoneCommand {
+    .newSession(project: project, workdir: workdir, agent: agent, base: base, branch: branch, prompt: prompt, model: model, task: nil, effort: effort, permission: permission, photos: photos)
   }
   case agentModels(agent: String)
   case changes(session: String)
@@ -622,6 +636,8 @@ enum PhoneCommand: Sendable {
   /// 搜索 · 已归档: `{ items: [RemoteArchived] }`; 恢复 answers `{ session }`, the worktree's first session.
   case archived
   case restore(worktree: String)
+  /// / 命令 (Figma C4): `{ items: [RemoteCommand] }`, empty for a terminal session.
+  case commands(session: String)
 
   /// A permission answer's decision (for the receipt it leaves).
   var decision: String? { if case .permission(_, let d, _) = self { return d } else { return nil } }
@@ -640,12 +656,15 @@ enum PhoneCommand: Sendable {
     case .plan(let p, let d): return ["type": .string("plan"), "prompt": .string(p), "decision": .string(d)]
     case .answer(let p, let a): return ["type": .string("answer"), "prompt": .string(p), "answers": .object(a.mapValues { .string($0) })]
     case .newSessionInfo(let p): return ["type": .string("new-session-info"), "project": .string(p)]
-    case .newSession(let project, let workdir, let agent, let base, let branch, let prompt, let model, let task):
+    case .newSession(let project, let workdir, let agent, let base, let branch, let prompt, let model, let task, let effort, let permission, let photos):
       var f: [String: JSONValue] = ["type": .string("new-session"), "project": .string(project), "workdir": .string(workdir), "agent": .string(agent)]
       if let base { f["base"] = .string(base) }
       if let branch { f["branch"] = .string(branch) }
       if let prompt { f["prompt"] = .string(prompt) }
       if let model { f["model"] = .string(model) }
+      if let effort { f["effort"] = .string(effort) }
+      if let permission { f["permission"] = .string(permission) }
+      if !photos.isEmpty { f["photos"] = .from(photos) }
       if let task { f["task"] = .from(task) }
       return f
     case .agentModels(let agent): return ["type": .string("agent-models"), "agent": .string(agent)]
@@ -673,6 +692,7 @@ enum PhoneCommand: Sendable {
     case .showOnMac(let s): return ["type": .string("show-on-mac"), "session": .string(s)]
     case .archived: return ["type": .string("archived")]
     case .restore(let w): return ["type": .string("restore"), "worktree": .string(w)]
+    case .commands(let s): return ["type": .string("commands"), "session": .string(s)]
     }
   }
 }

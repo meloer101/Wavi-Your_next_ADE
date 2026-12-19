@@ -109,11 +109,12 @@ public struct RemoteServerFacts: Sendable {
 
 /// What the phone asks the window that owns a session (or the main window) to do.
 public enum RemoteWindowCommand: Hashable, Sendable {
-  /// `paths`: the photos, already files (HEIC turned into JPEG).
+  /// `paths`: the photos and files, already files (HEIC turned into JPEG).
   case send(session: String, text: String, paths: [String])
   case interrupt(session: String)
-  /// Empty `base` / `branch` / `prompt` / `model` are left out (`newSession(from:)`).
-  case newSession(RemoteNewSession)
+  /// Empty `base` / `branch` / `prompt` / `model` are left out (`newSession(from:paths:)`); `paths`: the first
+  /// message's photos and files, already files (the request's own `photos` are dropped).
+  case newSession(RemoteNewSession, paths: [String])
   case agentModels(agent: CliAgent)
   case exits(session: String)
   case ship(session: String, action: RemoteShipAction)
@@ -126,16 +127,19 @@ public enum RemoteWindowCommand: Hashable, Sendable {
   case showOnMac(session: String)
   case archived
   case restore(worktree: String)
+  /// A GUI session's / 命令, as its agent reported them.
+  case commands(session: String)
 
   /// The command for the phone's 新建会话: what the phone left empty is not passed on.
-  public static func newSession(from request: RemoteNewSession) -> RemoteWindowCommand {
+  public static func newSession(from request: RemoteNewSession, paths: [String] = []) -> RemoteWindowCommand {
     var request = request
     func kept(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
     request.base = kept(request.base)
     request.branch = kept(request.branch)
     request.prompt = kept(request.prompt)
     request.model = kept(request.model)
-    return .newSession(request)
+    request.photos = []
+    return .newSession(request, paths: paths)
   }
 
   /// How long the window has to answer (`SLOW_WINDOW_MS`, else `Remote.Limits.windowAnswerMs`): 归档 runs the
@@ -147,7 +151,7 @@ public enum RemoteWindowCommand: Hashable, Sendable {
     case .agentModels, .exits, .ship, .send, .setSetting: 30_000
     case .archive, .restore: 120_000
     case .newSession: 60_000
-    case .interrupt, .open, .markRead, .rename, .showOnMac, .archived: Remote.Limits.windowAnswerMs
+    case .interrupt, .open, .markRead, .rename, .showOnMac, .archived, .commands: Remote.Limits.windowAnswerMs
     }
   }
 }

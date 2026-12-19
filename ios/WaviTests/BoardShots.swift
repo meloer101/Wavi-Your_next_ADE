@@ -172,7 +172,9 @@ private let info = NewSessionView.Info(
 
 private let models = NewSessionView.AgentModels(gui: true, models: [
   .init(value: "opus", label: "Opus 5.5"), .init(value: "sonnet", label: "Sonnet 5")
-], current: "opus")
+], current: "opus",
+  efforts: [.init(value: "medium", label: "中"), .init(value: "high", label: "高"), .init(value: "max", label: "最高")], effort: "high",
+  permissions: [.init(value: "ask", label: "询问"), .init(value: "auto", label: "自动")], permission: "auto")
 
 private let fixture = BoardFixture(sessions: sessions, board: board, detail: issueDetail, start: start, info: info, models: models)
 

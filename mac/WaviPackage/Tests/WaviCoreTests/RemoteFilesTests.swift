@@ -163,7 +163,7 @@ private let heic = Data([0, 0, 0, 0x18]) + Data("ftypheic".utf8) + Data(count: 8
   let converted = Mutex<[String]>([])
   let paths = try await RemotePhotos.save(
     dir: "\(dir)/attachments",
-    photos: [jpeg.base64EncodedString(), heic.base64EncodedString(), png.base64EncodedString()],
+    photos: [jpeg, heic, png].map { RemotePhoto(data: $0.base64EncodedString(), name: "IMG.HEIC") },
     toJpeg: { from, to in
       converted.withLock { $0.append(from) }
       try jpeg.write(to: URL(fileURLWithPath: to))
@@ -182,12 +182,14 @@ private let heic = Data([0, 0, 0, 0x18]) + Data("ftypheic".utf8) + Data(count: 8
   let dir = try temporaryFolder()
   defer { try? FileManager.default.removeItem(atPath: dir) }
   await #expect(throws: PhotoProblem.unsupported) {
-    try await RemotePhotos.save(dir: dir, photos: [Data("%PDF-1.7".utf8).base64EncodedString()])
+    try await RemotePhotos.save(dir: dir, photos: [RemotePhoto(data: Data("%PDF-1.7".utf8).base64EncodedString())])
   }
-  await #expect(throws: PhotoProblem.tooLarge) { try await RemotePhotos.save(dir: dir, photos: [""]) }
+  await #expect(throws: PhotoProblem.tooLarge) {
+    try await RemotePhotos.save(dir: dir, photos: [RemotePhoto(data: "")])
+  }
   await #expect(throws: PhotoProblem.heic) {
     try await RemotePhotos.save(
-      dir: dir, photos: [heic.base64EncodedString()], toJpeg: { _, _ in throw CancellationError() })
+      dir: dir, photos: [RemotePhoto(data: heic.base64EncodedString())], toJpeg: { _, _ in throw CancellationError() })
   }
   // Nothing of the failed HEIC is left.
   #expect(try FileManager.default.contentsOfDirectory(atPath: dir).isEmpty)
@@ -208,8 +210,20 @@ private let heic = Data([0, 0, 0, 0x18]) + Data("ftypheic".utf8) + Data(count: 8
   try #require(made.code == 0, "sips could not make a HEIC: \(made.stderr)")
   let data = try Data(contentsOf: URL(fileURLWithPath: "\(dir)/dot.heic"))
   #expect(Remote.sniffPhoto(data) == .heic)
-  let paths = try await RemotePhotos.save(dir: "\(dir)/out", photos: [data.base64EncodedString()])
+  let paths = try await RemotePhotos.save(dir: "\(dir)/out", photos: [RemotePhoto(data: data.base64EncodedString())])
   #expect(Remote.sniffPhoto(try Data(contentsOf: URL(fileURLWithPath: paths[0]))) == .jpg)
+}
+
+/// A file picked in 文件 keeps its own name after Wavi's prefix; a photo's name is not used.
+@Test func namedFilesKeepTheirName() async throws {
+  let dir = try temporaryFolder()
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  let pdf = Data("%PDF-1.7".utf8)
+  let paths = try await RemotePhotos.save(
+    dir: dir, photos: [RemotePhoto(data: pdf.base64EncodedString(), name: "需求 v2.pdf")], now: { 1_730_000_000_000 })
+  let name = (paths[0] as NSString).lastPathComponent
+  #expect(name.hasPrefix("phone-1730000000000-") && name.hasSuffix("-需求 v2.pdf"))
+  #expect(try Data(contentsOf: URL(fileURLWithPath: paths[0])) == pdf)
 }
 
 // MARK: - Feed

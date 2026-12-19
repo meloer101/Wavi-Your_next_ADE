@@ -234,7 +234,7 @@ final class RemoteWindowSide {
     switch command {
     case .send(let session, let text, let paths): return await send(session, text, paths)
     case .interrupt(let session): return await interrupt(session)
-    case .newSession(let request): return await newSession(request)
+    case .newSession(let request, let paths): return await newSession(request, paths)
     case .agentModels(let agent): return await models(agent)
     case .exits(let session): return await exits(session)
     case .ship(let session, let action): return await ship(session, action)
@@ -246,7 +246,14 @@ final class RemoteWindowSide {
     case .showOnMac(let session): return showOnMac(session)
     case .archived: return archived()
     case .restore(let worktree): return await restore(worktree)
+    case .commands(let session): return commands(session)
     }
+  }
+
+  /// / 命令 (Figma C4): what the GUI session's agent reported; a terminal session has none.
+  private func commands(_ id: String) -> RemoteResult {
+    guard let session = agentSession(id) else { return fail(.noSession) }
+    return .ok(RemoteWindow.commands(session.gui ? guis.session(id)?.state.commands ?? [] : []))
   }
 
   // MARK: - 标为已读, 重命名, 在 Mac 上打开, 已归档 / 恢复 (PRD F22 v1.354 ④)
@@ -361,7 +368,10 @@ final class RemoteWindowSide {
       if !paths.isEmpty { try await input.insertPaths(id, paths) }
       // The user speaks from the phone: a leader's turn this starts is theirs (PRD F21 v1.198).
       if text.jsTrimmed.isEmpty {
-        try await input.submitInputLine(id, needle: "[Image #", user: true)
+        // A file stays its path in the line; photos alone become `[Image #N]`.
+        let file = paths.first { !GuiAttachments.isImagePath($0) }
+        let needle = file.map { ($0 as NSString).lastPathComponent } ?? "[Image #"
+        try await input.submitInputLine(id, needle: needle, user: true)
       } else {
         try await input.submit(id, text, user: true)
       }
@@ -392,12 +402,16 @@ final class RemoteWindowSide {
     let installed = await AgentDetection.detect()
     let gui = phoneUi(agent, installed) == .gui
     let picks = store.file.guiPicks[agent.rawValue]
-    if !gui || picks?.models?.isEmpty == false {
-      return .ok(RemoteWindow.agentModels(gui: gui, picks: picks, catalog: nil).json)
+    let lang = lang
+    func answer(_ catalog: GuiModelCatalog?) -> RemoteResult {
+      var models = RemoteWindow.agentModels(gui: gui, picks: picks, catalog: catalog)
+      models.startPicks(agent, ui: gui ? .gui : .cli, picks: picks, lang: lang)
+      return .ok(models.json)
     }
+    if !gui || picks?.models?.isEmpty == false { return answer(nil) }
     switch await guis.catalog.models(agent) {
     case .failed(let reason): return .failed(reason)
-    case .unsupported: return .ok(RemoteWindow.agentModels(gui: true, picks: picks, catalog: nil).json)
+    case .unsupported: return answer(nil)
     case .ok(let catalog):
       // Kept as the desktop's menu keeps it, unless a session of the agent listed its own ids since.
       if store.file.guiPicks[agent.rawValue]?.modelsFrom != "live" {
@@ -406,13 +420,15 @@ final class RemoteWindowSide {
         next.modelsFrom = "probe"
         store.noteGuiPicks(agent, next)
       }
-      return .ok(RemoteWindow.agentModels(gui: true, picks: picks, catalog: catalog).json)
+      return answer(catalog)
     }
   }
 
   /// 新建会话 and 交给 agent from the phone (handler.ts `newSession`): 当前目录 or a worktree as the desktop sheet plans it;
   /// a new worktree's session is added without being shown and made in the background, as dispatch's children are.
-  private func newSession(_ request: RemoteNewSession) async -> RemoteResult {
+  /// 思考程度 and 模式 start the session as the picks they are (and the agent's next); `paths`, the photos and files,
+  /// follow the first message as the desktop sheet's attached files do.
+  private func newSession(_ request: RemoteNewSession, _ paths: [String]) async -> RemoteResult {
     guard let project = store.file.projects.first(where: { $0.id == request.project }) else {
       return fail(.noProject)
     }
@@ -423,9 +439,12 @@ final class RemoteWindowSide {
     let ui = phoneUi(request.agent, installed)
     // The model picked under the agent is the user's pick: the session starts with it, and so does the agent's next.
     let model = ui == .gui ? request.model : nil
-    let text = request.prompt.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+    let prompt = GuiAttachments.withPaths(request.prompt ?? "", paths)
+    let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prompt
     let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(request.agent)
     var launch = AgentLaunchOptions(model: model)
+    launch.effort = request.effort
+    launch.permission = request.permission
     if !typed { launch.initialPrompt = text }
     let kind = AgentKind.agent(request.agent)
     var id: String?
@@ -469,9 +488,11 @@ final class RemoteWindowSide {
       }
     }
     guard let id else { return fail(.createFailed) }
-    if let model {
+    if model != nil || request.effort != nil || request.permission != nil {
       var picks = store.file.guiPicks[request.agent.rawValue] ?? GuiPicks()
-      picks.model = model
+      if let model { picks.model = model }
+      if let effort = request.effort { picks.effort = effort }
+      if let permission = request.permission { picks.permission = permission }
       store.noteGuiPicks(request.agent, picks)
     }
     // 交给 agent: the item's title and link, as the desktop sheet hands them over.

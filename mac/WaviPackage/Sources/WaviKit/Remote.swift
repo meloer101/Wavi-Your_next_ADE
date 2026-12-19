@@ -172,6 +172,21 @@ public enum RemoteWorkdir: String, Hashable, Sendable {
   case worktree, current
 }
 
+/// A photo, or a file picked in 文件 (Figma B5, C4), from the phone.
+public struct RemotePhoto: Hashable, Sendable {
+  /// base64 of the bytes as the phone has them.
+  public var data: String
+  /// A file's own name (no folder, not hidden, at most 120 UTF-16 units); a photo's bytes are sniffed instead.
+  public var name: String?
+
+  public init(data: String, name: String? = nil) {
+    self.data = data
+    self.name = name
+  }
+
+  var json: OrderedJSON { .fields([("data", .string(data)), ("name", name.map(OrderedJSON.string))]) }
+}
+
 /// 新建会话 from the phone.
 public struct RemoteNewSession: Hashable, Sendable {
   public var project: String
@@ -183,6 +198,12 @@ public struct RemoteNewSession: Hashable, Sendable {
   public var prompt: String?
   /// The agent's own model id, used when the session runs as GUI.
   public var model: String?
+  /// 思考程度 (Figma B5): `^[a-z]{1,16}$`, one of the `agent-models` answer's efforts.
+  public var effort: String?
+  /// 模式 (Figma B5).
+  public var permission: GuiPermission?
+  /// The first message's photos and files.
+  public var photos: [RemotePhoto] = []
   public var task: RemoteTask?
 }
 
@@ -208,8 +229,7 @@ public enum PhoneCommand: Hashable, Sendable {
   case watch(session: String?)
   /// A page of the session's conversation ending before item `before` (the newest page without it).
   case feed(session: String, before: Int?)
-  /// `photos`: base64 of each file as the phone has it.
-  case send(session: String, text: String, photos: [String])
+  case send(session: String, text: String, photos: [RemotePhoto])
   case interrupt(session: String)
   case permission(prompt: String, decision: PermissionDecision, message: String?)
   case plan(prompt: String, decision: PlanDecision, message: String?)
@@ -239,6 +259,8 @@ public enum PhoneCommand: Hashable, Sendable {
   case archived
   /// 恢复 an archived worktree; answers its first session.
   case restore(worktree: String)
+  /// The session's / 命令 (Figma C4).
+  case commands(session: String)
 }
 
 public struct PhoneRequest: Hashable, Sendable {
@@ -262,7 +284,7 @@ public struct PhoneRequest: Hashable, Sendable {
         "send",
         [
           ("session", .string(session)), ("text", .string(text)),
-          ("photos", .array(photos.map { .fields([("data", .string($0))]) })),
+          ("photos", .array(photos.map(\.json))),
         ])
     case .interrupt(let session): return of("interrupt", [("session", .string(session))])
     case .permission(let prompt, let decision, let message):
@@ -283,7 +305,8 @@ public struct PhoneRequest: Hashable, Sendable {
           ("project", .string(s.project)), ("workdir", .string(s.workdir.rawValue)),
           ("agent", .string(s.agent.rawValue)),
           ("base", str(s.base)), ("branch", str(s.branch)), ("prompt", str(s.prompt)), ("model", str(s.model)),
-          ("task", s.task?.json),
+          ("effort", str(s.effort)), ("permission", str(s.permission?.rawValue)),
+          ("photos", s.photos.isEmpty ? nil : .array(s.photos.map(\.json))), ("task", s.task?.json),
         ])
     case .githubBoard(let scope, let force):
       return of("github-board", [("scope", .string(scope.rawValue)), ("force", force ? .bool(true) : nil)])
@@ -316,6 +339,7 @@ public struct PhoneRequest: Hashable, Sendable {
     case .showOnMac(let session): return of("show-on-mac", [("session", .string(session))])
     case .archived: return of("archived")
     case .restore(let worktree): return of("restore", [("worktree", .string(worktree))])
+    case .commands(let session): return of("commands", [("session", .string(session))])
     }
   }
 }
@@ -373,6 +397,15 @@ enum RemoteCheck {
     return units.allSatisfy(JSCheck.alnum(or: "+/"))
   }
 
+  /// A file's own name, `^(?!\.)[^/\\\u0000-\u001f\u007f]{1,120}$`: no folder, no control characters, not hidden.
+  static func isFileName(_ s: String) -> Bool {
+    s.utf16.first != 0x2E
+      && JSCheck.matches(s, all: { $0 != 0x2F && $0 != 0x5C && $0 >= 0x20 && $0 != 0x7F }, min: 1, max: 120)
+  }
+
+  /// `^[a-z]{1,16}$`.
+  static func isEffort(_ s: String) -> Bool { JSCheck.matches(s, all: { $0 >= 0x61 && $0 <= 0x7A }, min: 1, max: 16) }
+
   /// `^[A-Za-z0-9._/-]{1,200}$`.
   static func isBranch(_ s: String) -> Bool { JSCheck.matches(s, all: JSCheck.alnum(or: "._/-"), min: 1, max: 200) }
 
@@ -409,15 +442,17 @@ enum Opt<T> {
 extension Remote {
   static let shipText = (commit: 20_000, title: 500, body: 60_000)
 
-  static func photos(_ raw: OrderedJSON?) -> [String]? {
+  static func photos(_ raw: OrderedJSON?) -> [RemotePhoto]? {
     guard let raw else { return [] }
     guard let list = raw.array, list.count <= Limits.photos else { return nil }
-    var out: [String] = []
+    var out: [RemotePhoto] = []
     for item in list {
       guard let data = item.object?["data"]?.string, !data.isEmpty,
         data.jsLength <= (Limits.photoBytes + 2) / 3 * 4, RemoteCheck.isBase64(data)
       else { return nil }
-      out.append(data)
+      let name = item.object?["name"]
+      if let name, !(name.string.map(RemoteCheck.isFileName) ?? false) { return nil }
+      out.append(RemotePhoto(data: data, name: name?.string))
     }
     return out
   }
@@ -568,6 +603,7 @@ extension Remote {
     case "show-on-mac": return session.map { .showOnMac(session: $0) }
     case "archived": return .archived
     case "restore": return RemoteCheck.id(v["worktree"]).map { .restore(worktree: $0) }
+    case "commands": return session.map { .commands(session: $0) }
     default: return nil
     }
   }
@@ -580,13 +616,18 @@ extension Remote {
     if let model = v["model"], !(model.string.map(JSCheck.isModelName) ?? false) { return nil }
     if let base = v["base"], !(base.string.map(RemoteCheck.isBranch) ?? false) { return nil }
     if let branch = v["branch"], !(branch.string.map(RemoteCheck.isBranch) ?? false) { return nil }
+    if let effort = v["effort"], !(effort.string.map(RemoteCheck.isEffort) ?? false) { return nil }
+    if let permission = v["permission"], permission.string.flatMap(GuiPermission.init(rawValue:)) == nil { return nil }
+    guard let photos = photos(v["photos"]) else { return nil }
     let prompt = RemoteCheck.optText(v["prompt"], Limits.textChars)
     if prompt.isInvalid { return nil }
     let task = task(v["task"])
     if task.isInvalid { return nil }
     return RemoteNewSession(
       project: project, workdir: workdir, agent: agent, base: v["base"]?.string, branch: v["branch"]?.string,
-      prompt: prompt.value.flatMap { $0.jsTrimmed.isEmpty ? nil : $0 }, model: v["model"]?.string, task: task.value)
+      prompt: prompt.value.flatMap { $0.jsTrimmed.isEmpty ? nil : $0 }, model: v["model"]?.string,
+      effort: v["effort"]?.string, permission: v["permission"]?.string.flatMap(GuiPermission.init(rawValue:)),
+      photos: photos, task: task.value)
   }
 }
 

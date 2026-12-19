@@ -444,6 +444,7 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
     case 'show-on-mac':
     case 'archived':
     case 'restore':
+    case 'commands':
       return remoteFail(pickLang(M).nativeOnly)
   }
 }

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteExits, type RemotePrompt, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemotePrompt, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -45,6 +45,7 @@ interface Results {
   /** The native Mac answers these (the Electron app froze before them). */
   archived: { items: RemoteArchived[] }
   restore: { session: string | null }
+  commands: { items: RemoteCommand[] }
 }
 
 const PHOTO = Buffer.from('not really a jpeg').toString('base64')
@@ -81,6 +82,9 @@ const commands: Commands = {
     branch: 'jacoy/fix-login',
     prompt: '修好登录',
     model: 'claude-opus-5-5',
+    effort: 'high',
+    permission: 'auto',
+    photos: [PHONE_PHOTO, { name: '需求.pdf', data: 'JVBERi0=' }],
     task: { link: { repo: 'github.com/acme/web', kind: 'issue', number: 139 }, title: '#139 Safari 17 上结算页白屏' }
   },
   changes: { type: 'changes', session: 's1' },
@@ -97,7 +101,8 @@ const commands: Commands = {
   rename: { type: 'rename', session: 's1', title: 'Cookie 会话迁移' },
   'show-on-mac': { type: 'show-on-mac', session: 's1' },
   archived: { type: 'archived' },
-  restore: { type: 'restore', worktree: 'w1' }
+  restore: { type: 'restore', worktree: 'w1' },
+  commands: { type: 'commands', session: 's1' }
 }
 
 const session: RemoteSession = {
@@ -270,7 +275,15 @@ const results: Results = {
     },
     agents: ['claude', 'codex']
   },
-  'agent-models': { gui: true, models: [{ value: 'gpt-5.5', label: 'GPT-5.5' }, { value: 'gpt-5.5-mini', label: 'GPT-5.5 mini' }], current: 'gpt-5.5' },
+  'agent-models': {
+    gui: true,
+    models: [{ value: 'gpt-5.5', label: 'GPT-5.5' }, { value: 'gpt-5.5-mini', label: 'GPT-5.5 mini' }],
+    current: 'gpt-5.5',
+    efforts: [{ value: 'medium', label: '中' }, { value: 'high', label: '高' }],
+    effort: 'high',
+    permissions: [{ value: 'ask', label: '询问' }, { value: 'auto', label: '自动' }],
+    permission: 'auto'
+  },
   'new-session': { session: 's3' },
   changes: {
     branch: 'jacoy/fix-login',
@@ -385,7 +398,8 @@ const results: Results = {
       { worktree: 'w2', title: 'jacoy/oauth-retry', project: 'terminal-reborn', branch: 'jacoy/oauth-retry', at: 1_765_900_000_000 }
     ]
   },
-  restore: { session: 's9' }
+  restore: { session: 's9' },
+  commands: { items: [{ name: 'review', description: 'Review a pull request', hint: '<pr>', skill: false }, { name: 'pdf', description: 'Read and fill PDFs', skill: true }] }
 }
 
 /** What the phone's Swift text rules (ios/Wavi/Views/ContextSheet.swift `tokenText`, `windowLabel`) must produce: the desktop's own, in Chinese. */
@@ -421,9 +435,7 @@ describe('phone protocol samples', () => {
 
   it('every command sample passes main validation unchanged', () => {
     for (const command of Object.values(commands)) {
-      // A photo's name is dropped by main's validation.
-      const kept = command.type === 'send' ? { ...command, photos: command.photos.map(({ data }) => ({ data })) } : command
-      expect(parsePhoneRequest({ ...command, id: 7 }), command.type).toEqual({ ...kept, id: 7 })
+      expect(parsePhoneRequest({ ...command, id: 7 }), command.type).toEqual({ ...command, id: 7 })
     }
     for (const action of Object.values(shipActions)) {
       expect(parsePhoneRequest({ id: 7, type: 'ship', session: 's1', action }), action.do).toEqual({ id: 7, type: 'ship', session: 's1', action })
