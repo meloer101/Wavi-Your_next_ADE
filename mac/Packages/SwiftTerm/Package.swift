@@ -12,6 +12,9 @@
 //   flag was never set). `Tests/SwiftTermTests` covers it.
 // - A view scrolled up into the scrollback shows no caret (`updateCursorPosition`, `showCursor`), as Ghostty draws it.
 //   `Tests/SwiftTermTests` covers it.
+// - Showing the cursor (`?25h`) places the caret on the cursor's cell first (`showCursor` through
+//   `updateCursorPosition`): after a display update mid-redraw it showed on a cell of the drawing. `Tests/SwiftTermTests`
+//   covers it.
 import PackageDescription
 
 let package = Package(

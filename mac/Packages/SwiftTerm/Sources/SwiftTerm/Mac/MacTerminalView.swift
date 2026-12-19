@@ -1484,11 +1484,11 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     }
     
     open func showCursor(source: Terminal) {
-        // Wavi: a view scrolled up into the scrollback shows no caret (`updateCursorPosition`).
-        let buffer = terminal.displayBuffer
-        if caretView.superview == nil && buffer.yDisp >= buffer.yBase {
-            addSubview(caretView)
-        }
+        // Wavi: placed where the cursor is now before it shows, through `updateCursorPosition` (which also keeps it out
+        // of a view scrolled up into the scrollback). A program that redraws hides the cursor, draws with it and shows
+        // it again; a display update mid-frame had left the caret's frame on a cell of the drawing, and `?25h` showed it
+        // there, in the text, until the next update.
+        updateCursorPosition()
     }
 
     open func hideCursor(source: Terminal) {
