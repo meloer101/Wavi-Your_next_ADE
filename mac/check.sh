@@ -34,7 +34,8 @@ fi
 echo "== button states"
 # A plain or borderless button draws no hover (and plain no press): buttons use StateButtonStyle
 # (WaviMac/Shell/ButtonStates.swift, Figma 161C). One that draws its own states says why after `// plain:`.
-bare_buttons="$(grep -rnE '\.buttonStyle\(\.(plain|borderless)\)' --include='*.swift' WaviMac | grep -v '// plain: ' || true)"
+bare_buttons="$(grep -rnE '\.buttonStyle\((\.plain|\.borderless|PlainButtonStyle\(\)|BorderlessButtonStyle\(\))\)' --include='*.swift' WaviMac |
+  grep -vE '// plain: [^[:space:]]' || true)"
 if [ -n "$bare_buttons" ]; then
   echo "$bare_buttons"
   echo "button states: use .stateIcon / .stateText / .stateChip / .stateLine / .stateRow(radius:) (ButtonStates.swift), or end the line with \`// plain: <why it draws its own states>\`"

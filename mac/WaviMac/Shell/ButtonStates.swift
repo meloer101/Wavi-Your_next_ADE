@@ -40,6 +40,20 @@ struct StateButtonStyle: ButtonStyle {
   static let shadow = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .black.withAlphaComponent(0.3))
 }
 
+extension StateButtonStyle {
+  /// Clicks land on the label's whole frame in the pane's shape: a round button's corners stay outside it.
+  struct HitShape: SwiftUI.Shape {
+    let shape: StateButtonStyle.Shape
+
+    func path(in rect: CGRect) -> Path {
+      switch shape {
+      case .capsule: Capsule().path(in: rect)
+      case .rounded(let radius): RoundedRectangle(cornerRadius: radius, style: .continuous).path(in: rect)
+      }
+    }
+  }
+}
+
 extension ButtonStyle where Self == StateButtonStyle {
   /// An icon-only button: a round pane at least 24 across.
   static var stateIcon: StateButtonStyle { StateButtonStyle(minSide: 24) }
@@ -70,7 +84,7 @@ private struct StateButton: View {
     configuration.label
       .padding(style.inset)
       .frame(minHeight: style.minHeight)
-      .contentShape(Rectangle())
+      .contentShape(StateButtonStyle.HitShape(shape: style.shape))
       .background { pane(hovered: hovered && enabled, pressed: pressed) }
       .opacity(enabled ? 1 : 0.45)
       .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
