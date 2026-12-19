@@ -5,6 +5,10 @@ import SwiftUI
 /// pane behind the label (a faint fill, a hairline edge and a contact shadow), pressing deepens it and shrinks the
 /// button to 96 %, a disabled one is dimmed. The pane can reach past the label (`bleed`, `minSide`) without moving
 /// the layout, so a 16-point icon still gets a pane you can see.
+///
+/// The pane is for controls you operate (toolbars, the sidebar, pickers, chips, icon buttons). What sits in what you
+/// read, a transcript's step and tool lines or a text link, is `stateQuiet`: no pane, its text one step stronger under
+/// the pointer and fainter while pressed, so the reading stays unbroken.
 struct StateButtonStyle: ButtonStyle {
   enum Shape {
     case capsule
@@ -19,6 +23,8 @@ struct StateButtonStyle: ButtonStyle {
   var minHeight: CGFloat = 0
   /// The pane's smallest width and height: an icon's pane is never smaller than this.
   var minSide: CGFloat = 0
+  /// No pane and no shrink: the label itself grows stronger under the pointer (`stateQuiet`).
+  var quiet = false
 
   func makeBody(configuration: Configuration) -> some View {
     StateButton(configuration: configuration, style: self)
@@ -63,6 +69,8 @@ extension ButtonStyle where Self == StateButtonStyle {
   }
   /// A chip that has its own padding: a capsule on its own frame.
   static var stateChip: StateButtonStyle { StateButtonStyle() }
+  /// A line or a link in what you read (a transcript's steps and tools, 撤销, 打开会话): no pane, the text stronger.
+  static var stateQuiet: StateButtonStyle { StateButtonStyle(quiet: true) }
   /// A line of text or a short row in the flow (a step summary, a tool row): a rounded rectangle 6 wider and 2 taller
   /// on each side.
   static var stateLine: StateButtonStyle {
@@ -77,11 +85,29 @@ private struct StateButton: View {
   let style: StateButtonStyle
   @Environment(\.isEnabled) private var enabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var scheme
   @State private var hovered = StateButtonStyle.hoverAll
 
   var body: some View {
+    if style.quiet { quiet } else { paned }
+  }
+
+  /// Text one step stronger under the pointer (lighter in dark, darker in light), fainter while pressed.
+  private var quiet: some View {
     let pressed = configuration.isPressed && enabled
-    configuration.label
+    let strong = hovered && enabled && !pressed
+    return configuration.label
+      .contentShape(Rectangle())
+      .brightness(strong ? (scheme == .dark ? 0.2 : -0.25) : 0)
+      .opacity(!enabled ? 0.45 : pressed ? 0.6 : 1)
+      .animation(.easeOut(duration: 0.12), value: hovered)
+      .animation(.easeOut(duration: 0.08), value: pressed)
+      .onHover { hovered = $0 || StateButtonStyle.hoverAll }
+  }
+
+  private var paned: some View {
+    let pressed = configuration.isPressed && enabled
+    return configuration.label
       .padding(style.inset)
       .frame(minHeight: style.minHeight)
       .contentShape(StateButtonStyle.HitShape(shape: style.shape))

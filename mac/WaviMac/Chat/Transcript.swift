@@ -529,7 +529,7 @@ private struct StepGroupView: View {
         } label: {
           SummaryLine(words: StepSummary.words(tools), open: open)
         }
-        .buttonStyle(.stateLine)
+        .buttonStyle(.stateQuiet)
         if open {
           StepRows(calls: calls, session: session).padding(.leading, 16)
         } else {
@@ -583,7 +583,7 @@ private struct ThinkingGroupView: View {
       } label: {
         SummaryLine(words: StepSummary.thought(seconds: seconds.isEmpty ? nil : seconds.reduce(0, +)), open: open)
       }
-      .buttonStyle(.stateLine)
+      .buttonStyle(.stateQuiet)
       if open {
         VStack(alignment: .leading, spacing: 8) {
           ForEach(Array(thoughts.enumerated()), id: \.offset) { _, thought in ThoughtText(text: thought.0) }
@@ -632,7 +632,7 @@ private struct LoneCallView: View {
         } label: {
           ToolRowView(call: .tool(tool), open: nil, icon: false, chevron: open).contentShape(.rect)
         }
-        .buttonStyle(.stateLine)
+        .buttonStyle(.stateQuiet)
         if open {
           if !thoughts.isEmpty { StepRows(calls: thoughts, session: session).padding(.leading, 16) }
           if tool.hasConsole { ConsoleView(tool: tool) }
@@ -684,7 +684,7 @@ private struct ShellCallRow: View {
       } label: {
         ToolRowView(call: .tool(tool), open: nil, chevron: open).contentShape(.rect)
       }
-      .buttonStyle(.stateLine)
+      .buttonStyle(.stateQuiet)
       if open { ConsoleView(tool: tool).padding(.bottom, 6) }
     }
   }
@@ -776,7 +776,7 @@ private struct ThoughtLine: View {
           .frame(minHeight: 26)
           .contentShape(.rect)
         }
-        .buttonStyle(.stateLine)
+        .buttonStyle(.stateQuiet)
         if open { ThoughtText(text: text).padding(.leading, 24).padding(.bottom, 6) }
       }
     }
@@ -828,7 +828,7 @@ private struct SubagentView: View {
         .frame(minHeight: 22)
         .contentShape(.rect)
       }
-      .buttonStyle(.stateLine)
+      .buttonStyle(.stateQuiet)
       if shown, !tool.children.isEmpty {
         VStack(alignment: .leading, spacing: 4) {
           ForEach(tool.children.filter { !$0.saysNothing }) { child in NestedRow(item: child) }
@@ -929,7 +929,7 @@ struct ToolRowView: View {
       } label: {
         label.contentShape(.rect)
       }
-      .buttonStyle(.stateLine)
+      .buttonStyle(.stateQuiet)
     } else {
       label
     }
@@ -1007,7 +1007,7 @@ private struct RunRowView: View {
             Text(verbatim: StepSummary.counted(tools)).font(.system(size: ChatType.small(ChatSize.points(chatSize))))
               .contentShape(.rect)
           }
-          .buttonStyle(.stateText)
+          .buttonStyle(.stateQuiet)
           .foregroundStyle(.secondary)
           Text(verbatim: "·").font(.system(size: ChatType.small(ChatSize.points(chatSize)))).foregroundStyle(.tertiary)
         }

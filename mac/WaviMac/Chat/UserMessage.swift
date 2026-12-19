@@ -279,7 +279,7 @@ private struct FoldedBubble: View {
           .foregroundStyle(.secondary)
           .contentShape(.rect)
         }
-        .buttonStyle(.stateText)
+        .buttonStyle(.stateQuiet)
       }
     }
     .padding(.vertical, 8)

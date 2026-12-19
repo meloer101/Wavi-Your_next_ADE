@@ -190,7 +190,7 @@ private struct SimulatorDeviceRow: View {
         .truncationMode(.tail)
       Spacer(minLength: 0)
       Button(device.state == .booted ? LocalizedStringKey("打开") : "启动", action: choose)
-        .buttonStyle(.stateText)
+        .buttonStyle(.stateQuiet)
         .controlSize(.small)
         .opacity(hovered ? 1 : 0)
     }

@@ -148,7 +148,7 @@ struct NewSessionSheet: View {
               .foregroundStyle(.secondary)
               .contentShape(.rect)
             }
-            .buttonStyle(.stateText)
+            .buttonStyle(.stateQuiet)
             .disabled(form.branchProblem != nil)
           }
           if advancedShown { advanced }
