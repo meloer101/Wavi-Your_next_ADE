@@ -6,12 +6,13 @@
 //   type, click (the page sees a trusted click), press (a trusted key), screenshot (a PNG in the session's 0700 folder),
 //   console, network, eval, reload; a web site and a stale ref refused; the page never shown (parked off screen);
 //   and PRD v1.362's on /more: hover, scroll, select, upload (worktree files only), wait, dialog, screenshot --full,
-//   appearance, device;
+//   appearance, device; and v1.363's: the session's own agent tab (never the tab the user looks at) and `handoff`
+//   (the card, the ask, 继续 and closing the tab);
 // - the console row's count and what 「发给 agent」 puts in the input line; 标注's element query, the numbered PNG and
 //   the text; ⌘L / ⌘R / ⇧⌘E and an app chord on the page's view; the page's right-click menu; a sign-in pop-up that
 //   opens in an in-app window with `window.opener` set, and one opened without input refused.
-// `-WaviBrowserAgentShots <dir>`: the 浏览器 view drawn off screen with the page's still image, 145A (console row) and
-// 145C (标注 with an element, its note and a region), in both appearances.
+// `-WaviBrowserAgentShots <dir>`: the 浏览器 view drawn off screen with the page's still image, 145A (console row),
+// 145C (标注 with an element, its note and a region) and 165B (the agent tab and its handoff card), in both appearances.
 #if DEBUG
   import AppKit
   import Network
@@ -176,12 +177,19 @@
         opened.contains(BrowserAgent.pageNote) && opened.contains("URL: \(origin)/")
           && opened.contains("Title: Agent page"),
         opened)
-      let page = pages.agentPage(tree)
+      let userTab = pages.tabs(tree).current
+      let agentTab = pages.agentTab(session: id, worktree: tree)
+      let page = agentTab.flatMap { pages.livePage(tab: $0) }
       check(
-        "the page is the worktree's own, opened for the agent without showing the panel",
-        page != nil && pages.currentUrl(tree) == "\(origin)/" && pages.showRequest == nil,
-        "url \(pages.currentUrl(tree))")
-      guard let page else { return results }
+        "the page opens in the session's own agent tab (last, its owner the session), not the tab the user looks at,"
+          + " without showing the panel",
+        page != nil && agentTab.map { pages.url(tab: $0) } == "\(origin)/" && pages.tabs(tree).current == userTab
+          && pages.tabs(tree).ids.last == agentTab && agentTab.flatMap { pages.owners[$0] } == id
+          && pages.currentUrl(tree).isEmpty && pages.showRequest == nil,
+        "agent tab \(String(describing: agentTab)) current \(userTab) url \(pages.currentUrl(tree))")
+      guard let page, let agentTab else { return results }
+      // The rest reads the panel's current tab (the console row, 标注, the keys): show the agent's.
+      pages.selectTab(tree, agentTab)
 
       // snapshot: the outline with refs.
       let snapshot = await wavi(["snapshot"])
@@ -456,7 +464,7 @@
       let popupSnapshot = await wavi(["snapshot"])
       let signIn = ref(popupSnapshot, "button \"Sign in with Acme\"")
       let pressedSignIn = await wavi(["click", signIn])
-      let live = pages.agentPage(tree)
+      let live = pages.agentTab(session: id, worktree: tree).flatMap { pages.livePage(tab: $0) }
       let popped = await wait(seconds: 8) { live?.popups.count == 1 }
       let opener = await wait(seconds: 8) { pages.state(tree).title == "opener: signed in" }
       let popup = live?.popups.first
@@ -487,7 +495,55 @@
         pages.notice(tree) == "拦下了页面自己打开的新窗口" && outside.isEmpty && (live?.popups.isEmpty ?? false),
         "notice \(pages.notice(tree) ?? "-") outside \(outside)")
       await moreCommands(wavi, ref, check, tree: tree, origin: origin, port: port)
+      await handoffs(wavi, check, hub: hub, session: id, tree: tree, origin: origin, port: port)
       return results
+    }
+
+    /// PRD v1.363: `handoff` shows the agent tab with its card and makes the session ask; 继续 ends it, the next
+    /// commands run; closing the tab ends it too, and the next `open` makes a new agent tab.
+    private static func handoffs(
+      _ wavi: ([String]) async -> String, _ check: (String, Bool, String) -> Void, hub: DispatchHub, session id: String,
+      tree: String, origin: String, port: Int
+    ) async {
+      let pages = BrowserPages.shared
+      _ = await wavi(["open", "\(port)/"])
+      guard let tab = pages.agentTab(session: id, worktree: tree) else {
+        check("handoff: the session has its agent tab", false, "")
+        return
+      }
+      // The user looks at another tab when the agent asks.
+      pages.newTab(tree)
+      let shownBefore = pages.showRequest?.serial ?? 0
+      let asked = await wavi(["handoff", "Type the code from your phone, then continue"])
+      let waiting = await wavi(["snapshot"])
+      check(
+        "handoff makes the agent tab current with its card, asks the window to show the session, and the session asks;"
+          + " other commands wait",
+        asked.contains("End your turn now") && pages.tabs(tree).current == tab
+          && pages.handoffs[tab]?.text == "Type the code from your phone, then continue"
+          && (pages.showRequest?.serial ?? 0) > shownBefore && pages.showRequest?.session == id
+          && hub.handoffs[id] == "Type the code from your phone, then continue"
+          && waiting.contains("have not clicked Continue") && waiting.contains("[exit"),
+        "\(asked) / \(waiting) / handoffs \(pages.handoffs) hub \(hub.handoffs)")
+      pages.continueHandoff(tab: tab)
+      let after = await wavi(["eval", "document.title"])
+      check(
+        "继续 ends the handoff (card and ask gone) and the agent's commands run again",
+        pages.handoffs.isEmpty && hub.handoffs[id] == nil && after.contains("Agent page"), after)
+      _ = await wavi(["handoff", "Sign in"])
+      pages.closeTab(tree, tab)
+      let reopened = await wavi(["open", "\(port)/"])
+      let fresh = pages.agentTab(session: id, worktree: tree)
+      check(
+        "closing the agent tab ends its handoff; the next open makes a new agent tab",
+        pages.handoffs.isEmpty && hub.handoffs[id] == nil && reopened.contains("URL: \(origin)/") && fresh != nil
+          && fresh != tab,
+        "\(reopened) / new tab \(String(describing: fresh)) old \(tab)")
+      if let fresh { pages.selectTab(tree, fresh) }
+      check(
+        "the agent's message for 继续 and for a closed tab",
+        DispatchHub.handoffMessage("x", continued: true).contains("clicked Continue")
+          && DispatchHub.handoffMessage("x", continued: false).contains("closed your browser tab"), "")
     }
 
     /// PRD v1.362: hover, scroll, select, upload, wait, dialog, screenshot --full, appearance and device, on /more.
@@ -527,7 +583,8 @@
       let top = await wavi(["eval", "scrollY"])
       let toEnd = await wavi(["scroll", end])
       let endShown = await wavi([
-        "eval", "const r = document.querySelector('#end').getBoundingClientRect(); r.top >= 0 && r.bottom <= innerHeight",
+        "eval",
+        "const r = document.querySelector('#end').getBoundingClientRect(); r.top >= 0 && r.bottom <= innerHeight",
       ])
       check(
         "scroll bottom / top move the page to its ends, scroll <ref> brings the element into view",
@@ -724,13 +781,15 @@
       try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
       let pages = BrowserPages.shared
       // The sign-in page with its errors again (145A).
-      guard let page = pages.agentPage(worktree) else {
+      guard let tab = pages.agentTab(session: session, worktree: worktree), let page = pages.agentPage(tab: tab) else {
         return [Result(check: "shots", pass: false, detail: "no page")]
       }
-      pages.agentLoad(page, pages.currentUrl(worktree).replacingOccurrences(of: "/popup", with: "/"))
+      pages.agentLoad(page, pages.url(tab: tab).replacingOccurrences(of: "/popup", with: "/"))
       _ = await page.waitLoaded(ms: 8000, expectStart: true)
       stills[worktree] = nil
-      let size = NSSize(width: 320, height: 836)
+      // The tabs' marks: the window's BrowserRequests sets this, and the shots have no window of the app.
+      pages.agentOf = { [store] id in store.session(id)?.kind }
+      var size = NSSize(width: 320, height: 836)
       func host(_ appearance: NSAppearance.Name) -> (NSWindow, NSHostingView<AnyView>) {
         // The panel's title row is the tab strip (InspectorPanel's PaneHeader, Figma 160E).
         let view = VStack(alignment: .leading, spacing: 12) {
@@ -768,7 +827,13 @@
         return [Result(check: "shots", pass: false, detail: "no still or element in the well")]
       }
       var written: [String] = []
-      for (name, annotate) in [("145A", false), ("145C", true)] {
+      for (name, annotate) in [("145A", false), ("145C", true), ("165B", false)] {
+        // 165B (PRD v1.363): the agent tab with its mark, and the handoff card in the bottom line.
+        if name == "165B" {
+          // The still keeps its size in the well (a live page would give way): the card's height on top.
+          size.height += 96
+          pages.startHandoff(tab: tab, worktree: worktree, session: session, text: "在这一页输入密码和验证码，登录后点继续。")
+        }
         pages.setAnnotations(
           worktree,
           annotate
@@ -799,10 +864,11 @@
       }
       annotateOnAppear = false
       openNote = nil
+      pages.continueHandoff(tab: tab)
       return [
         Result(
-          check: "the 145A and 145C shots are drawn in both appearances", pass: written.count == 4, detail: "\(written)"
-        )
+          check: "the 145A, 145C and 165B shots are drawn in both appearances", pass: written.count == 6,
+          detail: "\(written)")
       ]
     }
   }
@@ -936,7 +1002,10 @@
           case "/frames": ("200 OK", "text/html", frames)
           case "/more": ("200 OK", "text/html", more)
           case "/alerting":
-            ("200 OK", "text/html", "<!doctype html><title>Alerting</title><script>alert('Loaded')</script><h1>after</h1>")
+            (
+              "200 OK", "text/html",
+              "<!doctype html><title>Alerting</title><script>alert('Loaded')</script><h1>after</h1>"
+            )
           case "/app.js": ("200 OK", "text/javascript", app)
           case "/b": ("200 OK", "text/html", "<!doctype html><title>Page B</title><h1>b</h1>")
           case "/popup": ("200 OK", "text/html", popup)

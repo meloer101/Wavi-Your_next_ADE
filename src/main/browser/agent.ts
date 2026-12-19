@@ -473,6 +473,7 @@ async function execute(host: AgentHost, ctx: AgentContext, op: WaviBrowserOp): P
     case 'dialog':
     case 'appearance':
     case 'device':
+    case 'handoff':
       return nativeOnly
   }
 }

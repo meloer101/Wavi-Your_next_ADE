@@ -70,6 +70,8 @@ public enum WaviBrowserOp: Hashable, Sendable {
   case appearance(Scheme)
   /// nil: the desktop.
   case device(BrowserRules.Device?, landscape: Bool)
+  /// PRD v1.363: what the user should do on the agent's tab.
+  case handoff(text: String)
 
   public enum ScrollTarget: Hashable, Sendable {
     case ref(String)
@@ -81,8 +83,9 @@ public enum WaviBrowserOp: Hashable, Sendable {
 
   public static let names = [
     "open", "reload", "snapshot", "click", "type", "press", "screenshot", "console", "network", "eval", "hover",
-    "scroll", "select", "upload", "wait", "dialog", "appearance", "device",
+    "scroll", "select", "upload", "wait", "dialog", "appearance", "device", "handoff",
   ]
+  public static let handoffMax = 500
   /// `wavi browser wait --timeout`: seconds, inside the 30 s a browser command may take.
   public static let waitDefaultSeconds = 10
   public static let waitMaxSeconds = 25
@@ -119,6 +122,7 @@ public enum WaviBrowserOp: Hashable, Sendable {
     case .dialog(let accept, let text):
       return op("dialog", [("answer", .string(accept ? "accept" : "dismiss")), ("text", text.map { .string($0) })])
     case .appearance(let scheme): return op("appearance", [("scheme", .string(scheme.rawValue))])
+    case .handoff(let text): return op("handoff", [("text", .string(text))])
     case .device(let device, let landscape):
       return op(
         "device", [("device", .string(device?.rawValue ?? "desktop")), ("landscape", landscape ? .bool(true) : nil)])
@@ -724,6 +728,11 @@ extension Dispatch {
         return .error("The text is longer than \(DispatchLimits.message) characters.")
       }
       return .ok(.browser(.dialog(accept: true, text: value)))
+    case "handoff":
+      return read("text", WaviBrowserOp.handoffMax).map { .ok(.browser(.handoff(text: JSText.trim($0)))) }
+        ?? .error(
+          "wavi browser handoff needs what the user should do on the page (at most \(WaviBrowserOp.handoffMax) characters)."
+        )
     case "appearance":
       guard let scheme = o["scheme"]?.string.flatMap(WaviBrowserOp.Scheme.init(rawValue:)) else {
         return .error("wavi browser appearance is dark, light or system.")

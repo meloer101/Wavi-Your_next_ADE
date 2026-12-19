@@ -1,5 +1,6 @@
-// `wavi browser …` (PRD F17 / F21 v1.299, v1.362; src/main/browser/agent.ts for the first ten): the commands an agent
-// runs on its worktree's built-in browser page, the one the right panel shows (the panel may be closed: the page is then parked in a window off
+// `wavi browser …` (PRD F17 / F21 v1.299, v1.362, v1.363; src/main/browser/agent.ts for the first ten): the commands an
+// agent runs on its own tab of its worktree's built-in browser (the session's agent tab, opened by its first command and
+// never the tab the user looks at; the panel may be closed: the page is then parked in a window off
 // every screen for the command, BrowserPages.park). WebKit has no DevTools protocol for an app, so the page is read
 // with scripts (BrowserScripts: the snapshot and its refs live in Wavi's own content world) and driven with real
 // AppKit events sent to its view (a click is a mouse down and up at the element's centre, a key press a key down and
@@ -89,8 +90,14 @@ final class BrowserAgentRunner {
   private func execute(_ op: WaviBrowserOp, session: String, worktree: String, deadline: Double) async throws
     -> WaviResult
   {
-    if case .open(let address) = op { return try await open(address, worktree: worktree, deadline: deadline) }
-    let page = try await pageFor(worktree, deadline: deadline)
+    if let waiting = pages.handoff(session: session) {
+      throw Refusal(BrowserAgent.handoffWaiting(waiting.handoff.text), .invalidRequest)
+    }
+    if case .open(let address) = op {
+      return try await open(address, session: session, worktree: worktree, deadline: deadline)
+    }
+    let tab = try agentTab(session, worktree, seed: true)
+    let page = try await pageFor(tab, deadline: deadline)
     if let dialog = page.pendingDialog {
       guard case .dialog(let accept, let text) = op else {
         throw Refusal(BrowserAgent.dialogOpen(dialog.kind, dialog.message), .invalidRequest)
@@ -103,7 +110,7 @@ final class BrowserAgentRunner {
     case .open: return .fail(.failed, "unreachable")
     case .dialog: throw Refusal(BrowserAgent.noDialog, .notFound)
     case .reload:
-      pages.reload(worktree)
+      pages.reload(tab: tab)
       return try loaded(page, await page.waitLoaded(ms: min(Self.loadMs, left(deadline)), expectStart: true))
     case .snapshot: return try await snapshot(page, deadline: deadline)
     case .click(let ref): return try await click(page, ref, deadline: deadline)
@@ -128,44 +135,67 @@ final class BrowserAgentRunner {
           ? "The page follows the app's appearance again." : "The page is laid out in \(scheme.rawValue) mode.")
     case .device(let device, let landscape):
       pages.setViewport(worktree, device.map { BrowserRules.Viewport(device: $0, landscape: landscape) })
-      let live = pages.agentPage(worktree) ?? page
+      let live = pages.livePage(tab: tab) ?? page
       if live.webView.isLoading { _ = await live.waitLoaded(ms: min(Self.loadMs, left(deadline))) }
       let shown = device.map { "\($0.name)\(landscape ? " on its side" : ""), \(landscape ? $0.height : $0.width) wide" }
       return .ok("The page is shown as \(shown ?? "the desktop").")
+    case .handoff(let text):
+      pages.startHandoff(tab: tab, worktree: worktree, session: session, text: text)
+      return .ok(BrowserAgent.handoffStarted)
     }
+  }
+
+  /// The session's agent tab (PRD v1.363): its own, else a new one, last in the worktree's tabs. `seed`: a command
+  /// other than `open` starts it on the address of the tab the user looks at, which must be a page of this machine or
+  /// the LAN.
+  private func agentTab(_ session: String, _ worktree: String, seed: Bool) throws -> UUID {
+    if let tab = pages.agentTab(session: session, worktree: worktree) { return tab }
+    var url = ""
+    if seed {
+      let current = pages.currentUrl(worktree)
+      guard BrowserRules.isAllowedUrl(current), BrowserRules.pageScope(current) == .local else {
+        throw Refusal(BrowserAgent.noPage, .notFound)
+      }
+      url = current
+    }
+    guard let tab = pages.openAgentTab(session: session, worktree: worktree, url: url) else {
+      throw Refusal(BrowserAgent.tabsFull, .limit)
+    }
+    return tab
   }
 
   /// The answer, plus the dialog the page opened meanwhile, if it did.
   private func withDialog(_ page: BrowserPage, _ text: String) -> String {
-    guard let dialog = (pages.agentPage(page.worktree) ?? page).pendingDialog else { return text }
+    guard let dialog = (pages.livePage(tab: page.tab) ?? page).pendingDialog else { return text }
     return "\(text)\n\(BrowserAgent.dialogOpen(dialog.kind, dialog.message))"
   }
 
   // MARK: - Pages
 
-  private func open(_ address: String, worktree: String, deadline: Double) async throws -> WaviResult {
+  private func open(_ address: String, session: String, worktree: String, deadline: Double) async throws -> WaviResult {
     let url: String
     switch BrowserRules.parseAddress(address, lang: AppLang.lang) {
     case .error(let reason): return .fail(.invalidRequest, reason)
     case .url(let parsed): url = parsed
     }
     if BrowserRules.pageScope(url) != .local { return .fail(.notAllowed, BrowserAgent.webRefused) }
-    if let dialog = pages.agentPage(worktree)?.pendingDialog {
+    let tab = try agentTab(session, worktree, seed: false)
+    if let dialog = pages.livePage(tab: tab)?.pendingDialog {
       return .fail(.invalidRequest, BrowserAgent.dialogOpen(dialog.kind, dialog.message))
     }
-    let page = pages.agentPrepare(worktree, url: url)
+    let page = pages.agentPrepare(tab: tab, worktree: worktree, url: url)
     pages.agentLoad(page, url)
     // The load may swap the page for one in the other data store: wait on the one that loads.
-    let live = pages.agentPage(worktree) ?? page
+    let live = pages.livePage(tab: tab) ?? page
     return try loaded(live, await live.waitLoaded(ms: min(Self.loadMs, left(deadline)), expectStart: true))
   }
 
-  /// The worktree's page, once it passes the scope rule and has finished loading what it was loading.
-  private func pageFor(_ worktree: String, deadline: Double) async throws -> BrowserPage {
-    let url = pages.currentUrl(worktree)
+  /// The agent tab's page, once it passes the scope rule and has finished loading what it was loading.
+  private func pageFor(_ tab: UUID, deadline: Double) async throws -> BrowserPage {
+    let url = pages.url(tab: tab)
     if url.isEmpty { throw Refusal(BrowserAgent.noPage, .notFound) }
     if BrowserRules.pageScope(url) != .local { throw Refusal(webSite(url), .notAllowed) }
-    guard let page = pages.agentPage(worktree) else { throw Refusal(BrowserAgent.noPage, .notFound) }
+    guard let page = pages.agentPage(tab: tab) else { throw Refusal(BrowserAgent.noPage, .notFound) }
     if let now = page.webView.url?.absoluteString, BrowserRules.pageScope(now) != .local {
       throw Refusal(webSite(now), .notAllowed)
     }
@@ -173,11 +203,11 @@ final class BrowserAgentRunner {
     return try stillLocal(page)
   }
 
-  /// The worktree's live page after a wait, refused when the load ended on a web site (a redirect from a local page
+  /// The tab's live page after a wait, refused when the load ended on a web site (a redirect from a local page
   /// moves to the shared data store's view, `cross`): nothing of that page goes back to the agent.
   private func stillLocal(_ page: BrowserPage) throws -> BrowserPage {
-    let live = pages.agentPage(page.worktree) ?? page
-    for url in [pages.currentUrl(page.worktree), live.webView.url?.absoluteString ?? ""]
+    let live = pages.livePage(tab: page.tab) ?? page
+    for url in [pages.url(tab: page.tab), live.webView.url?.absoluteString ?? ""]
     where !url.isEmpty && BrowserRules.pageScope(url) != .local {
       throw Refusal(webSite(url), .notAllowed)
     }
@@ -190,7 +220,7 @@ final class BrowserAgentRunner {
 
   private func loaded(_ page: BrowserPage, _ error: String?) throws -> WaviResult {
     let page = try stillLocal(page)
-    let url = page.webView.url?.absoluteString ?? pages.currentUrl(page.worktree)
+    let url = page.webView.url?.absoluteString ?? pages.url(tab: page.tab)
     if let error { return .fail(.failed, withDialog(page, BrowserAgent.withNote("\(error)\nURL: \(url)"))) }
     return .ok(withDialog(page, BrowserAgent.withNote("URL: \(url)\nTitle: \(page.webView.title ?? "")")))
   }

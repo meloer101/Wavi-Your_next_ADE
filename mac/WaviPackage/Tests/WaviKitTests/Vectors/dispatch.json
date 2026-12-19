@@ -854,7 +854,7 @@
     {
       "name": "browser unknown op",
       "input": "{\"name\":\"browser\",\"op\":{\"do\":\"fly\"}}",
-      "out": "{\"ok\":false,\"error\":\"wavi browser is one of: open, reload, snapshot, click, type, press, screenshot, console, network, eval, hover, scroll, select, upload, wait, dialog, appearance, device. Run wavi --skill.\"}"
+      "out": "{\"ok\":false,\"error\":\"wavi browser is one of: open, reload, snapshot, click, type, press, screenshot, console, network, eval, hover, scroll, select, upload, wait, dialog, appearance, device, handoff. Run wavi --skill.\"}"
     },
     {
       "name": "browser open port",
@@ -1225,6 +1225,28 @@
       "name": "browser device bad",
       "input": "{\"name\":\"browser\",\"op\":{\"do\":\"device\",\"device\":\"iphone\"}}",
       "out": "{\"ok\":false,\"error\":\"wavi browser device is one of: desktop, iphone-17-pro, iphone-se, ipad-mini (add --landscape for a device on its side).\"}"
+    },
+    {
+      "name": "browser handoff",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\" Sign in, then continue \"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"Sign in, then continue\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser handoff blank",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\" \"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser handoff needs what the user should do on the page (at most 500 characters).\"}"
+    },
+    {
+      "name": "browser handoff 500",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser handoff 501",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser handoff needs what the user should do on the page (at most 500 characters).\"}"
     }
   ],
   "parseWaviResult": [

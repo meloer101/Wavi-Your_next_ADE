@@ -272,7 +272,12 @@ const COMMANDS: Array<[string, unknown]> = [
   ['browser appearance bad', { name: 'browser', op: { do: 'appearance', scheme: 'Dark' } }],
   ['browser device', { name: 'browser', op: { do: 'device', device: 'ipad-mini', landscape: true } }],
   ['browser device desktop landscape', { name: 'browser', op: { do: 'device', device: 'desktop', landscape: true } }],
-  ['browser device bad', { name: 'browser', op: { do: 'device', device: 'iphone' } }]
+  ['browser device bad', { name: 'browser', op: { do: 'device', device: 'iphone' } }],
+  // PRD v1.363
+  ['browser handoff', { name: 'browser', op: { do: 'handoff', text: ' Sign in, then continue ' } }],
+  ['browser handoff blank', { name: 'browser', op: { do: 'handoff', text: ' ' } }],
+  ['browser handoff 500', { name: 'browser', op: { do: 'handoff', text: long(500) } }],
+  ['browser handoff 501', { name: 'browser', op: { do: 'handoff', text: long(501) } }]
 ]
 
 const RESULTS: Array<[string, unknown]> = [

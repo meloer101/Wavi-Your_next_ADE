@@ -54,6 +54,21 @@ public enum BrowserAgent {
 
   public static let noDialog = "No dialog is open on the page."
 
+  // MARK: - PRD v1.363
+
+  public static let tabsFull =
+    "The worktree's browser has \(BrowserRules.maxTabs) tabs open, so Wavi could not open one for you. Ask the user to close one."
+
+  public static let handoffStarted =
+    "The user sees your tab in Wavi with your request and a Continue button. End your turn now; do not wait or poll. "
+    + "When they click Continue you get a message, then go on with wavi browser."
+
+  /// Every browser command while the session's handoff waits.
+  public static func handoffWaiting(_ text: String) -> String {
+    "You asked the user to \(jsonQuoted(text)) on your tab and they have not clicked Continue yet. End your turn now; "
+      + "you get a message when they do."
+  }
+
   /// A file of at most this many bytes goes to a file field.
   public static let uploadMaxBytes = 50 * 1024 * 1024
 

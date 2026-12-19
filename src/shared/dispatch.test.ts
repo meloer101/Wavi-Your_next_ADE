@@ -122,6 +122,8 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(op('appearance', 'dark')).toEqual(ok({ do: 'appearance', scheme: 'dark' }))
     expect(op('device', 'iphone-se', '--landscape')).toEqual(ok({ do: 'device', device: 'iphone-se', landscape: true }))
     expect(op('device', 'desktop', '--landscape')).toEqual(ok({ do: 'device', device: 'desktop' }))
+    expect(op('handoff', 'Sign', 'in', 'with', 'your', 'code')).toEqual(ok({ do: 'handoff', text: 'Sign in with your code' }))
+    expect(parseWaviArgv(['browser', 'handoff', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'handoff' } }, field: 'text', json: false })
   })
 
   it('refuses a malformed v1.362 browser command', () => {
@@ -138,6 +140,8 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(op('dialog', 'maybe')).toMatchObject({ ok: false })
     expect(op('appearance', 'blue')).toMatchObject({ ok: false })
     expect(op('device', 'pixel')).toMatchObject({ ok: false })
+    expect(op('handoff')).toMatchObject({ ok: false })
+    expect(op('handoff', 'x'.repeat(501))).toMatchObject({ ok: false })
     expect(op('click', 'e1', '--full')).toMatchObject({ kind: 'error' })
     expect(op('screenshot', '--gone')).toMatchObject({ kind: 'error' })
     expect(parseWaviArgv(['run', 'claude', 'x', '--landscape'])).toMatchObject({ kind: 'error' })
