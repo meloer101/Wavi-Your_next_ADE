@@ -65,23 +65,34 @@ struct AttachmentSources: ViewModifier {
       let name = "photo-\(Int(Date().timeIntervalSince1970 * 1000))-\(items.count).jpg"
       items.append(Attachment(image: redrawn, photo: RemotePhoto(name: name, data: jpeg.base64EncodedString())))
     }
-    error = tooBig ? String(localized: "有一张照片超过 10 MB，没有加上") : nil
+    if tooBig { error = String(localized: "有一张照片超过 10 MB，没有加上") }
   }
 
-  /// A file from the Files app, read while its access lasts; one over the limit is left out and said so.
+  /// A file from the Files app, read while its access lasts: its size is asked first, so a large video is never read;
+  /// one over the limit, a folder or one that cannot be read is left out and said so.
   private func addFiles(_ urls: [URL]) {
     var tooBig = false
+    var unreadable = false
     for url in urls where items.count < limits.photos {
       let scoped = url.startAccessingSecurityScopedResource()
       defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-      guard let data = try? Data(contentsOf: url) else { continue }
-      if data.isEmpty || data.count > limits.photoBytes {
+      let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+      guard values?.isRegularFile == true, let size = values?.fileSize else {
+        unreadable = true
+        continue
+      }
+      if size == 0 || size > limits.photoBytes {
         tooBig = true
+        continue
+      }
+      guard let data = try? Data(contentsOf: url) else {
+        unreadable = true
         continue
       }
       items.append(Attachment(image: nil, photo: RemotePhoto(name: Self.fileName(url.lastPathComponent), data: data.base64EncodedString())))
     }
-    error = tooBig ? String(localized: "有一个文件超过 10 MB，没有加上") : nil
+    if tooBig { error = String(localized: "有一个文件超过 10 MB，没有加上") }
+    if unreadable { error = String(localized: "有一个文件读不出来，没有加上") }
   }
 
   /// The name as the Mac takes it: not hidden, no folder or control characters, at most 120 UTF-16 units with the

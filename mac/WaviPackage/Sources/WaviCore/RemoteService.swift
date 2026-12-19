@@ -744,7 +744,12 @@ public actor RemoteService {
       } catch {
         return fail(.photoNotSaved)
       }
-      return await askWindow(.main, .newSession(from: request, paths: paths))
+      let result = await askWindow(.main, .newSession(from: request, paths: paths))
+      // The window refused, so no session took them. Not when it was only slow: it may still make the session.
+      if case .failed(let error) = result, error != RemoteHandlerText.slow.text(lang) {
+        for path in paths { try? FileManager.default.removeItem(atPath: path) }
+      }
+      return result
 
     // 看板 · GitHub (PRD F22 v1.229 ⑤, F9): gh's whole answer is read here, as the Mac's own tab reads it; all
     // projects ask at once (ten one after another would outlast the phone's 20 s).

@@ -5908,6 +5908,22 @@
           }
         }
       }
+    },
+    "有一个文件读不出来，没有加上" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A file couldn’t be read and was left out"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一个文件读不出来，没有加上"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

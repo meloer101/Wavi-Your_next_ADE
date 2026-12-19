@@ -218,6 +218,27 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
       == .failed("The project doesn't exist"))
 }
 
+/// 新建会话's files are written before the window answers; a refusal leaves none behind, a slow window keeps them.
+@Test func aRefusedNewSessionLeavesNoFiles() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  var request = RemoteNewSession(project: "p1", workdir: .current, agent: .claude)
+  request.photos = [RemotePhoto(data: Data("%PDF-1.7".utf8).base64EncodedString(), name: "a.pdf")]
+  fakes.answer.withLock { $0 = .failed("Claude Code isn't installed on the Mac") }
+  #expect(try await ask(service, .newSession(request)) == .failed("Claude Code isn't installed on the Mac"))
+  let left = (try? FileManager.default.contentsOfDirectory(atPath: fakes.dir + "/attachments")) ?? []
+  #expect(left.isEmpty)
+  fakes.answer.withLock { $0 = .ok(nil) }
+  #expect(try await ask(service, .newSession(request)) == .ok(nil))
+  guard case .newSession(_, let paths) = fakes.asks.withLock({ $0 }).last?.1 else {
+    Issue.record("not a new session")
+    return
+  }
+  #expect(paths.count == 1 && paths[0].hasSuffix("-a.pdf") && FileManager.default.fileExists(atPath: paths[0]))
+}
+
 @Test func aPhotoThatIsNotAPictureIsRefusedBeforeTheWindow() async throws {
   let fakes = try RemoteFakes()
   defer { fakes.cleanUp() }

@@ -368,9 +368,12 @@ final class RemoteWindowSide {
       if !paths.isEmpty { try await input.insertPaths(id, paths) }
       // The user speaks from the phone: a leader's turn this starts is theirs (PRD F21 v1.198).
       if text.jsTrimmed.isEmpty {
-        // A file stays its path in the line; photos alone become `[Image #N]`.
+        // A file stays its path in the line, escaped: its `phone-<ms>-<hex>` prefix (RemotePhotos) has nothing to
+        // escape. Photos alone become `[Image #N]`.
         let file = paths.first { !GuiAttachments.isImagePath($0) }
-        let needle = file.map { ($0 as NSString).lastPathComponent } ?? "[Image #"
+        let needle =
+          file.map { ($0 as NSString).lastPathComponent.split(separator: "-").prefix(3).joined(separator: "-") }
+          ?? "[Image #"
         try await input.submitInputLine(id, needle: needle, user: true)
       } else {
         try await input.submit(id, text, user: true)
@@ -442,9 +445,14 @@ final class RemoteWindowSide {
     let prompt = GuiAttachments.withPaths(request.prompt ?? "", paths)
     let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prompt
     let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(request.agent)
+    // Only what this agent offers: a list the phone read before the agent changed is not passed on, nor saved.
+    let effort = LeaderPicks.usedPick(request.effort, offered: LeaderPicks.efforts(request.agent))
+    let levels =
+      ui == .gui ? GuiAgents.guiPermissionLevels(request.agent) : AgentLaunch.cliPermissionLevels(request.agent)
+    let permission = request.permission.flatMap { levels.contains($0) ? $0 : nil }
     var launch = AgentLaunchOptions(model: model)
-    launch.effort = request.effort
-    launch.permission = request.permission
+    launch.effort = effort
+    launch.permission = permission
     if !typed { launch.initialPrompt = text }
     let kind = AgentKind.agent(request.agent)
     var id: String?
@@ -488,11 +496,11 @@ final class RemoteWindowSide {
       }
     }
     guard let id else { return fail(.createFailed) }
-    if model != nil || request.effort != nil || request.permission != nil {
+    if model != nil || effort != nil || permission != nil {
       var picks = store.file.guiPicks[request.agent.rawValue] ?? GuiPicks()
       if let model { picks.model = model }
-      if let effort = request.effort { picks.effort = effort }
-      if let permission = request.permission { picks.permission = permission }
+      if let effort { picks.effort = effort }
+      if let permission { picks.permission = permission }
       store.noteGuiPicks(request.agent, picks)
     }
     // 交给 agent: the item's title and link, as the desktop sheet hands them over.
