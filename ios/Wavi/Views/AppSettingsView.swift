@@ -120,7 +120,8 @@ struct AppSettingsView: View {
         LabeledContent("协议", value: "\(Shared.data.protocol)")
       }
     }
-    .navigationTitle("设置")
+    .contentMargins(.top, 4, for: .scrollContent)
+    .tabRootTitle("设置")
     .task { await loadSize() }
     .confirmationDialog("清除本机缓存", isPresented: $clearing, titleVisibility: .visible) {
       Button("清除", role: .destructive) {

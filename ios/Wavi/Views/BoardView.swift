@@ -1,5 +1,5 @@
-// 看板 (PRD F22 v1.229, v1.354; Figma E1 `2647:2074`, E2 `2647:2243`, E3 `2647:2310`): the second tab. A large title with
-// ＋ (a new session), a segmented 进度 | GitHub under it — remembered on this phone — and the desktop board's two pages. 进度 is the sessions grouped by status, each a card in its status colour:
+// 看板 (PRD F22 v1.229, v1.354; Figma E1 `2647:2074`, E2 `2647:2243`, E3 `2647:2310`): the second tab. No title (the tab bar
+// names it, v1.355): ＋ (a new session), a segmented 进度 | GitHub under it — remembered on this phone — and the desktop board's two pages. 进度 is the sessions grouped by status, each a card in its status colour:
 // sections one under the other on a phone, five equal columns in landscape. GitHub is each project's open issues and PRs
 // through the Mac's gh: a row opens the item, and from there the item can be opened on GitHub or handed to an agent.
 import SwiftUI
@@ -59,7 +59,7 @@ struct BoardView: View {
       .toolbar(landscape ? .hidden : .visible, for: .navigationBar)
     }
     .background(Color(uiColor: .systemGroupedBackground))
-    .navigationTitle("看板")
+    .tabRootTitle("看板")
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
         Button { creating = true } label: { Image(systemName: "plus") }

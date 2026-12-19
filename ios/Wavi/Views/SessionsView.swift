@@ -1,5 +1,5 @@
-// 会话列表 (PRD F22 v1.354, Figma B1 `2638:3`, B2 `2638:217`, B3 `2638:396`): a large title with the Mac and the link
-// under it, then an inset grouped list — 等你处理 first, then by project (or by status, from the top-left menu); each
+// 会话列表 (PRD F22 v1.354, Figma B1 `2638:3`, B2 `2638:217`, B3 `2638:396`): no title (the tab bar names it, v1.355);
+// the Mac and the link on the list's first line, then an inset grouped list — 等你处理 first, then by project (or by status, from the top-left menu); each
 // section folds. A row has its status (shape + text), current action, how long it has waited, the branch and the agent's
 // mark (no model name, PRD v1.116). Long press and swipe act on the session. Without a link the last list stays, dimmed,
 // under a notice.
@@ -22,7 +22,7 @@ struct SessionsView: View {
 
   var body: some View {
     content
-      .navigationTitle("会话")
+      .tabRootTitle("会话")
       .toolbar {
         ToolbarItem(placement: .topBarLeading) {
           Menu {
@@ -119,6 +119,7 @@ struct SessionsView: View {
         }
       }
       .listStyle(.insetGrouped)
+      .contentMargins(.top, 4, for: .scrollContent)
       .refreshable { await model.refresh() }
     }
   }

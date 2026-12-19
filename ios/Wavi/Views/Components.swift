@@ -104,3 +104,13 @@ extension ButtonStyle where Self == WaviButtonStyle {
     WaviButtonStyle(primary: primary, floating: floating, danger: danger)
   }
 }
+
+extension View {
+  /// A tab's root page (会话, 看板, 搜索, 设置): the tab bar already says which page this is, so the page shows no title
+  /// (PRD v1.355). The title stays for VoiceOver and for the back button's menu on the pages pushed from here.
+  func tabRootTitle(_ title: LocalizedStringKey) -> some View {
+    navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar(removing: .title)
+  }
+}

@@ -76,10 +76,11 @@ struct SearchView: View {
       }
     }
     .listStyle(.insetGrouped)
+    .contentMargins(.top, 4, for: .scrollContent)
     .overlay {
       if !query.isEmpty && sessions.isEmpty && items.isEmpty { ContentUnavailableView.search(text: query) }
     }
-    .navigationTitle("搜索")
+    .tabRootTitle("搜索")
     .searchable(text: $query, prompt: Text("会话、分支、issue"))
     .searchScopes($scope, activation: .onSearchPresentation) {
       ForEach(SearchScope.allCases) { Text($0.label).tag($0) }
