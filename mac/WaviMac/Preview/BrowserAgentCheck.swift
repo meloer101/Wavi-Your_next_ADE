@@ -511,8 +511,19 @@
         check("handoff: the session has its agent tab", false, "")
         return
       }
-      // The user looks at another tab when the agent asks.
+      // The user looks at another tab when the agent asks; the agent's device and appearance stay on its own tab.
       pages.newTab(tree)
+      let userTab = pages.tabs(tree).current
+      let phone = await wavi(["device", "iphone-se"])
+      let dark = await wavi(["appearance", "dark"])
+      check(
+        "device and appearance change the agent's own tab only, not the tab the user looks at",
+        phone.contains("iPhone SE") && dark.contains("dark mode") && pages.state(tab: tab).viewport?.device == .iPhoneSE
+          && pages.state(tab: userTab).viewport == nil && pages.tabs(tree).current == userTab,
+        "\(phone) / \(dark) / agent \(String(describing: pages.state(tab: tab).viewport)) user "
+          + "\(String(describing: pages.state(tab: userTab).viewport))")
+      _ = await wavi(["device", "desktop"])
+      _ = await wavi(["appearance", "system"])
       let shownBefore = pages.showRequest?.serial ?? 0
       let asked = await wavi(["handoff", "Type the code from your phone, then continue"])
       let waiting = await wavi(["snapshot"])
@@ -530,14 +541,15 @@
       check(
         "继续 ends the handoff (card and ask gone) and the agent's commands run again",
         pages.handoffs.isEmpty && hub.handoffs[id] == nil && after.contains("Agent page"), after)
-      _ = await wavi(["handoff", "Sign in"])
+      let second = await wavi(["handoff", "Sign in"])
+      let askedAgain = hub.handoffs[id] == "Sign in"
       pages.closeTab(tree, tab)
       let reopened = await wavi(["open", "\(port)/"])
       let fresh = pages.agentTab(session: id, worktree: tree)
       check(
         "closing the agent tab ends its handoff; the next open makes a new agent tab",
-        pages.handoffs.isEmpty && hub.handoffs[id] == nil && reopened.contains("URL: \(origin)/") && fresh != nil
-          && fresh != tab,
+        second.contains("End your turn now") && askedAgain && pages.handoffs.isEmpty && hub.handoffs[id] == nil
+          && reopened.contains("URL: \(origin)/") && fresh != nil && fresh != tab,
         "\(reopened) / new tab \(String(describing: fresh)) old \(tab)")
       if let fresh { pages.selectTab(tree, fresh) }
       check(

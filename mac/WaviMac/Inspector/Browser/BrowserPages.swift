@@ -125,8 +125,8 @@ final class BrowserPages {
   @ObservationIgnored private var parkWindow: NSWindow?
   @ObservationIgnored private var parkHolds: [ObjectIdentifier: Int] = [:]
   @ObservationIgnored private var parkSize = NSSize(width: 1280, height: 800)
-  /// `wavi browser appearance` (PRD v1.362 ⑧), by worktree; not saved.
-  @ObservationIgnored private var appearances: [String: WaviBrowserOp.Scheme] = [:]
+  /// `wavi browser appearance` (PRD v1.362 ⑧), by agent tab (v1.363); not saved.
+  @ObservationIgnored private var appearances: [UUID: WaviBrowserOp.Scheme] = [:]
   /// `wavi browser` commands running, and when the last one ended, by worktree (`agentHoldsDialogs`).
   @ObservationIgnored private var agentRunning: [String: Int] = [:]
   @ObservationIgnored private var agentEndedAt: [String: Double] = [:]
@@ -136,6 +136,8 @@ final class BrowserPages {
   @ObservationIgnored var openOutside: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
   /// A session's agent, for its tab's mark; set by the window (BrowserRequests).
   @ObservationIgnored var agentOf: @MainActor (String) -> AgentKind? = { _ in nil }
+  /// A handoff began (DispatchHub makes the session ask, in the same main-actor turn as the card).
+  @ObservationIgnored var handoffBegan: @MainActor (_ handoff: Handoff) -> Void = { _ in }
   /// A handoff ended: 继续 (true) or its tab closed (false); DispatchHub tells the session.
   @ObservationIgnored var handoffEnded: @MainActor (_ handoff: Handoff, _ continued: Bool) -> Void = { _, _ in }
 
@@ -195,6 +197,7 @@ final class BrowserPages {
     let viewport = state(tab: tab).viewport
     if let page = pages.removeValue(forKey: tab) { page.close() }
     owners[tab] = nil
+    appearances[tab] = nil
     if let handoff = handoffs.removeValue(forKey: tab) { handoffEnded(handoff, false) }
     states[tab] = nil
     restoredUrls[tab] = nil
@@ -314,7 +317,15 @@ final class BrowserPages {
   /// The device menu (Figma 160C): the desktop (nil) or a device, for every tab of the worktree. A page whose
   /// User-Agent changes loads again, so the site sees the new one.
   func setViewport(_ worktree: String, _ viewport: BrowserRules.Viewport?) {
-    for tab in tabs(worktree).ids {
+    setViewport(tabs: tabs(worktree).ids, viewport)
+    remember(worktree)
+  }
+
+  /// `wavi browser device` (PRD v1.363): the agent's own tab only, not remembered.
+  func setViewport(tab: UUID, _ viewport: BrowserRules.Viewport?) { setViewport(tabs: [tab], viewport) }
+
+  private func setViewport(tabs: [UUID], _ viewport: BrowserRules.Viewport?) {
+    for tab in tabs {
       var state = state(tab: tab)
       let agentChanged = state.viewport?.device.userAgent != viewport?.device.userAgent
       state.viewport = viewport
@@ -327,7 +338,6 @@ final class BrowserPages {
       page.applyViewport()
       if agentChanged, page.webView.url != nil { page.webView.reload() }
     }
-    remember(worktree)
   }
 
   /// 用系统浏览器打开: the page's address, or for a file page the file itself (checked as the handler checks it).
@@ -450,7 +460,9 @@ final class BrowserPages {
   /// `wavi browser handoff`: the agent tab becomes current with the card under its page, and the window shows the
   /// session's 浏览器 view.
   func startHandoff(tab: UUID, worktree: String, session: String, text: String) {
-    handoffs[tab] = Handoff(session: session, text: text)
+    let handoff = Handoff(session: session, text: text)
+    handoffs[tab] = handoff
+    handoffBegan(handoff)
     selectTab(worktree, tab)
     show(session: session)
   }
@@ -469,6 +481,12 @@ final class BrowserPages {
   /// The session talked to its agent instead (or is gone): its card goes, and nothing is sent.
   func dropHandoffs(sessions: Set<String>) {
     for (tab, handoff) in handoffs where sessions.contains(handoff.session) { handoffs[tab] = nil }
+  }
+
+  /// Closed sessions: their cards go and their agent tabs become ordinary tabs.
+  func forget(sessions: Set<String>) {
+    dropHandoffs(sessions: sessions)
+    for (tab, session) in owners where sessions.contains(session) { owners[tab] = nil }
   }
 
   /// The agent's `open`: the notice line is the user's tab's, so it stays.
@@ -514,15 +532,15 @@ final class BrowserPages {
     viewport.map { NSSize(width: CGFloat($0.width), height: 800) } ?? panel
   }
 
-  /// `wavi browser appearance`: dark or light for every page of the worktree, or back to the app's (`system`).
-  func setAppearance(_ worktree: String, _ scheme: WaviBrowserOp.Scheme) {
-    appearances[worktree] = scheme == .system ? nil : scheme
-    for tab in tabs(worktree).ids { pages[tab].map(applyAppearance) }
+  /// `wavi browser appearance`: the agent tab's page dark or light, or back to the app's (`system`).
+  func setAppearance(tab: UUID, _ scheme: WaviBrowserOp.Scheme) {
+    appearances[tab] = scheme == .system ? nil : scheme
+    pages[tab].map(applyAppearance)
   }
 
   private func applyAppearance(_ page: BrowserPage) {
     let name: NSAppearance.Name? =
-      switch appearances[page.worktree] {
+      switch appearances[page.tab] {
       case .dark: .darkAqua
       case .light: .aqua
       case .system, nil: nil
@@ -539,9 +557,12 @@ final class BrowserPages {
     }
   }
 
-  /// Whether the page's JavaScript dialogs wait for an agent's `wavi browser dialog` (PRD v1.362 ⑥): while a command
-  /// runs on the worktree and for `agentDialogMs` after the last one (a dialog a timer opens just after a click).
-  func agentHoldsDialogs(_ worktree: String) -> Bool {
+  /// Whether the page's JavaScript dialogs wait for an agent's `wavi browser dialog` (PRD v1.362 ⑥): an agent tab's
+  /// (v1.363), while a command runs on the worktree and for `agentDialogMs` after the last one (a dialog a timer opens
+  /// just after a click). The user's own tabs never wait for an agent.
+  func agentHoldsDialogs(_ page: BrowserPage) -> Bool {
+    guard owners[page.tab] != nil else { return false }
+    let worktree = page.worktree
     if agentRunning[worktree] != nil { return true }
     guard let ended = agentEndedAt[worktree] else { return false }
     return Date().timeIntervalSince1970 * 1000 - ended < Self.agentDialogMs

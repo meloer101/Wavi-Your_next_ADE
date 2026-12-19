@@ -506,7 +506,7 @@ extension BrowserPage: WKUIDelegate {
     async -> String?
   {
     let window = owner?.sheetWindow(self)
-    let held = owner?.agentHoldsDialogs(worktree) ?? false
+    let held = owner?.agentHoldsDialogs(self) ?? false
     guard window != nil || held else { return nil }
     if let pendingDialog { finish(pendingDialog, nil) }
     let pending = PendingDialog(kind: kind, message: message, field: field)

@@ -128,13 +128,13 @@ final class BrowserAgentRunner {
     case .wait(let kind, let value, let timeout):
       return try await wait(page, kind, value, seconds: timeout ?? WaviBrowserOp.waitDefaultSeconds, deadline: deadline)
     case .appearance(let scheme):
-      pages.setAppearance(worktree, scheme)
+      pages.setAppearance(tab: tab, scheme)
       await settle(page, deadline: deadline)
       return .ok(
         scheme == .system
           ? "The page follows the app's appearance again." : "The page is laid out in \(scheme.rawValue) mode.")
     case .device(let device, let landscape):
-      pages.setViewport(worktree, device.map { BrowserRules.Viewport(device: $0, landscape: landscape) })
+      pages.setViewport(tab: tab, device.map { BrowserRules.Viewport(device: $0, landscape: landscape) })
       let live = pages.livePage(tab: tab) ?? page
       if live.webView.isLoading { _ = await live.waitLoaded(ms: min(Self.loadMs, left(deadline))) }
       let shown = device.map { "\($0.name)\(landscape ? " on its side" : ""), \(landscape ? $0.height : $0.width) wide" }

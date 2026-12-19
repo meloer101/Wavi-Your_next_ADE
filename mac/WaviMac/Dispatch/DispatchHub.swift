@@ -123,6 +123,7 @@ final class DispatchHub {
       reply(200, service.hookEvent(hook.event, agent: hook.agent, sessionId: hook.sessionId, payload: payload))
     }
     terminals.hooks.dispatchStarted()
+    BrowserPages.shared.handoffBegan = { [weak self] handoff in self?.handoffBegan(handoff) }
     BrowserPages.shared.handoffEnded = { [weak self] handoff, continued in
       self?.handoffEnded(handoff, continued: continued)
     }
@@ -221,7 +222,7 @@ final class DispatchHub {
     for id in gone { woken[id] = nil }
     if tells.keys.contains(where: gone.contains) { tells = tells.filter { !gone.contains($0.key) } }
     if handoffs.keys.contains(where: gone.contains) { handoffs = handoffs.filter { !gone.contains($0.key) } }
-    BrowserPages.shared.dropHandoffs(sessions: gone)
+    BrowserPages.shared.forget(sessions: gone)
     if scheduleRequests.contains(where: { gone.contains($0.sessionId) }) {
       scheduleRequests.removeAll { gone.contains($0.sessionId) }
     }
@@ -375,24 +376,21 @@ final class DispatchHub {
       guard let worktree = store.worktree(of: caller.session.id)?.path else {
         return .fail(.notFound, "Wavi does not know this session's worktree.")
       }
-      let result = await BrowserAgentRunner.shared.run(
+      return await BrowserAgentRunner.shared.run(
         op, session: caller.session.id, worktree: worktree, deadline: request.deadline)
-      if case .handoff(let text) = op, case .ok = result { handoffStarted(caller, text) }
-      return result
     }
   }
 
   // MARK: wavi browser handoff (PRD v1.363)
 
   /// The session waits for the user: its ask, and a notification when Wavi is not in front.
-  private func handoffStarted(_ caller: Place, _ text: String) {
-    handoffs[caller.session.id] = text
-    if !focused() {
-      post(
-        StatusNotification(
-          title: String(ui: "「\(caller.session.title)」要你在浏览器里操作"), body: Dispatch.tellLabel(text),
-          tag: caller.session.id))
-    }
+  func handoffBegan(_ handoff: BrowserPages.Handoff) {
+    handoffs[handoff.session] = handoff.text
+    guard !focused(), let session = store.session(handoff.session) else { return }
+    post(
+      StatusNotification(
+        title: String(ui: "「\(session.title)」要你在浏览器里操作"), body: Dispatch.tellLabel(handoff.text),
+        tag: handoff.session))
   }
 
   /// 继续 on the card, or the tab closed: the ask goes and the agent hears which.
