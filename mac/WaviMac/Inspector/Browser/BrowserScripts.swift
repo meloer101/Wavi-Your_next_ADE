@@ -493,10 +493,11 @@ enum PageCall {
 
   /// A script in a frame of the page, bounded by `ms`.
   static func script(
-    _ view: WKWebView, _ source: String, _ arguments: [String: Any] = [:], world: WKContentWorld, ms: Int
+    _ view: WKWebView, _ source: String, _ arguments: [String: Any] = [:], world: WKContentWorld, ms: Int,
+    stop: (@MainActor @Sendable () -> Bool)? = nil
   ) async throws -> PageValue {
     let args = PageValue(value: arguments)
-    return try await bounded(ms) {
+    return try await bounded(ms, stop: stop) {
       PageValue(
         value: try await view.callAsyncJavaScript(
           source, arguments: args.value as? [String: Any] ?? [:], in: nil, contentWorld: world))

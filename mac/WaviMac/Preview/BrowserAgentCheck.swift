@@ -587,6 +587,24 @@
       let evalDialog = await wavi(["eval", "confirm('Sure?')"])
       let evalTime = ContinuousClock.now - evalStart
       let dismissed = await wavi(["dialog", "dismiss"])
+      let risky = ref(snapshot, "\"Risky\"")
+      let selectStart = ContinuousClock.now
+      let selectDialog = await wavi(["select", risky, "Two"])
+      let selectTime = ContinuousClock.now - selectStart
+      let afterSelect = await wavi(["dialog", "accept"])
+      let alertOpen = await wavi(["open", "\(port)/alerting"])
+      let openAgain = await wavi(["open", "\(port)/more"])
+      let loadAnswer = await wavi(["dialog", "accept"])
+      let loaded = await wavi(["eval", "document.title"])
+      check(
+        "a dialog opened by the page's own handler returns select at once; one opened while loading blocks open and"
+          + " is answered with dialog",
+        selectDialog.contains("The page opened an alert: \"Changed\"") && selectTime < .seconds(5)
+          && afterSelect.contains("Accepted the alert.") && alertOpen.contains("The page opened an alert: \"Loaded\"")
+          && openAgain.contains("\"Loaded\"")
+          && openAgain.contains("[exit") && loadAnswer.contains("Accepted the alert.") && last(loaded) == "Alerting",
+        "\(selectDialog) \(selectTime) / \(afterSelect) / \(alertOpen) / \(openAgain) / \(loadAnswer) / \(loaded)")
+      _ = await wavi(["open", "\(port)/more"])
       check(
         "an alert the page opens returns the click and says so; other commands wait for wavi browser dialog;"
           + " accept answers a prompt with the text; eval returns at the dialog",
@@ -846,6 +864,7 @@
       <title>More</title></head><body style="margin:0;font:13px -apple-system">
       <button id="hov" onmouseover="window.__hovered = (window.__hovered || 0) + 1">Hover me</button>
       <select id="theme" aria-label="Theme"><option value="l">Light</option><option value="d">Dark</option></select>
+      <select id="risky" aria-label="Risky" onchange="alert('Changed')"><option>One</option><option>Two</option></select>
       <input id="file" type="file" aria-label="Attachment"><input id="files" type="file" multiple aria-label="Attachments">
       <button id="save" onclick="setTimeout(() => { const p = document.createElement('p'); p.textContent = 'Saved at noon'; document.body.appendChild(p) }, 1200)">Save</button>
       <button id="ask" onclick="window.__answer = prompt('Your name?', 'anon')">Ask</button>
@@ -916,6 +935,8 @@
           case "/away": ("302 Found", "text/plain", "")
           case "/frames": ("200 OK", "text/html", frames)
           case "/more": ("200 OK", "text/html", more)
+          case "/alerting":
+            ("200 OK", "text/html", "<!doctype html><title>Alerting</title><script>alert('Loaded')</script><h1>after</h1>")
           case "/app.js": ("200 OK", "text/javascript", app)
           case "/b": ("200 OK", "text/html", "<!doctype html><title>Page B</title><h1>b</h1>")
           case "/popup": ("200 OK", "text/html", popup)

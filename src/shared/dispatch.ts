@@ -612,9 +612,11 @@ const FLAGS: Record<string, readonly string[]> = {
 }
 /** Flags without a value. */
 const SWITCHES: Record<string, readonly string[]> = { ls: ['all'], 'task ls': ['all'], 'task update': ['done', 'cancel'], browser: ['gone', 'full', 'landscape'] }
+/** The browser's switches are switches only after `wavi browser`; elsewhere `--full` stays a flag (with a value) as before. */
+const BROWSER_SWITCHES = new Set(SWITCHES.browser)
 /** Which `wavi browser` subcommand takes which flag or switch. */
 const BROWSER_FLAGS: Record<string, readonly string[]> = { wait: ['gone', 'url', 'timeout'], screenshot: ['full'], device: ['landscape'] }
-const ALL_SWITCHES = new Set(Object.values(SWITCHES).flat())
+const ALL_SWITCHES = new Set(Object.entries(SWITCHES).flatMap(([key, names]) => (key === 'browser' ? [] : names)))
 
 /** `wavi <command> …` → the command object `parseWaviCommand` checks (main checks it again). */
 export function parseWaviArgv(argv: readonly string[]): WaviArgv {
@@ -626,7 +628,7 @@ export function parseWaviArgv(argv: readonly string[]): WaviArgv {
     const arg = argv[i]!
     if (arg === '--json') json = true
     else if (arg === '--skill') return { kind: 'skill' }
-    else if (arg.startsWith('--') && ALL_SWITCHES.has(arg.slice(2))) switches.add(arg.slice(2))
+    else if (arg.startsWith('--') && (ALL_SWITCHES.has(arg.slice(2)) || (words[0] === 'browser' && BROWSER_SWITCHES.has(arg.slice(2))))) switches.add(arg.slice(2))
     else if (arg === '--help' || arg === '-h') return { kind: 'help' }
     else if (arg.startsWith('--') && arg.length > 2) {
       const eq = arg.indexOf('=')

@@ -141,6 +141,8 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(op('click', 'e1', '--full')).toMatchObject({ kind: 'error' })
     expect(op('screenshot', '--gone')).toMatchObject({ kind: 'error' })
     expect(parseWaviArgv(['run', 'claude', 'x', '--landscape'])).toMatchObject({ kind: 'error' })
+    // Outside wavi browser they are no switches: `--full <value>` is read as a flag, as before.
+    expect(parseWaviArgv(['send', 'abc-1', 'hi', '--full'])).toEqual({ kind: 'error', error: '--full needs a value.' })
   })
 
   it('refuses a malformed wavi browser command', () => {

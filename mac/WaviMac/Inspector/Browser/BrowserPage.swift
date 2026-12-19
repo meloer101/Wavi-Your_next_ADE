@@ -138,11 +138,13 @@ final class BrowserPage: NSObject {
   // MARK: - Loads (host.ts waitLoaded)
 
   /// Waits until the page stops loading; the main-frame load's failure, or a note after `ms`. `expectStart`: a load
-  /// was just asked for, so a page that is not loading yet gets 2 s to begin before it counts as idle.
+  /// was just asked for, so a page that is not loading yet gets 2 s to begin before it counts as idle. A JavaScript
+  /// dialog the page waits on ends the wait: the load goes on only once it is answered.
   func waitLoaded(ms: Int, expectStart: Bool = false) async -> String? {
     let begin = ContinuousClock.now
     let startedBefore = loadsStarted
     while ContinuousClock.now - begin < .milliseconds(ms) {
+      if pendingDialog != nil { return nil }
       let started = loadsStarted > startedBefore || webView.isLoading
       let grace = ContinuousClock.now - begin < .milliseconds(expectStart ? 2000 : 400)
       if !webView.isLoading && loadsEnded >= loadsStarted && (started || !grace) {

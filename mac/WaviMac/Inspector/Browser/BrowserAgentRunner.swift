@@ -150,6 +150,9 @@ final class BrowserAgentRunner {
     case .url(let parsed): url = parsed
     }
     if BrowserRules.pageScope(url) != .local { return .fail(.notAllowed, BrowserAgent.webRefused) }
+    if let dialog = pages.agentPage(worktree)?.pendingDialog {
+      return .fail(.invalidRequest, BrowserAgent.dialogOpen(dialog.kind, dialog.message))
+    }
     let page = pages.agentPrepare(worktree, url: url)
     pages.agentLoad(page, url)
     // The load may swap the page for one in the other data store: wait on the one that loads.
@@ -188,8 +191,8 @@ final class BrowserAgentRunner {
   private func loaded(_ page: BrowserPage, _ error: String?) throws -> WaviResult {
     let page = try stillLocal(page)
     let url = page.webView.url?.absoluteString ?? pages.currentUrl(page.worktree)
-    if let error { return .fail(.failed, BrowserAgent.withNote("\(error)\nURL: \(url)")) }
-    return .ok(BrowserAgent.withNote("URL: \(url)\nTitle: \(page.webView.title ?? "")"))
+    if let error { return .fail(.failed, withDialog(page, BrowserAgent.withNote("\(error)\nURL: \(url)"))) }
+    return .ok(withDialog(page, BrowserAgent.withNote("URL: \(url)\nTitle: \(page.webView.title ?? "")")))
   }
 
   /// After an action: a link or a submit may have started a load; wait for it (not past a dialog the page opened).
@@ -240,13 +243,30 @@ final class BrowserAgentRunner {
     let release = await pages.park(page)
     defer { release() }
     let at = try await point(page, ref, deadline: deadline)
-    let raw = try await PageCall.script(
-      page.webView, BrowserScripts.hover, ["id": try node(page, ref), "x": at.x, "y": at.y],
-      world: BrowserScripts.world, ms: left(deadline)
-    ).value
-    if (raw as? [String: Any])?["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
+    let done = "Hovered \(ref) (pointer events; CSS :hover does not apply)."
+    guard
+      let answer = try await act(
+        page, BrowserScripts.hover, ["id": try node(page, ref), "x": at.x, "y": at.y], deadline: deadline)
+    else { return .ok(withDialog(page, done)) }
+    if answer["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
     await settle(page, deadline: deadline)
-    return .ok(withDialog(page, "Hovered \(ref) (pointer events; CSS :hover does not apply)."))
+    return .ok(withDialog(page, done))
+  }
+
+  /// A script that may run the page's own handlers (events it dispatches, text it types): nil when the page opened a
+  /// dialog meanwhile, which holds the page's script thread and so the script's answer (PRD v1.362 ⑥).
+  private func act(_ page: BrowserPage, _ source: String, _ arguments: [String: Any], deadline: Double) async throws
+    -> [String: Any]?
+  {
+    do {
+      let raw = try await PageCall.script(
+        page.webView, source, arguments, world: BrowserScripts.world, ms: left(deadline),
+        stop: { page.pendingDialog != nil }
+      ).value
+      return raw as? [String: Any] ?? [:]
+    } catch is PageCall.Stopped {
+      return nil
+    }
   }
 
   /// The centre of `ref` in the viewport (scrolled into view first), refused when it has no size or a frame of
@@ -270,16 +290,14 @@ final class BrowserAgentRunner {
     let id = try node(page, ref)
     let release = await pages.park(page)
     defer { release() }
-    let raw = try await PageCall.script(
-      page.webView, BrowserScripts.focusAndType, ["id": id, "value": text], world: BrowserScripts.world,
-      ms: left(deadline)
-    ).value
-    let answer = raw as? [String: Any] ?? [:]
+    let done = "Typed \(text.unicodeScalars.count) characters into \(ref)."
+    guard let answer = try await act(page, BrowserScripts.focusAndType, ["id": id, "value": text], deadline: deadline)
+    else { return .ok(withDialog(page, done)) }
     if answer["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
     if answer["typed"] as? Bool != true {
       throw Refusal("\(ref) takes no text (not a text field or editable element).")
     }
-    return .ok("Typed \(text.unicodeScalars.count) characters into \(ref).")
+    return .ok(withDialog(page, done))
   }
 
   private func press(_ page: BrowserPage, _ input: String, deadline: Double) async throws -> WaviResult {
@@ -316,10 +334,9 @@ final class BrowserAgentRunner {
     }
     let release = await pages.park(page)
     defer { release() }
-    let raw = try await PageCall.script(
-      page.webView, BrowserScripts.scroll, ["id": id, "to": to], world: BrowserScripts.world, ms: left(deadline)
-    ).value
-    let answer = raw as? [String: Any] ?? [:]
+    guard let answer = try await act(page, BrowserScripts.scroll, ["id": id, "to": to], deadline: deadline) else {
+      return .ok(withDialog(page, "Scrolled."))
+    }
     if answer["missing"] != nil, case .ref(let ref) = target { throw Refusal(BrowserAgent.stale(ref), .notFound) }
     let number = { (key: String) in (answer[key] as? NSNumber)?.intValue ?? 0 }
     await settle(page, deadline: deadline)
@@ -342,10 +359,9 @@ final class BrowserAgentRunner {
     let texts = options["texts"] as? [String] ?? []
     guard let index = BrowserAgent.optionIndex(option, texts: texts, values: options["values"] as? [String] ?? [])
     else { throw Refusal(BrowserAgent.noOption(option, texts: texts), .notFound) }
-    _ = try await PageCall.script(
-      page.webView, BrowserScripts.select, ["id": id, "index": index], world: BrowserScripts.world,
-      ms: left(deadline))
-    await settle(page, deadline: deadline)
+    if try await act(page, BrowserScripts.select, ["id": id, "index": index], deadline: deadline) != nil {
+      await settle(page, deadline: deadline)
+    }
     return .ok(withDialog(page, "Chose option \(index + 1) of \(texts.count) in \(ref)."))
   }
 
@@ -424,6 +440,7 @@ final class BrowserAgentRunner {
         return .ok("After \(Self.seconds(spent)) s: \(what).")
       }
       if spent >= limit {
+        let live = try stillLocal(live)
         let url = live.webView.url?.absoluteString ?? ""
         return .fail(
           .failed,
@@ -557,17 +574,18 @@ final class BrowserAgentRunner {
     let path = (dir as NSString).appendingPathComponent("\(Self.stamp(Date())).png")
     guard FileManager.default.createFile(atPath: path, contents: png.data, attributes: [.posixPermissions: 0o600])
     else { throw Refusal("The screenshot could not be written to \(dir).") }
-    let note = cut ? " The page is taller: it was cut at \(BrowserAgent.maxFullShot) pixels." : ""
+    let note = cut ? " The page is larger: it was cut at \(BrowserAgent.maxFullShot) pixels." : ""
     return .ok("Screenshot saved to \(path) (\(png.width)×\(png.height)).\(note) Read the file to see it.")
   }
 
-  /// The PDF's first page as PNG at `scale`, its top `maxFullShot` pixels when it is taller.
+  /// The PDF's first page as PNG at `scale`, its top left `maxFullShot` pixels each way when it is larger.
   static func drawPdf(_ data: Data, scale: CGFloat) -> (png: (data: Data, width: Int, height: Int), cut: Bool)? {
     guard let provider = CGDataProvider(data: data as CFData), let document = CGPDFDocument(provider),
       let page = document.page(at: 1)
     else { return nil }
     let box = page.getBoxRect(.mediaBox)
-    let width = Int((box.width * scale).rounded())
+    let fullWidth = Int((box.width * scale).rounded())
+    let width = min(fullWidth, BrowserAgent.maxFullShot)
     let whole = Int((box.height * scale).rounded())
     let height = min(whole, BrowserAgent.maxFullShot)
     guard width > 0, height > 0,
@@ -585,7 +603,7 @@ final class BrowserAgentRunner {
     guard let image = context.makeImage(),
       let encoded = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
     else { return nil }
-    return ((encoded, width, height), whole > height)
+    return ((encoded, width, height), whole > height || fullWidth > width)
   }
 
   /// The image's largest bitmap as PNG.
