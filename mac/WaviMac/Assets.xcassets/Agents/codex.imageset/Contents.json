@@ -3,6 +3,16 @@
     {
       "filename": "codex.svg",
       "idiom": "universal"
+    },
+    {
+      "appearances": [
+        {
+          "appearance": "luminosity",
+          "value": "dark"
+        }
+      ],
+      "filename": "codex-dark.svg",
+      "idiom": "universal"
     }
   ],
   "info": {
