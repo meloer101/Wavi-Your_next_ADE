@@ -86,6 +86,8 @@ final class GitButtons {
   /// the window.
   @ObservationIgnored var status: StatusStore?
   @ObservationIgnored var select: (String?) -> Void = { _ in }
+  /// The archived worktrees being restored now (`restoreArchived`).
+  @ObservationIgnored var restoring: Set<String> = []
   /// The 创建 PR runs still inside their undo time, by worktree: what 撤销 calls.
   @ObservationIgnored var undoable: [String: () -> Void] = [:]
   @ObservationIgnored private var serial = 0

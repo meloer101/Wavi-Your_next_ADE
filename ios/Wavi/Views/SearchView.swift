@@ -145,7 +145,7 @@ struct SearchView: View {
   /// 恢复: the Mac brings the folder back; its first session opens here once it is in the list.
   private func restore(_ row: RemoteArchived) async {
     restoring = row.worktree
-    let result = await model.call(.restore(worktree: row.worktree), timeout: 70)
+    let result = await model.call(.restore(worktree: row.worktree), timeout: 130)
     restoring = nil
     if let error = result.error {
       failure = error

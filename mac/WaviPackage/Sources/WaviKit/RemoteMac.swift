@@ -139,14 +139,14 @@ public enum RemoteWindowCommand: Hashable, Sendable {
   }
 
   /// How long the window has to answer (`SLOW_WINDOW_MS`, else `Remote.Limits.windowAnswerMs`): 归档 runs the
-  /// repository's archive script, an exit's preflight may ask GitHub, a send to a session that has not started waits
-  /// for its agent, and a worktree start (a PR's head fetched, `git worktree add`, the setup script) can outlast the
-  /// default — the phone must not be told it failed while the window goes on.
+  /// repository's archive script and 恢复 checks its snapshot out again, an exit's preflight may ask GitHub, a send to
+  /// a session that has not started waits for its agent, and a worktree start (a PR's head fetched, `git worktree add`,
+  /// the setup script) can outlast the default — the phone must not be told it failed while the window goes on.
   public var timeoutMs: Int {
     switch self {
     case .agentModels, .exits, .ship, .send, .setSetting: 30_000
-    case .archive: 120_000
-    case .newSession, .restore: 60_000
+    case .archive, .restore: 120_000
+    case .newSession: 60_000
     case .interrupt, .open, .markRead, .rename, .showOnMac, .archived: Remote.Limits.windowAnswerMs
     }
   }

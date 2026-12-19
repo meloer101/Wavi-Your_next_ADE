@@ -271,8 +271,9 @@ final class RemoteWindowSide {
     return .ok(nil)
   }
 
+  /// The newest 200 (the whole list goes in one frame).
   private func archived() -> RemoteResult {
-    let items: [OrderedJSON] = store.file.archivedWorktrees().map { row in
+    let items: [OrderedJSON] = store.file.archivedWorktrees().prefix(200).map { row in
       .object(
         JSONObject([
           ("worktree", .string(row.worktree)), ("title", .string(row.title)), ("project", .string(row.project)),
@@ -284,7 +285,7 @@ final class RemoteWindowSide {
 
   /// ⌘K 历史's restore without its alert: the phone says the failure; the Mac's selection stays as it is.
   private func restore(_ worktree: String) async -> RemoteResult {
-    switch await gitButtons.restoreArchived(worktree) {
+    switch await gitButtons.restoreArchived(worktree, activate: false) {
     case .success(let first): return .ok(.object(JSONObject([("session", first.map(OrderedJSON.string) ?? .null)])))
     case .failure(let failure): return .failed(failure.message)
     }

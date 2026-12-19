@@ -347,7 +347,7 @@ final class StatusStore {
   /// The phone's 标为已读 (PRD F22 v1.354 ④): a finished reply counts as seen, as looking at it here does; the session is
   /// still not looked at on the Mac afterwards.
   func markRead(_ id: String) {
-    guard states[id] != nil else { return }
+    guard let state = states[id], state.status == .doneUnread || state.under?.status == .doneUnread else { return }
     apply(id, .viewed)
     if !lookedAt(id) { apply(id, .unviewed) }
   }

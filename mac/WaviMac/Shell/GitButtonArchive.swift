@@ -127,8 +127,13 @@ extension GitButtons {
   struct RestoreFailure: Error { let message: String }
 
   /// Brings the archived worktree `worktreeId` back: its first session, or why it could not (⌘K 历史 and the phone's
-  /// 恢复, which says the failure itself).
-  func restoreArchived(_ worktreeId: String) async -> Result<String?, RestoreFailure> {
+  /// 恢复, which says the failure itself and passes `activate: false`). One restore of a worktree at a time: a second
+  /// one (a double tap, a retry after the phone gave up waiting, ⌘K at the same moment) would find the half-made folder.
+  func restoreArchived(_ worktreeId: String, activate: Bool = true) async -> Result<String?, RestoreFailure> {
+    guard restoring.insert(worktreeId).inserted else {
+      return .failure(RestoreFailure(message: String(ui: "正在恢复这个归档")))
+    }
+    defer { restoring.remove(worktreeId) }
     guard let worktree = store.file.worktrees.first(where: { $0.id == worktreeId }), let archived = worktree.archived,
       let project = store.file.projects.first(where: { $0.id == worktree.projectId })
     else { return .failure(RestoreFailure(message: String(ui: "这个归档已经不在了"))) }
@@ -141,7 +146,7 @@ extension GitButtons {
       let ids = store.file.worktrees.filter {
         $0.projectId == worktree.projectId && $0.path == worktree.path && $0.archived != nil
       }.map(\.id)
-      return .success(store.unarchiveWorktrees(ids))
+      return .success(store.unarchiveWorktrees(ids, activate: activate))
     case .failed(let message):
       return .failure(RestoreFailure(message: message))
     }
