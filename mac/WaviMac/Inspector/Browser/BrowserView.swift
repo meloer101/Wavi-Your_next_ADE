@@ -125,9 +125,9 @@ struct BrowserWorktreeView: View {
             AnnotateLayer(worktree: worktree, tool: tool, shot: shot, webView: view)
           }
         }
-        .frame(width: state.mobile ? CGFloat(BrowserRules.mobileWidth) : nil)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.vertical, state.mobile ? 12 : 0)
+        .frame(maxWidth: state.viewport.map { CGFloat($0.width) } ?? .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.vertical, state.viewport == nil ? 0 : 12)
         .accessibilityLabel(state.title.isEmpty ? Text("网页") : Text(verbatim: state.title))
       } else {
         Color.clear
@@ -185,7 +185,8 @@ struct BrowserWorktreeView: View {
         state.url.isEmpty
         ? "empty" : state.loadError != nil ? "error" : pages.webView(worktree) != nil ? "page" : "none"
       return BrowserCheck.Drawn(
-        worktree: worktree, url: state.url, well: well, mobile: state.mobile, notice: pages.notice(worktree) ?? "",
+        worktree: worktree, url: state.url, well: well, mobile: state.viewport != nil,
+        notice: pages.notice(worktree) ?? "",
         tabs: pages.tabs(worktree).ids.map { pages.title(tab: $0) }, annotating: annotating)
     }
   #endif
@@ -304,14 +305,61 @@ private struct BrowserPageActions: View {
         title: annotating ? "退出标注 ⇧⌘E" : "标注 ⇧⌘E", symbol: "square.and.pencil",
         disabled: !pages.canAnnotate(worktree) && !annotating, active: annotating
       ) { pages.pageAction(worktree, .annotate) }
-      BarButton(
-        title: state.mobile ? "退出手机视口" : "手机视口 375", symbol: "iphone", disabled: state.url.isEmpty,
-        active: state.mobile
-      ) { pages.setMobile(worktree, !state.mobile) }
+      DeviceMenu(worktree: worktree, viewport: state.viewport)
       BarButton(title: "用系统浏览器打开", symbol: "link", disabled: state.url.isEmpty) {
         pages.openExternal(worktree)
       }
     }
+  }
+}
+
+/// The phone icon's menu (Figma 160C, PRD v1.356 ③): 桌面 · the devices · 横屏, the chosen one ticked; on a device the
+/// icon is in the accent colour.
+private struct DeviceMenu: View {
+  let worktree: String
+  let viewport: BrowserRules.Viewport?
+  @Environment(BrowserPages.self) private var pages
+
+  var body: some View {
+    Menu {
+      Toggle(isOn: binding(nil)) { Text("桌面") }
+      Divider()
+      ForEach(BrowserRules.Device.allCases, id: \.self) { device in
+        Toggle(isOn: binding(device)) { Text(verbatim: device.name) }
+      }
+      Divider()
+      Toggle(isOn: landscape) { Text("横屏") }
+        .disabled(viewport == nil)
+    } label: {
+      Image(systemName: viewport?.device == .iPadMini ? "ipad" : "iphone")
+        .foregroundStyle(viewport == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+        .frame(width: 17, height: 24)
+        .contentShape(.rect)
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .help(Text("设备"))
+    .accessibilityLabel(Text("设备"))
+  }
+
+  /// Ticked when it is the one shown; choosing it shows it (choosing the ticked one again keeps it).
+  private func binding(_ device: BrowserRules.Device?) -> Binding<Bool> {
+    Binding(
+      get: { viewport?.device == device },
+      set: { _ in
+        pages.setViewport(
+          worktree, device.map { BrowserRules.Viewport(device: $0, landscape: viewport?.landscape ?? false) })
+      })
+  }
+
+  private var landscape: Binding<Bool> {
+    Binding(
+      get: { viewport?.landscape ?? false },
+      set: { on in
+        if let viewport { pages.setViewport(worktree, BrowserRules.Viewport(device: viewport.device, landscape: on)) }
+      })
   }
 }
 

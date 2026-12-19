@@ -13,13 +13,63 @@ public enum BrowserRules {
   public static let fileScheme = "wavi-file"
   /// `MAX_URL_LENGTH`.
   public static let maxUrlLength = 8192
-  /// `MOBILE_WIDTH` (host.ts): the phone viewport.
-  public static let mobileWidth = 375
+  /// The devices of the toolbar's phone menu (PRD v1.356 ③, Figma 160C), by their CSS viewport upright.
+  public enum Device: String, CaseIterable, Sendable {
+    case iPhone17Pro = "iphone-17-pro"
+    case iPhoneSE = "iphone-se"
+    case iPadMini = "ipad-mini"
 
-  /// The width a phone lays a page out at, from its viewport meta's `content` (nil: the page has none), as Electron's
-  /// mobile emulation does (host.ts `applyEmulation`): `width=device-width`, or only an initial scale, is the phone's
+    public var name: String {
+      switch self {
+      case .iPhone17Pro: "iPhone 17 Pro"
+      case .iPhoneSE: "iPhone SE"
+      case .iPadMini: "iPad mini"
+      }
+    }
+
+    public var width: Int {
+      switch self {
+      case .iPhone17Pro: 402
+      case .iPhoneSE: 375
+      case .iPadMini: 744
+      }
+    }
+
+    public var height: Int {
+      switch self {
+      case .iPhone17Pro: 874
+      case .iPhoneSE: 667
+      case .iPadMini: 1133
+      }
+    }
+
+    /// Safari's on the device; nil for the iPad, whose Safari asks for desktop sites with the Mac's.
+    public var userAgent: String? {
+      self == .iPadMini
+        ? nil
+        : "Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
+          + "Version/26.0 Mobile/15E148 Safari/604.1"
+    }
+  }
+
+  /// A device, upright or on its side.
+  public struct Viewport: Equatable, Sendable {
+    public var device: Device
+    public var landscape: Bool
+
+    public init(device: Device, landscape: Bool = false) {
+      self.device = device
+      self.landscape = landscape
+    }
+
+    /// The CSS width of the device's screen as held.
+    public var width: Int { landscape ? device.height : device.width }
+  }
+
+  /// The width a device lays a page out at, from its viewport meta's `content` (nil: the page has none), as Electron's
+  /// mobile emulation does (host.ts `applyEmulation`): `width=device-width`, or only an initial scale, is the device's
   /// own width; `width=<n>` is n (100…10 000); no meta, or one with neither, is 980 (PRD F17 · 浏览器).
-  public static func mobileLayoutWidth(_ content: String?) -> Int {
+  public static func mobileLayoutWidth(_ content: String?, deviceWidth: Int) -> Int {
     guard let content else { return 980 }
     var fields: [String: String] = [:]
     for part in content.split(whereSeparator: { $0 == "," || $0 == ";" }) {
@@ -27,10 +77,10 @@ public enum BrowserRules {
       if pair.count == 2 { fields[pair[0]] = pair[1] }
     }
     if let width = fields["width"] {
-      if width == "device-width" { return mobileWidth }
+      if width == "device-width" { return deviceWidth }
       if let number = Double(width), number.isFinite { return min(10000, max(100, Int(number.rounded()))) }
     }
-    return fields["initial-scale"] != nil ? mobileWidth : 980
+    return fields["initial-scale"] != nil ? deviceWidth : 980
   }
   /// `MAX_PAGES` (host.ts): live pages per window; the least recently shown one beyond this is closed.
   public static let maxPages = 4
@@ -282,20 +332,24 @@ public enum BrowserRules {
 
   // MARK: - Remembered pages (remembered.ts)
 
-  /// A worktree's remembered pages. `url` is the current tab's address, the one field (with `mobile`) the Electron
-  /// version reads and writes; the native app's tabs (PRD v1.356) are `tabs` with `current` the index of `url` in it.
+  /// A worktree's remembered pages. `url` is the current tab's address and `mobile` whether a device is on: the fields
+  /// the Electron version reads and writes. The native app's tabs (PRD v1.356) are `tabs` with `current` the index of
+  /// `url` in it, its device `device` and `landscape`.
   public struct RememberedPage: Equatable, Sendable {
     public var url: String
-    public var mobile: Bool
+    public var viewport: Viewport?
     public var tabs: [String]
     public var current: Int
 
-    public init(url: String, mobile: Bool, tabs: [String]? = nil, current: Int = 0) {
+    public init(url: String, viewport: Viewport? = nil, tabs: [String]? = nil, current: Int = 0) {
       self.url = url
-      self.mobile = mobile
+      self.viewport = viewport
       self.tabs = tabs ?? [url]
       self.current = tabs == nil ? 0 : current
     }
+
+    /// Electron's phone toggle.
+    public var mobile: Bool { viewport != nil }
   }
 
   /// Keeps only well-formed entries (absolute worktree → allowed URL), in order, at most `maxRemembered` (the newest)
@@ -308,9 +362,13 @@ public enum BrowserRules {
         url.utf16.count <= maxUrlLength, isAllowedUrl(url)
       else { continue }
       result.removeAll { $0.worktree == worktree }
-      let mobile = raw["mobile"] == .bool(true)
+      // Electron's phone toggle without a device of the native app's is its 375-wide phone: the iPhone SE.
+      let device = raw["device"]?.string.flatMap(Device.init(rawValue:)) ?? .iPhoneSE
+      let viewport =
+        raw["mobile"] == .bool(true) ? Viewport(device: device, landscape: raw["landscape"] == .bool(true)) : nil
       let tabs = rememberedTabs(raw, url: url)
-      result.append((worktree, RememberedPage(url: url, mobile: mobile, tabs: tabs?.tabs, current: tabs?.current ?? 0)))
+      result.append(
+        (worktree, RememberedPage(url: url, viewport: viewport, tabs: tabs?.tabs, current: tabs?.current ?? 0)))
     }
     return Array(result.suffix(maxRemembered))
   }

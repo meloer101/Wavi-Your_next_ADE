@@ -22,8 +22,8 @@ struct BrowserPageState: Equatable {
   var loading = false
   var canGoBack = false
   var canGoForward = false
-  /// The 375-wide phone viewport (the worktree's, the same in each of its tabs).
-  var mobile = false
+  /// The device the page is shown as (the worktree's, the same in each of its tabs); nil: the desktop.
+  var viewport: BrowserRules.Viewport?
   /// The last main-frame load failed: user-facing text.
   var loadError: String?
   /// The live view showing it, if any (a new one after a rescope).
@@ -153,7 +153,7 @@ final class BrowserPages {
     guard list.ids.count < BrowserRules.maxTabs else { return }
     let id = UUID()
     worktreeOfTab[id] = worktree
-    states[id] = BrowserPageState(mobile: state(worktree).mobile)
+    states[id] = BrowserPageState(viewport: state(worktree).viewport)
     list.ids.insert(id, at: (list.ids.firstIndex(of: list.current) ?? list.ids.count - 1) + 1)
     list.current = id
     setTabs(worktree, list)
@@ -172,7 +172,7 @@ final class BrowserPages {
   func closeTab(_ worktree: String, _ tab: UUID) {
     var list = tabs(worktree)
     guard let index = list.ids.firstIndex(of: tab) else { return }
-    let mobile = state(tab: tab).mobile
+    let viewport = state(tab: tab).viewport
     if let page = pages.removeValue(forKey: tab) { page.close() }
     states[tab] = nil
     restoredUrls[tab] = nil
@@ -181,7 +181,7 @@ final class BrowserPages {
     if list.ids.isEmpty {
       let id = UUID()
       worktreeOfTab[id] = worktree
-      states[id] = BrowserPageState(mobile: mobile)
+      states[id] = BrowserPageState(viewport: viewport)
       list.ids = [id]
     }
     if list.current == tab { list.current = list.ids[min(index, list.ids.count - 1)] }
@@ -207,7 +207,7 @@ final class BrowserPages {
   func state(tab: UUID) -> BrowserPageState {
     if let state = states[tab] { return state }
     let worktree = worktreeOfTab[tab] ?? ""
-    return BrowserPageState(url: restoredUrls[tab] ?? "", mobile: remembered(worktree)?.mobile ?? false)
+    return BrowserPageState(url: restoredUrls[tab] ?? "", viewport: remembered(worktree)?.viewport)
   }
 
   func notice(_ worktree: String) -> String? { notices[worktree] }
@@ -284,13 +284,17 @@ final class BrowserPages {
     if annotations[worktree] ?? [] != list { annotations[worktree] = list.isEmpty ? nil : list }
   }
 
-  /// The phone viewport, for every tab of the worktree.
-  func setMobile(_ worktree: String, _ mobile: Bool) {
+  /// The device menu (Figma 160C): the desktop (nil) or a device, for every tab of the worktree. A page whose
+  /// User-Agent changes loads again, so the site sees the new one.
+  func setViewport(_ worktree: String, _ viewport: BrowserRules.Viewport?) {
     for tab in tabs(worktree).ids {
       var state = state(tab: tab)
-      state.mobile = mobile
+      let agentChanged = state.viewport?.device.userAgent != viewport?.device.userAgent
+      state.viewport = viewport
       states[tab] = state
-      pages[tab]?.applyViewport()
+      guard let page = pages[tab] else { continue }
+      page.applyViewport()
+      if agentChanged, page.webView.url != nil { page.webView.reload() }
     }
     remember(worktree)
   }
@@ -407,8 +411,7 @@ final class BrowserPages {
     if view.window == nil {
       let window = parkWindow ?? Self.makeParkWindow()
       parkWindow = window
-      let mobile = state(tab: page.tab).mobile
-      let size = mobile ? NSSize(width: CGFloat(BrowserRules.mobileWidth), height: 800) : parkSize
+      let size = state(tab: page.tab).viewport.map { NSSize(width: CGFloat($0.width), height: 800) } ?? parkSize
       view.frame = NSRect(origin: .zero, size: size)
       view.autoresizingMask = []
       window.contentView?.addSubview(view)
@@ -671,7 +674,7 @@ final class BrowserPages {
     let index = opened.firstIndex(of: list.current) ?? opened.count - 1
     let urls = opened.map { state(tab: $0).url }
     let page = BrowserRules.RememberedPage(
-      url: urls[index], mobile: state(tab: list.current).mobile, tabs: urls, current: index)
+      url: urls[index], viewport: state(tab: list.current).viewport, tabs: urls, current: index)
     if remembered(worktree) == page { return }
     remembered?[worktree] = page
     rememberedOrder.removeAll { $0 == worktree }
@@ -692,10 +695,13 @@ final class BrowserPages {
   private func flush() {
     let entries: [(String, OrderedJSON)] = rememberedOrder.compactMap { worktree in
       remembered?[worktree].map {
-        let fields: [(String, OrderedJSON)] = [
+        var fields: [(String, OrderedJSON)] = [
           ("url", .string($0.url)), ("mobile", .bool($0.mobile)), ("tabs", .array($0.tabs.map { .string($0) })),
           ("current", .number(Double($0.current))),
         ]
+        if let viewport = $0.viewport {
+          fields += [("device", .string(viewport.device.rawValue)), ("landscape", .bool(viewport.landscape))]
+        }
         return (worktree, .object(JSONObject(fields)))
       }
     }

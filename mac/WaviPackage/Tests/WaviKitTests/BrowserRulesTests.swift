@@ -22,9 +22,9 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
     let b = "http://localhost:6006/"
     #expect(
       read("{\"url\": \"\(b)\", \"mobile\": true, \"tabs\": [\"\(a)\", \"\(b)\"], \"current\": 1}")
-        == BrowserRules.RememberedPage(url: b, mobile: true, tabs: [a, b], current: 1))
+        == BrowserRules.RememberedPage(url: b, viewport: .init(device: .iPhoneSE), tabs: [a, b], current: 1))
     // Written by the Electron version: no tabs, or tabs that no longer hold its address.
-    #expect(read("{\"url\": \"\(a)\"}") == BrowserRules.RememberedPage(url: a, mobile: false, tabs: [a], current: 0))
+    #expect(read("{\"url\": \"\(a)\"}") == BrowserRules.RememberedPage(url: a, viewport: nil, tabs: [a], current: 0))
     #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\", \"\(b)\"], \"current\": 1}")?.tabs == [a])
     // Damaged: an index out of range, a fraction, a tab that is not an allowed address.
     #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\"], \"current\": 3}")?.tabs == [a])
@@ -32,19 +32,36 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
     #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\", \"file:///etc\"], \"current\": 0}")?.tabs == [a])
   }
 
+  // Swift only: the device menu's devices next to Electron's phone toggle (PRD v1.356 ③).
+  @Test func aRememberedDeviceComesBackAndElectronsPhoneIsTheIPhoneSE() {
+    func read(_ entry: String) -> BrowserRules.Viewport? {
+      BrowserRules.sanitizeRemembered(OrderedJSON.parse("{\"/w\": \(entry)}")).first?.page.viewport
+    }
+    let url = "\"url\": \"http://localhost:5173/\""
+    #expect(
+      read("{\(url), \"mobile\": true, \"device\": \"ipad-mini\", \"landscape\": true}")
+        == .init(device: .iPadMini, landscape: true))
+    #expect(read("{\(url), \"mobile\": true}") == .init(device: .iPhoneSE))
+    #expect(read("{\(url), \"mobile\": true, \"device\": \"pixel\"}") == .init(device: .iPhoneSE))
+    #expect(read("{\(url), \"mobile\": false, \"device\": \"ipad-mini\"}") == nil)
+    #expect(BrowserRules.Viewport(device: .iPhone17Pro, landscape: true).width == 874)
+    #expect(BrowserRules.mobileLayoutWidth("width=device-width", deviceWidth: 744) == 744)
+    #expect(BrowserRules.mobileLayoutWidth(nil, deviceWidth: 744) == 980)
+  }
+
   // Swift only: the phone viewport's layout width (Chromium's mobile emulation in the Electron version).
   @Test func aPhoneLaysAPageOutByItsViewportMeta() {
-    #expect(BrowserRules.mobileLayoutWidth(nil) == 980)
-    #expect(BrowserRules.mobileLayoutWidth("") == 980)
-    #expect(BrowserRules.mobileLayoutWidth("user-scalable=no") == 980)
-    #expect(BrowserRules.mobileLayoutWidth("width=device-width, initial-scale=1") == 375)
-    #expect(BrowserRules.mobileLayoutWidth(" Width = Device-Width ") == 375)
-    #expect(BrowserRules.mobileLayoutWidth("initial-scale=1.0") == 375)
-    #expect(BrowserRules.mobileLayoutWidth("width=600") == 600)
-    #expect(BrowserRules.mobileLayoutWidth("width=1024; initial-scale=1") == 1024)
-    #expect(BrowserRules.mobileLayoutWidth("width=20") == 100)
-    #expect(BrowserRules.mobileLayoutWidth("width=99999") == 10000)
-    #expect(BrowserRules.mobileLayoutWidth("width=wide") == 980)
+    #expect(BrowserRules.mobileLayoutWidth(nil, deviceWidth: 375) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("", deviceWidth: 375) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("user-scalable=no", deviceWidth: 375) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("width=device-width, initial-scale=1", deviceWidth: 375) == 375)
+    #expect(BrowserRules.mobileLayoutWidth(" Width = Device-Width ", deviceWidth: 375) == 375)
+    #expect(BrowserRules.mobileLayoutWidth("initial-scale=1.0", deviceWidth: 375) == 375)
+    #expect(BrowserRules.mobileLayoutWidth("width=600", deviceWidth: 375) == 600)
+    #expect(BrowserRules.mobileLayoutWidth("width=1024; initial-scale=1", deviceWidth: 375) == 1024)
+    #expect(BrowserRules.mobileLayoutWidth("width=20", deviceWidth: 375) == 100)
+    #expect(BrowserRules.mobileLayoutWidth("width=99999", deviceWidth: 375) == 10000)
+    #expect(BrowserRules.mobileLayoutWidth("width=wide", deviceWidth: 375) == 980)
   }
 
   // Swift only (review fixes): a request WebKit names no page for is not the main frame; a symlink's target that is a

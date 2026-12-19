@@ -291,14 +291,18 @@
           + "\(drawn?.tabs ?? [])")
       check("browser.json keeps the tabs and the current one", savedRight, tabsSaved)
 
-      // 6. The phone toggle: the view is 375 wide; a page without a viewport meta is laid out 980 wide and zoomed to
-      // fit (Electron's mobile emulation), one with `width=device-width` 375. An agent's click and 标注's element
-      // question go through the zoom: a target at CSS x 600–800 is inside the 375-point view.
+      // 6. The device menu (PRD v1.356 ③): on the iPhone 17 Pro the view is 402 wide, or the panel's width when that is
+      // narrower; a page without a viewport meta is laid out 980 wide and one with `width=device-width` 402, each zoomed
+      // to fit; the page sees the iPhone's User-Agent (it loads again for it). An agent's click and 标注's element
+      // question go through the zoom: a target at CSS x 600–800 is inside the view.
       let desktop = pages.webView(main)?.frame.width ?? -1
-      pages.setMobile(main, true)
-      let narrow = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - 375) < 1 } ?? false }
+      let deviceWidth = min(402, desktop)
+      pages.setViewport(main, BrowserRules.Viewport(device: .iPhone17Pro))
+      let narrow = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - deviceWidth) < 1 } ?? false }
+      let reloadedForAgent = await shown(main, "\(base)/b")
       let wide = await wait(ms: 3000) { (pages.webView(main)?.pageZoom ?? 1) < 0.5 }
       let innerNoMeta = await js(main, "return innerWidth")
+      let agent = await js(main, "return navigator.userAgent.includes('iPhone')")
       _ = await js(
         main,
         "const t = document.createElement('div'); t.id = 'target';"
@@ -320,16 +324,21 @@
       }
       pages.navigate(main, "\(base)/phone")
       let phoneShown = await shown(main, "\(base)/phone")
-      let fit = await wait(ms: 3000) { pages.webView(main)?.pageZoom == 1 }
+      let fit = await wait(ms: 3000) {
+        abs((pages.webView(main)?.pageZoom ?? 0) - Double(deviceWidth) / 402) < 0.001
+      }
       let innerMeta = await js(main, "return innerWidth")
-      pages.setMobile(main, false)
+      pages.setViewport(main, nil)
       let restored = await wait(ms: 3000) {
         pages.webView(main).map { abs($0.frame.width - desktop) < 1 && $0.pageZoom == 1 } ?? false
       }
       check(
-        "手机视口 is 375 wide: a page without a viewport meta laid out at 980, one with device-width at 375, and back",
-        narrow && wide && innerNoMeta == "980" && phoneShown && fit && innerMeta == "375" && restored,
-        "desktop \(desktop), no meta \(innerNoMeta), meta \(innerMeta), now \(pages.webView(main)?.frame.width ?? -1)")
+        "iPhone 17 Pro: the view at most 402 wide, a page without a viewport meta laid out at 980, one with "
+          + "device-width at 402, the iPhone's User-Agent, and back to the desktop",
+        narrow && reloadedForAgent && wide && innerNoMeta == "980" && agent == "true" && phoneShown && fit
+          && innerMeta == "402" && restored,
+        "desktop \(desktop), no meta \(innerNoMeta), meta \(innerMeta), iPhone agent \(agent), "
+          + "now \(pages.webView(main)?.frame.width ?? -1)")
       check(
         "under the phone viewport's zoom an agent's click and 标注's element question hit the CSS target",
         clicked == "\"yes\"" && !box.hasPrefix("wrong") && box != "no element", "click \(clicked), box \(box)")

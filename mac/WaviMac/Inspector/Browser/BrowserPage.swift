@@ -233,13 +233,19 @@ final class BrowserPage: NSObject {
   }
 
   /// A new document of the main frame: its console starts empty and the refs point into the old one.
-  /// The phone viewport (PRD F17): the page laid out at its phone width (`mobileLayoutWidth`) and zoomed to fit 375,
-  /// as Electron's mobile emulation draws a page without a viewport meta at 980 wide; zoom 1 otherwise.
+  /// The device menu (PRD F17, v1.356): the page laid out at the device's layout width (`mobileLayoutWidth`: 980
+  /// without a viewport meta, as Electron's mobile emulation does) and zoomed to fit the view, which is the device's
+  /// width or, in a narrower panel, the panel's; the device's User-Agent. The desktop: zoom 1 and WebKit's own agent.
   func applyViewport() {
-    let mobile = owner?.state(tab: tab).mobile ?? false
-    let width = BrowserRules.mobileLayoutWidth(viewportContent)
-    let zoom = mobile ? Double(BrowserRules.mobileWidth) / Double(width) : 1
-    if webView.pageZoom != zoom { webView.pageZoom = zoom }
+    let viewport = owner?.state(tab: tab).viewport
+    let agent = viewport?.device.userAgent
+    if webView.customUserAgent != agent { webView.customUserAgent = agent }
+    var zoom = 1.0
+    if let viewport, webView.bounds.width > 0 {
+      let layout = BrowserRules.mobileLayoutWidth(viewportContent, deviceWidth: viewport.width)
+      zoom = Double(min(webView.bounds.width, CGFloat(viewport.width))) / Double(layout)
+    }
+    if abs(webView.pageZoom - zoom) > 0.0001 { webView.pageZoom = zoom }
   }
 
   private func newDocument() {
@@ -520,6 +526,12 @@ final class BrowserWebView: WKWebView {
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     if hasKeyboard, let taken = page?.chord(event) { return taken }
     return super.performKeyEquivalent(with: event)
+  }
+
+  /// The device's zoom follows the view's width (a narrower panel shows the device smaller).
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    page?.applyViewport()
   }
 
   override func keyDown(with event: NSEvent) {
