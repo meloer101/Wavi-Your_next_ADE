@@ -42,6 +42,16 @@ if [ -n "$bare_buttons" ]; then
   exit 1
 fi
 
+echo "== temporary folders"
+# `mkdtemp(&array)` hands back a pointer that is dead once the call returns: an optimised build read the folder's path
+# back empty (a git index landed in worktrees as `index`). Read the path inside `withUnsafeMutableBufferPointer`.
+dangling="$(grep -rnE 'mk[ds]temp\(&' --include='*.swift' WaviMac WaviPackage/Sources || true)"
+if [ -n "$dangling" ]; then
+  echo "$dangling"
+  echo "temporary folders: call mkdtemp / mkstemp inside template.withUnsafeMutableBufferPointer and read the path there"
+  exit 1
+fi
+
 echo "== libghostty-vt (WaviDaemon)"
 ./fetch-vendor.sh
 
