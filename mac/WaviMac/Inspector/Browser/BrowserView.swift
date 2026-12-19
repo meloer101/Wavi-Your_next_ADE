@@ -79,6 +79,8 @@ struct BrowserWorktreeView: View {
     // A page that loads or moves is not the one that was marked.
     .onChange(of: state.documents) { _, _ in shot = nil }
     .onChange(of: state.loading) { _, loading in if loading { shot = nil } }
+    // Another tab: the screenshot was the old tab's page.
+    .onChange(of: pages.tabs(worktree).current) { _, _ in shot = nil }
     .onChange(of: pages.keyRequest) { _, request in
       if let request, request.worktree == worktree, request.action == .annotate, draws { toggle() }
     }
@@ -159,7 +161,7 @@ struct BrowserWorktreeView: View {
     #endif
     Task { @MainActor in
       guard let image = try? await view.takeSnapshot(configuration: nil) else { return }
-      shot = PageShot(image: image, size: view.bounds.size)
+      shot = PageShot(image: image, size: view.bounds.size, zoom: view.pageZoom)
     }
   }
 

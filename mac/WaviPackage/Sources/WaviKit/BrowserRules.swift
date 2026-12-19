@@ -82,7 +82,8 @@ public enum BrowserRules {
     }
     return fields["initial-scale"] != nil ? deviceWidth : 980
   }
-  /// `MAX_PAGES` (host.ts): live pages per window; the least recently shown one beyond this is closed.
+  /// `MAX_PAGES` (host.ts): live pages in the app, across every worktree and tab; the least recently shown one beyond
+  /// this is closed.
   public static let maxPages = 4
   /// `MAX_REMEMBERED` (remembered.ts).
   public static let maxRemembered = 200

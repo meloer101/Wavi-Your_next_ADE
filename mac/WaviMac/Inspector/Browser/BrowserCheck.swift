@@ -281,10 +281,21 @@
       let savedRight =
         tabsSaved.contains("\"tabs\":[\"\(base)/b\",\"\(base)/c\"],\"current\":1")
         || tabsSaved.contains("\"tabs\": [\"\(base)/b\", \"\(base)/c\"], \"current\": 1")
+      // 标注 on one tab ends when another tab shows; × on a tab that is not current leaves the current one's notice.
+      pages.pageAction(main, .annotate)
+      let marking = await wait(ms: 3000) { drawn?.annotating == true }
+      pages.selectTab(main, ids[0])
+      let unmarked = await wait(ms: 3000) { drawn?.annotating == false && drawn?.url == "\(base)/b" }
+      check("another tab ends 标注 of the one before", marking && unmarked, "on \(marking), off \(unmarked)")
+      pages.setNotice(main, "check notice")
       pages.closeTab(main, ids[1])
       let closed = await wait(ms: 3000) { drawn?.tabs == ["Page B"] && drawn?.url == "\(base)/b" }
       check(
-        "+ opens an empty tab; each tab keeps its page; × shows the tab beside it",
+        "closing a tab that is not current keeps the current one's notice", closed && drawn?.notice == "check notice",
+        "notice \(drawn?.notice ?? "-")")
+      pages.setNotice(main, nil)
+      check(
+        "+ opens an empty tab; each tab keeps its page; × closes one",
         fresh && second && titles == ["Page B", "Page C"] && firstBack && firstKept == "\"yes\"" && secondBack
           && secondKept == "\"yes\"" && closed,
         "new \(fresh), titles \(titles), back \(firstBack) \(firstKept), \(secondBack) \(secondKept), closed \(closed) "

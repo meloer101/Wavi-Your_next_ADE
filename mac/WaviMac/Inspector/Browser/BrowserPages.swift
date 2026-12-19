@@ -189,12 +189,15 @@ final class BrowserPages {
     shown(worktree)
   }
 
-  /// A change of the worktree's tabs or current tab: the notice and the 标注 were the old tab's.
+  /// A change of the worktree's tabs; when the current tab changed, the notice and the 标注 were the old one's.
   private func setTabs(_ worktree: String, _ list: BrowserTabs) {
+    let moved = tabs(worktree).current != list.current
     restored[worktree] = nil
     if tabLists[worktree] != list { tabLists[worktree] = list }
-    setNotice(worktree, nil)
-    setAnnotations(worktree, [])
+    if moved {
+      setNotice(worktree, nil)
+      setAnnotations(worktree, [])
+    }
     remember(worktree)
   }
 
@@ -595,6 +598,7 @@ final class BrowserPages {
     evict(keeping: tab)
     worktreeOfTab[tab] = worktree
     let page = BrowserPage(worktree: worktree, tab: tab, scope: scope, store: dataStore(worktree, scope), owner: self)
+    page.lastShown = Date().timeIntervalSince1970
     pages[tab] = page
     var state = state(tab: tab)
     state.live = ObjectIdentifier(page.webView)
@@ -602,10 +606,14 @@ final class BrowserPages {
     return page
   }
 
-  /// At most `maxPages` live across every tab: the least recently shown other one is closed; its address is kept.
+  /// At most `maxPages` live across every tab: the least recently shown other one is closed; its address is kept. A
+  /// page a window's panel shows is never the one (nothing would load it again while it stays on screen).
   private func evict(keeping tab: UUID) {
     guard pages.count >= BrowserRules.maxPages else { return }
-    guard let oldest = pages.values.filter({ $0.tab != tab }).min(by: { $0.lastShown < $1.lastShown }) else { return }
+    let candidates = pages.values.filter {
+      $0.tab != tab && ($0.webView.window == nil || $0.webView.window === parkWindow)
+    }
+    guard let oldest = candidates.min(by: { $0.lastShown < $1.lastShown }) else { return }
     pages[oldest.tab] = nil
     oldest.close()
     var state = state(tab: oldest.tab)

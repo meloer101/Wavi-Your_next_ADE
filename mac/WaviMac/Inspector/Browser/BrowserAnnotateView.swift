@@ -15,6 +15,8 @@ struct PageShot {
   let image: NSImage
   /// The view's size in points when it was taken; the layer's boxes are in these points (CSS px times the page zoom).
   let size: CGSize
+  /// The page zoom when it was taken (a device's, PRD v1.356): the text for the agent is in CSS px.
+  var zoom = 1.0
 }
 
 enum BrowserAnnotateTool { case element, region }
@@ -374,7 +376,16 @@ enum BrowserSend {
   ) async throws -> String {
     guard let png = burn(shot, items) else { throw GitStepError(String(ui: "截图没能保存")) }
     let path = try save(png, session: session)
-    let text = BrowserAnnotate.formatAnnotations(url: url, path: path, items: items, lang: AppLang.lang)
+    // The frames are drawn in the view's points; the agent reads the page's CSS px.
+    let css = items.map { item in
+      var item = item
+      let z = shot.zoom > 0 ? shot.zoom : 1
+      item.box = BrowserAnnotate.Box(
+        x: (item.box.x / z).rounded(), y: (item.box.y / z).rounded(), width: (item.box.width / z).rounded(),
+        height: (item.box.height / z).rounded())
+      return item
+    }
+    let text = BrowserAnnotate.formatAnnotations(url: url, path: path, items: css, lang: AppLang.lang)
     try await AgentInput.insert(text, session: session, gitButtons: gitButtons)
     return path
   }
