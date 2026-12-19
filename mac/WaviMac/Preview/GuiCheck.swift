@@ -178,7 +178,18 @@
       let listed = await wait(seconds: 10) { chat.models.count > 1 }
       let other = chat.models.first { $0.value != chat.picks.model }?.value ?? ""
       chat.choose(model: other)
+      // Optimistic: the pick shows at once, before the agent answers.
+      let shownAtOnce = chat.picks.model == other && current(c.guis.session(id), .model) != other
       let model = await wait(seconds: 10) { current(c.guis.session(id), .model) == other }
+      let afterAnswer = chat.picks.model
+      chat.choose(model: "no-such-model")
+      let refusedShown = chat.picks.model == "no-such-model"
+      let backAfterRefusal = await wait(seconds: 10) { chat.picks.model == other }
+      c.check(
+        "a model picked shows at once, stays when the agent takes it and goes back when it refuses",
+        shownAtOnce && afterAnswer == other && refusedShown && backAfterRefusal,
+        "at once \(shownAtOnce), after answer \(afterAnswer), refused shown \(refusedShown), back \(backAfterRefusal) "
+          + "(\(chat.picks.model))")
       chat.choose(mode: .acceptEdits)
       let mode = await wait(seconds: 10) {
         current(c.guis.session(id), .permission) == GuiPermission.acceptEdits.rawValue

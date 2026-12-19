@@ -87,7 +87,8 @@ struct ModelPanel: View {
       } else {
         grid(tiles, columns: 2, choice: choice)
       }
-      if let picked, picked.family.versions.count > 1 {
+      // Also for a family of one version: the panel keeps its height as the pick moves between families.
+      if let picked {
         VersionRow(versions: picked.family.versions, picked: picked.shown.value) {
           ModelPick.choose(session, choice, $0)
         }

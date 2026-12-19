@@ -235,8 +235,17 @@ final class GuiSessions {
     guard let session = entry.session, let chat = entry.chat else { return }
     let state = session.state
     let canEdit = GuiChat.guiCanEdit(entry.agent.rawValue)
+    // What was just picked shows before the agent has answered (`pick`).
+    var shown = state
+    if !entry.pending.isEmpty {
+      shown.config = state.config.map { option in
+        var option = option
+        if let value = entry.pending[option.id] { option.current = value }
+        return option
+      }
+    }
     entry.map.apply(
-      state, context: session.context, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
+      shown, context: session.context, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
       canEdit: canEdit, workflows: session.workflows ?? [], to: chat)
     showPrompts(entry)
     readBranches(entry, state, canEdit: canEdit)
@@ -370,10 +379,26 @@ final class GuiSessions {
   /// A picker: the agent's option for it set to `value`.
   fileprivate func set(_ entry: GuiEntry, _ category: GuiConfigOption.Category, _ value: String) {
     guard let session = entry.session,
-      let option = session.state.config.first(where: { $0.category == category }), option.current != value
+      let option = session.state.config.first(where: { $0.category == category }),
+      (entry.pending[option.id] ?? option.current) != value
     else { return }
+    pick(entry, [option.id: value]) { _ = await session.setConfig(option.id, value: value) }
+  }
+
+  /// Optimistic: the pickers show `values` (option id → value) at once, while `send` takes them to the agent, which
+  /// answers only after a round trip (Claude: two); then the agent's own options show again, the new ones when it took
+  /// them, the old ones when it did not.
+  private func pick(_ entry: GuiEntry, _ values: [String: String], _ send: @escaping @MainActor () async -> Void) {
     entry.pickedAt = Date()
-    Task { _ = await session.setConfig(option.id, value: value) }
+    entry.pending.merge(values) { $1 }
+    apply(entry)
+    Task { [weak self, weak entry] in
+      await send()
+      guard let self, let entry else { return }
+      entry.session?.flush()
+      for (id, value) in values where entry.pending[id] == value { entry.pending[id] = nil }
+      self.apply(entry)
+    }
   }
 
   /// 模式: 计划 on, or a 权限 level with 计划 off.
@@ -386,12 +411,16 @@ final class GuiSessions {
     let config = session.state.config
     let plan = config.first { $0.category == .plan }
     let permission = config.first { $0.category == .permission }
-    entry.pickedAt = Date()
-    Task {
-      if let plan, plan.current == "on" { _ = await session.setConfig(plan.id, value: "off") }
-      if let permission, permission.current != mode.rawValue {
-        _ = await session.setConfig(permission.id, value: mode.rawValue)
-      }
+    // Against what shows, a pick not yet answered included.
+    let planOff = plan.flatMap { (entry.pending[$0.id] ?? $0.current) == "on" ? $0.id : nil }
+    let level = permission.flatMap { (entry.pending[$0.id] ?? $0.current) != mode.rawValue ? $0.id : nil }
+    var values: [String: String] = [:]
+    if let planOff { values[planOff] = "off" }
+    if let level { values[level] = mode.rawValue }
+    guard !values.isEmpty else { return }
+    pick(entry, values) {
+      if let planOff { _ = await session.setConfig(planOff, value: "off") }
+      if let level { _ = await session.setConfig(level, value: mode.rawValue) }
     }
   }
 
@@ -513,6 +542,8 @@ final class GuiEntry: ChatBackend {
   var readingBranches = false
   /// When the user last changed a picker.
   var pickedAt: Date?
+  /// Pickers chosen and not yet answered by the agent (option id → value), shown in place of its own (`pick`).
+  var pending: [String: String] = [:]
   /// The agent's options last saved on the session; nil until it has opened.
   var config: [GuiConfigOption]?
   /// Its open has finished (started or failed): from then on it may switch agent or project (Figma 147K).
