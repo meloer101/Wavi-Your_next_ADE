@@ -38,16 +38,17 @@ struct ComposerEditor: NSViewRepresentable {
     view.importsGraphics = false
     view.allowsUndo = true
     view.drawsBackground = false
-    view.font = ComposerTextView.font(weight, size)
+    let font = ComposerTextView.font(weight, size)
+    view.font = font
     view.textColor = ComposerTextView.textColor
-    view.textContainerInset = .zero
+    view.textContainerInset = ComposerTextView.inset(font, size)
     view.textContainer?.lineFragmentPadding = 0
     view.textContainer?.widthTracksTextView = true
     view.isVerticallyResizable = true
     view.isHorizontallyResizable = false
     view.autoresizingMask = [.width]
-    view.defaultParagraphStyle = ComposerTextView.paragraph(size)
-    view.typingAttributes = ComposerTextView.attributes(ComposerTextView.font(weight, size), size)
+    view.defaultParagraphStyle = ComposerTextView.paragraph(font, size)
+    view.typingAttributes = ComposerTextView.attributes(font, size)
     view.isAutomaticQuoteSubstitutionEnabled = false
     view.isAutomaticDashSubstitutionEnabled = false
     view.registerForDraggedTypes([.fileURL])
@@ -144,8 +145,8 @@ final class ComposerAnchor {
   var firstLine: CGPoint? {
     guard let view, let window = view.window else { return nil }
     let origin = view.textContainerOrigin
-    // A flipped text view: the first line starts at its top.
-    let inWindow = view.convert(NSPoint(x: origin.x, y: origin.y), to: nil)
+    // A flipped text view: the first line starts at its top, half the line's spacing above the text.
+    let inWindow = view.convert(NSPoint(x: origin.x, y: origin.y - view.textContainerInset.height), to: nil)
     return window.convertPoint(toScreen: inWindow)
   }
 }
@@ -155,13 +156,23 @@ final class ComposerTextView: NSTextView {
   static func font(_ weight: Int, _ size: Double) -> NSFont {
     .systemFont(ofSize: ChatSize.points(size), weight: ChatWeight.nsFont(weight))
   }
-  /// 19 pt lines at the default size, as the transcript (Figma `Wavi/Transcript/Regular`).
-  static func paragraph(_ size: Double) -> NSParagraphStyle {
+  /// 19 pt lines at the default size, as the transcript (Figma `Wavi/Transcript/Regular`), the text in the middle of
+  /// its line: each line is the font's own height (a CJK fallback font held to it), the rest of the 19 is spacing
+  /// between lines, and half of it above the first line and below the last is the view's `inset`. A line held taller by
+  /// `minimumLineHeight` puts all the extra above the text, and the caret, which spans the line from its top, stood
+  /// above the text.
+  static func paragraph(_ font: NSFont, _ size: Double) -> NSParagraphStyle {
     let style = NSMutableParagraphStyle()
-    style.minimumLineHeight = ChatSize.lineHeight(size)
-    style.maximumLineHeight = ChatSize.lineHeight(size)
+    style.minimumLineHeight = textHeight(font)
+    style.maximumLineHeight = textHeight(font)
+    style.lineSpacing = ChatSize.lineHeight(size) - textHeight(font)
     return style
   }
+  /// Half the spacing between lines, above the first and below the last (`paragraph`).
+  static func inset(_ font: NSFont, _ size: Double) -> NSSize {
+    NSSize(width: 0, height: (ChatSize.lineHeight(size) - textHeight(font)) / 2)
+  }
+  private static func textHeight(_ font: NSFont) -> CGFloat { font.ascender - font.descender + font.leading }
   /// The label colour as outside the glass: the glass gives the field a vibrant appearance, where `labelColor` is a
   /// lighter grey made for blending (measured 72 on white against the SwiftUI labels' 0), and a text view does not blend.
   static let textColor = NSColor(name: nil) { appearance in
@@ -175,7 +186,7 @@ final class ComposerTextView: NSTextView {
     return color
   }
   static func attributes(_ font: NSFont, _ size: Double) -> [NSAttributedString.Key: Any] {
-    [.font: font, .paragraphStyle: paragraph(size), .foregroundColor: textColor]
+    [.font: font, .paragraphStyle: paragraph(font, size), .foregroundColor: textColor]
   }
   /// The field grows with its text up to this many lines, then scrolls.
   static let maxLines: CGFloat = 10
@@ -274,25 +285,28 @@ final class ComposerTextView: NSTextView {
     guard self.font != font else { return }
     self.font = font
     chatSize = size
-    defaultParagraphStyle = Self.paragraph(size)
+    textContainerInset = Self.inset(font, size)
+    defaultParagraphStyle = Self.paragraph(font, size)
     typingAttributes = Self.attributes(font, size)
     if let storage = textStorage, storage.length > 0 {
       storage.addAttributes(
-        [.font: font, .paragraphStyle: Self.paragraph(size)], range: NSRange(location: 0, length: storage.length))
+        [.font: font, .paragraphStyle: Self.paragraph(font, size)], range: NSRange(location: 0, length: storage.length))
     }
     styleCode()
     invalidateIntrinsicContentSize()
     needsDisplay = true
   }
 
-  /// The size the text is drawn at (the placeholder's too).
+  /// The size the text is drawn at.
   private var chatSize = ChatSize.standard
 
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)
     guard string.isEmpty, !hasMarkedText() else { return }
-    var attributes = Self.attributes(font ?? Self.font(ChatWeight.stored, chatSize), chatSize)
-    attributes[.foregroundColor] = NSColor.tertiaryLabelColor
+    // In the field's own font and lines, where the text will be: the task fields keep theirs (SF Pro 13 on 16).
+    var attributes: [NSAttributedString.Key: Any] = [.foregroundColor: NSColor.tertiaryLabelColor]
+    attributes[.font] = font ?? Self.font(ChatWeight.stored, chatSize)
+    attributes[.paragraphStyle] = defaultParagraphStyle
     (placeholder as NSString).draw(
       at: NSPoint(x: textContainerOrigin.x, y: textContainerOrigin.y), withAttributes: attributes)
   }
@@ -351,10 +365,11 @@ final class ComposerTextView: NSTextView {
       with: NSSize(width: width, height: .greatestFiniteMagnitude),
       options: [.usesLineFragmentOrigin, .usesFontLeading]
     ).height
-    // A trailing new line starts a line the measurement leaves out.
-    if string.hasSuffix("\n") { height += 19 }
     let line = ChatSize.lineHeight(chatSize)
-    return min(max(ceil(height), line), line * Self.maxLines)
+    // A trailing new line starts a line the measurement leaves out; the inset is above the first line and below the last.
+    if string.hasSuffix("\n") { height += line }
+    height += textContainerInset.height * 2
+    return min(max((height - 0.01).rounded(.up), line), line * Self.maxLines)
   }
 
   override func doCommand(by selector: Selector) {
