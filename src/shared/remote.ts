@@ -361,8 +361,10 @@ export type PhoneCommand =
    * `message`: what to tell the agent when it keeps planning.
    */
   | { type: 'plan'; prompt: string; decision: 'keep-planning' | 'approve-ask' | 'approve-auto'; message?: string }
-  /** AskUserQuestion: question text → the chosen label (or what the user wrote). */
-  /** No answers at all is 跳过: the whole question set goes unanswered (Figma C10, as the desktop card's 跳过). */
+  /**
+   * AskUserQuestion: question text → the chosen label (or what the user wrote). No answers at all is 跳过: the whole
+   * question set goes unanswered (Figma C10, as the desktop card's 跳过).
+   */
   | { type: 'answer'; prompt: string; answers: Record<string, string> }
   | { type: 'new-session-info'; project: string }
   /** The agent's models for 新建会话's 模型 row (RemoteAgentModels; none for an agent that runs only in a terminal). */

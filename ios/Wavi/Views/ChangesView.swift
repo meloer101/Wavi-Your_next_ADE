@@ -93,12 +93,12 @@ struct ChangesView: View {
       }
       if !data.uncommitted.isEmpty {
         Section(String(localized: "未提交 · \(data.uncommitted.count)")) {
-          ForEach(data.uncommitted, id: \.path) { file($0, scope: "uncommitted") }
+          ForEach(data.uncommitted, id: \.path) { file($0, scope: "uncommitted", in: data) }
         }
       }
       if !data.committed.isEmpty {
         Section(String(localized: "已提交 · \(data.ahead) 个提交")) {
-          ForEach(data.committed, id: \.path) { file($0, scope: "committed") }
+          ForEach(data.committed, id: \.path) { file($0, scope: "committed", in: data) }
         }
       }
     }
@@ -110,7 +110,14 @@ struct ChangesView: View {
     String(localized: "领先 \(d.ahead) · 落后 \(d.behind)")
   }
 
-  private func file(_ f: GitFileChange, scope: String) -> some View {
+  /// Every file a diff can open, in the page's order: the diff page steps through them (Figma D2).
+  private func diffFiles(_ data: GitChanges) -> [DiffFile] {
+    let all = data.uncommitted.map { ($0, "uncommitted") } + data.committed.map { ($0, "committed") }
+    return all.filter { $0.0.nested != true && $0.0.tooLarge != true }
+      .map { DiffFile(path: $0.0.path, scope: $0.1, oldPath: $0.0.oldPath, untracked: $0.0.untracked == true) }
+  }
+
+  private func file(_ f: GitFileChange, scope: String, in data: GitChanges) -> some View {
     let (name, dir) = splitPath(f.path)
     let status = f.untracked == true ? "A" : f.status
     let openable = f.nested != true && f.tooLarge != true
@@ -119,7 +126,9 @@ struct ChangesView: View {
     case "D": .diffDelFg
     default: .noticeWarning
     }
-    return NavigationLink(value: Route.diff(session: id, path: f.path, scope: scope, oldPath: f.oldPath, untracked: f.untracked == true)) {
+    let files = diffFiles(data)
+    let index = files.firstIndex { $0.path == f.path && $0.scope == scope } ?? 0
+    return NavigationLink(value: Route.diff(session: id, files: files, index: index)) {
       HStack(spacing: 12) {
         Text(status).font(.mono(.caption, medium: true)).foregroundStyle(letter).frame(width: letterWidth)
         VStack(alignment: .leading, spacing: 2) {

@@ -31,7 +31,8 @@ enum Route: Hashable {
   case tool(session: String, item: String)
   /// The files one turn changed (its TurnChange's tool calls).
   case turn(session: String, tools: [String])
-  case diff(session: String, path: String, scope: String, oldPath: String?, untracked: Bool)
+  /// One file of Git · 变更 (Figma D2): `files` are the page's openable files in its order, `index` the one shown.
+  case diff(session: String, files: [DiffFile], index: Int)
   /// A file a reply's chip names, read-only (PRD F22 v1.230), opened at `line` when the chip named one.
   case file(session: String, path: String, line: Int?)
   /// One issue or PR of 看板 · GitHub (PRD F22 v1.229 ③): its body, comments and 交给 agent.
@@ -138,8 +139,7 @@ struct RootView: View {
     case .changes(let id): ChangesView(id: id)
     case .tool(let session, let item): ToolView(session: session, item: item)
     case .turn(let session, let tools): TurnView(session: session, tools: tools)
-    case .diff(let session, let file, let scope, let oldPath, let untracked):
-      FileDiffView(session: session, path: file, scope: scope, oldPath: oldPath, untracked: untracked)
+    case .diff(let session, let files, let index): FileDiffView(session: session, files: files, index: index)
     case .file(let session, let file, let line): FileView(session: session, path: file, line: line)
     case .github(let project, let kind, let number): GitHubItemView(project: project, kind: kind, number: number)
     }

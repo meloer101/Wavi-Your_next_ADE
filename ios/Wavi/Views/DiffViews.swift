@@ -211,20 +211,39 @@ struct TurnView: View {
 }
 
 /// One file of Git · 变更, drawn like 45D: `git diff` as numbered rows.
-struct FileDiffView: View {
-  let session: String
+/// One file of Git · 变更 (Figma D2).
+struct DiffFile: Hashable, Sendable {
   let path: String
+  /// uncommitted / committed
   let scope: String
   let oldPath: String?
   let untracked: Bool
+}
+
+/// Figma D2: a changed file's unified diff, its folder and place among the page's files under the name, and ⌃ ⌄ to step
+/// to the one before or after without going back.
+struct FileDiffView: View {
+  let session: String
+  let files: [DiffFile]
+  /// What WaviTests/ShellShots hands the page instead of the Mac's diff (every file shows it).
+  var fixture: String?
+  @State private var index: Int
   @Environment(AppModel.self) private var model
   @State private var rows: [DiffRow]?
   @State private var error: String?
 
+  init(session: String, files: [DiffFile], index: Int, fixture: String? = nil) {
+    self.session = session
+    self.files = files
+    self.fixture = fixture
+    _index = State(initialValue: min(max(0, index), max(0, files.count - 1)))
+  }
+
   struct Text_: Codable { let text: String? }
 
   var body: some View {
-    let (name, dir) = splitPath(path)
+    let file = files.indices.contains(index) ? files[index] : nil
+    let (name, dir) = splitPath(file?.path ?? "")
     Group {
       if let rows {
         if rows.isEmpty { EmptyState(title: String(localized: "没有可显示的文本改动")) } else { DiffView(rows: rows) }
@@ -237,10 +256,25 @@ struct FileDiffView: View {
     .background(Color.bgApp)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
-      ToolbarItem(placement: .principal) { NavTitle(title: name, subtitle: [dir, scope == "committed" ? String(localized: "已提交") : String(localized: "未提交")].filter { !$0.isEmpty }.joined(separator: " · ")) }
+      ToolbarItem(placement: .principal) {
+        NavTitle(title: name, subtitle: [String(dir.dropLast()), files.count > 1 ? "\(index + 1) / \(files.count)" : ""].filter { !$0.isEmpty }.joined(separator: " · "))
+      }
+      if files.count > 1 {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+          Button("上一个文件", systemImage: "chevron.up") { index -= 1 }.disabled(index == 0)
+          Button("下一个文件", systemImage: "chevron.down") { index += 1 }.disabled(index >= files.count - 1)
+        }
+      }
     }
-    .task {
-      let result = await model.call(.diff(session: session, path: path, scope: scope, oldPath: oldPath, untracked: untracked))
+    .task(id: index) {
+      guard let file else { return }
+      rows = nil
+      error = nil
+      if let fixture {
+        rows = unifiedRows(fixture)
+        return
+      }
+      let result = await model.call(.diff(session: session, path: file.path, scope: file.scope, oldPath: file.oldPath, untracked: file.untracked))
       if let data = result.decode(Text_.self) { rows = unifiedRows(data.text ?? "") } else { error = result.error ?? String(localized: "没有读到改动") }
     }
   }

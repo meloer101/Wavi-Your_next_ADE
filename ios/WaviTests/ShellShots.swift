@@ -152,6 +152,22 @@ export async function refresh(s) {
 }
 """)
 
+/// D2's four changed files and the first one's diff.
+private let diffFiles = ["src/auth/refresh.ts", "src/auth/backoff.ts", "src/auth/refresh.test.ts", "README.md"].map {
+  DiffFile(path: $0, scope: "uncommitted", oldPath: nil, untracked: false)
+}
+private let refreshDiff = """
+@@ -1,8 +1,10 @@
+ import { backoff } from "./backoff";
+ 
+ export const policy = backoff({
+-  attempts: 1,
++  attempts: 5,
++  factor: 2,
++  initialDelay: 1000,
+ });
+"""
+
 /// C8, C10, C11: the three sheets over a session page.
 private struct SheetHost: View {
   let prompt: RemotePrompt
@@ -189,6 +205,7 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
     for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
       try await shot(Host { ToolView(session: "s1", item: "t1", fixture: testRun) }, style, named: "tool-\(name)")
       try await shot(Host { FileView(session: "s1", path: "src/auth/refresh.ts", line: nil, fixture: refreshFile) }, style, named: "file-\(name)")
+      try await shot(Host { FileDiffView(session: "s1", files: diffFiles, index: 0, fixture: refreshDiff) }, style, named: "diff-\(name)")
       try await shot(SheetHost(prompt: askPermission), style, named: "ask-permission-\(name)")
       try await shot(SheetHost(prompt: askQuestion), style, named: "ask-question-\(name)")
       try await shot(SheetHost(prompt: askPlan), style, named: "ask-plan-\(name)")
