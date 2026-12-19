@@ -22,7 +22,8 @@ struct GitSplitButton: View {
       let running = buttons.running[place.path]
       let shown = running.flatMap { GitButton.stepOf(state, $0) } ?? state.primary.step
       let blocked = shown.blocker != nil
-      HStack(spacing: 5) {
+      // 12 between the step and ⌄: the step's pane reaches 8 past its count, the chevron's round pane 5 past its glyph.
+      HStack(spacing: 12) {
         Button {
           Task { await buttons.run(shown.id, place) }
         } label: {

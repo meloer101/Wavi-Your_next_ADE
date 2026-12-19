@@ -268,6 +268,8 @@ struct Sidebar: View {
   {
     Button(action: action) {
       SidebarNavLabel(title: title, symbol: symbol, tinted: false, value: value)
+        // The value 10 in from the hover pane's edge, as 总览's count and the session rows' times sit in their pills.
+        .padding(.trailing, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: 32)
         .contentShape(.rect)
@@ -711,7 +713,9 @@ private struct SectionHeader<Menu: View>: View {
     }
     .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
     .font(.system(size: 11, weight: .bold))
-    // The system's header row is taller than 138A2's 34 pt and puts the name 2 pt low.
+    // 30 high, so the hover pane is as tall as the + … ⌄ panes in it (24) with the cell's 3 around it.
+    .frame(height: 30)
+    // The system's header row puts the name 2 pt low.
     .offset(y: -2)
     // Hovering anywhere on the row lays one pane under all of it, + … and ⌄ included, on the session pills' edges (4
     // in from the title's frame; the chevron's 16 trailing padding outside it). Inside the system's header cell, which
