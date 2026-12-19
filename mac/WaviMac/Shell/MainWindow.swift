@@ -854,8 +854,9 @@ extension View {
 }
 
 extension NSColor {
-  /// The background of the column right of the sidebar (Figma 138A2 / 138B / 138G2): white, and in dark #1E1E1E, the
-  /// system's dark window background, so the sidebar's panel reads apart from it.
+  /// The background of the column right of the sidebar (Figma 138A2 / 138B / 138G2): white, and in dark #181818
+  /// (PRD v1.361: one step darker than the system's #1E1E1E window background, which read grey), still lighter than
+  /// the sidebar's panel so the two read apart. The terminal's background follows it.
   static let sessionColumn = NSColor.dynamic(
-    light: .white, dark: NSColor(srgbRed: 30 / 255, green: 30 / 255, blue: 30 / 255, alpha: 1))
+    light: .white, dark: NSColor(srgbRed: 24 / 255, green: 24 / 255, blue: 24 / 255, alpha: 1))
 }
