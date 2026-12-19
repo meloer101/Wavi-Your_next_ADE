@@ -23,7 +23,7 @@ struct FileChip: View {
       .background(.fill.quinary, in: .rect(cornerRadius: 6))
       .contentShape(.rect)
     }
-    .buttonStyle(StateButtonStyle(shape: .rounded(6)))
+    .buttonStyle(.stateQuiet)
     .help(Text(verbatim: path))
     .contextMenu {
       Button("在 Finder 中显示") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
@@ -50,7 +50,7 @@ struct DiffBlockView: View {
         } label: {
           header(s).contentShape(.rect)
         }
-        .buttonStyle(.stateRow(radius: 10))
+        .buttonStyle(.stateQuiet)
       } else {
         header(s)
       }

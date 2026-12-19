@@ -354,7 +354,7 @@ struct GitResultLine: View {
         } label: {
           Text("撤销").fontWeight(.medium)
         }
-        .buttonStyle(.stateText)
+        .buttonStyle(.stateQuiet)
         .foregroundStyle(.tint)
       }
     }

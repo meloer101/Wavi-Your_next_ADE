@@ -654,7 +654,7 @@ struct TaskDetail: View {
         Task { await model.remove([cardId]) }
       }
     }
-    .buttonStyle(.stateText)
+    .buttonStyle(.stateQuiet)
     .font(.system(size: 12))
     .foregroundStyle(.secondary)
   }

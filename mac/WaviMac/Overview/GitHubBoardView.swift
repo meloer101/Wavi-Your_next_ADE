@@ -313,7 +313,7 @@ struct GitHubBoardPage: View {
         .font(.system(size: 13))
         .contentShape(.rect)
       }
-      .buttonStyle(.stateLine)
+      .buttonStyle(.stateQuiet)
       .accessibilityAddTraits(.isHeader)
       .accessibilityValue(isFolded ? Text("已折叠") : Text("已展开"))
       if !isFolded && !off {
@@ -455,7 +455,7 @@ private struct GitHubRow: View {
           }
           .frame(maxWidth: 160, alignment: .trailing)
         }
-        .buttonStyle(.stateText)
+        .buttonStyle(.stateQuiet)
         .help(Text("进入会话"))
       } else if claimed?.state == .queued {
         // Claimed, waiting for a free slot (Figma 146C): a hollow glyph and 排队 where the session goes.

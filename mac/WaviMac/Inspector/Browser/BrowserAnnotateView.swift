@@ -272,7 +272,7 @@ private struct NoteBox: View {
         .onSubmit { add(draft) }
       HStack {
         Button("删除", action: remove)
-          .buttonStyle(.stateText)
+          .buttonStyle(.stateQuiet)
           .foregroundStyle(.secondary)
         Spacer(minLength: 0)
         Button {
@@ -280,7 +280,7 @@ private struct NoteBox: View {
         } label: {
           Text("加入 ↵")
         }
-        .buttonStyle(.stateText)
+        .buttonStyle(.stateQuiet)
         .keyboardShortcut(.return, modifiers: [])
       }
       .font(.caption)
@@ -311,7 +311,7 @@ struct AnnotateBar: View {
       toolButton(.region, "框选", symbol: "rectangle.dashed")
       Spacer(minLength: 4)
       Button("清除", action: clear)
-        .buttonStyle(.stateText)
+        .buttonStyle(.stateQuiet)
         .foregroundStyle(count == 0 ? .tertiary : .secondary)
         .disabled(count == 0)
         .padding(.trailing, 4)

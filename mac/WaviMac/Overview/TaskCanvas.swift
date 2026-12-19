@@ -481,7 +481,7 @@ struct TaskActivityPane: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.stateLine)
+      .buttonStyle(.stateQuiet)
       .help(open ? Text("收起动态") : Text("展开动态"))
       if open {
         ForEach(model.events.prefix(Self.shown), id: \.id) { event in

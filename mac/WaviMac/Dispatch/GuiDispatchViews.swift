@@ -484,7 +484,7 @@ private struct ReportCard: View {
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
       }
-      .buttonStyle(.stateText)
+      .buttonStyle(.stateQuiet)
     }
     .font(.system(size: 13))
     .padding(12)
