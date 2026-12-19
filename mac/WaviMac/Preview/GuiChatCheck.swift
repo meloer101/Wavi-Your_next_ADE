@@ -891,7 +891,7 @@
         "a sent message is drawn at once, before the run row and the queue, and gives way to the agent's copy",
         pendingId != nil && drawnAtOnce && runAfter && beforeQueue && sends.pendingSend == nil
           && sends.launch?.id == pendingId && !sends.layout.blocks.contains { $0.id == pendingId }
-          && sendsBackend.sent == ["继续"],
+          && sendsBackend.sent == ["继续"] && sends.sends == 1,
         "pending \(pendingId ?? "nil"), at once \(drawnAtOnce), queue \(beforeQueue), left \(sends.pendingSend != nil)")
 
       // A message the agent keeps no copy of goes when the turn it started ends.
