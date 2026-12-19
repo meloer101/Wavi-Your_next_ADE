@@ -229,6 +229,16 @@ public enum PhoneCommand: Hashable, Sendable {
   case ship(session: String, action: RemoteShipAction)
   case archive(session: String)
   case setSetting(session: String, kind: SettingKind, value: String)
+  /// 标为已读 (PRD F22 v1.354 ④).
+  case markRead(session: String)
+  /// 重命名: at most 200 characters, not blank.
+  case rename(session: String, title: String)
+  /// 在 Mac 上打开: shown in front, as a click on its notification shows it.
+  case showOnMac(session: String)
+  /// 搜索 · 已归档: the archived worktrees (⌘K 历史's rows).
+  case archived
+  /// 恢复 an archived worktree; answers its first session.
+  case restore(worktree: String)
 }
 
 public struct PhoneRequest: Hashable, Sendable {
@@ -300,6 +310,12 @@ public struct PhoneRequest: Hashable, Sendable {
     case .setSetting(let session, let kind, let value):
       return of(
         "set-setting", [("session", .string(session)), ("kind", .string(kind.rawValue)), ("value", .string(value))])
+    case .markRead(let session): return of("mark-read", [("session", .string(session))])
+    case .rename(let session, let title):
+      return of("rename", [("session", .string(session)), ("title", .string(title))])
+    case .showOnMac(let session): return of("show-on-mac", [("session", .string(session))])
+    case .archived: return of("archived")
+    case .restore(let worktree): return of("restore", [("worktree", .string(worktree))])
     }
   }
 }
@@ -545,6 +561,13 @@ extension Remote {
       guard let session, let action = shipAction(v["action"]) else { return nil }
       return .ship(session: session, action: action)
     case "archive": return session.map { .archive(session: $0) }
+    case "mark-read": return session.map { .markRead(session: $0) }
+    case "rename":
+      guard let session, let title = RemoteCheck.text(v["title"], 200), !title.jsTrimmed.isEmpty else { return nil }
+      return .rename(session: session, title: title)
+    case "show-on-mac": return session.map { .showOnMac(session: $0) }
+    case "archived": return .archived
+    case "restore": return RemoteCheck.id(v["worktree"]).map { .restore(worktree: $0) }
     default: return nil
     }
   }

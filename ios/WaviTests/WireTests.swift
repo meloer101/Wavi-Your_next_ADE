@@ -206,6 +206,11 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "github-board": return .githubBoard(scope: try text(v, "scope"), force: v["force"] == .bool(true))
   case "github-detail": return .githubDetail(project: try text(v, "project"), kind: try text(v, "kind"), number: Int(try number(v, "number")))
   case "github-start": return .githubStart(project: try text(v, "project"), kind: try text(v, "kind"), number: Int(try number(v, "number")))
+  case "mark-read": return .markRead(session: try text(v, "session"))
+  case "rename": return .rename(session: try text(v, "session"), title: try text(v, "title"))
+  case "show-on-mac": return .showOnMac(session: try text(v, "session"))
+  case "archived": return .archived
+  case "restore": return .restore(worktree: try text(v, "worktree"))
   default: throw Missing(what: "a PhoneCommand for \(type)")
   }
 }
@@ -306,6 +311,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "github-board": try expectRoundTrip(GitHubBoard.self, data, ignoring: githubBoardUnread, label)
       case "github-detail": try expectRoundTrip(BoardDetailResult.self, data, label)
       case "github-start": try expectRoundTrip(GitHubStart.self, data, label)
+      case "archived": try expectRoundTrip(ArchivedList.self, data, label)
+      case "restore": try expectRoundTrip(Restored.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
       }
     }

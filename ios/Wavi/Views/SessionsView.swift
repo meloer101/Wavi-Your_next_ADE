@@ -18,6 +18,7 @@ struct SessionsView: View {
   /// Folded sections, kept on this phone (`\n`-joined ids).
   @AppStorage("sessions.folded") private var folded = ""
   @State private var archiving: RemoteSession?
+  @State private var renaming: RemoteSession?
   @State private var failure: String?
 
   var body: some View {
@@ -43,6 +44,7 @@ struct SessionsView: View {
         }
       }
       .sheet(isPresented: $creating) { NewSessionView() }
+      .sessionRename($renaming) { failure = $0 }
       .confirmationDialog(model.macName, isPresented: $unpairing, titleVisibility: .visible) {
         Button("重试") { model.wake() }
       } message: {
@@ -103,6 +105,11 @@ struct SessionsView: View {
               }
               .navigationLinkIndicatorVisibility(.hidden)
               .contextMenu { actions(row.session) }
+              .swipeActions(edge: .leading) {
+                if row.session.status == .doneUnread {
+                  Button("标为已读", systemImage: "checkmark.circle") { Task { await markRead(row.session) } }.tint(.blue)
+                }
+              }
               .swipeActions(edge: .trailing) {
                 Button("归档", systemImage: "archivebox") { archiving = row.session }.tint(.red)
                 if row.session.status == .running {
@@ -124,11 +131,27 @@ struct SessionsView: View {
     }
   }
 
+  /// The long press (Figma B3): what is done to the session, the Mac's own controls; the same as the session page's ….
   @ViewBuilder private func actions(_ session: RemoteSession) -> some View {
+    if session.status == .doneUnread {
+      Button("标为已读", systemImage: "checkmark.circle") { Task { await markRead(session) } }
+    }
+    Button("重命名", systemImage: "pencil") { renaming = session }
+    if let branch = session.branch, !branch.isEmpty {
+      Button("复制分支名", systemImage: "document.on.document") { UIPasteboard.general.string = branch }
+    }
+    Button("在 Mac 上打开", systemImage: "desktopcomputer") {
+      Task { if let error = await model.call(.showOnMac(session: session.id)).error { failure = error } }
+    }
+    Divider()
     if session.status == .running {
       Button("中断", systemImage: "stop.circle") { Task { await interrupt(session) } }
     }
     Button("归档…", systemImage: "archivebox", role: .destructive) { archiving = session }
+  }
+
+  private func markRead(_ session: RemoteSession) async {
+    if let error = await model.call(.markRead(session: session.id)).error { failure = error }
   }
 
   private func expanded(_ id: String) -> Binding<Bool> {

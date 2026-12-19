@@ -106,6 +106,12 @@ private func firstScrollView(in view: UIView) -> UIScrollView? {
   return nil
 }
 
+/// 搜索 · 已归档's rows, as the Mac answers `archived`.
+private let archived = [
+  RemoteArchived(worktree: "w1", title: "auth 中间件重构", project: "terminal-reborn", branch: "jacoy/auth-middleware", at: 0),
+  RemoteArchived(worktree: "w2", title: "oauth 回调修复", project: "terminal-reborn", branch: "jacoy/oauth-retry", at: 0),
+]
+
 @Suite @MainActor struct ShellShots {
   /// B1 with the accessory (RootView itself), B2 without the Mac, B4 with a query, F1 and F2, A1 and A2; dark and light.
   @Test func tabsListSearchAndSettings() async throws {
@@ -113,7 +119,7 @@ private func firstScrollView(in view: UIView) -> UIScrollView? {
     for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
       try await shot(RootView(), style, named: "list-\(name)")
       try await shot(RootView(), style, named: "list-offline-\(name)", connected: false)
-      try await shot(Host { SearchView(query: "auth", board: board) }, style, named: "search-\(name)")
+      try await shot(Host { SearchView(query: "auth", board: board, archived: archived) }, style, named: "search-\(name)")
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
       try await shot(PairView(offer: .constant(nil)), style, named: "pair-\(name)")

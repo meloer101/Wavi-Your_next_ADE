@@ -344,6 +344,14 @@ final class StatusStore {
 
   func lookedAt(_ id: String) -> Bool { focused && shown.contains(id) }
 
+  /// The phone's 标为已读 (PRD F22 v1.354 ④): a finished reply counts as seen, as looking at it here does; the session is
+  /// still not looked at on the Mac afterwards.
+  func markRead(_ id: String) {
+    guard states[id] != nil else { return }
+    apply(id, .viewed)
+    if !lookedAt(id) { apply(id, .unviewed) }
+  }
+
   /// Opens (`label`) or closes (nil) Wavi's own question about a session (controller.ts `setWaviAsk`).
   /// `tell`: the question is a leader's `wavi tell` (controller.ts `waviAsk: 'tell'`), not a request to confirm.
   func setWaviAsk(_ id: String, _ label: String?, tell: Bool = false) {

@@ -504,6 +504,23 @@ struct BoardDetailResult: Codable, Hashable, Sendable {
 }
 
 /// The `github-start` answer: what the phone's 交给 agent form fills in.
+/// 搜索 · 已归档's rows (PRD F22 v1.354 ④): one archived worktree, titled by its first session, else its branch.
+struct RemoteArchived: Codable, Hashable, Sendable, Identifiable {
+  let worktree: String
+  let title: String
+  let project: String
+  let branch: String
+  /// When it was archived (ms).
+  let at: Double
+  var id: String { worktree }
+}
+
+/// The answer to `archived`.
+struct ArchivedList: Codable, Sendable { let items: [RemoteArchived] }
+
+/// The answer to `restore`: the worktree's first session, opened on the phone.
+struct Restored: Codable, Sendable { let session: String? }
+
 struct GitHubStart: Codable, Hashable, Sendable {
   let link: GitHubLink
   /// `#139 …`: the session's title.
@@ -598,6 +615,13 @@ enum PhoneCommand: Sendable {
   case githubDetail(project: String, kind: String, number: Int)
   /// What 交给 agent's form needs for the item (GitHubStart); a PR's head is fetched first.
   case githubStart(project: String, kind: String, number: Int)
+  /// 标为已读, 重命名, 在 Mac 上打开 (PRD F22 v1.354 ④, Figma B3): the Mac's own controls for the session.
+  case markRead(session: String)
+  case rename(session: String, title: String)
+  case showOnMac(session: String)
+  /// 搜索 · 已归档: `{ items: [RemoteArchived] }`; 恢复 answers `{ session }`, the worktree's first session.
+  case archived
+  case restore(worktree: String)
 
   /// A permission answer's decision (for the receipt it leaves).
   var decision: String? { if case .permission(_, let d, _) = self { return d } else { return nil } }
@@ -644,6 +668,11 @@ enum PhoneCommand: Sendable {
       return ["type": .string("github-detail"), "project": .string(project), "kind": .string(kind), "number": .number(Double(number))]
     case .githubStart(let project, let kind, let number):
       return ["type": .string("github-start"), "project": .string(project), "kind": .string(kind), "number": .number(Double(number))]
+    case .markRead(let s): return ["type": .string("mark-read"), "session": .string(s)]
+    case .rename(let s, let title): return ["type": .string("rename"), "session": .string(s), "title": .string(title)]
+    case .showOnMac(let s): return ["type": .string("show-on-mac"), "session": .string(s)]
+    case .archived: return ["type": .string("archived")]
+    case .restore(let w): return ["type": .string("restore"), "worktree": .string(w)]
     }
   }
 }

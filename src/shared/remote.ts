@@ -376,6 +376,25 @@ export type PhoneCommand =
   | { type: 'archive'; session: string }
   /** Set the session's model, effort or permission, for this session only (Figma 64B–64D). */
   | { type: 'set-setting'; session: string; kind: SettingKind; value: string }
+  /** 标为已读 (PRD F22 v1.354 ④): a finished session the phone has dealt with, as looking at it on the Mac does. */
+  | { type: 'mark-read'; session: string }
+  /** 重命名: the session's title as the sidebar's rename sets it (the agent's own names no longer replace it). */
+  | { type: 'rename'; session: string; title: string }
+  /** 在 Mac 上打开: the Mac shows the session in front, as a click on its notification does. */
+  | { type: 'show-on-mac'; session: string }
+  /** 搜索 · 已归档: the archived worktrees, newest first (`{ items: RemoteArchived[] }`, ⌘K 历史's rows). */
+  | { type: 'archived' }
+  /** 恢复 an archived worktree, as ⌘K 历史 does; answers `{ session }`, its first session (null when it has none). */
+  | { type: 'restore'; worktree: string }
+
+/** One archived worktree for 搜索 · 已归档: titled by its first session, else its branch; `at` is when it was archived (ms). */
+export interface RemoteArchived {
+  worktree: string
+  title: string
+  project: string
+  branch: string
+  at: number
+}
 
 export type PhoneRequest = PhoneCommand & { id: number }
 
@@ -569,6 +588,18 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
     }
     case 'archive':
       return isId(v.session) ? { id, type: 'archive', session: v.session } : null
+    case 'mark-read':
+      return isId(v.session) ? { id, type: 'mark-read', session: v.session } : null
+    case 'rename': {
+      const title = cleanText(v.title, 200)
+      return isId(v.session) && title && title.trim() ? { id, type: 'rename', session: v.session, title } : null
+    }
+    case 'show-on-mac':
+      return isId(v.session) ? { id, type: 'show-on-mac', session: v.session } : null
+    case 'archived':
+      return { id, type: 'archived' }
+    case 'restore':
+      return isId(v.worktree) ? { id, type: 'restore', worktree: v.worktree } : null
     default:
       return null
   }

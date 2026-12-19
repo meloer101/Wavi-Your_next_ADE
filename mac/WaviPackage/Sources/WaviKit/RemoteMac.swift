@@ -121,6 +121,11 @@ public enum RemoteWindowCommand: Hashable, Sendable {
   case setSetting(session: String, kind: SettingKind, value: String)
   /// The phone opened the session: it counts as shown, so a restored one starts (its 会话设置 come from the agent).
   case open(session: String)
+  case markRead(session: String)
+  case rename(session: String, title: String)
+  case showOnMac(session: String)
+  case archived
+  case restore(worktree: String)
 
   /// The command for the phone's 新建会话: what the phone left empty is not passed on.
   public static func newSession(from request: RemoteNewSession) -> RemoteWindowCommand {
@@ -141,8 +146,8 @@ public enum RemoteWindowCommand: Hashable, Sendable {
     switch self {
     case .agentModels, .exits, .ship, .send, .setSetting: 30_000
     case .archive: 120_000
-    case .newSession: 60_000
-    case .interrupt, .open: Remote.Limits.windowAnswerMs
+    case .newSession, .restore: 60_000
+    case .interrupt, .open, .markRead, .rename, .showOnMac, .archived: Remote.Limits.windowAnswerMs
     }
   }
 }

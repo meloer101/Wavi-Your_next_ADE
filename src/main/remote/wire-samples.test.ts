@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteExits, type RemotePrompt, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteExits, type RemotePrompt, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -42,6 +42,9 @@ interface Results {
   'github-board': { gh: 'ready'; projects: { project: string; board: BoardProject }[] }
   'github-detail': BoardDetailResult
   'github-start': BoardStart
+  /** The native Mac answers these (the Electron app froze before them). */
+  archived: { items: RemoteArchived[] }
+  restore: { session: string | null }
 }
 
 const PHOTO = Buffer.from('not really a jpeg').toString('base64')
@@ -89,7 +92,12 @@ const commands: Commands = {
   'set-setting': { type: 'set-setting', session: 's1', kind: 'effort', value: 'high' },
   'github-board': { type: 'github-board', scope: 'assigned', force: true },
   'github-detail': { type: 'github-detail', project: 'proj1', kind: 'pr', number: 140 },
-  'github-start': { type: 'github-start', project: 'proj1', kind: 'issue', number: 139 }
+  'github-start': { type: 'github-start', project: 'proj1', kind: 'issue', number: 139 },
+  'mark-read': { type: 'mark-read', session: 's1' },
+  rename: { type: 'rename', session: 's1', title: 'Cookie 会话迁移' },
+  'show-on-mac': { type: 'show-on-mac', session: 's1' },
+  archived: { type: 'archived' },
+  restore: { type: 'restore', worktree: 'w1' }
 }
 
 const session: RemoteSession = {
@@ -369,7 +377,15 @@ const results: Results = {
     branch: 'jacoy/vite-7',
     base: 'main',
     startAt: 'refs/remotes/origin/jacoy/vite-7'
-  }
+  },
+  // 搜索 · 已归档 (PRD F22 v1.354 ④): one titled by its session, one with none but its branch.
+  archived: {
+    items: [
+      { worktree: 'w1', title: 'auth 中间件重构', project: 'terminal-reborn', branch: 'jacoy/auth-middleware', at: 1_766_000_000_000 },
+      { worktree: 'w2', title: 'jacoy/oauth-retry', project: 'terminal-reborn', branch: 'jacoy/oauth-retry', at: 1_765_900_000_000 }
+    ]
+  },
+  restore: { session: 's9' }
 }
 
 /** What the phone's Swift text rules (ios/Wavi/Views/ContextSheet.swift `tokenText`, `windowLabel`) must produce: the desktop's own, in Chinese. */

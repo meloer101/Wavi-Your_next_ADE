@@ -131,6 +131,26 @@
       "project": "proj1",
       "kind": "issue",
       "number": 139
+    },
+    "mark-read": {
+      "type": "mark-read",
+      "session": "s1"
+    },
+    "rename": {
+      "type": "rename",
+      "session": "s1",
+      "title": "Cookie 会话迁移"
+    },
+    "show-on-mac": {
+      "type": "show-on-mac",
+      "session": "s1"
+    },
+    "archived": {
+      "type": "archived"
+    },
+    "restore": {
+      "type": "restore",
+      "worktree": "w1"
     }
   },
   "shipActions": {
@@ -1379,6 +1399,27 @@
       "branch": "jacoy/vite-7",
       "base": "main",
       "startAt": "refs/remotes/origin/jacoy/vite-7"
+    },
+    "archived": {
+      "items": [
+        {
+          "worktree": "w1",
+          "title": "auth 中间件重构",
+          "project": "terminal-reborn",
+          "branch": "jacoy/auth-middleware",
+          "at": 1766000000000
+        },
+        {
+          "worktree": "w2",
+          "title": "jacoy/oauth-retry",
+          "project": "terminal-reborn",
+          "branch": "jacoy/oauth-retry",
+          "at": 1765900000000
+        }
+      ]
+    },
+    "restore": {
+      "session": "s9"
     }
   },
   "vectors": {

@@ -1912,6 +1912,166 @@
     },
     {
       "input": {
+        "id": 11,
+        "type": "mark-read",
+        "session": "s1"
+      },
+      "out": {
+        "id": 11,
+        "type": "mark-read",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "mark-read",
+        "session": "../s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "Cookie 会话迁移"
+      },
+      "out": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "Cookie 会话迁移"
+      }
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "  "
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "out": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "a\u0000b"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "show-on-mac",
+        "session": "s1"
+      },
+      "out": {
+        "id": 13,
+        "type": "show-on-mac",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "show-on-mac"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "archived"
+      },
+      "out": {
+        "id": 14,
+        "type": "archived"
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "archived",
+        "extra": 1
+      },
+      "out": {
+        "id": 14,
+        "type": "archived"
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "restore",
+        "worktree": "w1"
+      },
+      "out": {
+        "id": 15,
+        "type": "restore",
+        "worktree": "w1"
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "restore",
+        "worktree": "w 1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "restore",
+        "session": "w1"
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 3,
         "type": "ship",
         "session": "s1",

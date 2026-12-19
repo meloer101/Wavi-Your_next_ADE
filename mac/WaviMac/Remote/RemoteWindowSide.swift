@@ -241,6 +241,52 @@ final class RemoteWindowSide {
     case .archive(let session): return await archive(session)
     case .setSetting(let session, let kind, let value): return await setSetting(session, kind, value)
     case .open(let session): return await open(session)
+    case .markRead(let session): return markRead(session)
+    case .rename(let session, let title): return rename(session, title)
+    case .showOnMac(let session): return showOnMac(session)
+    case .archived: return archived()
+    case .restore(let worktree): return await restore(worktree)
+    }
+  }
+
+  // MARK: - 标为已读, 重命名, 在 Mac 上打开, 已归档 / 恢复 (PRD F22 v1.354 ④)
+
+  private func markRead(_ id: String) -> RemoteResult {
+    guard store.session(id) != nil else { return fail(.noSession) }
+    status?.markRead(id)
+    return .ok(nil)
+  }
+
+  /// As the sidebar's rename: the title is the user's from now on.
+  private func rename(_ id: String, _ title: String) -> RemoteResult {
+    guard store.session(id) != nil else { return fail(.noSession) }
+    store.renameSession(id, title)
+    return .ok(nil)
+  }
+
+  /// As a click on the session's notification: the window showing it comes forward with it.
+  private func showOnMac(_ id: String) -> RemoteResult {
+    guard store.session(id) != nil else { return fail(.noSession) }
+    NotificationClicks.shared.open(id)
+    return .ok(nil)
+  }
+
+  private func archived() -> RemoteResult {
+    let items: [OrderedJSON] = store.file.archivedWorktrees().map { row in
+      .object(
+        JSONObject([
+          ("worktree", .string(row.worktree)), ("title", .string(row.title)), ("project", .string(row.project)),
+          ("branch", .string(row.branch)), ("at", .number(row.at)),
+        ]))
+    }
+    return .ok(.object(JSONObject([("items", .array(items))])))
+  }
+
+  /// ⌘K 历史's restore without its alert: the phone says the failure; the Mac's selection stays as it is.
+  private func restore(_ worktree: String) async -> RemoteResult {
+    switch await gitButtons.restoreArchived(worktree) {
+    case .success(let first): return .ok(.object(JSONObject([("session", first.map(OrderedJSON.string) ?? .null)])))
+    case .failure(let failure): return .failed(failure.message)
     }
   }
 

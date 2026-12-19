@@ -817,6 +817,18 @@ public actor RemoteService {
       return known(session) ? await askWindow(.main, .ship(session: session, action: action)) : fail(.noSession)
     case .archive(let session):
       return known(session) ? await askWindow(.main, .archive(session: session)) : fail(.noSession)
+
+    // The phone's 标为已读, 重命名, 在 Mac 上打开 and 已归档 / 恢复 (PRD F22 v1.354 ④): the main window's own controls.
+    case .markRead(let session):
+      return known(session) ? await askWindow(.main, .markRead(session: session)) : fail(.noSession)
+    case .rename(let session, let title):
+      return known(session) ? await askWindow(.main, .rename(session: session, title: title)) : fail(.noSession)
+    case .showOnMac(let session):
+      return known(session) ? await askWindow(.main, .showOnMac(session: session)) : fail(.noSession)
+    case .archived:
+      return await askWindow(.main, .archived)
+    case .restore(let worktree):
+      return await askWindow(.main, .restore(worktree: worktree))
     }
   }
 }

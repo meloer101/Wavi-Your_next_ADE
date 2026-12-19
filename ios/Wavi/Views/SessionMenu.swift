@@ -1,7 +1,6 @@
 // The session page's … menu (PRD F22 v1.354, Figma C5 `2641:2208`) and the team page it opens (C15 `2644:1947`): what is
-// done to the whole session — its members, sharing the conversation, interrupting it, archiving its worktree. Actions
-// that need the Mac to answer for them (rename, open on the Mac, files, a review by another agent) come with their
-// commands.
+// done to the whole session — its members, renaming it, showing it on the Mac, sharing the conversation, interrupting
+// it, archiving its worktree. Files and a review by another agent come with their commands.
 import SwiftUI
 
 struct SessionMenu: View {
@@ -9,12 +8,17 @@ struct SessionMenu: View {
   @Environment(AppModel.self) private var model
   @State private var members = false
   @State private var archiving = false
+  @State private var renaming: RemoteSession?
   @State private var failure: String?
 
   var body: some View {
     Menu {
       if session.group != nil {
         Button("队伍成员", systemImage: "person.3") { members = true }
+      }
+      Button("重命名", systemImage: "pencil") { renaming = session }
+      Button("在 Mac 上打开", systemImage: "desktopcomputer") {
+        Task { failure = await model.call(.showOnMac(session: session.id)).error }
       }
       if let text = conversationText(model.conversation?.feed.items ?? [], title: session.title) {
         ShareLink(item: text) { Label("分享对话", systemImage: "square.and.arrow.up") }
@@ -29,6 +33,7 @@ struct SessionMenu: View {
     }
     .accessibilityLabel("更多")
     .navigationDestination(isPresented: $members) { MembersView(session: session.id) }
+    .sessionRename($renaming) { failure = $0 }
     .confirmationDialog("归档这个 worktree？", isPresented: $archiving, titleVisibility: .visible) {
       Button("归档", role: .destructive) {
         Task {
@@ -44,6 +49,35 @@ struct SessionMenu: View {
     } message: {
       Text(failure ?? "")
     }
+  }
+}
+
+extension View {
+  /// 重命名 (PRD F22 v1.354 ④): an alert with the title in a field; the Mac renames it as its sidebar does. `failed`
+  /// gets the Mac's reason when it refuses.
+  func sessionRename(_ session: Binding<RemoteSession?>, failed: @escaping (String) -> Void) -> some View {
+    modifier(SessionRename(session: session, failed: failed))
+  }
+}
+
+private struct SessionRename: ViewModifier {
+  @Binding var session: RemoteSession?
+  let failed: (String) -> Void
+  @Environment(AppModel.self) private var model
+  @State private var title = ""
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: session?.id) { title = session?.title ?? "" }
+      .alert("重命名", isPresented: Binding { session != nil } set: { if !$0 { session = nil } }, presenting: session) { target in
+        TextField("名字", text: $title)
+        Button("取消", role: .cancel) {}
+        Button("好") {
+          let next = title.trimmingCharacters(in: .whitespacesAndNewlines)
+          guard !next.isEmpty, next != target.title else { return }
+          Task { if let error = await model.call(.rename(session: target.id, title: String(next.prefix(200)))).error { failed(error) } }
+        }
+      }
   }
 }
 
