@@ -699,12 +699,13 @@ private struct SectionHeader<Menu: View>: View {
         .opacity(hovering ? 1 : 0)
         .allowsHitTesting(hovering)
       }
-      // 138A2 Disclosure: a 24 pt box at x 220–244 of the sidebar, in line with the rows' agent marks.
+      // 138A2 Disclosure: ending at x 244 of the sidebar, in line with the rows' agent marks; a 20 pt box, so its hover
+      // pane is the same square as + and …'s.
       Button(action: toggle) {
         Image(systemName: "chevron.down")
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
           .rotationEffect(.degrees(expanded ? 0 : -90))
-          .frame(width: 24, height: 20)
+          .frame(width: 20, height: 20)
           .contentShape(.rect)
       }
       .buttonStyle(SectionHeader.iconStyle)
@@ -721,7 +722,7 @@ private struct SectionHeader<Menu: View>: View {
     // cell's top and bottom.
     // Before the lift, so the pane moves with what it holds and they stay centred in it.
     .background {
-      if hovering || StateButtonStyle.hoverAll {
+      if hovering {
         StatePane(shape: .rounded(6)).padding(.leading, 4).padding(.trailing, 16).padding(.vertical, 3)
       }
     }
