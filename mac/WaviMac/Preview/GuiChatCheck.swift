@@ -8,7 +8,8 @@
 // - Figma 153: a run's parts (what folds, what stands alone, the live group the run row sums up) and a thought's line;
 // - the agent's newest task list at the transcript's foot while a task is left, back in its place once all are done, not
 //   for a subagent's list, faded while an earlier message is edited (PRD v1.346).
-// `-WaviGuiChatShots <dir>`: the Figma 147 and 153 frames this unit draws, off screen, light and dark. The run sets 界面语言 to
+// `-WaviGuiChatShots <dir>`: the Figma 147 and 153 frames this unit draws and the model / effort pickers' popovers
+// (PRD F23 v1.362), off screen, light and dark. The run sets 界面语言 to
 // 中文 (Figma 147's text) and puts the setting back before it quits.
 #if DEBUG
   import AppKit
@@ -654,29 +655,26 @@
         inFence.hasSuffix("const a = 1\n") && (codeFont as? NSFont)?.isFixedPitch == true && sent == 1,
         "sent \(sent), font \(String(describing: (codeFont as? NSFont)?.fontName))")
 
-      // Figma 147I: the model menu by family.
+      // PRD F23 v1.362: the model picker's tiles, one per family.
       let chat = blankChat()
       let backend = FakeBackend()
       chat.backend = backend
       chat.models = models
       chat.picks.model = "claude-opus-5-5"
-      let menu = ModelMenu.menu(chat)
-      let rows = menu.items.map { item in
-        [item.title, item.badge?.stringValue, item.state == .on ? "✓" : nil].compactMap { $0 }.joined(separator: " ")
-      }
-      let opus = menu.items.first { $0.title == "Opus" }?.submenu?.items ?? []
+      let tiles = ModelPick.tiles(chat, nil)
+      let opus = tiles.first { $0.family.name == "Opus" }?.family.versions.map(GuiFeed.modelNumber) ?? []
       check(
-        "the model menu has one row per family, the newest version's number on it, ✓ on the one in use",
-        rows == ["默认", "Opus 5.5 ✓", "Sonnet 5.5", "Haiku 5.5"]
-          && opus.map(\.title) == ["Opus 的版本", "Opus 5.5", "Opus 5", "Opus 4.7"]
-          && opus.filter { $0.state == .on }.map(\.title) == ["Opus 5.5"],
-        "\(rows); Opus: \(opus.map(\.title))")
-      if let older = opus.last, let target = older.target as? NSObject, let action = older.action {
-        target.perform(action, with: older)
-      }
+        "the model picker has one tile per family, the version in use (else the newest) on it, ✓ on the one in use; "
+          + "the family's versions newest first",
+        tileRows(tiles) == ["默认", "Opus 5.5 ✓", "Sonnet 5.5", "Haiku 5.5"] && opus == ["5.5", "5", "4.7"],
+        "\(tileRows(tiles)); Opus: \(opus)")
+      ModelPick.choose(chat, nil, "claude-opus-4-7")
+      let after = tileRows(ModelPick.tiles(chat, nil))
       check(
-        "a version picked in › goes to the agent",
-        chat.picks.model == "claude-opus-4-7" && backend.picked == ["model claude-opus-4-7"], "\(backend.picked)")
+        "a version picked in the row goes to the agent, and its family's tile shows it",
+        chat.picks.model == "claude-opus-4-7" && backend.picked == ["model claude-opus-4-7"]
+          && after.contains("Opus 4.7 ✓"),
+        "\(backend.picked), \(after)")
 
       // Figma 147J: 快速 and Ultracode from the agent's options, back to it through setConfig.
       var state = GuiState()
@@ -1034,49 +1032,44 @@
       return chat
     }
 
-    /// Figma 147K before the first message: the model menu lists the agents (greyed the ones that cannot run as GUI
-    /// here), each › to its models; a model of another agent, or 默认 for one with none known, switches the session; the
+    /// A tile as the checks write it: the family, its version number, ✓ on the one in use.
+    static func tileRows(_ tiles: [ModelTile]) -> [String] {
+      tiles.map { tile in
+        [tile.family.name, tile.shown.version.isEmpty ? nil : GuiFeed.modelNumber(tile.shown), tile.picked ? "✓" : nil]
+          .compactMap { $0 }.joined(separator: " ")
+      }
+    }
+
+    /// Figma 147K before the first message: the model picker lists the agents (dimmed the ones that cannot run as GUI
+    /// here), each with its tiles; a model of another agent, or 默认 for one with none known, switches the session; the
     /// welcome line's project pop-up moves it. Once something is said neither switches.
     private static func welcome(_ check: (String, Bool, String) -> Void) async {
       let backend = FakeBackend()
       let chat = switchable(backend)
-      let menu = ModelMenu.menu(chat)
-      let rows = menu.items.map { item -> String in
-        if item.isSeparatorItem { return "—" }
-        if item.isSectionHeader { return "[\(item.title)]" }
-        return item.title + (item.isEnabled ? "" : " (off)") + (item.submenu != nil ? " ›" : "")
-      }
-      let amp = menu.items.first { $0.title == "Amp" }?.toolTip ?? ""
+      let agents = ModelPick.agents(chat)
+      let rows = agents.map { $0.agent.spec.label + ($0.use == .ready ? "" : " (off)") }
+      let amp = agents.first { $0.agent == .amp }.flatMap(ModelPick.note) ?? ""
       check(
-        "before the first message the model menu lists the agents, then greyed the one waiting for its adapter and "
-          + "under 没装 the one not installed",
-        rows == [
-          "Claude Code ›", "Codex ›", "Gemini CLI ›", "Amp (off)", "—", "[没装]", "Cursor Agent (off)",
-        ] && amp.contains("amp-acp"),
+        "before the first message the model picker lists the agents, the ready ones first, then dimmed the one "
+          + "waiting for its adapter and the one not installed",
+        rows == ["Claude Code", "Codex", "Gemini CLI", "Amp (off)", "Cursor Agent (off)"] && amp.contains("amp-acp"),
         "\(rows), amp \(amp)")
 
-      func items(_ title: String) -> (NSMenu?, [String]) {
-        let sub = menu.items.first { $0.title == title }?.submenu
-        return (sub, (sub?.items ?? []).map { "\($0.title)\($0.state == .on ? " ✓" : "")" })
-      }
-      let (codexMenu, codex) = items("Codex")
-      let (claudeMenu, claude) = items("Claude Code")
-      codexMenu?.performActionForItem(at: 1)
-      claudeMenu?.performActionForItem(at: (claudeMenu?.items.firstIndex { $0.title == "Haiku 5.5" }) ?? 0)
-      let (geminiMenu, geminiBefore) = items("Gemini CLI")
-      geminiMenu?.performActionForItem(at: 1)
-      if let geminiMenu = geminiMenu as? AgentModelsMenu { geminiMenu.menuWillOpen(geminiMenu) }
-      for _ in 0..<20 where (geminiMenu?.items.count ?? 0) < 2 || geminiMenu?.items.last?.title != "Gemini Pro" {
-        try? await Task.sleep(for: .milliseconds(50))
-      }
-      let geminiAfter = (geminiMenu?.items ?? []).map(\.title)
+      func choice(_ agent: CliAgent) -> AgentChoice? { agents.first { $0.agent == agent } }
+      let codex = tileRows(ModelPick.tiles(chat, choice(.codex)))
+      let claude = tileRows(ModelPick.tiles(chat, choice(.claude)))
+      ModelPick.choose(chat, choice(.codex), "gpt-a")
+      ModelPick.choose(chat, choice(.claude), "claude-haiku-5-5")
+      let geminiBefore = tileRows(ModelPick.tiles(chat, choice(.gemini)))
+      ModelPick.choose(chat, choice(.gemini), "")
+      var gemini = choice(.gemini)
+      gemini?.models = await chat.models(of: .gemini)
+      let geminiAfter = tileRows(ModelPick.tiles(chat, gemini))
       check(
-        "each agent's submenu lists its models with ✓ on its pick; another agent's model switches the session, the "
+        "each agent's tiles are its models with ✓ on its pick; another agent's model switches the session, the "
           + "session's own model is picked as before, 默认 stands in until an agent's models are asked",
-        codex == ["Codex 的模型", "GPT A", "GPT B ✓"] && claude.first == "Claude Code 的模型"
-          && claude.contains("Opus 5.5 ✓") && geminiBefore == ["Gemini CLI 的模型", "默认"]
-          && geminiAfter == ["Gemini CLI 的模型", "Gemini Pro"]
-          && backend.switches == ["agent codex gpt-a", "agent gemini -"]
+        codex == ["GPT A", "GPT B ✓"] && claude.contains("Opus 5.5 ✓") && geminiBefore == ["默认"]
+          && geminiAfter == ["Gemini Pro"] && backend.switches == ["agent codex gpt-a", "agent gemini -"]
           && backend.picked.contains("model claude-haiku-5-5"),
         "codex \(codex), claude \(claude), gemini \(geminiBefore) → \(geminiAfter), switches \(backend.switches), "
           + "picked \(backend.picked)")
@@ -1095,12 +1088,12 @@
       let before = backend.switches.count
       chat.switchAgent(.codex, model: nil)
       chat.switchProject(chat.projectChoices[1])
-      let after = ModelMenu.menu(chat).items.map(\.title)
+      let after = ModelPick.agents(chat).map(\.agent.spec.label)
       let lone = switchable(FakeBackend())
       lone.agentChoices = [AgentChoice(agent: .claude, models: [], picked: nil, current: true)]
       check(
-        "once something is said (or with no other agent to run) the menu lists the models only and nothing switches",
-        !chat.switchesAgent && !after.contains("Codex") && backend.switches.count == before && !lone.switchesAgent,
+        "once something is said (or with no other agent to run) the picker lists no agents and nothing switches",
+        !chat.switchesAgent && after.isEmpty && backend.switches.count == before && !lone.switchesAgent,
         "menu \(after), switches \(backend.switches.count - before)")
     }
 
@@ -1331,6 +1324,26 @@
       m.busy = true
       m.workflows = ["wf1": reviewRun(now: ChatSession.now())]
       draw(dir, "147M", Frame(session: m), m)
+      // PRD F23 v1.362: the model picker (tiles; the agents before the first message; search past six families) and the
+      // reasoning effort slider, as their popovers draw them.
+      let tiles = blankChat()
+      tiles.models = models
+      tiles.picks.model = "claude-opus-5-5"
+      drawPanel(dir, "picker-models", ModelPanel(session: tiles), tiles)
+      let agentsBackend = FakeBackend()  // held here: the session's backend is weak
+      let agents = switchable(agentsBackend)
+      drawPanel(dir, "picker-agents", ModelPanel(session: agents), agents)
+      _ = agentsBackend
+      let many = blankChat()
+      many.models = [
+        "Auto", "Composer 2.5", "Composer 2", "GPT-5.5", "GPT-5.4", "GPT-5.5-Codex", "Opus 5.5", "Sonnet 5.5",
+        "Gemini Pro 3.1", "Grok 5",
+      ].map { PickOption(value: $0.lowercased(), label: $0) }
+      many.picks.model = "composer 2.5"
+      drawPanel(dir, "picker-search", ModelPanel(session: many), many)
+      drawPanel(
+        dir, "picker-effort", EffortPanel(levels: ["low", "medium", "high", "xhigh", "max"], picked: "high") { _ in },
+        tiles)
       // PRD v1.346: the task list at the foot while a task is left; back in its place once all are done.
       let t = blankChat()
       t.items = taskItems(done: false)
@@ -1464,6 +1477,31 @@
       }
       guard let tiff = image.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff) else { return }
       try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+    }
+
+    /// A popover's content on the window's background, at its own size.
+    private static func drawPanel(_ dir: String, _ name: String, _ panel: some View, _ session: ChatSession) {
+      let chats = ChatStore(sessions: ["shot": session])
+      for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
+        let host = NSHostingView(
+          rootView: panel.background(Color(nsColor: .windowBackgroundColor)).environment(chats)
+            .environment(PromptStore()).environment(\.locale, AppLang.locale))
+        let size = host.fittingSize
+        let window = NSWindow(
+          contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless],
+          backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.contentView = host
+        window.orderBack(nil)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(
+          to: URL(fileURLWithPath: (dir as NSString).appendingPathComponent("\(name)-\(suffix).png")))
+        window.close()
+      }
     }
 
     private static func draw(_ dir: String, _ name: String, _ frame: Frame, _ session: ChatSession) {

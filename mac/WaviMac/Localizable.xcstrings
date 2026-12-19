@@ -644,24 +644,6 @@
         }
       }
     },
-    "%@ 的版本" : {
-      "comment" : "GUI composer model menu: header of a family's versions (Figma 147I)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ versions"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的版本"
-          }
-        }
-      }
-    },
     "%@ 要你确认" : {
       "comment" : "A permission prompt's title when the agent names no tool.",
       "localizations" : {
@@ -10113,6 +10095,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索会话和操作"
+          }
+        }
+      }
+    },
+    "搜索模型" : {
+      "comment" : "Model picker: placeholder of the search field shown past six model families",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search models"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索模型"
           }
         }
       }

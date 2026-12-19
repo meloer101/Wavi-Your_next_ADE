@@ -1,7 +1,7 @@
 // The GUI session's composer (src/renderer/gui/Composer.tsx, Figma 138A `Composer`, 147D / 147I / 147J / 147K): a
-// glass panel over the transcript's bottom; the attachments waiting to go, the text, then 添加附件 · model (by family,
-// › for a version) · reasoning effort · mode (with 快速 and Ultracode under it), the context ring and send (stop while
-// a turn runs). Typing `/` opens the agent's commands and skills above it; a sent message flies from its first line.
+// glass panel over the transcript's bottom; the attachments waiting to go, the text, then 添加附件 · model (tiles by
+// family, `ModelPanel`) · reasoning effort (a slider, `EffortPanel`) · mode (with 快速 and Ultracode under it), the
+// context ring and send (stop while a turn runs). Typing `/` opens the agent's commands and skills above it; a sent message flies from its first line.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -93,13 +93,7 @@ struct ComposerView: View {
         }
         // Only a picker with a choice to make (gui-chat.ts `composerPickers`).
         if session.efforts.count > 1 {
-          ComposerPicker(
-            title: "推理强度", selection: pick(\.picks.effort, session.choose(effort:)),
-            options: session.efforts.map { ($0, String(ui: Effort.title($0))) }
-          ) {
-            Image(systemName: "gauge.with.needle")
-            Text(Effort.title(session.picks.effort))
-          }
+          EffortMenu(session: session)
         }
         if session.modes.count > 1 || session.picks.fast != nil || session.picks.ultracode != nil {
           ModePicker(
@@ -217,32 +211,6 @@ enum Effort {
   }
 }
 
-/// A borderless picker in the composer: its label, then a menu with the options under their title.
-private struct ComposerPicker<Label: View>: View {
-  let title: LocalizedStringResource
-  @Binding var selection: String
-  let options: [(value: String, label: String)]
-  @ViewBuilder let label: Label
-
-  var body: some View {
-    Menu {
-      Picker(selection: $selection) {
-        ForEach(options, id: \.value) { option in Text(verbatim: option.label).tag(option.value) }
-      } label: {
-        Text(title)
-      }
-      .pickerStyle(.inline)
-    } label: {
-      PickerLabel { label }
-    }
-    .menuStyle(.button)
-    // Plain keeps the label as drawn (mark, title, chevron); a borderless menu button flattens it to title and image.
-    .buttonStyle(.stateChip)
-    .menuIndicator(.hidden)
-    .fixedSize()
-  }
-}
-
 /// 模式: the permission levels and plan, each with its mark.
 private struct ModePicker: View {
   @Binding var selection: ModeChoice
@@ -296,15 +264,15 @@ private struct ModePicker: View {
   }
 }
 
-/// Figma 147I: the models as one row per family (its newest version's number at the right, ✓ on the one in use); a
-/// family with several versions opens to them (「Opus 的版本」).
+/// The model picker's chip: the agent's mark and the model in use; a click opens the tiles (PRD F23 v1.362).
 struct ModelMenu: View {
   let session: ChatSession
   let agent: AgentMarkKind
+  @State private var open = false
 
   var body: some View {
     Button {
-      popUp(NSApp.currentEvent)
+      open.toggle()
     } label: {
       PickerLabel {
         AgentMark(agent: agent)
@@ -320,119 +288,29 @@ struct ModelMenu: View {
     .buttonStyle(.stateChip)
     .fixedSize()
     .help(Text("模型"))
-  }
-
-  private func popUp(_ event: NSEvent?) {
-    guard let event, let view = event.window?.contentView else { return }
-    let menu = Self.menu(session)
-    menu.popUp(positioning: nil, at: view.convert(event.locationInWindow, from: nil), in: view)
-  }
-
-  /// The menu for the session's models now (the check reads it too); before anything is said, the agents first, each
-  /// with its models (Figma 147K).
-  static func menu(_ session: ChatSession) -> NSMenu {
-    if session.switchesAgent { return agentMenu(session) }
-    let menu = ClosureMenu()
-    let current = session.picks.model
-    for family in GuiFeed.modelFamilies(session.models.map { ($0.value, $0.label) }) {
-      guard let newest = family.versions.first else { continue }
-      let number = newest.version.map(String.init).joined(separator: ".")
-      let item: NSMenuItem
-      if family.versions.count == 1 {
-        item = menu.add(family.name) { session.choose(model: newest.value) }
-      } else {
-        item = NSMenuItem(title: family.name, action: nil, keyEquivalent: "")
-        let versions = ClosureMenu()
-        versions.addItem(.sectionHeader(title: String(ui: "\(family.name) 的版本")))
-        for version in family.versions {
-          versions.add(version.label) { session.choose(model: version.value) }.state =
-            version.value == current ? .on : .off
-        }
-        item.submenu = versions
-        menu.addItem(item)
-      }
-      item.state = family.versions.contains { $0.value == current } ? .on : .off
-      if !number.isEmpty { item.badge = NSMenuItemBadge(string: number) }
-    }
-    return menu
-  }
-
-  /// Figma 147K: each agent with › to「<agent> 的模型」: its models, ✓ on the one it runs with (默认 alone while none
-  /// are known: the agent with its last picks). The session's own agent picks a model as the plain menu does; another agent switches the session.
-  /// Agents that cannot run as GUI here come greyed after them (model.ts `guiAgentMenu`): one whose adapter is missing
-  /// says which, the ones not installed under 没装.
-  static func agentMenu(_ session: ChatSession) -> NSMenu {
-    let menu = NSMenu()
-    menu.autoenablesItems = false
-    var notInstalled = false
-    for choice in session.agentChoices {
-      if choice.use == .notInstalled && !notInstalled {
-        notInstalled = true
-        menu.addItem(.separator())
-        menu.addItem(.sectionHeader(title: String(ui: "没装")))
-      }
-      let item = NSMenuItem(title: choice.agent.spec.label, action: nil, keyEquivalent: "")
-      item.image = PopUpImage.agent(choice.agent).image
-      switch choice.use {
-      case .ready: item.submenu = AgentModelsMenu(session: session, choice: choice)
-      case .needsAdapter(let binary):
-        item.isEnabled = false
-        item.toolTip = String(ui: "装 \(binary) 后可用")
-      case .notInstalled: item.isEnabled = false
-      }
-      menu.addItem(item)
-    }
-    return menu
+    .popover(isPresented: $open, arrowEdge: .top) { ModelPanel(session: session) }
   }
 }
 
-/// Figma 147K: one agent's models under the model menu of an empty session. An agent no session has listed yet is
-/// asked when the submenu opens, and its models fill in while it is open.
-@MainActor
-final class AgentModelsMenu: ClosureMenu, NSMenuDelegate {
-  private let session: ChatSession
-  private var choice: AgentChoice
-  private var asked = false
+/// The reasoning effort chip: its gauge and level; a click opens the slider (PRD F23 v1.362).
+private struct EffortMenu: View {
+  let session: ChatSession
+  @State private var open = false
 
-  init(session: ChatSession, choice: AgentChoice) {
-    self.session = session
-    self.choice = choice
-    super.init(title: choice.agent.spec.label)
-    delegate = self
-    fill()
-  }
-
-  required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
-  private var models: [PickOption] { choice.current ? session.models : choice.models }
-  private var picked: String? { choice.current ? session.picks.model : choice.picked }
-
-  private func fill() {
-    removeAllItems()
-    let agent = choice.agent
-    let session = session
-    addItem(.sectionHeader(title: String(ui: "\(agent.spec.label) 的模型")))
-    // No models known (yet): 默认, the agent with what it last ran with (Composer.tsx's single row).
-    guard !models.isEmpty else {
-      if !choice.current { add(String(ui: "默认")) { session.switchAgent(agent, model: nil) } }
-      return
+  var body: some View {
+    Button {
+      open.toggle()
+    } label: {
+      PickerLabel {
+        Image(systemName: "gauge.with.needle")
+        Text(Effort.title(session.picks.effort))
+      }
     }
-    let current = choice.current
-    for model in models {
-      add(model.label) {
-        if current { session.choose(model: model.value) } else { session.switchAgent(agent, model: model.value) }
-      }.state = model.value == picked ? .on : .off
-    }
-  }
-
-  func menuWillOpen(_ menu: NSMenu) {
-    guard !choice.current, choice.models.isEmpty, !asked else { return }
-    asked = true
-    Task { @MainActor in
-      let found = await session.models(of: choice.agent)
-      guard !found.isEmpty else { return }
-      choice.models = found
-      fill()
+    .buttonStyle(.stateChip)
+    .fixedSize()
+    .help(Text("推理强度"))
+    .popover(isPresented: $open, arrowEdge: .top) {
+      EffortPanel(levels: session.efforts, picked: session.picks.effort) { session.choose(effort: $0) }
     }
   }
 }

@@ -138,12 +138,12 @@
       if let second { chat.switchProject(second) }
       chat.switchAgent(.codex, model: nil)
       await settle()
-      let menu = ModelMenu.menu(chat).items
+      let strip = ModelPick.agents(chat).map(\.agent.spec.label)
       c.check(
-        "after the first message the model menu lists only the agent's models, and switching does nothing",
-        !chat.switchesAgent && !menu.contains { $0.title == "Codex" } && c.store.worktree(of: id)?.id == home
+        "after the first message the model picker lists no agents, and switching does nothing",
+        !chat.switchesAgent && strip.isEmpty && c.store.worktree(of: id)?.id == home
           && c.store.session(id)?.kind == .agent(.claude) && c.guis.session(id)?.phase == .ready,
-        "menu \(menu.map(\.title)), worktree \(c.store.worktree(of: id)?.id ?? "none"), kind "
+        "agents \(strip), worktree \(c.store.worktree(of: id)?.id ?? "none"), kind "
           + "\(c.store.session(id).map { "\($0.kind)" } ?? "none")")
 
       // An Edit: fake-claude gives every Write one request id, so the Write left open below is this process's first.
@@ -206,7 +206,7 @@
       c.check("a permission is left open for the next run", open && !promptId.isEmpty, "prompt \(promptId)")
     }
 
-    /// Figma 147K before the first message: the model menu lists the agents; Codex with a model picked in its submenu
+    /// Figma 147K before the first message: the model picker lists the agents; Codex with a model picked in its tiles
     /// starts in the session (same id, its title and the pick remembered); back to Claude Code with 默认, which starts
     /// with the model it last ran with; to a second project (its main worktree, the tab with it) and back. Returns the
     /// second project, for the check that nothing switches once something is said.
@@ -233,7 +233,7 @@
         current(c.guis.session(id), .model) == claudeModel
           && c.store.file.guiPicks[CliAgent.claude.rawValue]?.model == claudeModel
       }
-      let agentsMenu = ModelMenu.menu(chat).items.map(\.title)
+      let agentsMenu = ModelPick.agents(chat).map(\.agent.spec.label)
       let codexModels = await chat.models(of: .codex)
       let codexModel = codexModels.last?.value ?? ""
       chat.switchAgent(.codex, model: codexModel)
@@ -251,7 +251,7 @@
       let codexRuns = await wait(seconds: 10) { current(c.guis.session(id), .model) == codexModel }
       let codexSession = c.store.session(id)
       c.check(
-        "before the first message the model menu lists the agents; Codex with a model from its submenu starts in the "
+        "before the first message the model picker lists the agents; Codex with a model from its tiles starts in the "
           + "same session, its title Codex, the pick remembered",
         claudePicked && agentsMenu.contains("Claude Code") && agentsMenu.contains("Codex") && codex && codexRuns
           && codexSession?.title == "Codex" && c.store.file.activeSessionId == id

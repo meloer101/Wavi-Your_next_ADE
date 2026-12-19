@@ -312,8 +312,8 @@ struct PickOption: Identifiable, Hashable {
   var id: String { value }
 }
 
-/// Figma 147K: an agent the model menu of an empty GUI session offers, with the models known for it (none yet: asked
-/// when its submenu opens) and the one it last ran with. One that cannot run as GUI here is listed greyed
+/// Figma 147K: an agent the model picker of an empty GUI session offers, with the models known for it (none yet: asked
+/// when it is chosen in the picker's strip) and the one it last ran with. One that cannot run as GUI here is dimmed
 /// (model.ts `guiAgentMenu`): its adapter is missing, or it is not installed.
 struct AgentChoice: Identifiable, Hashable {
   enum Use: Hashable {
