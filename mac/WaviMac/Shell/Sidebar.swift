@@ -657,7 +657,7 @@ private struct SectionHeader<Menu: View>: View {
   let toggle: () -> Void
   @ViewBuilder let menu: Menu
   var add: (() -> Void)?
-  @State private var hovering = false
+  @State private var hovering = StateButtonStyle.hoverAll
 
   var body: some View {
     HStack(spacing: 0) {
@@ -682,7 +682,7 @@ private struct SectionHeader<Menu: View>: View {
           Button(action: add) {
             Image(systemName: "plus").frame(width: 20, height: 20).contentShape(.rect)
           }
-          .buttonStyle(.stateIcon)
+          .buttonStyle(SectionHeader.iconStyle)
           .help(Text("新建会话"))
           .accessibilityLabel(Text("新建会话"))
           SwiftUI.Menu {
@@ -691,7 +691,7 @@ private struct SectionHeader<Menu: View>: View {
             Image(systemName: "ellipsis").frame(width: 20, height: 20).contentShape(.rect)
           }
           .menuStyle(.button)
-          .buttonStyle(.stateIcon)
+          .buttonStyle(SectionHeader.iconStyle)
           .menuIndicator(.hidden)
           .fixedSize()
           .accessibilityLabel(Text("更多"))
@@ -707,26 +707,32 @@ private struct SectionHeader<Menu: View>: View {
           .frame(width: 24, height: 20)
           .contentShape(.rect)
       }
-      .buttonStyle(.stateIcon)
+      .buttonStyle(SectionHeader.iconStyle)
       .accessibilityLabel(Text(expanded ? "折叠" : "展开"))
-      .padding(.trailing, 16)
+      // 18 from the edge: the row's pane ends on the session pills' edge, 2 past the chevron's box.
+      .padding(.trailing, 18)
     }
     .foregroundStyle(Color(nsColor: SidebarPanelStyle.label))
     .font(.system(size: 11, weight: .bold))
-    // 30 high, so the hover pane is as tall as the + … ⌄ panes in it (24) with the cell's 3 around it.
+    // 30 high, so the row's pane (24) holds the icons' own (20) with 2 around them.
     .frame(height: 30)
-    // The system's header row puts the name 2 pt low.
-    .offset(y: -2)
     // Hovering anywhere on the row lays one pane under all of it, + … and ⌄ included, on the session pills' edges (4
-    // in from the title's frame; the chevron's 16 trailing padding outside it). Inside the system's header cell, which
-    // clips: after the 2 pt lift, 3 in from the cell's top and bottom, so its rounded corners show.
+    // in from the title's frame, 2 past the chevron's box so its own pane has 2 around it on every side), 3 in from the
+    // cell's top and bottom.
+    // Before the lift, so the pane moves with what it holds and they stay centred in it.
     .background {
       if hovering || StateButtonStyle.hoverAll {
         StatePane(shape: .rounded(6)).padding(.leading, 4).padding(.trailing, 16).padding(.vertical, 3)
       }
     }
-    .onHover { hovering = $0 }
+    // The system's header row puts the name 2 pt low.
+    .offset(y: -2)
+    .onHover { hovering = $0 || StateButtonStyle.hoverAll }
   }
+
+  /// + … ⌄ inside the row's pane: a 20 pt rounded square on their own 20 pt frames, so it sits whole inside the row's
+  /// 24 pt pane with 2 around it (a round 24 pt pane stuck out of it).
+  static var iconStyle: StateButtonStyle { StateButtonStyle(shape: .rounded(5)) }
 }
 
 extension SectionHeader where Menu == EmptyView {
