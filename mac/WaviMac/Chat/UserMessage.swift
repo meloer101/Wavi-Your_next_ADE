@@ -424,8 +424,8 @@ struct FlowRow: Layout {
 
 /// A picture's thumbnail; a file that is gone shows its name. Square and cropped, or `natural`: `size` high and as
 /// wide as the picture's shape, at most `maxNaturalWidth` (a wider one is fitted inside, Chat.module.css `chatImage`).
-/// A card in the transcript (Figma 148F–I, 151): a faint lift and a hairline, #222222 / #404042 on #1E1E1E in dark,
-/// #FAFAFA / #C2C2C4 on white in light.
+/// A card in the transcript (Figma 148F–I, 151): a faint lift and a hairline, translucent so they sit on the session
+/// column's dark #181818 (PRD v1.361; Figma drew #222222 / #404042 on #1E1E1E) as on white (#FAFAFA / #C2C2C4).
 enum ChatCard {
   static let fill = NSColor.dynamic(light: .black.withAlphaComponent(0.02), dark: .white.withAlphaComponent(0.018))
   static let edge = NSColor.dynamic(light: .black.withAlphaComponent(0.24), dark: .white.withAlphaComponent(0.15))
