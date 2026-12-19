@@ -1046,6 +1046,12 @@ final class WorkspaceStore {
     status.noticeTitle = { [weak self] id in self?.noticeTitle(id) ?? id }
     status.onTitle = { [weak self] id, event in self?.applyTitle(id, event) }
     for session in file.sessions { track(session) }
+    // A session's last reply is saved with it (at most the 500 WorkspaceFile reads back), so its sidebar line still
+    // says it after a relaunch (PRD v1.360).
+    status.listen { [weak self] id, previous, next in
+      guard let reply = next.lastReply, !reply.isEmpty, reply != previous.lastReply else { return }
+      self?.updateSession(id) { $0.lastReply = String(reply.prefix(500)) }
+    }
     return status
   }
 
@@ -1092,7 +1098,8 @@ final class WorkspaceStore {
             id: session.id, title: session.title, agent: AgentMarkKind(session.kind), status: .idle,
             action: session.lastReply ?? "", time: "", cli: !session.gui, worktreePath: worktree.path,
             branch: worktree.branch, tabs: sessions.map(\.id), dispatchedBy: dispatchers,
-            scheduled: session.scheduledBy != nil, leader: file.leaderSessions[project.id] == session.id)
+            scheduled: session.scheduledBy != nil, leader: file.leaderSessions[project.id] == session.id,
+            mainCheckout: worktree.isMain)
         }
         var row = members[0]
         row.worktreeId = worktree.id

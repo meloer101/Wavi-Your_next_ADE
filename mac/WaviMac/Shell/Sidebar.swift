@@ -730,13 +730,16 @@ struct SessionRow: View {
   let row: SessionRowState
   @Environment(StatusStore.self) private var status
   @Environment(WorktreeServices.self) private var services
+  @AppStorage(SessionRowDetails.key) private var details = true
 
   var body: some View {
     #if DEBUG
       let _ = StatusPreview.noteDrawn("row:\(row.id)")
     #endif
     let live = status.live(row.id)
-    VStack(alignment: .leading, spacing: 2) {
+    // Figma 164A (PRD v1.360): lines 4 apart; the second always what the session does or last said; the third, unless
+    // 设置 · 外观 turns it off (164C), its worktree, PR and time. Without it the time ends the second line (164B).
+    VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 6) {
         StatusGlyph(status: live.glyph)
         Text(verbatim: row.shownTitle ?? row.title)
@@ -747,43 +750,24 @@ struct SessionRow: View {
         AgentMark(agent: row.agent, size: 14)
       }
       .frame(height: 16)
-      // A worktree with a PR shows its branch and the PR's tag in place of the action (141I), unless the session
-      // waits on you: then what it waits for comes first.
-      if let path = row.worktreePath, let poll = services.prStatus(path), let pr = poll.pr,
-        live.glyph != .waiting, live.glyph != .error
-      {
-        HStack(spacing: 6) {
-          Text(verbatim: row.branch)
-            .foregroundStyle(Color(nsColor: SidebarPanelStyle.secondary))
-            .lineLimit(1)
-            .truncationMode(.middle)
-          PrTag(pr: pr, error: poll.error?.message)
-          Spacer(minLength: 0)
-        }
-        .font(.system(size: 11))
-        .frame(height: 14)
-        .padding(.leading, 22)
-      } else {
-        actionLine(live)
-      }
+      actionLine(live, time: !details)
+      if details { detailLine(live) }
     }
-    // Lines of 16 and 14, 7 over and under: a 46 pill, and with the 2 over it one row every 48 (138A2 Session Row).
+    // Lines of 16, 14 and 14 with 4 between, 7 over and under.
     .padding(.vertical, 7)
     .overlay(alignment: .bottomLeading) {
       if let progress = Todos.progress(status.facts.todos[row.id] ?? []) { TodoLine(progress: progress) }
     }
   }
 
-  /// The second line's text: what the session does, or for a session a 定时任务 opened `定时 · <branch>` (Figma 142K)
-  /// unless it waits on you.
+  /// The second line's text: what the session does now, else what it last said; 新会话 for an agent that has done
+  /// neither yet, so the line is never empty.
   private func action(_ live: SessionLive) -> String {
-    guard row.scheduled || row.leader, live.glyph != .waiting, live.glyph != .error else { return live.action }
-    // A leader's line says it leads (sidebar/model.ts `toRow`), a snapshot's branch-less line just `leader`.
-    if row.leader { return row.branch.isEmpty ? "leader" : "leader · \(row.branch)" }
-    return String(ui: "定时 · \(row.branch)")
+    if !live.action.isEmpty { return live.action }
+    return row.agent == .shell ? "" : String(ui: "新会话")
   }
 
-  private func actionLine(_ live: SessionLive) -> some View {
+  private func actionLine(_ live: SessionLive, time: Bool) -> some View {
     HStack(spacing: 6) {
       Text(verbatim: action(live))
         .foregroundStyle(
@@ -792,7 +776,7 @@ struct SessionRow: View {
         )
         .lineLimit(1)
         .frame(maxWidth: .infinity, alignment: .leading)
-      if let since = live.since {
+      if time, let since = live.since {
         ElapsedText(since: since)
           .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
       }
@@ -801,6 +785,40 @@ struct SessionRow: View {
     .frame(height: 14)
     .padding(.leading, 22)
   }
+
+  /// The third line: `定时 · ` / `leader · ` for a session a 定时任务 opened or that leads (Figma 142K, sidebar/model.ts
+  /// `toRow`), the worktree's folder (the branch in the main checkout, whose folder is the project's name above), the
+  /// PR's tag (141I), and the time on the right.
+  private func detailLine(_ live: SessionLive) -> some View {
+    HStack(spacing: 6) {
+      Text(verbatim: place)
+        .lineLimit(1)
+        .truncationMode(.middle)
+      if let path = row.worktreePath, let poll = services.prStatus(path), let pr = poll.pr {
+        PrTag(pr: pr, error: poll.error?.message)
+      }
+      Spacer(minLength: 0)
+      if let since = live.since { ElapsedText(since: since) }
+    }
+    .foregroundStyle(Color(nsColor: SidebarPanelStyle.tertiary))
+    .font(.system(size: 11))
+    .frame(height: 14)
+    .padding(.leading, 22)
+  }
+
+  private var place: String {
+    let folder = row.mainCheckout ? nil : row.worktreePath.map { ($0 as NSString).lastPathComponent }
+    let name = folder ?? row.branch
+    if row.leader { return name.isEmpty ? "leader" : "leader · \(name)" }
+    if row.scheduled { return String(ui: "定时 · \(name)") }
+    return name
+  }
+}
+
+/// 设置 · 外观 · 侧栏 · 会话显示 worktree 和时间 (Figma 164C, PRD v1.360): the session rows' third line, on by default.
+/// The native app's own setting: the settings file shared with Electron has no such field.
+enum SessionRowDetails {
+  static let key = "appearance.sidebar.sessionDetails"
 }
 
 /// `#128 ✓` (PRD F16, pull-requests/PrTag.tsx): a PR's number, a mark for its checks while it is open or a draft, and

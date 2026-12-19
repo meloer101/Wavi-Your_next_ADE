@@ -3693,6 +3693,23 @@
         }
       }
     },
+    "会话显示 worktree 和时间" : {
+      "comment" : "Settings · Appearance · Sidebar switch: the session rows' third line (worktree, PR, time).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show worktree and time in sessions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "会话显示 worktree 和时间"
+          }
+        }
+      }
+    },
     "会话还没有启动" : {
       "comment" : "git split button in the toolbar",
       "extractionState" : "manual",
@@ -3760,6 +3777,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你贴的"
+          }
+        }
+      }
+    },
+    "侧栏" : {
+      "comment" : "Settings · Appearance group: the sidebar.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "侧栏"
           }
         }
       }
@@ -10515,6 +10549,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新 worktree"
+          }
+        }
+      }
+    },
+    "新会话" : {
+      "comment" : "Sidebar session row, second line: an agent session that has neither done nor said anything yet.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New session"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新会话"
           }
         }
       }
