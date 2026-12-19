@@ -222,7 +222,7 @@ struct ImagePreviewView: View {
         }
         .help(Text("关闭"))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateText)
       .font(.system(size: 12))
     }
     .padding(.horizontal, 16)
@@ -314,7 +314,7 @@ struct ImagePreviewView: View {
         .background(.background, in: .circle)
         .overlay(Circle().strokeBorder(.separator))
     }
-    .buttonStyle(.plain)
+    .buttonStyle(StateButtonStyle(minSide: 38))
   }
 
   private func step(_ delta: Int) -> KeyPress.Result {

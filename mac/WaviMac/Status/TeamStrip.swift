@@ -79,7 +79,7 @@ struct TeamStrip: View {
           .frame(width: 20, height: 20)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateIcon)
       .foregroundStyle(.secondary)
       .accessibilityLabel(Text(open ? "收起队伍" : "展开队伍"))
     }

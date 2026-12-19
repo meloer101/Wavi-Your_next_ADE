@@ -205,7 +205,7 @@ struct CardCopyButton: View {
         .foregroundStyle(.secondary)
         .frame(width: 14, height: 14)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .help(Text(help))
     .accessibilityLabel(Text(help))
   }

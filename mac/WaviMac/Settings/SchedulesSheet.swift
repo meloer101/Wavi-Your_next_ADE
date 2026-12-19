@@ -23,7 +23,7 @@ struct SchedulesSheet: View {
         }
         Button("关闭", systemImage: "xmark") { dismiss() }
           .labelStyle(.iconOnly)
-          .buttonStyle(.borderless)
+          .buttonStyle(.stateIcon)
           .keyboardShortcut(.cancelAction)
       }
       .padding(16)

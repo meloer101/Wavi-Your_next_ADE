@@ -272,7 +272,8 @@ struct Sidebar: View {
         .frame(height: 32)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    // The footer's labels start 8 in from the session pills; the pane reaches out to the pills' leading edge.
+    .buttonStyle(StateButtonStyle(shape: .rounded(8), bleed: EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 0)))
   }
 
   /// 总览's count: the sessions waiting on you (Sidebar.tsx's board badge).
@@ -494,7 +495,7 @@ struct WindowButton: View {
         .frame(width: 36, height: 24)
         .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.plain)  // plain: the glass capsule is interactive glass, which draws its own hover and press
     .glassEffect(.regular.interactive(), in: .capsule)
     .help(Text(title))
     .accessibilityLabel(Text(title))
@@ -548,7 +549,11 @@ private struct SidebarItem<Label: View>: View {
         .padding(.top, gapAbove)
         .padding(.bottom, gapBelow)
     }
-    .buttonStyle(.plain)
+    // The pane sits on the pill, not on the gaps over and under it.
+    .buttonStyle(
+      StateButtonStyle(
+        shape: .rounded(8), bleed: EdgeInsets(top: -gapAbove, leading: -2, bottom: -gapBelow, trailing: -2))
+    )
     .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
@@ -662,7 +667,8 @@ private struct SectionHeader<Menu: View>: View {
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      // The pane starts on the session pills' leading edge, 4 in from the title's frame.
+      .buttonStyle(StateButtonStyle(shape: .rounded(6), bleed: EdgeInsets(top: 0, leading: -4, bottom: 0, trailing: 0)))
       if let count {
         Text(verbatim: "\(count)")
           .monospacedDigit()
@@ -675,7 +681,7 @@ private struct SectionHeader<Menu: View>: View {
           Button(action: add) {
             Image(systemName: "plus").frame(width: 20, height: 20).contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.stateIcon)
           .help(Text("新建会话"))
           .accessibilityLabel(Text("新建会话"))
           SwiftUI.Menu {
@@ -684,7 +690,7 @@ private struct SectionHeader<Menu: View>: View {
             Image(systemName: "ellipsis").frame(width: 20, height: 20).contentShape(.rect)
           }
           .menuStyle(.button)
-          .buttonStyle(.plain)
+          .buttonStyle(.stateIcon)
           .menuIndicator(.hidden)
           .fixedSize()
           .accessibilityLabel(Text("更多"))
@@ -700,7 +706,7 @@ private struct SectionHeader<Menu: View>: View {
           .frame(width: 24, height: 20)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateIcon)
       .accessibilityLabel(Text(expanded ? "折叠" : "展开"))
       .padding(.trailing, 16)
     }

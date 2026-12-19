@@ -83,7 +83,7 @@ struct ComposerView: View {
         Button(action: pickFiles) {
           Image(systemName: "plus").frame(width: 28, height: 28).contentShape(.circle)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateIcon)
         .help(Text("添加附件"))
         if session.models.isEmpty && !session.switchesAgent {
           // Before the agent lists its models (or one that lists none): its mark alone.
@@ -237,7 +237,7 @@ private struct ComposerPicker<Label: View>: View {
     }
     .menuStyle(.button)
     // Plain keeps the label as drawn (mark, title, chevron); a borderless menu button flattens it to title and image.
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .menuIndicator(.hidden)
     .fixedSize()
   }
@@ -290,7 +290,7 @@ private struct ModePicker: View {
     }
     .menuStyle(.button)
     // Plain keeps the label as drawn (mark, title, chevron); a borderless menu button flattens it to title and image.
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .menuIndicator(.hidden)
     .fixedSize()
   }
@@ -317,7 +317,7 @@ struct ModelMenu: View {
         }
       }
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .fixedSize()
     .help(Text("模型"))
   }
@@ -515,7 +515,7 @@ struct WelcomeLine: View {
         } label: {
           chip
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateChip)
         .help(Text("切换项目"))
       } else {
         chip
@@ -646,7 +646,7 @@ private struct AttachmentChip: View {
         } label: {
           Thumbnail(path: attachment.path, size: 64)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // plain: the thumbnail fills the button; it opens the image preview
         .accessibilityLabel(Text("预览图片 \(attachment.name)"))
         .overlay(alignment: .topTrailing) { removeButton.padding(3) }
       } else {
@@ -668,7 +668,7 @@ private struct AttachmentChip: View {
     Button(action: remove) {
       Image(systemName: "xmark.circle.fill").font(.system(size: 12)).symbolRenderingMode(.hierarchical)
     }
-    .buttonStyle(.borderless)
+    .buttonStyle(.stateIcon)
     .accessibilityLabel(Text("移除 \(attachment.name)"))
   }
 }

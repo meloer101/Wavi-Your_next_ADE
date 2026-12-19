@@ -264,7 +264,7 @@ private struct WorktreeList: View {
         if !groups.cleanable.isEmpty {
           header("可清理", count: groups.cleanable.count) {
             Button("全部清理") { env.cleanAll(groups.cleanable) }
-              .buttonStyle(.borderless)
+              .buttonStyle(.stateText)
               .font(.caption)
               .disabled(env.busy)
           }
@@ -347,7 +347,7 @@ private struct WorktreeRowView: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateLine)
       .background(MenuAnchor(box: anchor))
       .onHover { inside in
         guard inside, let card = env.card else { return cards.leave() }

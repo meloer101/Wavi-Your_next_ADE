@@ -268,7 +268,7 @@ private struct NoteBox: View {
         .onSubmit { add(draft) }
       HStack {
         Button("删除", action: remove)
-          .buttonStyle(.plain)
+          .buttonStyle(.stateText)
           .foregroundStyle(.secondary)
         Spacer(minLength: 0)
         Button {
@@ -276,7 +276,7 @@ private struct NoteBox: View {
         } label: {
           Text("加入 ↵")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateText)
         .keyboardShortcut(.return, modifiers: [])
       }
       .font(.caption)
@@ -307,7 +307,7 @@ struct AnnotateBar: View {
       toolButton(.region, "框选", symbol: "rectangle.dashed")
       Spacer(minLength: 4)
       Button("清除", action: clear)
-        .buttonStyle(.plain)
+        .buttonStyle(.stateText)
         .foregroundStyle(count == 0 ? .tertiary : .secondary)
         .disabled(count == 0)
         .padding(.trailing, 4)
@@ -318,7 +318,7 @@ struct AnnotateBar: View {
           .foregroundStyle(.white)
           .background(Color.accentColor.opacity(count == 0 || busy ? 0.4 : 1), in: .rect(cornerRadius: 6))
       }
-      .buttonStyle(.plain)
+      .buttonStyle(StateButtonStyle(shape: .rounded(8), bleed: EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2)))
       .disabled(count == 0 || busy)
     }
     .font(.callout)
@@ -338,7 +338,7 @@ struct AnnotateBar: View {
       .background(tool == value ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(StateButtonStyle(shape: .rounded(6)))
     .foregroundStyle(tool == value ? .primary : .secondary)
     .accessibilityAddTraits(tool == value ? .isSelected : [])
   }

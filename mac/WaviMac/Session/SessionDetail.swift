@@ -260,7 +260,7 @@ struct JumpToLatest: View {
       .padding(.vertical, 6)
       .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .glassEffect(.regular, in: .capsule)
     .focusable(false)
   }

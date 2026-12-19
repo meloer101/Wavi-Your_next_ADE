@@ -481,7 +481,7 @@ struct TaskActivityPane: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateLine)
       .help(open ? Text("收起动态") : Text("展开动态"))
       if open {
         ForEach(model.events.prefix(Self.shown), id: \.id) { event in
@@ -560,7 +560,7 @@ private struct TaskToolbar: View {
         }
       }
     }
-    .buttonStyle(TaskPaneButtonStyle())
+    .buttonStyle(taskPaneButtonStyle)
     .font(.system(size: 13))
     .padding(4)
     .background(paneBackground)
@@ -593,7 +593,7 @@ private struct TaskZoomControl: View {
       .help(Text("放大"))
       .accessibilityLabel(Text("放大"))
     }
-    .buttonStyle(TaskPaneButtonStyle())
+    .buttonStyle(taskPaneButtonStyle)
     .padding(4)
     .background(paneBackground)
   }
@@ -606,28 +606,6 @@ private var paneBackground: some View {
     .shadow(color: TaskNoteStyle.shadow, radius: 4, y: 2)
 }
 
-/// 28 high, 10 in, the system's hover fill.
-private struct TaskPaneButtonStyle: ButtonStyle {
-  func makeBody(configuration: Configuration) -> some View {
-    Hovering(configuration: configuration)
-  }
-
-  private struct Hovering: View {
-    let configuration: ButtonStyleConfiguration
-    @State private var hovered = false
-
-    var body: some View {
-      configuration.label
-        .padding(.horizontal, 10)
-        .frame(minHeight: 28)
-        .background(
-          RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(
-              configuration.isPressed
-                ? Color(nsColor: .systemFill) : hovered ? Color(nsColor: .quaternarySystemFill) : .clear)
-        )
-        .contentShape(.rect(cornerRadius: 8))
-        .onHover { hovered = $0 }
-    }
-  }
-}
+/// 28 high, 10 in, the shared hover and press states.
+private let taskPaneButtonStyle = StateButtonStyle(
+  shape: .rounded(8), inset: EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10), minHeight: 28)

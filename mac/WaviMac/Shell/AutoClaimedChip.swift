@@ -38,7 +38,7 @@ struct AutoClaimedChip: View {
       .font(.system(size: 13))
       .padding(.horizontal, 8)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(StateButtonStyle(bleed: EdgeInsets(top: 3, leading: 0, bottom: 3, trailing: 0)))
     .help(Text("自动领取的 issue · 点击看详情"))
   }
 }

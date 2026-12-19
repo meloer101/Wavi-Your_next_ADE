@@ -395,7 +395,7 @@ private struct PlanUsageChip: View {
       .monospacedDigit()
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateText)
     .accessibilityLabel(
       Text(
         verbatim: bar.exhausted

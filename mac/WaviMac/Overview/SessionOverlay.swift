@@ -174,7 +174,7 @@ struct SessionOverlay: View {
           } label: {
             Label("并排", systemImage: "rectangle.split.2x1").labelStyle(.titleAndIcon)
           }
-          .buttonStyle(.borderless)
+          .buttonStyle(.stateText)
           .font(.system(size: 12))
           .help(Text("并排添加会话"))
         }
@@ -183,7 +183,7 @@ struct SessionOverlay: View {
         } label: {
           Image(systemName: "arrow.up.right.square")
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.stateIcon)
         .help(Text("进入会话"))
         .accessibilityLabel(Text("进入会话"))
         Button {
@@ -191,7 +191,7 @@ struct SessionOverlay: View {
         } label: {
           Image(systemName: "xmark")
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.stateIcon)
         .help(Text("关闭"))
         .accessibilityLabel(Text("关闭"))
       }
@@ -345,7 +345,7 @@ private struct OverlayPicker: View {
         Text("添加会话").font(.system(size: 13, weight: .semibold))
         Spacer()
         Button(action: cancel) { Image(systemName: "xmark") }
-          .buttonStyle(.borderless)
+          .buttonStyle(.stateIcon)
           .help(Text("取消"))
           .accessibilityLabel(Text("取消"))
       }
@@ -374,7 +374,7 @@ private struct OverlayPicker: View {
                 .frame(height: 30)
                 .contentShape(.rect)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.stateRow(radius: 8))
             }
           }
           .padding(6)

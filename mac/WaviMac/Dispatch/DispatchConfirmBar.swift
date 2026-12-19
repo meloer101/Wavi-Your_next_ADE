@@ -116,7 +116,7 @@ struct DispatchConfirmBar: View {
         .frame(height: 28)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateLine)
       .accessibilityAddTraits(expanded ? .isSelected : [])
       if expanded {
         Text(verbatim: shown.task)

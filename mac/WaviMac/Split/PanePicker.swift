@@ -33,7 +33,7 @@ struct PanePicker: View {
             .frame(width: 16, height: 16)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateIcon)
         .help(Text("取消这一格"))
         .accessibilityLabel(Text("取消这一格"))
       }
@@ -84,7 +84,7 @@ struct PanePicker: View {
                   .background(.primary.opacity(moved && index == at ? 0.11 : 0), in: .rect(cornerRadius: 8))
                   .contentShape(.rect)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.plain)  // plain: the row is highlighted under the pointer and the arrow keys alike
               .padding(.horizontal, 10)
               .onHover { inside in
                 if inside {

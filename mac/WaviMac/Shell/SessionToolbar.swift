@@ -337,7 +337,7 @@ struct SessionTabBar: View {
         .frame(width: 32, height: 32)
         .contentShape(.circle)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .background(MenuAnchor(box: anchor))
     .fixedSize()
     .disabled(store.newTabRequest(like: selection) == nil && !store.isPreview)
@@ -503,7 +503,7 @@ private struct SessionTab: View {
       }
       .contentShape(.capsule)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .overlay(alignment: .leading) {
       if hovering {
         Button {
@@ -514,7 +514,7 @@ private struct SessionTab: View {
             .frame(width: 16, height: 16)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateIcon)
         .padding(.leading, 10)
         .help(Text("关闭会话"))
         .accessibilityLabel(Text("关闭会话"))

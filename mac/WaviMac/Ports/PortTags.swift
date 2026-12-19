@@ -48,7 +48,7 @@ private struct PortTag: View {
         .background(.primary.opacity(hovered ? 0.08 : 0), in: .rect(cornerRadius: 4))
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.plain)  // plain: the tag draws its own hover; it is 16 high, too small for a pane
     .onHover { hovered = $0 }
     .help(Text(verbatim: (port.label.isEmpty ? "" : "\(port.label) · ") + url))
     .accessibilityLabel(Text("打开 \(url)"))

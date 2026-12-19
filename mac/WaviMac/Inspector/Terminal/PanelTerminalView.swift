@@ -74,7 +74,7 @@ private struct PanelTerminalTab: View {
           .frame(maxHeight: .infinity)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.plain)  // plain: the tab around it draws its hover (StatePane)
       .accessibilityAddTraits(active ? [.isSelected] : [])
       Button(action: close) {
         Image(systemName: "xmark")
@@ -82,7 +82,7 @@ private struct PanelTerminalTab: View {
           .frame(width: 12, height: 12)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(StateButtonStyle(minSide: 18))
       .help(Text("关闭终端"))
       .accessibilityLabel(Text("关闭终端"))
       // Its place is kept, so a hovered tab never grows.
@@ -92,7 +92,13 @@ private struct PanelTerminalTab: View {
     .padding(.leading, 10)
     .padding(.trailing, 6)
     .frame(maxWidth: 200, minHeight: 26, maxHeight: 26)
-    .background(active ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 6))
+    .background {
+      if active {
+        RoundedRectangle(cornerRadius: 6).fill(.fill.secondary)
+      } else if hovered {
+        StatePane(shape: .rounded(6))
+      }
+    }
     .onHover { hovered = $0 }
   }
 }
@@ -112,7 +118,7 @@ struct PanelTerminalNew: View {
         .frame(minWidth: 16, minHeight: 24)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .help(Text("新建终端"))
     .accessibilityLabel(Text("新建终端"))
   }

@@ -383,7 +383,7 @@ private struct BarButton: View {
         .frame(width: 17, height: 24)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .disabled(disabled)
     .help(Text(title))
     .accessibilityLabel(Text(title))
@@ -418,7 +418,7 @@ private struct PortRow: View {
                 .background(selected ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 4))
                 .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(StateButtonStyle(shape: .rounded(4)))
             .help(Text("打开 \(ListeningPorts.url(port))"))
             .accessibilityAddTraits(selected ? .isSelected : [])
           }
@@ -515,7 +515,9 @@ private struct ConsoleRow: View {
             // A faint lift off the panel (Figma 145A: #18 on #131313, #F3 on #F8F8F8).
             .background(Color(nsColor: Self.sendFill), in: .rect(cornerRadius: 6))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(
+          StateButtonStyle(shape: .rounded(8), bleed: EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2))
+        )
         .disabled(sent)
         .help(Text("把错误放进终端的输入行，确认后按回车发送"))
       }

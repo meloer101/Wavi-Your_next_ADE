@@ -313,7 +313,7 @@ struct GitHubBoardPage: View {
         .font(.system(size: 13))
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateLine)
       .accessibilityAddTraits(.isHeader)
       .accessibilityValue(isFolded ? Text("已折叠") : Text("已展开"))
       if !isFolded && !off {
@@ -441,7 +441,7 @@ private struct GitHubRow: View {
         }
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.plain)  // plain: the whole row draws its hover (StatePane)
       .help(Text(verbatim: item.title))
       if let linked {
         let awaiting = claimed?.state == .awaiting
@@ -455,7 +455,7 @@ private struct GitHubRow: View {
           }
           .frame(maxWidth: 160, alignment: .trailing)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateText)
         .help(Text("进入会话"))
       } else if claimed?.state == .queued {
         // Claimed, waiting for a free slot (Figma 146C): a hollow glyph and 排队 where the session goes.
@@ -470,13 +470,13 @@ private struct GitHubRow: View {
     .font(.system(size: 13))
     .padding(.horizontal, 6)
     .frame(height: 28)
-    .background(
-      RoundedRectangle(cornerRadius: 6)
-        .fill(
-          selected
-            ? Color(nsColor: .selectedContentBackgroundColor).opacity(0.18)
-            : hovered ? Color(nsColor: .quaternarySystemFill) : .clear)
-    )
+    .background {
+      if selected {
+        RoundedRectangle(cornerRadius: 6).fill(Color(nsColor: .selectedContentBackgroundColor).opacity(0.18))
+      } else if hovered {
+        StatePane(shape: .rounded(6))
+      }
+    }
     .onHover { hovered = $0 }
   }
 

@@ -107,7 +107,7 @@ private struct ActionIcon: View {
     Button(action: action) {
       Image(systemName: symbol).font(.system(size: 12)).frame(width: 18, height: 18).contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .foregroundStyle(.secondary)
     .help(Text(label))
     .accessibilityLabel(Text(label))
@@ -206,7 +206,7 @@ private struct VersionSwitch: View {
       Image(systemName: symbol).font(.system(size: 9, weight: .semibold)).frame(width: 16, height: 16)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .foregroundStyle(.secondary)
     .help(Text(label))
     .accessibilityLabel(Text(label))
@@ -279,7 +279,7 @@ private struct FoldedBubble: View {
           .foregroundStyle(.secondary)
           .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateText)
       }
     }
     .padding(.vertical, 8)
@@ -374,7 +374,7 @@ struct ImageRow: View {
         } label: {
           Thumbnail(path: path, size: square ? 64 : Thumbnail.chatHeight, natural: !square, edge: ChatCard.edge)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.plain)  // plain: the thumbnail fills the button; it opens the image preview
         .help(Text(verbatim: (path as NSString).lastPathComponent))
       }
     }
