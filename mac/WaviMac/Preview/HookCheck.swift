@@ -154,6 +154,10 @@
           && NSApp.dockTile.badgeLabel ?? "" == StatusRules.badgeLabel(badge) && notices == (unread ? 2 : 0),
         "glyph \(status.live(id).glyph), expected \(expected), reply \(status.state(id)?.lastReply ?? "none"), "
           + "badge \(status.badge), notifications \(notices)")
+      let kept = await wait(seconds: 5) { store.session(id)?.lastReply == "all done" }
+      check(
+        "the last reply is saved with the session, so its sidebar line survives a relaunch (PRD v1.360)", kept,
+        "workspace reply \(store.session(id)?.lastReply ?? "none")")
       let printed = await wait(seconds: 5) { screen().contains(marker) }
       check("the terminal shows the agent's output", printed, "screen has the marker: \(printed)")
       await store.flush()

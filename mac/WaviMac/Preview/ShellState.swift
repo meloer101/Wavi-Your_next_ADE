@@ -117,10 +117,12 @@ struct SessionRowState: Identifiable, Equatable, Sendable {
   /// The worktree's tabs (the row stands for all of them, PRD v1.296) and who dispatched each (PRD F21).
   var tabs: [String] = []
   var dispatchedBy: [String: String] = [:]
-  /// Opened by a 定时任务 (PRD F24): the second line reads `定时 · <branch>` (Figma 142K).
+  /// Opened by a 定时任务 (PRD F24): the third line reads `定时 · <worktree>` (Figma 142K, 164A).
   var scheduled = false
-  /// Its project's leader (PRD F21 v1.198): the second line reads `leader · <branch>` (Figma 148C).
+  /// Its project's leader (PRD F21 v1.198): the third line reads `leader · <worktree>` (Figma 148C, 164A).
   var leader = false
+  /// Its worktree is the project's main checkout: the third line names the branch, not the folder (the project's name).
+  var mainCheckout = false
   /// In the store's sidebar model (`WorkspaceStore.sidebar`): the worktree the row stands for and each of its tabs as
   /// a row of its own, in tab order. The model's row is its first tab and does not change when another tab is shown;
   /// the sidebar draws the member its worktree shows (`WorkspaceStore.shownRow`), so a switch reruns that row only

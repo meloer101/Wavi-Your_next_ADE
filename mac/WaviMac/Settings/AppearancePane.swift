@@ -189,6 +189,7 @@ struct AppearancePane: View {
   @AppStorage(ChatWeight.key) private var chatWeight = AppSettings.defaults.appearance.chat.fontWeight
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   @AppStorage("appearance.screenReader") private var screenReader = AppSettings.defaults.appearance.screenReader
+  @AppStorage(SessionRowDetails.key) private var sessionDetails = true
   @State private var fonts = FontLists.empty
 
   var body: some View {
@@ -269,6 +270,11 @@ struct AppearancePane: View {
             ],
             selection: chatWidth.rawValue, width: Self.numberWidth
           ) { chatWidth = AppSettings.ChatWidth(rawValue: $0) ?? chatWidth }
+        }
+      }
+      SettingsGroup(title: "侧栏") {
+        SettingsRow(label: "会话显示 worktree 和时间") {
+          Toggle("会话显示 worktree 和时间", isOn: $sessionDetails).toggleStyle(.switch)
         }
       }
       SettingsGroup(title: "辅助功能") {
