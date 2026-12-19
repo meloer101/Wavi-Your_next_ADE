@@ -245,6 +245,7 @@ func receiptText(_ prompt: RemotePrompt, decision: String?, onPhone: Bool) -> St
   let subject = prompt.kind == "permission" ? (prompt.summary ?? "") : (prompt.questions?.first?.question ?? "")
   // Whole phrases: the word order differs between languages.
   if prompt.kind != "permission" {
+    if onPhone && decision == "skip" { return String(localized: "在这台手机上跳过 · \(subject)") }
     return onPhone ? String(localized: "在这台手机上回答 · \(subject)") : String(localized: "在 Mac 上回答 · \(subject)")
   }
   if !onPhone { return String(localized: "在 Mac 上处理 · \(subject)") }

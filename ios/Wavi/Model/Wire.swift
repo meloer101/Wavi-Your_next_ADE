@@ -641,8 +641,14 @@ enum PhoneCommand: Sendable {
   /// / 命令 (Figma C4): `{ items: [RemoteCommand] }`, empty for a terminal session.
   case commands(session: String)
 
-  /// A permission answer's decision (for the receipt it leaves).
-  var decision: String? { if case .permission(_, let d, _) = self { return d } else { return nil } }
+  /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
+  var decision: String? {
+    switch self {
+    case .permission(_, let d, _): d
+    case .answer(_, let answers) where answers.isEmpty: "skip"
+    default: nil
+    }
+  }
 
   var fields: [String: JSONValue] {
     switch self {

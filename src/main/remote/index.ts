@@ -349,6 +349,8 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
       return answer && answerGuiPrompt(gui.sessionId, answer) ? { ok: true } : remoteFail(pickLang(M).handled)
     }
     case 'answer': {
+      // 跳过 (no answers) came after the Electron app froze.
+      if (Object.keys(request.answers).length === 0) return remoteFail(pickLang(M).nativeOnly)
       const gui = guiPrompts.get(request.prompt)
       if (gui) {
         const answer = questionAnswer(gui.prompt, request.answers)

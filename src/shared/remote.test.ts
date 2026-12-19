@@ -98,7 +98,7 @@ describe('parsePhoneRequest', () => {
     expect(parsePhoneRequest({ id: 1, type: 'permission', prompt: 'a:req.1/a b', decision: 'allow-once' })).toBeNull()
     expect(parsePhoneRequest({ id: 1, type: 'permission', prompt: `${'x'.repeat(200)}:0`, decision: 'allow-once' })).toBeNull()
     expect(parsePhoneRequest({ id: 1, type: 'plan', prompt: '', decision: 'approve-auto' })).toBeNull()
-    expect(parsePhoneRequest({ id: 1, type: 'answer', prompt: 'p', answers: {} })).toBeNull()
+    expect(parsePhoneRequest({ id: 1, type: 'answer', prompt: 'p', answers: {} })).toEqual({ id: 1, type: 'answer', prompt: 'p', answers: {} })
     expect(parsePhoneRequest({ id: 1, type: 'new-session', project: 'p', workdir: 'worktree', agent: 'bash' })).toBeNull()
     expect(parsePhoneRequest({ id: 1, type: 'new-session', project: 'p', workdir: 'worktree', agent: 'claude', branch: 'a b' })).toBeNull()
   })

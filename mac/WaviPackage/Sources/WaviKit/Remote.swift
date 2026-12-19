@@ -489,7 +489,8 @@ extension Remote {
   }
 
   static func answers(_ raw: OrderedJSON?) -> JSRecord<String>? {
-    guard let a = raw?.object, (1...Limits.answers).contains(a.count) else { return nil }
+    // None at all is 跳过 (Figma C10): the whole question set goes unanswered, as the desktop card's 跳过.
+    guard let a = raw?.object, a.count <= Limits.answers else { return nil }
     var out = JSRecord<String>()
     for (question, answer) in a.entries {
       guard let q = RemoteCheck.text(.string(question), Limits.answerChars), !q.isEmpty,

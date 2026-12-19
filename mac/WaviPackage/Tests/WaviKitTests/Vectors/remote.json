@@ -921,7 +921,12 @@
         "prompt": "p",
         "answers": {}
       },
-      "out": null
+      "out": {
+        "id": 1,
+        "type": "answer",
+        "prompt": "p",
+        "answers": {}
+      }
     },
     {
       "input": {

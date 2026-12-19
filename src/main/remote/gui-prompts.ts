@@ -65,11 +65,13 @@ const questionKey = (text: string): string => text.trim().slice(0, REMOTE_LIMITS
 
 /**
  * The phone's answers (question text → the chosen label) as a `GuiAnswer`: every open question must have one (the phone's
- * sheet sends them all), and the keys are compared trimmed, as a question written with surrounding whitespace still
+ * sheet sends them all), or none at all (跳过), and the keys are compared trimmed, as a question written with surrounding whitespace still
  * matches. The answer goes back keyed by the question's own text. Every driver reads its answers by that text.
  */
 export function questionAnswer(prompt: GuiPrompt, answers: Record<string, string>): GuiAnswer | null {
   if (prompt.kind !== 'question' || prompt.questions.length === 0) return null
+  // 跳过 (Figma C10): no answers at all, as the desktop card's 跳过 answers none.
+  if (Object.keys(answers).length === 0) return { kind: 'question', id: prompt.id, answers: {} }
   const known = new Map(prompt.questions.map((q) => [questionKey(q.question), q.question]))
   const kept: Record<string, string> = {}
   for (const [key, answer] of Object.entries(answers)) {

@@ -362,6 +362,7 @@ export type PhoneCommand =
    */
   | { type: 'plan'; prompt: string; decision: 'keep-planning' | 'approve-ask' | 'approve-auto'; message?: string }
   /** AskUserQuestion: question text → the chosen label (or what the user wrote). */
+  /** No answers at all is 跳过: the whole question set goes unanswered (Figma C10, as the desktop card's 跳过). */
   | { type: 'answer'; prompt: string; answers: Record<string, string> }
   | { type: 'new-session-info'; project: string }
   /** The agent's models for 新建会话's 模型 row (RemoteAgentModels; none for an agent that runs only in a terminal). */
@@ -497,7 +498,8 @@ function answers(raw: unknown): Record<string, string> | null {
   const a = record(raw)
   if (!a) return null
   const entries = Object.entries(a)
-  if (entries.length === 0 || entries.length > REMOTE_LIMITS.answers) return null
+  // None at all is 跳过 (Figma C10): the whole question set goes unanswered, as the desktop card's 跳过.
+  if (entries.length > REMOTE_LIMITS.answers) return null
   const out: Record<string, string> = {}
   for (const [question, answer] of entries) {
     const q = cleanText(question, REMOTE_LIMITS.answerChars)

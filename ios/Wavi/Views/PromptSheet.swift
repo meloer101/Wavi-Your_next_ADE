@@ -312,7 +312,8 @@ struct PlanAsk: View {
 }
 
 /// Figma C10: one question at a time — 等你回答 · 1/2, the question, its options in one grouped list (其他 is a field of its
-/// own: typing in it picks it), whose question it is, then 上一题 and 下一题; the last one's button sends every answer.
+/// own: typing in it picks it), whose question it is, then 跳过 and 下一题; the last one's button sends every answer.
+/// 跳过 answers none of them, as the desktop card's 跳过: a GUI session's agent is told so, a terminal's call declined.
 struct QuestionAsk: View {
   let prompt: RemotePrompt
   @Binding var error: String?
@@ -321,7 +322,7 @@ struct QuestionAsk: View {
   @State private var chosen: [Int: [String]] = [:]
   @State private var other: [Int: String] = [:]
   @State private var page = 0
-  @State private var busy = false
+  @State private var busy: String?
   private static let otherKey = "\u{0}other"
 
   var body: some View {
@@ -342,15 +343,15 @@ struct QuestionAsk: View {
       if prompt.answerable {
         if let error { Notice(tone: .danger, message: error) }
         HStack(spacing: 8) {
-          if index > 0 {
-            Button("上一题") { page = index - 1 }.buttonStyle(.wavi(tinted: true)).disabled(busy)
-          }
+          Button { send(questions, skip: true) } label: { busyLabel(String(localized: "跳过"), busy: busy == "skip", primary: false) }
+            .buttonStyle(.wavi(tinted: true))
+            .disabled(busy != nil)
           if index < questions.count - 1 {
             Button("下一题") { page = index + 1 }.buttonStyle(.wavi(primary: true)).disabled(answer(index) == nil)
           } else {
-            Button { submit(questions) } label: { busyLabel(String(localized: "提交"), busy: busy, primary: true) }
+            Button { send(questions, skip: false) } label: { busyLabel(String(localized: "提交"), busy: busy == "submit", primary: true) }
               .buttonStyle(.wavi(primary: true))
-              .disabled(busy || !questions.indices.allSatisfy { answer($0) != nil })
+              .disabled(busy != nil || !questions.indices.allSatisfy { answer($0) != nil })
           }
         }
       } else {
@@ -359,13 +360,13 @@ struct QuestionAsk: View {
     }
   }
 
-  private func submit(_ questions: [AgentQuestion]) {
-    busy = true
+  private func send(_ questions: [AgentQuestion], skip: Bool) {
+    busy = skip ? "skip" : "submit"
     error = nil
     Task {
-      let answers = Dictionary(questions.enumerated().map { ($0.element.question, answer($0.offset) ?? "") }, uniquingKeysWith: { a, _ in a })
+      let answers = skip ? [:] : Dictionary(questions.enumerated().map { ($0.element.question, answer($0.offset) ?? "") }, uniquingKeysWith: { a, _ in a })
       let result = await model.answer(prompt, .answer(prompt: prompt.id, answers: answers))
-      busy = false
+      busy = nil
       if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
     }
   }

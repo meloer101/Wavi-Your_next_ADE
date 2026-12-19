@@ -62,6 +62,14 @@ enum PermissionBody {
     return wrap(.object(JSONObject(behavior)))
   }
 
+  /// An AskUserQuestion the user skipped on the phone: declined without stopping the agent.
+  static let skipped = wrap(
+    .object(
+      JSONObject([
+        ("behavior", .string("deny")), ("message", .string("The user skipped these questions in Wavi.")),
+        ("interrupt", .bool(false)),
+      ])))
+
   /// An AskUserQuestion answered outside the TUI (bridge.ts `answerQuestion`): allowed with the call's input plus
   /// `answers`, which maps each question's text to the chosen label (or what the user wrote).
   static func answers(input: [String: JSONValue], answers: [(String, String)]) -> String {

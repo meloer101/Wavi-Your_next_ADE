@@ -225,6 +225,24 @@ private func sameJSON(_ a: String?, _ b: String) -> Bool {
     #expect(!h.relay.answer(question.id, answers: [("x", "y")]))
   }
 
+  /// The phone's 跳过 (Figma C10): the held call is declined, as Esc in the TUI declines it, and the agent goes on.
+  @Test func aHeldQuestionSkippedIsDeclined() throws {
+    let h = Harness()
+    h.send("PreToolUse", Fixture.preQuestion)
+    guard case .question(let question)? = h.prompts.first else {
+      Issue.record("no question prompt")
+      return
+    }
+    let reply = h.send("PermissionRequest", Fixture.permissionQuestion)
+    #expect(h.relay.answer(question.id, answers: []))
+    #expect(
+      reply.status == 200
+        && reply.body
+          == #"{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"deny","message":"The user skipped these questions in Wavi.","interrupt":false}}}"#
+    )
+    #expect(h.resolutions == [PromptResolution(id: question.id, sessionId: "s1", by: .gui)])
+  }
+
   @Test func aHeldQuestionNobodyAnswersLetsGoEmpty() {
     let h = Harness()
     h.send("PreToolUse", Fixture.preQuestion)
