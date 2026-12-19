@@ -1,7 +1,8 @@
-// 首次打开 · 扫码配对 (Figma 63A1–63A6): scan the QR code 设置 · 手机 shows on the Mac, or type its address and pairing
-// code (the PAKE in Net/Crypto.swift brings the Mac's key then). Pairing and failures show as a notice under the
-// viewfinder; without the camera, 打开设置 comes first. Opened with an offer (a `wavi://pair` link from elsewhere), it asks
-// which Mac first and says when that replaces the current pairing.
+// 首次打开 · 扫码配对 (PRD F22 v1.354, Figma A1 `2652:2617`, A2 `2652:2648`, A3 `2652:2786`): the camera fills the screen;
+// scan the QR code 设置 · 手机 shows on the Mac, or type its address and pairing code (the PAKE in Net/Crypto.swift brings
+// the Mac's key then). The line under the title says what is going on — pairing, a failure, why there is no camera —
+// and 打开设置 comes in when the camera was refused. Typed in, a failure is written under the box it is about. Opened with
+// an offer (a `wavi://pair` link from elsewhere), it asks which Mac first and says when that replaces the current pairing.
 import AVFoundation
 import SwiftUI
 
@@ -11,8 +12,10 @@ struct PairView: View {
   @Binding var offer: PairingOffer?
   /// The Mac paired now, which a confirmed offer replaces.
   var replacing: String?
+  /// Opens with 输入配对码 up (WaviTests/ShellShots draws A2 this way).
+  var startTyping = false
   @State private var busy = false
-  @State private var error: String?
+  @State private var error: PairError?
   @State private var typing = false
   @State private var address = ""
   @State private var code = ""
@@ -24,43 +27,50 @@ struct PairView: View {
   /// No camera picture: `denied` when access was refused (打开设置 helps), otherwise there is no camera.
   @State private var cameraBlocked = false
   @State private var cameraDenied = false
+  @State private var torch = false
+  private let hasTorch = AVCaptureDevice.default(for: .video)?.hasTorch == true
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      Text("扫描 Mac 上的二维码").font(.ui(.title2)).foregroundStyle(Color.textPrimary)
-      Spacer(minLength: 24)
-      ZStack {
-        Color.bgGrouped
-        QRScanner(onCode: { scanned($0) }, onBlocked: { denied in cameraBlocked = true; cameraDenied = denied })
-        Viewfinder().stroke(Color.textPrimary, style: StrokeStyle(lineWidth: 3, lineCap: .round)).padding(12).opacity(cameraBlocked ? 0.3 : 1)
-      }
-      .aspectRatio(1, contentMode: .fit)
-      .frame(maxWidth: 280)
-      .clipShape(RoundedRectangle(cornerRadius: Metric.radiusGroup))
-      .frame(maxWidth: .infinity)
-      Group {
-        if busy && !typing {
-          Notice(tone: .info, message: pairingWith.map { String(localized: "正在和 \($0) 配对") } ?? String(localized: "正在配对"))
-        } else if let error, !typing {
-          Notice(tone: .danger, message: error)
-        } else {
-          Color.clear.frame(height: 44)
+    ZStack {
+      LinearGradient(colors: [Color(white: 0.16), Color(white: 0.27)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+      QRScanner(torch: torch, onCode: { scanned($0) }, onBlocked: { denied in cameraBlocked = true; cameraDenied = denied })
+        .ignoresSafeArea()
+      VStack(spacing: 0) {
+        VStack(spacing: 6) {
+          Text("扫描 Mac 上的二维码").font(.ui(.title3, medium: true)).foregroundStyle(.white)
+          status
         }
-      }
-      .padding(.top, 24)
-      Spacer(minLength: 24)
-      VStack(spacing: 8) {
-        if cameraDenied {
-          Button("打开设置") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }.buttonStyle(.wavi(primary: true))
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 32)
+        .padding(.top, 72)
+        Spacer()
+        RoundedRectangle(cornerRadius: 32, style: .continuous)
+          .stroke(.white, lineWidth: 3)
+          .frame(width: 200, height: 200)
+          .opacity(cameraBlocked ? 0.3 : 1)
+        Spacer()
+        HStack(spacing: 12) {
+          if cameraDenied {
+            Button("打开设置") { if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) } }
+              .buttonStyle(.glassProminent)
+          }
+          Button { error = nil; typing = true } label: { Label("输入配对码", systemImage: "keyboard") }
+            .buttonStyle(.glass)
+            .disabled(busy)
+          if hasTorch && !cameraBlocked {
+            Button { torch.toggle() } label: { Image(systemName: torch ? "flashlight.on.fill" : "flashlight.off.fill") }
+              .buttonStyle(.glass)
+              .buttonBorderShape(.circle)
+              .accessibilityLabel(torch ? String(localized: "关手电筒") : String(localized: "开手电筒"))
+          }
         }
-        Button("输入配对码") { error = nil; typing = true }.buttonStyle(.wavi).disabled(busy)
+        .controlSize(.large)
+        .padding(.bottom, 32)
       }
     }
-    .padding(.horizontal, 24)
-    .padding(.top, 40)
-    .padding(.bottom, 16)
-    .background(Color.bgApp)
+    .environment(\.colorScheme, .dark)
     .sheet(isPresented: $typing) { typed }
+    .onAppear { if startTyping { typing = true } }
     // Another link opened: ask about that one.
     .onChange(of: offer?.code) { asked = false }
     .alert(offer.map { String(localized: "和「\($0.name)」配对？") } ?? "", isPresented: Binding(get: { offer != nil && !asked }, set: { if !$0 && !asked { offer = nil } }), presenting: offer) { offer in
@@ -75,45 +85,68 @@ struct PairView: View {
     }
   }
 
+  /// The line under the title: where the code is on the Mac, or what is going on now.
+  @ViewBuilder private var status: some View {
+    if busy && !typing {
+      Text(pairingWith.map { String(localized: "正在和 \($0) 配对") } ?? String(localized: "正在配对")).font(.ui(.footnote)).foregroundStyle(.white.opacity(0.7))
+    } else if let error, !typing {
+      Text(error.message).font(.ui(.footnote)).foregroundStyle(Color.noticeDanger)
+    } else if cameraBlocked {
+      Text(cameraDenied ? String(localized: "在设置里允许 Wavi 使用相机，或者输入配对码") : String(localized: "这台设备没有相机，输入配对码")).font(.ui(.footnote)).foregroundStyle(.white.opacity(0.7))
+    } else {
+      Text("Wavi · 设置 · 手机").font(.ui(.footnote)).foregroundStyle(.white.opacity(0.7))
+    }
+  }
+
   private var typed: some View {
     let url = Link.addressURL(address, defaultPort: Shared.data.pairing.defaultPort)
     let bare = code.uppercased().filter { $0.isLetter || $0.isNumber }
     return VStack(alignment: .leading, spacing: 16) {
-      Text("输入配对码").font(.ui(.title2)).foregroundStyle(Color.textPrimary)
-      field(String(localized: "Mac 的地址")) {
+      HStack {
+        Text("输入配对码").font(.ui(.title3, medium: true)).foregroundStyle(Color.textPrimary)
+        Spacer()
+        Button { typing = false } label: { Image(systemName: "xmark") }
+          .buttonStyle(.glass)
+          .buttonBorderShape(.circle)
+          .accessibilityLabel("关闭")
+          .disabled(busy)
+      }
+      field(String(localized: "Mac 的地址"), error: error?.field == .address ? error : nil) {
         TextField("100.101.1.2", text: $address).font(.mono()).keyboardType(.URL)
       }
-      field(String(localized: "配对码")) {
-        TextField("4KX-92Q", text: $code).font(.mono(.title2)).textInputAutocapitalization(.characters)
+      field(String(localized: "配对码"), error: error?.field == .code ? error : nil) {
+        TextField("4KX-92Q", text: $code).font(.mono()).textInputAutocapitalization(.characters)
           .onChange(of: code) { _, now in
             let letters = now.uppercased().filter { $0.isLetter || $0.isNumber }
             if letters.count == 6, now != "\(letters.prefix(3))-\(letters.suffix(3))" { code = "\(letters.prefix(3))-\(letters.suffix(3))" }
           }
       }
-      if let error { Notice(tone: .danger, message: error) }
+      if let error, error.field == nil { Text(error.message).font(.ui(.footnote)).foregroundStyle(Color.noticeDanger) }
       Button {
         guard let url else { return }
         run { try await Link.pair(url: url, rawCode: bare, phoneName: AppModel.phoneName) }
       } label: {
-        if busy { Spinner(color: .solidOn) } else { Text("配对") }
+        Group { if busy { ProgressView() } else { Text("配对") } }.frame(maxWidth: .infinity)
       }
-      .buttonStyle(.wavi(primary: true))
+      .buttonStyle(.glassProminent)
+      .controlSize(.large)
       .disabled(url == nil || bare.count != 6 || busy)
     }
     .padding(.horizontal, 20)
-    .padding(.top, 24)
+    .padding(.top, 20)
     .padding(.bottom, 20)
     .presentationDetents([.medium])
     .interactiveDismissDisabled(busy)
   }
 
-  private func field(_ label: String, @ViewBuilder input: () -> some View) -> some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(label).font(.ui(.footnote, medium: true)).foregroundStyle(Color.textSecondary)
+  private func field(_ label: String, error: PairError?, @ViewBuilder input: () -> some View) -> some View {
+    VStack(alignment: .leading, spacing: 6) {
+      Text(label).font(.ui(.footnote)).foregroundStyle(Color.textSecondary)
       input().foregroundStyle(Color.textPrimary).autocorrectionDisabled().textInputAutocapitalization(.never)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
-        .background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
+        .padding(.horizontal, 14)
+        .frame(height: 44)
+        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      if let error { Text(error.message).font(.ui(.footnote)).foregroundStyle(Color.noticeDanger) }
     }
   }
 
@@ -121,7 +154,7 @@ struct PairView: View {
     guard !busy, handled != text else { return }
     handled = text
     guard let offer = Link.parseOffer(text) else {
-      error = String(localized: "这不是 Wavi 的配对二维码")
+      error = PairError(String(localized: "这不是 Wavi 的配对二维码"))
       return
     }
     pairingWith = offer.name
@@ -140,7 +173,7 @@ struct PairView: View {
         offer = nil
         if replacing != nil { dismiss() }
       } catch {
-        self.error = (error as? PairError)?.message ?? String(localized: "配对没有成功")
+        self.error = (error as? PairError) ?? PairError(String(localized: "配对没有成功"))
         handled = nil
         pairingWith = nil
       }
@@ -149,24 +182,10 @@ struct PairView: View {
   }
 }
 
-/// The four rounded corners of the viewfinder.
-private struct Viewfinder: Shape {
-  func path(in rect: CGRect) -> Path {
-    var p = Path()
-    let arm: CGFloat = 38
-    let r: CGFloat = 16
-    for (corner, dx, dy) in [(CGPoint(x: rect.minX, y: rect.minY), 1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.minY), -1.0, 1.0), (CGPoint(x: rect.maxX, y: rect.maxY), -1.0, -1.0), (CGPoint(x: rect.minX, y: rect.maxY), 1.0, -1.0)] {
-      p.move(to: CGPoint(x: corner.x, y: corner.y + dy * arm))
-      p.addLine(to: CGPoint(x: corner.x, y: corner.y + dy * r))
-      p.addQuadCurve(to: CGPoint(x: corner.x + dx * r, y: corner.y), control: corner)
-      p.addLine(to: CGPoint(x: corner.x + dx * arm, y: corner.y))
-    }
-    return p
-  }
-}
-
-/// The back camera reading QR codes; a line of text where the picture would be when there is no camera or no access.
+/// The back camera reading QR codes, with its torch; without a camera or access it shows nothing and says so through
+/// `onBlocked`.
 struct QRScanner: UIViewControllerRepresentable {
+  var torch = false
   let onCode: (String) -> Void
   /// No camera access (or no camera): the screen offers 打开设置.
   var onBlocked: (_ denied: Bool) -> Void = { _ in }
@@ -181,6 +200,7 @@ struct QRScanner: UIViewControllerRepresentable {
   func updateUIViewController(_ controller: ScannerController, context: Context) {
     controller.onCode = onCode
     controller.onBlocked = onBlocked
+    controller.setTorch(torch)
   }
 
   final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsDelegate {
@@ -188,16 +208,25 @@ struct QRScanner: UIViewControllerRepresentable {
     var onBlocked: ((_ denied: Bool) -> Void)?
     private let session = AVCaptureSession()
     private var preview: AVCaptureVideoPreviewLayer?
+    private var camera: AVCaptureDevice?
+
+    func setTorch(_ on: Bool) {
+      guard let camera, camera.hasTorch, (camera.torchMode == .on) != on, (try? camera.lockForConfiguration()) != nil else { return }
+      camera.torchMode = on ? .on : .off
+      camera.unlockForConfiguration()
+    }
 
     override func viewDidLoad() {
       super.viewDidLoad()
       view.backgroundColor = .clear
+      // No camera (the simulator, some iPads): nothing to ask access for.
+      guard AVCaptureDevice.default(for: .video) != nil else {
+        DispatchQueue.main.async { self.onBlocked?(false) }
+        return
+      }
       AVCaptureDevice.requestAccess(for: .video) { granted in
         DispatchQueue.main.async {
-          if granted { self.setUp() } else {
-            self.say(String(localized: "在设置里允许 Wavi 使用相机，或者输入配对码"))
-            self.onBlocked?(true)
-          }
+          if granted { self.setUp() } else { self.onBlocked?(true) }
         }
       }
     }
@@ -215,10 +244,10 @@ struct QRScanner: UIViewControllerRepresentable {
 
     private func setUp() {
       guard let camera = AVCaptureDevice.default(for: .video), let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input) else {
-        say(String(localized: "这台设备没有相机，输入配对码"))
         onBlocked?(false)
         return
       }
+      self.camera = camera
       session.addInput(input)
       let output = AVCaptureMetadataOutput()
       guard session.canAddOutput(output) else { return }
@@ -232,19 +261,6 @@ struct QRScanner: UIViewControllerRepresentable {
       self.preview = preview
       let session = self.session
       DispatchQueue.global(qos: .userInitiated).async { session.startRunning() }
-    }
-
-    private func say(_ text: String) {
-      let label = UILabel()
-      label.text = text
-      label.numberOfLines = 0
-      label.textAlignment = .center
-      label.font = .preferredFont(forTextStyle: .subheadline)
-      label.adjustsFontForContentSizeCategory = true
-      label.textColor = .label
-      label.translatesAutoresizingMaskIntoConstraints = false
-      view.addSubview(label)
-      NSLayoutConstraint.activate([label.centerXAnchor.constraint(equalTo: view.centerXAnchor), label.centerYAnchor.constraint(equalTo: view.centerYAnchor), label.widthAnchor.constraint(equalToConstant: 220)])
     }
 
     nonisolated func metadataOutput(_ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection) {

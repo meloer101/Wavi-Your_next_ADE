@@ -107,7 +107,7 @@ private func firstScrollView(in view: UIView) -> UIScrollView? {
 }
 
 @Suite @MainActor struct ShellShots {
-  /// B1 with the accessory (RootView itself), B2 without the Mac, B4 with a query, F1 and F2; dark and light.
+  /// B1 with the accessory (RootView itself), B2 without the Mac, B4 with a query, F1 and F2, A1 and A2; dark and light.
   @Test func tabsListSearchAndSettings() async throws {
     UserDefaults.standard.set("sessions", forKey: "start.tab")
     for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
@@ -116,6 +116,8 @@ private func firstScrollView(in view: UIView) -> UIScrollView? {
       try await shot(Host { SearchView(query: "auth", board: board) }, style, named: "search-\(name)")
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
+      try await shot(PairView(offer: .constant(nil)), style, named: "pair-\(name)")
+      try await shot(PairView(offer: .constant(nil), startTyping: true), style, named: "pair-code-\(name)")
     }
   }
 }

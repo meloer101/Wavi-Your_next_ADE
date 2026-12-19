@@ -266,6 +266,7 @@ private func shot<V: View>(_ view: V, _ style: UIUserInterfaceStyle, named name:
         style, named: "pr-\(name)")
       try await shot(NavigationStack { NewSessionView(handoff: NewSessionView.Handoff(project: "p1", start: start), fixture: fixture) },
         style, named: "handoff-\(name)")
+      try await shot(NewSessionView(fixture: fixture), style, named: "new-session-\(name)")
       try await shot(ShotsTabs { BoardView(page: .constant(.github), fixture: BoardFixture(sessions: sessions, board: GitHubBoard(gh: "signed-out", projects: nil))) },
         style, named: "gh-signed-out-\(name)")
       var offline = BoardFixture(sessions: sessions)
