@@ -1,7 +1,7 @@
 // Debug builds only: `-WaviKeyCheck <out.json>` drives the GUI composer of the session shown from inside the app (keys
 // sent to the window, no system-wide input, the window need not be in front; pastes and drops through private
 // pasteboards, so your clipboard is never touched) and writes what each step did, then quits: typing does not redraw
-// the transcript, and lays out at the field's width; ⇧⏎ / ⌘⇧⏎ make a new line, ⏎ and ⌘⏎ send, ⌃⏎ does nothing, ⏎ while an input method composes does
+// the transcript, stands the caret in the middle of the text and lays out at the field's width; ⇧⏎ / ⌘⇧⏎ make a new line, ⏎ and ⌘⏎ send, ⌃⏎ does nothing, ⏎ while an input method composes does
 // not send; Esc stops a running turn and does nothing
 // otherwise; a paste of text and a picture together is text, a picture alone enables Paste and becomes a pasted file
 // (TIFF as PNG, JPEG as it is) that goes when taken
@@ -74,6 +74,11 @@
       check(
         "typing does not redraw the transcript", TranscriptView.drawn == drawn,
         "transcript drawn \(TranscriptView.drawn - drawn) times over 3 keys")
+      let caret = caretAndInk(editor)
+      check(
+        "the caret stands in the middle of the text it follows",
+        caret.map { abs($0.caret.midY - $0.ink.midY) <= 1 && $0.caret.minY <= $0.ink.minY } ?? false,
+        caret.map { "caret \($0.caret.minY)–\($0.caret.maxY), text \($0.ink.minY)–\($0.ink.maxY)" } ?? "not measured")
       let container = editor.textContainer?.containerSize.width ?? 0
       check(
         "typed text lays out at the field's width",
@@ -364,6 +369,26 @@
 
     private static func pastedFiles() -> Int {
       (try? FileManager.default.contentsOfDirectory(atPath: PastedImages.folder.path).count) ?? 0
+    }
+
+    /// The caret at the end of the text and the text's drawn rows, in the view's points (top down). The caret is the
+    /// rect the text view gives input methods for the insertion point, so the window need not be key.
+    private static func caretAndInk(_ view: NSTextView) -> (caret: NSRect, ink: NSRect)? {
+      guard let window = view.window, let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+        return nil
+      }
+      let end = NSRange(location: (view.string as NSString).length, length: 0)
+      let onScreen = view.firstRect(forCharacterRange: end, actualRange: nil)
+      let caret = view.convert(window.convertFromScreen(onScreen), from: nil)
+      view.cacheDisplay(in: view.bounds, to: bitmap)
+      let scale = CGFloat(bitmap.pixelsHigh) / view.bounds.height
+      // Only the text left of the caret: a caret drawn into the picture is not text.
+      let columns = 0..<max(0, Int((caret.minX - 1) * scale))
+      let rows = (0..<bitmap.pixelsHigh).filter { y in
+        columns.contains { (bitmap.colorAt(x: $0, y: y)?.alphaComponent ?? 0) > 0.3 }
+      }
+      guard let top = rows.first, let bottom = rows.last else { return nil }
+      return (caret, NSRect(x: 0, y: CGFloat(top) / scale, width: 1, height: CGFloat(bottom + 1 - top) / scale))
     }
 
     private static func composer(in view: NSView?) -> ComposerTextView? {
