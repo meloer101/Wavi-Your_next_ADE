@@ -127,9 +127,7 @@
       for (i, row) in data.rows.enumerated() {
         let y = CGFloat(i) * h
         nodes.append((CGPoint(x: GraphLines.laneX(row.col), y: y + GraphLines.mid), GraphLines.isTip(row)))
-        let segments = GraphLines.segments(
-          prev: i > 0 ? data.rows[i - 1] : nil, row: row, next: i + 1 < data.rows.count ? data.rows[i + 1] : nil)
-        for segment in segments {
+        for segment in GraphLines.segments(row) {
           let id = ends.count
           ends.append((i, CGPoint(x: segment.from.x, y: segment.from.y + y), id))
           ends.append((i, CGPoint(x: segment.to.x, y: segment.to.y + y), id))
