@@ -1,4 +1,4 @@
-// How a commit row's lanes are drawn (Figma 163A, PRD v1.359): rows 26 high, lanes 12 apart from 8, lines 2 wide,
+// How a commit row's lanes are drawn (Figma 163A, PRD v1.358): rows 26 high, lanes 12 apart from 8, lines 2 wide,
 // nodes 8 (a merge's 6); a branch tip (nothing above leads into it) is a ring. Every line crosses a row boundary
 // vertically in its own column; a line that joins another column turns there with a quarter arc of radius 6 and runs
 // level at mid-row into the node (VS Code's graph), and a lane that slides one column left bends with two such arcs.
