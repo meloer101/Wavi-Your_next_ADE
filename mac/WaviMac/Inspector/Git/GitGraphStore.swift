@@ -69,8 +69,6 @@ struct GraphData: Equatable, Sendable {
   /// Row of each commit hash.
   var index: [String: Int]
   var lanes: LaneState
-  /// Lane columns the text column is aligned to: the first page's widest row (a wider row later shifts only itself).
-  var columns: Int
   var hasMore: Bool
   var pills: [String: [GraphPill]]
   /// Refs, worktrees, HEAD, real paths and signature of the first page.
@@ -93,7 +91,6 @@ struct GraphData: Equatable, Sendable {
     for (i, commit) in page.commits.enumerated() { index[commit.hash] = offset + i }
     self.index = index
     lanes = laid.state
-    columns = previous?.columns ?? max(1, laid.rows.prefix(GitLog.graphPageSize).map(\.width).max() ?? 1)
     hasMore = page.hasMore
     refs = previous?.refs ?? page.refs
     worktrees = previous?.worktrees ?? page.worktrees
@@ -118,7 +115,6 @@ struct GraphData: Equatable, Sendable {
     rows = laid.rows
     index = Dictionary(uniqueKeysWithValues: commits.enumerated().map { ($1.hash, $0) })
     lanes = laid.state
-    columns = max(1, laid.rows.map(\.width).max() ?? 1)
     hasMore = false
     self.pills = pills
     refs = []

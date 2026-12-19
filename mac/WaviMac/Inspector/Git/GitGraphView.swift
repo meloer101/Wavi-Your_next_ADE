@@ -153,14 +153,19 @@ struct GraphList: View {
 
   /// Ask for the next page this many rows before the end (GraphView.tsx PREFETCH_ROWS).
   static let prefetchRows = 60
+  /// Rows the text column is aligned to before the list reports which rows show (more than a tall panel holds).
+  static let firstScreenRows = 40
 
   @State private var position = ScrollPosition(idType: String.self)
   @State private var atTop = true
   @State private var placed = false
   @State private var width: CGFloat = 296
+  /// Lane columns the rows in view draw in; the text column follows them (Figma 163A).
+  @State private var visibleColumns: Int?
 
   var body: some View {
-    let textLeft = GraphLines.textLeft(data.columns)
+    let columns = visibleColumns ?? data.rows.prefix(Self.firstScreenRows).map(\.width).max() ?? 1
+    let textLeft = GraphLines.textLeft(columns)
     TimelineView(.everyMinute) { timeline in
       let now = timeline.date.timeIntervalSince1970
       ScrollView {
@@ -168,9 +173,8 @@ struct GraphList: View {
           ForEach(data.commits, id: \.hash) { commit in
             let i = data.index[commit.hash] ?? 0
             CommitRow(
-              commit: commit, prev: i > 0 ? data.rows[i - 1] : nil, row: data.rows[i],
-              next: i + 1 < data.rows.count ? data.rows[i + 1] : nil,
-              textLeft: max(textLeft, GraphLines.textLeft(data.rows[i].width)), width: width,
+              commit: commit, row: data.rows[i], textLeft: max(textLeft, GraphLines.textLeft(data.rows[i].width)),
+              width: width,
               pills: data.pills[commit.hash] ?? [], worktrees: data.worktrees,
               age: GraphAge.text(now - Double(commit.time)), root: root
             )
@@ -187,6 +191,11 @@ struct GraphList: View {
           }
         }
         .scrollTargetLayout()
+        .animation(.easeOut(duration: 0.2), value: textLeft)
+      }
+      .onScrollTargetVisibilityChange(idType: String.self, threshold: 0.01) { hashes in
+        let widths = hashes.compactMap { data.index[$0].map { data.rows[$0].width } }
+        visibleColumns = widths.max()
       }
       .scrollPosition($position, anchor: .top)
       .scrollIndicators(.automatic)
@@ -221,9 +230,7 @@ struct GraphList: View {
 /// One commit (Figma 138H Commit Row): lanes, ref pills, the subject and the age, 6 apart.
 private struct CommitRow: View {
   let commit: GitCommit
-  let prev: GraphRow?
   let row: GraphRow
-  let next: GraphRow?
   let textLeft: CGFloat
   /// The list's width; the pills take at most half of the text's (GitView.module.css `.pills`).
   let width: CGFloat
@@ -268,6 +275,8 @@ private struct CommitRow: View {
       }
       Text(verbatim: commit.subject)
         .font(.body)
+        // A merge's subject steps back so the branch's own commits read first (Figma 163A).
+        .foregroundStyle(GraphLines.isMerge(row) ? .secondary : .primary)
         .lineLimit(1)
         .truncationMode(.tail)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -281,7 +290,7 @@ private struct CommitRow: View {
     .frame(height: GraphLines.rowHeight)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(alignment: .topLeading) {
-      GraphLanes(prev: prev, row: row, next: next, width: max(0, textLeft - 4))
+      GraphLanes(row: row, width: max(0, textLeft - 4))
     }
     .background(MenuAnchor(box: anchor))
     .contentShape(.rect)

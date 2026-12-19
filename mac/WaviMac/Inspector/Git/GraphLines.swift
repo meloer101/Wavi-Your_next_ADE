@@ -1,18 +1,22 @@
-// How a commit row's lanes are drawn (Figma 138H Graph): rows 26 high, lanes 14 apart from 12, lines 2 wide, nodes 8;
-// a branch tip (nothing above leads into it) is a ring. Lines are straight: a line that joins another column runs
-// down its own column to the middle of the row above and then straight into the node (Figma's lane shape), unless
-// the line above is not straight, when it turns within the row. GitLanes (WaviKit) decides the columns.
+// How a commit row's lanes are drawn (Figma 163A, PRD v1.356): rows 26 high, lanes 12 apart from 8, lines 2 wide,
+// nodes 8 (a merge's 6); a branch tip (nothing above leads into it) is a ring. Every line crosses a row boundary
+// vertically in its own column; a line that joins another column turns there with a quarter arc of radius 6 and runs
+// level at mid-row into the node (VS Code's graph), and a lane that slides one column left bends with two such arcs.
+// Colours are opaque, so lines that meet do not darken where they overlap. GitLanes (WaviKit) decides the columns.
 import SwiftUI
 import WaviKit
 
 enum GraphLines {
   static let rowHeight: CGFloat = 26
   static let mid = rowHeight / 2
-  static let laneX0: CGFloat = 12
-  static let laneGap: CGFloat = 14
+  static let laneX0: CGFloat = 8
+  static let laneGap: CGFloat = 12
+  /// The arc a line turns with; at most half the lane gap, so a one-column slide is two arcs and nothing straight.
+  static let turnRadius: CGFloat = 6
   /// From the last lane to the text.
   static let textGap: CGFloat = 12
   static let nodeRadius: CGFloat = 4
+  static let mergeRadius: CGFloat = 3
   static let lineWidth: CGFloat = 2
   /// Columns drawn at most; anything further right is clipped.
   static let maxColumns = 16
@@ -22,117 +26,110 @@ enum GraphLines {
   /// Where the commit text starts for a graph `columns` wide.
   static func textLeft(_ columns: Int) -> CGFloat { laneX(max(1, min(columns, maxColumns)) - 1) + textGap }
 
-  /// Lane colour 0 is the trunk (neutral, Figma's secondary label); 1…5 cycle through system colours, blue first.
+  /// Lane colour 0 is the trunk (neutral grey); 1…5 cycle through system colours, blue first.
   static func color(_ index: Int) -> Color {
-    index == 0 ? Color.primary.opacity(0.5) : palette[(index - 1) % palette.count]
+    index == 0 ? Color(nsColor: .systemGray) : palette[(index - 1) % palette.count]
   }
 
   private static let palette: [Color] = [.blue, .purple, .green, .orange, .teal]
 
   struct Segment: Hashable {
+    enum Shape: Hashable {
+      /// Straight from `from` to `to`.
+      case straight
+      /// Down `from`'s column, a quarter arc, then level into the node at `to`.
+      case turnIn
+      /// Level out of the node at `from`, a quarter arc, then down `to`'s column.
+      case turnOut
+      /// Down `from`'s column, two arcs across to `to`'s column at mid-row, then down it.
+      case slide
+    }
+
     var from: CGPoint
     var to: CGPoint
     var color: Int
+    var shape: Shape = .straight
   }
 
   /// A branch tip: no line comes into the node from above.
   static func isTip(_ row: GraphRow) -> Bool { row.incoming.isEmpty }
 
-  /// The row's lines in row coordinates; a line may start half a row above (y < 0) or end half a row below (y > 26).
-  static func segments(prev: GraphRow?, row: GraphRow, next: GraphRow?) -> [Segment] {
+  /// A merge: the node sends a line to each of two or more parents.
+  static func isMerge(_ row: GraphRow) -> Bool { row.outgoing.count > 1 }
+
+  /// The row's lines in row coordinates, all within 0…26.
+  static func segments(_ row: GraphRow) -> [Segment] {
     let node = CGPoint(x: laneX(row.col), y: mid)
     let h = rowHeight
     var lines: [Segment] = []
-    func line(_ a: CGPoint, _ b: CGPoint, _ color: Int) { lines.append(Segment(from: a, to: b, color: color)) }
-    // A line at the bottom of `col` that the next row draws on into its node.
-    func bendsBelow(_ col: Int) -> Bool {
-      guard let next else { return false }
-      return next.incoming.contains { $0.col == col && $0.col != next.col } && straightBottom(row, col)
-    }
-    // A line at the top of `col` that the row above already drew down to this row's middle.
-    func bentAbove(_ col: Int) -> Bool {
-      guard let prev else { return false }
-      return prev.outgoing.contains { $0.col == col && $0.col != prev.col } && straightTop(row, col)
-    }
-
     for through in row.through {
       let x0 = laneX(through.from)
       let x1 = laneX(through.to)
-      if through.from != through.to {
-        line(CGPoint(x: x0, y: 0), CGPoint(x: x1, y: h), through.color)
-        continue
-      }
-      let top: CGFloat = bentAbove(through.from) ? mid : 0
-      let bottom: CGFloat = bendsBelow(through.to) ? mid : h
-      if top < bottom { line(CGPoint(x: x0, y: top), CGPoint(x: x0, y: bottom), through.color) }
+      lines.append(
+        Segment(
+          from: CGPoint(x: x0, y: 0), to: CGPoint(x: x1, y: h), color: through.color,
+          shape: x0 == x1 ? .straight : .slide))
     }
     for incoming in row.incoming {
       let x = laneX(incoming.col)
-      if incoming.col == row.col {
-        if !bentAbove(incoming.col) { line(CGPoint(x: x, y: 0), node, incoming.color) }
-      } else if let prev, straightBottom(prev, incoming.col) {
-        line(CGPoint(x: x, y: -mid), node, incoming.color)
-      } else {
-        line(CGPoint(x: x, y: 0), node, incoming.color)
-      }
+      lines.append(
+        Segment(
+          from: CGPoint(x: x, y: 0), to: node, color: incoming.color,
+          shape: incoming.col == row.col ? .straight : .turnIn
+        ))
     }
     for outgoing in row.outgoing {
       let x = laneX(outgoing.col)
-      if outgoing.col == row.col {
-        if !bendsBelow(outgoing.col) { line(node, CGPoint(x: x, y: h), outgoing.color) }
-      } else if let next, straightTop(next, outgoing.col) {
-        line(node, CGPoint(x: x, y: h + mid), outgoing.color)
-      } else {
-        line(node, CGPoint(x: x, y: h), outgoing.color)
-      }
+      lines.append(
+        Segment(
+          from: node, to: CGPoint(x: x, y: h), color: outgoing.color,
+          shape: outgoing.col == row.col ? .straight : .turnOut))
     }
-    // A ring leaves its middle empty.
+    // A ring leaves its middle empty: the line starts at its edge, on the side it leaves by.
     guard isTip(row) else { return lines }
     return lines.map { segment in
       var segment = segment
-      if segment.from == node { segment.from = trimmed(node, toward: segment.to) }
-      if segment.to == node { segment.to = trimmed(node, toward: segment.from) }
+      if segment.from == node {
+        segment.from =
+          segment.shape == .turnOut
+          ? CGPoint(x: node.x + (segment.to.x > node.x ? nodeRadius : -nodeRadius), y: node.y)
+          : CGPoint(x: node.x, y: node.y + nodeRadius)
+      }
       return segment
     }
   }
 
-  /// A straight vertical line ends at the bottom of `col`: a lane passing in that column, or the node's own line down.
-  private static func straightBottom(_ row: GraphRow, _ col: Int) -> Bool {
-    row.through.contains { $0.from == col && $0.to == col }
-      || (row.col == col && row.outgoing.contains { $0.col == col })
-  }
-
-  /// A straight vertical line starts at the top of `col`: a lane passing in that column, or the line into the node.
-  private static func straightTop(_ row: GraphRow, _ col: Int) -> Bool {
-    row.through.contains { $0.from == col && $0.to == col }
-      || (row.col == col && row.incoming.contains { $0.col == col })
-  }
-
-  private static func trimmed(_ node: CGPoint, toward other: CGPoint) -> CGPoint {
-    let dx = other.x - node.x
-    let dy = other.y - node.y
-    let length = (dx * dx + dy * dy).squareRoot()
-    guard length > nodeRadius else { return node }
-    return CGPoint(x: node.x + dx / length * nodeRadius, y: node.y + dy / length * nodeRadius)
+  /// The segment's outline: straight legs, each corner rounded with a quarter arc of `turnRadius`.
+  static func path(_ segment: Segment) -> Path {
+    let a = segment.from
+    let b = segment.to
+    let corners: [CGPoint]
+    switch segment.shape {
+    case .straight: corners = []
+    case .turnIn: corners = [CGPoint(x: a.x, y: b.y)]
+    case .turnOut: corners = [CGPoint(x: b.x, y: a.y)]
+    case .slide: corners = [CGPoint(x: a.x, y: mid), CGPoint(x: b.x, y: mid)]
+    }
+    var path = Path()
+    path.move(to: a)
+    for (i, corner) in corners.enumerated() {
+      path.addArc(tangent1End: corner, tangent2End: i + 1 < corners.count ? corners[i + 1] : b, radius: turnRadius)
+    }
+    path.addLine(to: b)
+    return path
   }
 }
 
-/// One row's lanes and node, drawn half a row past the row on each side for the lines that cross into it.
+/// One row's lanes and node.
 struct GraphLanes: View {
-  let prev: GraphRow?
   let row: GraphRow
-  let next: GraphRow?
   let width: CGFloat
 
   var body: some View {
     Canvas { context, _ in
-      context.translateBy(x: 0, y: GraphLines.mid)
       let style = StrokeStyle(lineWidth: GraphLines.lineWidth, lineCap: .round, lineJoin: .round)
-      for segment in GraphLines.segments(prev: prev, row: row, next: next) {
-        var path = Path()
-        path.move(to: segment.from)
-        path.addLine(to: segment.to)
-        context.stroke(path, with: .color(GraphLines.color(segment.color)), style: style)
+      for segment in GraphLines.segments(row) {
+        context.stroke(GraphLines.path(segment), with: .color(GraphLines.color(segment.color)), style: style)
       }
       let center = CGPoint(x: GraphLines.laneX(row.col), y: GraphLines.mid)
       let color = GraphLines.color(row.color)
@@ -142,13 +139,12 @@ struct GraphLanes: View {
           Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)), with: .color(color),
           lineWidth: GraphLines.lineWidth)
       } else {
-        let r = GraphLines.nodeRadius
+        let r = GraphLines.isMerge(row) ? GraphLines.mergeRadius : GraphLines.nodeRadius
         context.fill(
           Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)), with: .color(color))
       }
     }
-    .frame(width: width, height: GraphLines.rowHeight + GraphLines.mid * 2)
-    .offset(y: -GraphLines.mid)
+    .frame(width: width, height: GraphLines.rowHeight)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
   }
