@@ -269,12 +269,10 @@ func checksMeta(_ pr: BoardPr) -> BoardMeta? {
   }
 }
 
-/// Everything a row draws after its number, before the session that works on it: its labels (at most three, as the
-/// desktop; one run, so a row stays one line), then a PR's tags, its checks and its comments.
+/// What a row's second line says after its number, project and age (Figma E3): a PR's tags, its checks and its comments.
+/// The labels are chips of their own (`rowLabels`).
 func rowMeta(_ row: BoardRow) -> [BoardMeta] {
   var out: [BoardMeta] = []
-  let labels = row.item.labels.prefix(3).joined(separator: " ")
-  if !labels.isEmpty { out.append(BoardMeta(text: labels, tone: .quiet)) }
   if let pr = row.pr {
     out += prTags(pr)
     if let checks = checksMeta(pr) { out.append(checks) }
@@ -284,6 +282,9 @@ func rowMeta(_ row: BoardRow) -> [BoardMeta] {
   }
   return out
 }
+
+/// A row's labels as chips, at most three (as the desktop).
+func rowLabels(_ row: BoardRow) -> [String] { Array(row.item.labels.prefix(3)) }
 
 // MARK: - An item's page
 

@@ -84,8 +84,10 @@ struct SearchView: View {
         Section("GitHub") {
           ForEach(items) { row in
             NavigationLink(value: Route.github(project: row.projectId, kind: row.item.kind, number: row.item.number)) {
-              GitHubRowView(row: row, now: now)
+              GitHubRowView(row: row, project: sections.first { $0.projectId == row.projectId }?.name ?? "", now: now)
             }
+            .navigationLinkIndicatorVisibility(.hidden)
+            .listRowInsets(EdgeInsets())
           }
         }
       }

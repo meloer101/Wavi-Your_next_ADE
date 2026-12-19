@@ -61,11 +61,18 @@ struct BoardView: View {
     .background(Color(uiColor: .systemGroupedBackground))
     .tabRootTitle("看板")
     .toolbar {
+      // Figma E1 / E3: ＋ over 进度; over GitHub, asking gh again past the Mac's minute of cache.
       ToolbarItem(placement: .topBarTrailing) {
-        Button { creating = true } label: { Image(systemName: "plus") }
-          .buttonStyle(.glassProminent)
-          .disabled(!connected)
-          .accessibilityLabel("新建会话")
+        if page == .github {
+          Button { Task { await load(force: true) } } label: { Image(systemName: "arrow.clockwise") }
+            .disabled(!connected || request.loading)
+            .accessibilityLabel("刷新")
+        } else {
+          Button { creating = true } label: { Image(systemName: "plus") }
+            .buttonStyle(.glassProminent)
+            .disabled(!connected)
+            .accessibilityLabel("新建会话")
+        }
       }
     }
     .sheet(isPresented: $creating) { NewSessionView() }
@@ -407,126 +414,126 @@ struct GitHubList: View {
     .refreshable { await refresh() }
   }
 
+  /// Figma E3: the project's name and counts, then its issues and PRs in one raised group.
   @ViewBuilder private func project(_ section: BoardSection) -> some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
       Text(section.name).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(1)
-      if let repo = section.repo {
-        Text(repo).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
+      if section.state == "ok" {
+        Text([section.issues.isEmpty ? nil : "Issue \(section.issues.count)", section.prs.isEmpty ? nil : "PR \(section.prs.count)"]
+          .compactMap { $0 }.joined(separator: " · "))
+          .font(.ui(.footnote)).foregroundStyle(Color.textHint).lineLimit(1)
       }
       Spacer(minLength: 0)
     }
-    .padding(.horizontal, Metric.margin)
-    .padding(.top, 24)
-    .padding(.bottom, 4)
-    if section.state == "ok" {
-      if !section.issues.isEmpty {
-        subHeader("Issue", count: section.issues.count)
-        ForEach(section.issues) { row in item(row) }
+    .padding(.horizontal, Metric.margin + 4)
+    .padding(.top, 20)
+    .padding(.bottom, 8)
+    .accessibilityAddTraits(.isHeader)
+    VStack(spacing: 0) {
+      if section.state == "ok" {
+        let rows = section.issues + section.prs
+        ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+          if index > 0 { Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 44) }
+          item(row)
+        }
+        if rows.isEmpty {
+          note(scope == .review ? String(localized: "没有请你审阅的 PR") : String(localized: "没有打开的 issue 和 PR"), danger: false)
+        }
+      } else if section.state == "not-github" {
+        note(String(localized: "不在 GitHub 上"), danger: false)
+      } else if let message = section.message {
+        note(String(localized: "查询失败：\(message)"), danger: true)
       }
-      if !section.prs.isEmpty {
-        subHeader("PR", count: section.prs.count)
-        ForEach(section.prs) { row in item(row) }
-      }
-      if section.issues.isEmpty && section.prs.isEmpty {
-        Text(scope == .review ? String(localized: "没有请你审阅的 PR") : String(localized: "没有打开的 issue 和 PR"))
-          .font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-          .padding(.horizontal, Metric.margin)
-          .padding(.top, 8)
-      }
-    } else if section.state == "not-github" {
-      Text(String(localized: "不在 GitHub 上")).font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-        .padding(.horizontal, Metric.margin).padding(.top, 8)
-    } else if let message = section.message {
-      Text(String(localized: "查询失败：\(message)")).font(.ui(.subheadline)).foregroundStyle(Color.noticeDanger)
-        .padding(.horizontal, Metric.margin).padding(.top, 8)
     }
+    .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Metric.radiusGroup))
+    .padding(.horizontal, Metric.margin)
   }
 
-  private func subHeader(_ label: String, count: Int) -> some View {
-    HStack(alignment: .firstTextBaseline, spacing: 8) {
-      Text(label).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textSecondary)
-      Text("\(count)").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-    }
-    .padding(.horizontal, Metric.margin)
-    .padding(.top, 16)
-    .padding(.bottom, 2)
-    .accessibilityAddTraits(.isHeader)
+  private func note(_ text: String, danger: Bool) -> some View {
+    Text(text).font(.ui(.subheadline)).foregroundStyle(danger ? Color.noticeDanger : Color.textSecondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(Metric.margin)
   }
 
   private func item(_ row: BoardRow) -> some View {
     NavigationLink(value: Route.github(project: row.projectId, kind: row.item.kind, number: row.item.number)) {
-      GitHubRowView(row: row, now: now)
+      GitHubRowView(row: row, project: sections.first { $0.projectId == row.projectId }?.name ?? "", now: now)
     }
     .buttonStyle(RowStyle())
   }
 }
 
-/// One row of 看板 · GitHub (Figma 103D): the GitHub-style glyph, the title and the age; under it `#n` with the labels,
-/// a PR's review tags, its checks and the comments — or the session working on it.
+/// One row of 看板 · GitHub (Figma E3): the glyph and the title with a chevron; under it `#142 · project · 3 天前` and a PR's
+/// tags, its checks and comments; the labels as chips; then the session working on it.
 struct GitHubRowView: View {
   let row: BoardRow
+  let project: String
   let now: Double
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 10) {
-        Icon(glyph, size: 16).foregroundStyle(Color.textSecondary)
-        Text(row.item.title).font(.ui(.callout)).foregroundStyle(Color.textPrimary).lineLimit(1)
-        Spacer(minLength: 8)
-        Text(shortAge(now - row.item.updatedAt)).font(.ui(.footnote)).monospacedDigit().foregroundStyle(Color.textSecondary)
-      }
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text("#\(row.item.number)").font(.mono(.caption)).foregroundStyle(Color.textSecondary)
-        ForEach(Array(meta.enumerated()), id: \.offset) { _, piece in
-          if piece.leadingDot { Text("·").font(.ui(.footnote)).foregroundStyle(Color.textSecondary) }
-          metaText(piece)
+    HStack(alignment: .firstTextBaseline, spacing: 12) {
+      Icon(glyph, size: 16).foregroundStyle(Color.textPrimary).frame(width: 16)
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+          Text(row.item.title).font(.ui(.callout)).foregroundStyle(Color.textPrimary).lineLimit(2)
+          Spacer(minLength: 8)
+          Icon("chevron.right", size: 13, weight: .semibold).foregroundStyle(Color.textHint)
         }
-        Spacer(minLength: 8)
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+          Text(["#\(row.item.number)", project, ageText(row.item.updatedAt, now: now)].filter { !$0.isEmpty }.joined(separator: " · "))
+            .font(.ui(.footnote)).foregroundStyle(Color.textHint)
+          ForEach(Array(meta.enumerated()), id: \.offset) { _, piece in
+            Text("·").font(.ui(.footnote)).foregroundStyle(Color.textHint)
+            metaText(piece)
+          }
+        }
+        .lineLimit(1)
+        let labels = rowLabels(row)
+        if !labels.isEmpty {
+          HStack(spacing: 6) {
+            ForEach(labels, id: \.self) { label in
+              Text(label).font(.ui(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1)
+                .padding(.horizontal, 6).padding(.vertical, 2)
+                .background(Color.fillStrong, in: RoundedRectangle(cornerRadius: 5))
+            }
+          }
+          .padding(.top, 2)
+        }
         if let session = row.session {
           HStack(spacing: 6) {
             StatusGlyph(status: session.status)
             Text(String(localized: "处理中 · \(session.title)")).font(.ui(.footnote)).lineLimit(1)
           }
           .foregroundStyle(Color.textSecondary)
+          .padding(.top, 2)
         }
       }
-      .lineLimit(1)
     }
     .padding(.horizontal, Metric.margin)
-    .padding(.vertical, 10)
+    .padding(.vertical, 12)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
 
-  /// The marks of a row, each after a `·` except the first (which follows the number).
-  private struct Piece {
-    let meta: BoardMeta
-    let leadingDot: Bool
-  }
+  private var meta: [BoardMeta] { rowMeta(row) }
 
-  private var meta: [Piece] {
-    let pieces = rowMeta(row)
-    // The labels are one run: `#139 bug`, then `· 3 条评论` (Figma 103D).
-    return pieces.enumerated().map { Piece(meta: $1, leadingDot: $0 > 0) }
-  }
-
-  private func metaText(_ piece: Piece) -> some View {
-    let color: Color = piece.meta.mark == .x ? .statusError : piece.meta.tone == .attention ? .statusAttention : .textSecondary
+  private func metaText(_ piece: BoardMeta) -> some View {
+    let color: Color = piece.mark == .x ? .statusError : piece.tone == .attention ? .statusAttention : .textHint
     return HStack(spacing: 2) {
-      if let mark = piece.meta.mark {
+      if let mark = piece.mark {
         Icon(mark == .check ? "checkmark" : mark == .x ? "xmark" : "circle", size: 12)
           .foregroundStyle(mark == .x ? Color.statusError : Color.textSecondary)
       }
-      if piece.meta.mark != .check && piece.meta.mark != .circle {
-        Text(piece.meta.text).font(.ui(.footnote)).foregroundStyle(color)
+      if piece.mark != .check && piece.mark != .circle {
+        Text(piece.text).font(.ui(.footnote)).foregroundStyle(color)
       }
     }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(piece.meta.text)
+    .accessibilityLabel(piece.text)
   }
 
   private var glyph: String {
-    if row.item.kind != "pr" { return "smallcircle.filled.circle" }
+    if row.item.kind != "pr" { return "circle.dashed" }
     return "arrow.trianglehead.pull"
   }
 }

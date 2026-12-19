@@ -137,7 +137,7 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
   @Test func rowsSayLabelsTagsChecksAndComments() {
     let sections = boardSections(withRows(), projects: projects, sessions: [], scope: .all)
     let issueRow = sections[0].issues[0]
-    #expect(rowMeta(issueRow).map(\.text) == ["bug", "3 条评论"])
+    #expect(rowMeta(issueRow).map(\.text) == ["3 条评论"] && rowLabels(issueRow) == ["bug"])
     let prRow = sections[0].prs[0]
     let tags = prTags(pr)
     #expect(tags.map(\.text) == ["待你审阅"])
@@ -145,10 +145,10 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
     let mark = checksMeta(pr)
     #expect(mark?.mark == .x)
     #expect(mark?.text == "1 失败")
-    #expect(rowMeta(prRow).map(\.text) == ["auth", "待你审阅", "1 失败", "2 条评论"])
+    #expect(rowMeta(prRow).map(\.text) == ["待你审阅", "1 失败", "2 条评论"] && rowLabels(prRow) == ["auth"])
     // A session on the item takes the comments' place (the row says 处理中 instead).
     let linked = session("s", .running, activity: 9, github: GitHubLink(repo: "github.com/acme/web", kind: "issue", number: 142))
-    #expect(rowMeta(boardSections(withRows(), projects: projects, sessions: [linked], scope: .all)[0].issues[0]).map(\.text) == ["bug"])
+    #expect(rowMeta(boardSections(withRows(), projects: projects, sessions: [linked], scope: .all)[0].issues[0]).map(\.text).isEmpty)
   }
 
   @Test func checkMarksMatchTheDesktops() {
