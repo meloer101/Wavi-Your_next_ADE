@@ -112,7 +112,7 @@ struct DispatchedByChip: View {
         .frame(height: 28)
         .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateChip)
       .frame(maxWidth: 260)
       .help(String(ui: "\(role) 在 \(started) 派出\n\(how) · 报告会送回 \(role)"))
       .accessibilityIdentifier("dispatched-by")

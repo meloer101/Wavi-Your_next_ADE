@@ -258,7 +258,7 @@ private struct PaneHeader: View {
             .frame(width: 16, height: 16)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateIcon)
         .help(Text("关掉这一格，会话继续运行"))
         .accessibilityLabel(Text("关掉这一格"))
       }

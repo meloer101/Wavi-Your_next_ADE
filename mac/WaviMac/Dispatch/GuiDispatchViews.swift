@@ -484,7 +484,7 @@ private struct ReportCard: View {
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateText)
     }
     .font(.system(size: 13))
     .padding(12)
@@ -572,7 +572,7 @@ struct DispatchCrewStrip: View {
           .frame(width: 16, height: 16)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateIcon)
       .foregroundStyle(.secondary)
       .accessibilityLabel(open ? Text("收起") : Text("展开"))
     }

@@ -214,7 +214,7 @@ private struct NavItem: View {
         }
       #endif
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateRow(radius: 8))
     .padding(.horizontal, 2)
     .accessibilityAddTraits(selected ? .isSelected : [])
   }

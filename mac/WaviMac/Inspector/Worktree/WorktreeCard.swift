@@ -138,7 +138,7 @@ struct WorktreeCard: View {
               }
               .contentShape(.rect)
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.stateLine)
           }
         }
       }

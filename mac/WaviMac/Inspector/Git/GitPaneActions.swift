@@ -42,7 +42,7 @@ struct GitPaneActions: View {
         .contentShape(.rect)
     }
     .menuStyle(.button)
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .menuIndicator(.hidden)
     .fixedSize()
     .help(Text("更多"))

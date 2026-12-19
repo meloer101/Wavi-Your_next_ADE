@@ -363,7 +363,7 @@ struct OverviewBoard: View {
         } label: {
           Image(systemName: "xmark")
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.stateIcon)
         .help(Text("取消选择 · Esc"))
         .accessibilityLabel(Text("取消选择"))
       }
@@ -563,7 +563,7 @@ private struct OverviewPagePicker: View {
             }
             .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateChip)
         .accessibilityAddTraits(page == item ? [.isSelected] : [])
       }
     }

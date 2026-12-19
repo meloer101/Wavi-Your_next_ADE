@@ -247,7 +247,7 @@ private struct InstallAgent: View {
               .foregroundStyle(index == selected ? .primary : .secondary)
               .contentShape(.rect)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.stateText)
           .accessibilityAddTraits(index == selected ? .isSelected : [])
         }
       }

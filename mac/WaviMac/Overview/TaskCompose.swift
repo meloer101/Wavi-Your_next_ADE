@@ -51,7 +51,7 @@ struct TaskComposeBox: View {
         Button(action: pick) {
           Image(systemName: "plus").frame(width: 16, height: 16)
         }
-        .buttonStyle(.borderless)
+        .buttonStyle(.stateIcon)
         .disabled(attachments.count >= TaskLimits.attachments)
         .help(Text("添加附件"))
         .accessibilityLabel(Text("添加附件"))
@@ -169,7 +169,7 @@ struct TaskComposeBox: View {
       }
     }
     .menuStyle(.button)
-    .buttonStyle(.borderless)
+    .buttonStyle(.stateText)
     .fixedSize()
     .accessibilityLabel(Text("主理人"))
   }
@@ -198,7 +198,7 @@ struct TaskComposeBox: View {
       .foregroundStyle(.secondary)
     }
     .menuStyle(.button)
-    .buttonStyle(.plain)
+    .buttonStyle(.stateText)
     .menuIndicator(.hidden)
     .fixedSize()
     .accessibilityLabel(Text("推理强度"))
@@ -365,7 +365,7 @@ struct TaskAttachmentRow: View {
         Image(systemName: "xmark").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
           .frame(width: 14, height: 14)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateIcon)
       .accessibilityLabel(Text("移除 \(name)"))
     }
   }
@@ -654,7 +654,7 @@ struct TaskDetail: View {
         Task { await model.remove([cardId]) }
       }
     }
-    .buttonStyle(.borderless)
+    .buttonStyle(.stateText)
     .font(.system(size: 12))
     .foregroundStyle(.secondary)
   }

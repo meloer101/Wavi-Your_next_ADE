@@ -81,7 +81,7 @@ struct FilePreviewView: View {
           .frame(minWidth: 16, minHeight: 24)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateIcon)
       .help(Text("返回目录树 · Esc"))
       .accessibilityLabel(Text("返回目录树"))
       Text(pathText(dir: dir, name: name))
@@ -115,7 +115,7 @@ struct FilePreviewView: View {
             .frame(minWidth: 16, minHeight: 24)
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateIcon)
         .help(Text(title))
         .accessibilityLabel(Text(title))
         .accessibilityAddTraits(source ? .isSelected : [])
@@ -128,7 +128,7 @@ struct FilePreviewView: View {
           .frame(minWidth: 16, minHeight: 24)
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateIcon)
       .help(Text("用默认编辑器打开 · ⌘↩"))
       .accessibilityLabel(Text("用默认编辑器打开"))
     }

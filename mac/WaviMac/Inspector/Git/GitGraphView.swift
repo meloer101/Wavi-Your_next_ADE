@@ -387,7 +387,7 @@ private struct RefPill: View {
       } label: {
         label(glyph: status.live(session).glyph)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(.stateChip)
       .help(Text("切换到 \(pill.name) 的会话"))
       .accessibilityLabel(Text("切换到 \(pill.name) 的会话"))
     } else {

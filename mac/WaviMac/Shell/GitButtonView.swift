@@ -41,7 +41,7 @@ struct GitSplitButton: View {
             }
           }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateText)
         .labelStyle(.titleAndIcon)
         .disabled(running != nil || blocked)
         // Not behind an open ⌘K palette.
@@ -52,7 +52,7 @@ struct GitSplitButton: View {
         } label: {
           Image(systemName: "chevron.down")
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateIcon)
         .disabled(running != nil)
         .accessibilityLabel(Text("更多 git 操作"))
       }
@@ -353,7 +353,7 @@ struct GitResultLine: View {
         } label: {
           Text("撤销").fontWeight(.medium)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateText)
         .foregroundStyle(.tint)
       }
     }

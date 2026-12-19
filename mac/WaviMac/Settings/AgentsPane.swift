@@ -47,7 +47,7 @@ struct AgentsPane: View {
                   .padding(.horizontal, 14)
                   .contentShape(.rect)
               }
-              .buttonStyle(.plain)
+              .buttonStyle(.stateRow(radius: 6))
               .accessibilityAddTraits(allMissing ? .isSelected : [])
             }
           }

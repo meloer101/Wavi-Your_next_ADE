@@ -118,7 +118,7 @@ private struct InstructionRow: View {
       .background(.primary.opacity(selected ? 0.08 : 0), in: .rect(cornerRadius: 6))
       .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateRow(radius: 6))
     .accessibilityAddTraits(selected ? .isSelected : [])
   }
 }

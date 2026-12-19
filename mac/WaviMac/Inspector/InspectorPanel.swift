@@ -147,7 +147,7 @@ struct PaneAction: View {
         .frame(minWidth: 16, minHeight: 24)
         .contentShape(.rect)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.stateIcon)
     .help(Text(title))
     .accessibilityLabel(Text(title))
   }

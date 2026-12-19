@@ -121,7 +121,7 @@ struct FileTreeView: View {
           }
           .contentShape(.rect)
       }
-      .buttonStyle(.plain)
+      .buttonStyle(StateButtonStyle(shape: .rounded(5)))
       .disabled(unavailable)
       .help(Text(files.changedOnly ? "显示全部文件" : "只显示有改动的文件"))
       .accessibilityAddTraits(files.changedOnly ? .isSelected : [])
