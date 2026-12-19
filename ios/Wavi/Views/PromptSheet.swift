@@ -99,17 +99,45 @@ struct FittedSheet<Content: View, Actions: View>: View {
   }
 }
 
-/// 等你确认 · 已等 48s, in the attention colour after the status glyph.
+/// Figma C8–C11: 等你确认 in the attention colour after the status glyph; at the right 已等 48s and ✕, which puts the
+/// sheet aside (a row over the composer brings it back).
 private struct Head: View {
   let label: String
   var since: Double?
+  let close: () -> Void
 
   var body: some View {
     HStack(spacing: 8) {
       StatusGlyph(status: .needsYou)
-      TimelineView(.periodic(from: .now, by: 1)) { context in
-        Text([label, since.map { String(localized: "已等 \(shortAge(context.date.timeIntervalSince1970 * 1000 - $0))") }].compactMap { $0 }.joined(separator: " · "))
-          .font(.ui(.footnote, medium: true)).monospacedDigit().foregroundStyle(Color.statusAttention)
+      Text(label).font(.ui(.footnote, medium: true)).foregroundStyle(Color.statusAttention)
+      Spacer(minLength: 8)
+      if let since {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+          Text("已等 \(shortAge(context.date.timeIntervalSince1970 * 1000 - since))")
+            .font(.ui(.footnote)).monospacedDigit().foregroundStyle(Color.textSecondary)
+        }
+      }
+      Button(action: close) {
+        Icon("xmark", size: 12, weight: .semibold).foregroundStyle(Color.textSecondary)
+          .frame(width: 30, height: 30).background(Color.fillStrong, in: Circle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("收起")
+    }
+  }
+}
+
+/// Figma C8–C11: whose question it is — the agent's mark, the session's title and branch — under what it asks.
+private struct SessionLine: View {
+  let session: String
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if let s = model.session(session) {
+      HStack(spacing: 6) {
+        AgentMark(agent: s.agent, size: 14)
+        Text([s.title, s.branch].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · "))
+          .font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
       }
     }
   }
@@ -148,14 +176,15 @@ struct PermissionAsk: View {
     let agent = model.session(prompt.sessionId).map { Shared.agent($0.agent).name } ?? ""
     FittedSheet {
       VStack(alignment: .leading, spacing: 12) {
-        Head(label: String(localized: "等你确认"), since: prompt.createdAt)
+        Head(label: String(localized: "等你确认"), since: prompt.createdAt, close: close)
         Text(permissionTitle(prompt.tool ?? "")).font(.ui(.title2)).foregroundStyle(Color.textPrimary)
         Text(permissionSubject(input, summary: prompt.summary ?? "")).font(.mono()).foregroundStyle(Color.textPrimary).lineLimit(8)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 12)
           .padding(.vertical, 12)
           .background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
-        if let description = input["description"]?.string { Text(description).font(.ui(.callout)).foregroundStyle(Color.textPrimary) }
+        if let description = input["description"]?.string { Text(description).font(.ui(.callout)).foregroundStyle(Color.textSecondary) }
+        SessionLine(session: prompt.sessionId)
       }
     } actions: {
       if prompt.answerable && denying {
@@ -199,7 +228,7 @@ struct PermissionAsk: View {
 
   private var denyButton: some View {
     Button { denying = true } label: { Text("拒绝").lineLimit(1) }
-      .buttonStyle(.wavi)
+      .buttonStyle(.wavi(tinted: true))
       .disabled(busy != nil)
   }
 
@@ -237,126 +266,166 @@ struct PlanAsk: View {
     let parts = planParts(prompt.plan ?? "")
     FittedSheet {
       VStack(alignment: .leading, spacing: 12) {
-        Head(label: String(localized: "等你确认计划"), since: prompt.createdAt)
+        Head(label: String(localized: "等你确认计划"), since: prompt.createdAt, close: close)
         Text(parts.title).font(.ui(.title2)).foregroundStyle(Color.textPrimary)
         // A sheet inherits the session page's environment: a chip would push the file page behind the sheet.
-        if !parts.body.isEmpty { MarkdownText(text: parts.body).environment(\.fileSession, nil) }
+        if !parts.body.isEmpty {
+          MarkdownText(text: parts.body).environment(\.fileSession, nil)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
+        }
+        SessionLine(session: prompt.sessionId)
       }
     } actions: {
       if prompt.answerable {
         if let error { Notice(tone: .danger, message: error) }
         decisionButton(String(localized: "批准并自动接受编辑"), "approve-auto", primary: true)
-        decisionButton(String(localized: "批准，编辑时问我"), "approve-ask")
-        decisionButton(String(localized: "继续规划"), "keep-planning")
+        decisionButton(String(localized: "批准，编辑时问我"), "approve-ask", tinted: true)
+        decisionButton(String(localized: "继续规划"), "keep-planning", plain: true)
       } else {
         TerminalOnly(text: String(localized: "这个计划只能在 Mac 上回答"), close: close)
       }
     }
   }
 
-  private func decisionButton(_ label: String, _ decision: String, primary: Bool = false) -> some View {
-    Button {
-      busy = decision
-      error = nil
-      Task {
-        let result = await model.answer(prompt, .plan(prompt: prompt.id, decision: decision))
-        busy = nil
-        if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
-      }
-    } label: {
-      busyLabel(label, busy: busy == decision, primary: primary)
+  /// Figma C11: the primary answer filled, the second on the plain fill, 继续规划 as text alone.
+  @ViewBuilder private func decisionButton(_ label: String, _ decision: String, primary: Bool = false, tinted: Bool = false, plain: Bool = false) -> some View {
+    let button = Button { decide(decision) } label: { busyLabel(label, busy: busy == decision, primary: primary) }
+    if plain {
+      button.buttonStyle(.plain).font(.ui(.callout, medium: true)).foregroundStyle(Color.link)
+        .frame(maxWidth: .infinity, minHeight: Metric.touch).disabled(busy != nil)
+    } else {
+      button.buttonStyle(.wavi(primary: primary, tinted: tinted)).disabled(busy != nil)
     }
-    .buttonStyle(.wavi(primary: primary))
-    .disabled(busy != nil)
+  }
+
+  private func decide(_ decision: String) {
+    busy = decision
+    error = nil
+    Task {
+      let result = await model.answer(prompt, .plan(prompt: prompt.id, decision: decision))
+      busy = nil
+      if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
+    }
   }
 }
 
-private struct QuestionAsk: View {
+/// Figma C10: one question at a time — 等你回答 · 1/2, the question, its options in one grouped list (其他 is a field of its
+/// own: typing in it picks it), whose question it is, then 上一题 and 下一题; the last one's button sends every answer.
+struct QuestionAsk: View {
   let prompt: RemotePrompt
   @Binding var error: String?
   let close: () -> Void
   @Environment(AppModel.self) private var model
   @State private var chosen: [Int: [String]] = [:]
   @State private var other: [Int: String] = [:]
+  @State private var page = 0
   @State private var busy = false
   private static let otherKey = "\u{0}other"
 
   var body: some View {
     let questions = prompt.questions ?? []
+    let index = min(page, max(0, questions.count - 1))
     FittedSheet {
       VStack(alignment: .leading, spacing: 16) {
-        Head(label: String(localized: "等你回答"), since: prompt.createdAt)
-        ForEach(Array(questions.enumerated()), id: \.offset) { index, q in
-          VStack(alignment: .leading, spacing: 16) {
-            Text(q.question).font(.ui(.title2)).foregroundStyle(Color.textPrimary)
-            options(index, q)
-          }
+        Head(label: questions.count > 1 ? String(localized: "等你回答 · \(index + 1)/\(questions.count)") : String(localized: "等你回答"),
+          since: prompt.createdAt, close: close)
+        if questions.indices.contains(index) {
+          let q = questions[index]
+          Text(q.question).font(.ui(.title2)).foregroundStyle(Color.textPrimary)
+          options(index, q)
         }
+        SessionLine(session: prompt.sessionId)
       }
     } actions: {
       if prompt.answerable {
         if let error { Notice(tone: .danger, message: error) }
-        Button {
-          busy = true
-          error = nil
-          Task {
-            let answers = Dictionary(questions.enumerated().map { ($0.element.question, answer($0.offset) ?? "") }, uniquingKeysWith: { a, _ in a })
-            let result = await model.answer(prompt, .answer(prompt: prompt.id, answers: answers))
-            busy = false
-            if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
+        HStack(spacing: 8) {
+          if index > 0 {
+            Button("上一题") { page = index - 1 }.buttonStyle(.wavi(tinted: true)).disabled(busy)
           }
-        } label: {
-          busyLabel(String(localized: "提交"), busy: busy, primary: true)
+          if index < questions.count - 1 {
+            Button("下一题") { page = index + 1 }.buttonStyle(.wavi(primary: true)).disabled(answer(index) == nil)
+          } else {
+            Button { submit(questions) } label: { busyLabel(String(localized: "提交"), busy: busy, primary: true) }
+              .buttonStyle(.wavi(primary: true))
+              .disabled(busy || !questions.indices.allSatisfy { answer($0) != nil })
+          }
         }
-        .buttonStyle(.wavi(primary: true))
-        .disabled(busy || !questions.indices.allSatisfy { answer($0) != nil })
       } else {
         TerminalOnly(text: String(localized: "这个问题只能在 Mac 的终端里回答"), close: close)
       }
     }
   }
 
-  /// One grouped list (Figma 61D / 63D4): rows 12 / 16, a hairline from the text's start, a filled field under 其他.
+  private func submit(_ questions: [AgentQuestion]) {
+    busy = true
+    error = nil
+    Task {
+      let answers = Dictionary(questions.enumerated().map { ($0.element.question, answer($0.offset) ?? "") }, uniquingKeysWith: { a, _ in a })
+      let result = await model.answer(prompt, .answer(prompt: prompt.id, answers: answers))
+      busy = false
+      if let failure = result.error { error = String(localized: "没有送到 Mac：\(failure)") } else { close() }
+    }
+  }
+
+  /// One grouped list (Figma C10): rows 12 / 16, a hairline from the text's start, 其他 last as a field.
   private func options(_ index: Int, _ q: AgentQuestion) -> some View {
-    let labels = q.options.map(\.label) + [Self.otherKey]
-    return VStack(spacing: 0) {
-      ForEach(Array(labels.enumerated()), id: \.element) { i, label in
-        if i > 0 { Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 48) }
-        option(index, q, label, description: q.options.first { $0.label == label }?.description)
+    VStack(spacing: 0) {
+      ForEach(Array(q.options.enumerated()), id: \.offset) { i, option in
+        if i > 0 { divider }
+        optionRow(index, q, option.label, description: option.description)
       }
+      divider
+      otherRow(index, q)
     }
     .background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusGroup))
   }
 
-  private func option(_ index: Int, _ q: AgentQuestion, _ label: String, description: String?) -> some View {
+  private var divider: some View { Rectangle().fill(Color.hairline).frame(height: 1).padding(.leading, 48) }
+
+  private func toggle(_ index: Int, _ q: AgentQuestion, _ label: String) {
+    guard prompt.answerable else { return }
+    let now = chosen[index, default: []]
+    let on = now.contains(label)
+    chosen[index] = q.multiSelect ? (on ? now.filter { $0 != label } : now + [label]) : [label]
+  }
+
+  private func optionRow(_ index: Int, _ q: AgentQuestion, _ label: String, description: String?) -> some View {
     let on = chosen[index, default: []].contains(label)
-    return VStack(alignment: .leading, spacing: 8) {
-      Button {
-        guard prompt.answerable else { return }
-        let now = chosen[index, default: []]
-        chosen[index] = q.multiSelect ? (on ? now.filter { $0 != label } : now + [label]) : [label]
-      } label: {
-        HStack(alignment: .top, spacing: 12) {
-          Radio(on: on, multi: q.multiSelect)
-          VStack(alignment: .leading, spacing: 2) {
-            Text(label == Self.otherKey ? String(localized: "其他") : label).font(.ui(.callout)).foregroundStyle(Color.textPrimary)
-            if let description { Text(description).font(.ui(.footnote)).foregroundStyle(Color.textSecondary) }
-          }
-          Spacer(minLength: 0)
+    return Button { toggle(index, q, label) } label: {
+      HStack(alignment: .top, spacing: 12) {
+        Radio(on: on, multi: q.multiSelect)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(label).font(.ui(.callout)).foregroundStyle(Color.textPrimary)
+          if let description { Text(description).font(.ui(.footnote)).foregroundStyle(Color.textSecondary) }
         }
-        .contentShape(Rectangle())
+        Spacer(minLength: 0)
       }
-      .buttonStyle(.plain)
-      .accessibilityAddTraits(on ? .isSelected : [])
-      // A sibling of the button, so typing in it does not toggle the option.
-      if label == Self.otherKey && on {
-        TextField("写下你的做法", text: Binding(get: { other[index] ?? "" }, set: { other[index] = $0 }), axis: .vertical)
-          .font(.ui(.callout)).foregroundStyle(Color.textPrimary)
-          .padding(.horizontal, 12)
-          .padding(.vertical, 8)
-          .background(Color.fillStrong, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
-          .padding(.leading, 32)
-      }
+      .padding(.horizontal, Metric.margin)
+      .padding(.vertical, 12)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(on ? .isSelected : [])
+  }
+
+  /// 其他：写下你的做法 — the radio picks it, and so does typing in it; emptied, a single choice lets it go.
+  private func otherRow(_ index: Int, _ q: AgentQuestion) -> some View {
+    let on = chosen[index, default: []].contains(Self.otherKey)
+    return HStack(alignment: .center, spacing: 12) {
+      Button { toggle(index, q, Self.otherKey) } label: { Radio(on: on, multi: q.multiSelect) }
+        .buttonStyle(.plain)
+        .accessibilityLabel("其他")
+        .accessibilityAddTraits(on ? .isSelected : [])
+      TextField("其他：写下你的做法", text: Binding(get: { other[index] ?? "" }, set: { text in
+        other[index] = text
+        let picked = chosen[index, default: []].contains(Self.otherKey)
+        if !text.isEmpty && !picked { toggle(index, q, Self.otherKey) }
+      }), axis: .vertical)
+        .font(.ui(.callout)).foregroundStyle(Color.textPrimary)
+        .disabled(!prompt.answerable)
     }
     .padding(.horizontal, Metric.margin)
     .padding(.vertical, 12)
@@ -368,7 +437,7 @@ private struct QuestionAsk: View {
   }
 }
 
-/// Figma 59 Mobile/Radio: a ring (single) or a rounded square (multi), solid with a dot or a check when chosen.
+/// Figma 59 Mobile/Radio, C10: a ring (single) or a rounded square (multi), solid with a check when chosen.
 private struct Radio: View {
   let on: Bool
   let multi: Bool
@@ -379,7 +448,7 @@ private struct Radio: View {
     ZStack {
       if on {
         shape.fill(Color.solidFill)
-        if multi { Icon("checkmark", size: 14).foregroundStyle(Color.solidOn).dynamicTypeSize(.large) } else { Circle().fill(Color.solidOn).frame(width: 8, height: 8) }
+        Icon("checkmark", size: multi ? 14 : 12, weight: .bold).foregroundStyle(Color.solidOn).dynamicTypeSize(.large)
       } else {
         shape.strokeBorder(Color.lineStrong, lineWidth: 1.5)
       }

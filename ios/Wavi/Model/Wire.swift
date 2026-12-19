@@ -289,6 +289,8 @@ struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   /// running / ok / error
   var state: String? = nil
   var output: String? = nil
+  /// A shell call's exit code, when the agent reports one (Codex; Claude does not).
+  var exit: Int? = nil
   var diff: ToolDiff? = nil
   /// A change to more than one file: every file, `diff` being the first.
   var files: [ToolDiff]? = nil

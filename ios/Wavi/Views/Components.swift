@@ -9,12 +9,14 @@ struct WaviButtonStyle: ButtonStyle {
   var floating = false
   /// A destructive answer (拒绝并告诉 …): the system red with white on it.
   var danger = false
+  /// The plain fill with the accent's text (Figma C8–C11: 拒绝, 批准，编辑时问我 beside or under the primary answer).
+  var tinted = false
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
     let label = configuration.label
       .font(.ui(.callout, medium: true))
-      .foregroundStyle(primary || danger ? Color.solidOn : Color.textPrimary)
+      .foregroundStyle(primary || danger ? Color.solidOn : tinted ? Color.link : Color.textPrimary)
       .padding(.horizontal, Metric.margin)
       .frame(maxWidth: .infinity, minHeight: Metric.control)
       .contentShape(Capsule())
@@ -100,8 +102,8 @@ struct EmptyState: View {
 
 extension ButtonStyle where Self == WaviButtonStyle {
   static var wavi: WaviButtonStyle { WaviButtonStyle() }
-  static func wavi(primary: Bool = false, floating: Bool = false, danger: Bool = false) -> WaviButtonStyle {
-    WaviButtonStyle(primary: primary, floating: floating, danger: danger)
+  static func wavi(primary: Bool = false, floating: Bool = false, danger: Bool = false, tinted: Bool = false) -> WaviButtonStyle {
+    WaviButtonStyle(primary: primary, floating: floating, danger: danger, tinted: tinted)
   }
 }
 

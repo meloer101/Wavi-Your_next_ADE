@@ -1,7 +1,7 @@
 // The input under a conversation (PRD F22 v1.354, Figma Composer `2627:249`, C1–C4): at rest a glass ＋ beside a glass
 // field — its placeholder, and at the right end the stop button while the agent runs, else the context ring. Typing (or
 // photos) opens it into one glass panel: the photos, the text, and a row with ＋, the session's model · effort · mode
-// (opening the settings sheet), the ring and send. ＋ takes photos from the camera or the library and files from the
+// (each a menu that changes this session only, Figma C13), the ring and send. ＋ takes photos from the camera or the library and files from the
 // Files app (up to six in all, Attachments.swift), or opens / 命令 (Figma C4), whose pick goes into the field. Without a
 // link it is off and says why. A failed send comes back into the field under a notice.
 import SwiftUI
@@ -10,7 +10,6 @@ struct Composer: View {
   let remote: RemoteSession
   @Environment(AppModel.self) private var model
   @FocusState private var focused: Bool
-  @State private var settingsOpen = false
   @State private var text = ""
   @State private var photos: [Attachment] = []
   @State private var picking = false
@@ -40,7 +39,6 @@ struct Composer: View {
       if expanded { panel } else { resting }
     }
     .animation(.snappy(duration: 0.25), value: expanded)
-    .sheet(isPresented: $settingsOpen) { SessionSettingsSheet(session: session) }
     .padding(.horizontal, Metric.margin)
     .padding(.bottom, 4)
     .attachmentSources($photos, shooting: $shooting, picking: $picking, importing: $importing, error: $error)
@@ -78,7 +76,7 @@ struct Composer: View {
       field
       HStack(spacing: 4) {
         attach
-        if let settings = remote.settings, !settings.items.isEmpty { settingsButton(settings) }
+        if let settings = remote.settings, !settings.items.isEmpty { settingMenus(settings) }
         Spacer(minLength: 0)
         if let context = remote.context { ContextRing(session: session, context: context) }
         if running && model.isOpen && !canSend { stopButton } else { sendButton }
@@ -125,30 +123,63 @@ struct Composer: View {
     .accessibilityLabel("添加")
   }
 
-  /// The session's model · effort · mode (Figma C3): the agent's mark before the model, a symbol before the others.
-  private func settingsButton(_ settings: SessionSettings) -> some View {
-    Button { settingsOpen = true } label: {
-      HStack(spacing: 12) {
-        ForEach(Array(settings.items.enumerated()), id: \.offset) { _, item in
-          HStack(spacing: 4) {
-            switch item.kind {
-            case "model": AgentMark(agent: remote.agent, size: 16)
-            case "effort": Image(systemName: "gauge.with.needle").foregroundStyle(Color.textSecondary)
-            default: Image(systemName: "checkmark.shield").foregroundStyle(Color.textSecondary)
+  /// The session's model · effort · mode (Figma C3): the agent's mark before the model, a symbol before the others. Each
+  /// opens its own menu (C13) and changes this session only, never the agent's defaults. A terminal session mid-turn is
+  /// locked until the turn ends; an agent whose terminal cannot change them for one session only shows them.
+  private func settingMenus(_ settings: SessionSettings) -> some View {
+    HStack(spacing: 12) {
+      ForEach(settings.items, id: \.kind) { item in settingMenu(item, settings) }
+    }
+    .font(.ui(.subheadline))
+    .lineLimit(1)
+    .frame(minHeight: control)
+  }
+
+  private func settingMenu(_ item: SessionSettings.Item, _ settings: SessionSettings) -> some View {
+    let editable = settings.locked == nil && settings.readOnly != true
+    return Menu {
+      Section(item.kind == "model" ? Shared.agent(remote.agent).name : settingKindLabel(item.kind)) {
+        Picker(settingKindLabel(item.kind), selection: Binding(get: { item.current }, set: { pick(item, $0) })) {
+          ForEach(item.values, id: \.value) { value in
+            if item.kind == "permission" && unaskedLevels.contains(value.value) {
+              Label(value.label, systemImage: "exclamationmark.triangle").tag(value.value)
+            } else {
+              Text(value.label).tag(value.value)
             }
-            Text(item.currentLabel).fontWeight(item.kind == "model" ? .semibold : .regular).foregroundStyle(Color.textPrimary)
           }
         }
+        .disabled(!editable)
       }
-      .font(.ui(.subheadline))
-      .lineLimit(1)
-      .frame(minHeight: control)
+      if let note = settingsNote(settings) { Section { Text(note) } }
+    } label: {
+      HStack(spacing: 4) {
+        switch item.kind {
+        case "model": AgentMark(agent: remote.agent, size: 16)
+        case "effort": Image(systemName: "gauge.with.needle").foregroundStyle(Color.textSecondary)
+        default: Image(systemName: "checkmark.shield").foregroundStyle(Color.textSecondary)
+        }
+        Text(item.currentLabel).fontWeight(item.kind == "model" ? .semibold : .regular).foregroundStyle(Color.textPrimary)
+      }
+      .opacity(editable ? 1 : 0.4)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
-    .opacity(settings.locked != nil ? 0.4 : 1)
-    .accessibilityLabel("会话设置")
-    .accessibilityValue(settings.items.map(\.currentLabel).joined(separator: String(localized: "，", comment: "Between the items of a list")))
+    .accessibilityLabel(settingKindLabel(item.kind))
+    .accessibilityValue(item.currentLabel)
+  }
+
+  /// The menu's last line: why nothing can be picked, or that a pick waits for the running turn.
+  private func settingsNote(_ settings: SessionSettings) -> String? {
+    if settings.locked != nil { return String(localized: "这一轮结束后可以改") }
+    if settings.readOnly == true { return String(localized: "终端里的 \(Shared.agent(remote.agent).name) 不能只改这个会话") }
+    return running ? String(localized: "这一轮结束后生效") : nil
+  }
+
+  private func pick(_ item: SessionSettings.Item, _ value: String) {
+    guard value != item.current else { return }
+    Task {
+      let result = await model.call(.setSetting(session: session, kind: item.kind, value: value))
+      error = result.error.map { String(localized: "没有改成：\($0)") }
+    }
   }
 
   private var sendButton: some View {
@@ -208,5 +239,16 @@ struct Composer: View {
 
   private func stop() {
     Task { if let failure = await model.call(.interrupt(session: session)).error { error = failure } }
+  }
+}
+
+/// Permission levels that run tools without asking: marked in the 模式 menu with a shape, not colour alone.
+private let unaskedLevels: Set<String> = ["auto", "full-access", "danger-full-access", "always-approve"]
+
+private func settingKindLabel(_ kind: String) -> String {
+  switch kind {
+  case "model": String(localized: "模型")
+  case "effort": String(localized: "思考程度")
+  default: String(localized: "模式")
   }
 }

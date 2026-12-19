@@ -69,7 +69,7 @@ struct MiniDiff: View {
   }
 }
 
-private struct NavTitle: View {
+struct NavTitle: View {
   let title: String
   let subtitle: String
 
@@ -85,10 +85,32 @@ private struct NavTitle: View {
 struct ToolView: View {
   let session: String
   let item: String
+  /// What WaviTests/ShellShots hands the page instead of the conversation (the repo has no stand-in Mac).
+  var fixture: ChatItem?
   @Environment(AppModel.self) private var model
+  @Environment(\.toolText) private var words
+
+  /// Selectable text on the grouped page's raised box.
+  private func box(_ text: some View) -> some View {
+    text.lineSpacing(4).textSelection(.enabled)
+      .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+      .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Metric.radiusControl))
+  }
+
+  private func firstLine(_ text: String) -> String { text.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? "" }
+
+  /// 运行中, else 退出 N when the agent said (Codex), else 完成 / 出错; then how long it took when known (a subagent).
+  private func toolStatus(_ tool: ChatItem) -> String {
+    let state = tool.state == "running" ? String(localized: "运行中")
+      : tool.exit.map { String(localized: "退出 \($0)") } ?? (tool.state == "error" ? String(localized: "出错") : String(localized: "完成"))
+    guard tool.state != "running", let ms = tool.ms, ms.isFinite, ms >= 0 else { return state }
+    let seconds = wholeSeconds(ms)
+    let time = seconds < 60 ? String(localized: "\(seconds) 秒") : String(localized: "\(seconds / 60) 分 \(seconds % 60) 秒")
+    return "\(state) · \(time)"
+  }
 
   var body: some View {
-    let tool = model.watching == session ? model.conversation?.feed.items.first { $0.id == item && $0.kind == "tool" } : nil
+    let tool = fixture ?? (model.watching == session ? model.conversation?.feed.items.first { $0.id == item && $0.kind == "tool" } : nil)
     Group {
       if let tool, let diff = tool.diff {
         VStack(spacing: 0) {
@@ -103,21 +125,27 @@ struct ToolView: View {
           ToolbarItem(placement: .topBarTrailing) { Counts(added: diff.added, removed: diff.removed) }
         }
       } else if let tool {
+        // Figma C6: the call as one line (运行 npm test), its state and time, then the input and the output in boxes.
+        let phrase = words.phrase(tool)
         ScrollView {
           VStack(alignment: .leading, spacing: 8) {
-            Text("输入").font(.ui(.footnote, medium: true)).foregroundStyle(Color.textSecondary)
-            Text(tool.arg ?? "").font(.mono()).lineSpacing(4).foregroundStyle(Color.textPrimary).textSelection(.enabled)
-              .frame(maxWidth: .infinity, alignment: .leading).padding(12).background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
+            Text(tool.name == "Bash" ? "命令" : "输入").font(.ui(.footnote)).foregroundStyle(Color.textSecondary)
+            box(Text(tool.arg ?? "").font(.mono()).foregroundStyle(Color.textPrimary))
             if let output = tool.output, !output.isEmpty {
-              Text("输出").font(.ui(.footnote, medium: true)).foregroundStyle(Color.textSecondary).padding(.top, 16)
-              Text(output).font(.mono(.caption)).lineSpacing(4).foregroundStyle(tool.state == "error" ? Color.statusError : Color.textPrimary).textSelection(.enabled)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(12).background(Color.bgGrouped, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
+              Text("输出").font(.ui(.footnote)).foregroundStyle(Color.textSecondary).padding(.top, 16)
+              box(Text(output).font(.mono(.caption)).foregroundStyle(tool.state == "error" ? Color.statusError : Color.textPrimary))
             }
           }
           .padding(Metric.margin)
         }
+        .background(Color(uiColor: .systemGroupedBackground))
         .toolbar {
-          ToolbarItem(placement: .principal) { NavTitle(title: tool.name ?? String(localized: "工具"), subtitle: tool.state == "running" ? String(localized: "运行中") : tool.state == "error" ? String(localized: "出错") : String(localized: "完成")) }
+          ToolbarItem(placement: .principal) {
+            NavTitle(title: [phrase.verb, firstLine(phrase.target)].filter { !$0.isEmpty }.joined(separator: " "), subtitle: toolStatus(tool))
+          }
+          ToolbarItem(placement: .topBarTrailing) {
+            Button("复制", systemImage: "doc.on.doc") { UIPasteboard.general.string = tool.output.flatMap { $0.isEmpty ? nil : $0 } ?? tool.arg }
+          }
         }
       } else {
         EmptyState(title: String(localized: "这次工具调用不在当前的对话里"))

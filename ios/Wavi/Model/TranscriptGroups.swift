@@ -51,7 +51,7 @@ extension ChatItem {
 }
 
 /// Milliseconds as whole seconds, safe to convert for any number a transcript can hold.
-private func wholeSeconds(_ ms: Double) -> Int {
+func wholeSeconds(_ ms: Double) -> Int {
   guard ms.isFinite else { return 0 }
   return Int(min(max(ms / 1000, 0), 1e9).rounded())
 }

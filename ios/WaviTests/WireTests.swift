@@ -52,8 +52,6 @@ private func decoded<T: Decodable>(_ v: JSONValue?, _ type: T.Type, _ key: Strin
 // that the phone deliberately leaves alone. The test also fails when an entry is no longer in the samples or the app
 // starts reading it, so this list stays true.
 private let chatItemUnread = [
-  // A shell call's exit code: the phone shows the tool's state (ok / error) and output.
-  "exit",
   // A task list (TodoWrite / plan): the phone shows the tool row only.
   "todos",
 ]

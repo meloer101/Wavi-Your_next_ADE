@@ -112,7 +112,90 @@ private let archived = [
   RemoteArchived(worktree: "w2", title: "oauth 回调修复", project: "terminal-reborn", branch: "jacoy/oauth-retry", at: 0),
 ]
 
+/// C6's call: a test run with its output.
+private let testRun = ChatItem(kind: "tool", id: "t1", at: now - 60_000, name: "Bash", arg: "npm test -- src/auth", state: "ok",
+  output: """
+  > wavi@0.9.0 test
+  > vitest run src/auth
+
+   ✓ refresh.test.ts (5)
+     ✓ retries with backoff
+     ✓ refreshes token after 401
+     ✓ gives up after 5 tries
+   ✓ session.test.ts (12)
+
+   Test Files  2 passed (2)
+        Tests  17 passed (17)
+     Duration  1.84s
+  """, exit: 0)
+
+/// C7's file.
+private let refreshFile = RemoteFilePreview(kind: "text", text: """
+import { backoff } from "./backoff";
+
+export const policy = backoff({
+  attempts: 5,
+  factor: 2,
+  initialDelay: 1000,
+});
+
+export async function refresh(s) {
+  for (const delay of policy) {
+    const res = await fetchToken(s);
+    if (res.ok) return res.token;
+    if (res.status === 401) {
+      await s.reauth();
+    }
+    await sleep(delay);
+  }
+  throw new RefreshFailed(s.id);
+}
+""")
+
+/// C8, C10, C11: the three sheets over a session page.
+private struct SheetHost: View {
+  let prompt: RemotePrompt
+  @State private var shown = true
+
+  var body: some View {
+    Color.bgApp.ignoresSafeArea().sheet(isPresented: $shown) {
+      switch prompt.kind {
+      case "permission": PermissionAsk(prompt: prompt, error: .constant(nil), close: {})
+      case "plan": PlanAsk(prompt: prompt, error: .constant(nil), close: {})
+      default: QuestionAsk(prompt: prompt, error: .constant(nil), close: {})
+      }
+    }
+  }
+}
+
+private let askPermission = RemotePrompt(kind: "permission", id: "s1:p1", sessionId: "s1", createdAt: now - 48_000, answerable: true,
+  tool: "Bash", input: ["command": .string("npm test -- src/auth"), "description": .string("跑 auth 目录的测试，看重试逻辑有没有改对")],
+  canAllowAlways: true, allowAlways: AllowAlwaysScope(scope: "project", rules: [PermissionRule(tool: "Bash", content: "npm test:*")]))
+private let askQuestion = RemotePrompt(kind: "question", id: "s1:q1", sessionId: "s1", createdAt: now - 48_000, answerable: true,
+  questions: [
+    AgentQuestion(question: "重试用哪种策略？", multiSelect: false, options: [
+      QuestionOption(label: "指数退避", description: "每次间隔翻倍，最多 5 次"),
+      QuestionOption(label: "固定间隔", description: "每 2 秒一次，最多 5 次"),
+      QuestionOption(label: "不重试", description: "失败后直接让用户重新登录"),
+    ]),
+    AgentQuestion(question: "要不要补测试？", multiSelect: false, options: [QuestionOption(label: "要", description: nil), QuestionOption(label: "不要", description: nil)]),
+  ])
+private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", createdAt: now - 48_000, answerable: true,
+  plan: "## 改 refresh 的重试\n\n1. 找到 refresh 失败没有重试的原因\n2. 把重试改成指数退避，最多 5 次\n3. 401 之后先刷新 token 再重试\n4. 补一条测试覆盖这个路径")
+
 @Suite @MainActor struct ShellShots {
+  /// C6 工具详情, C7 文件预览, and the C8 / C10 / C11 sheets; dark and light.
+  @Test func detailsAndSheets() async throws {
+    for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
+      try await shot(Host { ToolView(session: "s1", item: "t1", fixture: testRun) }, style, named: "tool-\(name)")
+      try await shot(Host { FileView(session: "s1", path: "src/auth/refresh.ts", line: nil, fixture: refreshFile) }, style, named: "file-\(name)")
+      try await shot(SheetHost(prompt: askPermission), style, named: "ask-permission-\(name)")
+      try await shot(SheetHost(prompt: askQuestion), style, named: "ask-question-\(name)")
+      try await shot(SheetHost(prompt: askPlan), style, named: "ask-plan-\(name)")
+    }
+  }
+
+
   /// B1 with the accessory (RootView itself), B2 without the Mac, B4 with a query, F1 and F2, A1 and A2; dark and light.
   @Test func tabsListSearchAndSettings() async throws {
     UserDefaults.standard.set("sessions", forKey: "start.tab")
