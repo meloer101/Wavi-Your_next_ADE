@@ -458,15 +458,27 @@ async function execute(host: AgentHost, ctx: AgentContext, op: WaviBrowserOp): P
     case 'press':
       return press(page, ctx, op.key)
     case 'screenshot':
-      return screenshot(page, ctx.sessionId)
+      return op.full ? nativeOnly : screenshot(page, ctx.sessionId)
     case 'console':
       return waviOk(withNote(`${resetNote(page)}${formatConsole(page.cdp.console)}`))
     case 'network':
       return waviOk(withNote(`${resetNote(page)}${formatNetwork(page.cdp.requests)}`))
     case 'eval':
       return evaluate(page, ctx, op.js)
+    case 'hover':
+    case 'scroll':
+    case 'select':
+    case 'upload':
+    case 'wait':
+    case 'dialog':
+    case 'appearance':
+    case 'device':
+      return nativeOnly
   }
 }
+
+/** PRD v1.362: the commands added after the Electron app was frozen. */
+const nativeOnly: WaviResult = waviFail('invalid_request', 'This command needs the native Wavi app.')
 
 /** One command at a time per worktree: a click must not run between another command's calls. */
 const chains = new Map<string, Promise<unknown>>()

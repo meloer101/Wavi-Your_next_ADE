@@ -321,6 +321,59 @@ enum BrowserScripts {
     return { typed: document.execCommand('insertText', false, value) }
     """#
 
+  /// `wavi browser scroll` (PRD v1.362 ②): the element `id` into view (id < 0: none), or the page by `to`, at once
+  /// (a page's smooth scrolling would still be moving when the answer goes back).
+  static let scroll = #"""
+    const se = document.scrollingElement || document.documentElement
+    if (id >= 0) {
+      const el = window.__waviRefs && window.__waviRefs.get(id)
+      if (!el || !el.isConnected) return { missing: true }
+      el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' })
+    } else if (to === 'up' || to === 'down') {
+      window.scrollBy({ top: (to === 'up' ? -0.9 : 0.9) * innerHeight, behavior: 'instant' })
+    } else {
+      window.scrollTo({ top: to === 'top' ? 0 : se.scrollHeight, behavior: 'instant' })
+    }
+    return { y: Math.round(scrollY), height: Math.round(se.scrollHeight), view: innerHeight }
+    """#
+
+  /// `wavi browser hover` (PRD v1.362 ①): the pointer's events at (x, y) on the element `id`, as a pointer moving onto
+  /// it sends them (WKWebView takes no mouse moves an app makes, so CSS `:hover` does not apply).
+  static let hover = #"""
+    const el = window.__waviRefs && window.__waviRefs.get(id)
+    if (!el || !el.isConnected) return { missing: true }
+    const at = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, view: window }
+    const pointer = { ...at, pointerId: 1, pointerType: 'mouse', isPrimary: true }
+    el.dispatchEvent(new PointerEvent('pointerover', pointer))
+    el.dispatchEvent(new PointerEvent('pointerenter', { ...pointer, bubbles: false, cancelable: false }))
+    el.dispatchEvent(new MouseEvent('mouseover', at))
+    el.dispatchEvent(new MouseEvent('mouseenter', { ...at, bubbles: false, cancelable: false }))
+    el.dispatchEvent(new PointerEvent('pointermove', pointer))
+    el.dispatchEvent(new MouseEvent('mousemove', at))
+    return { hovered: true }
+    """#
+
+  /// `wavi browser select` (PRD v1.362 ③): the options of the select `id`; with `index` >= 0 it chooses that one
+  /// and fires input and change as a choice by hand does.
+  static let select = #"""
+    const el = window.__waviRefs && window.__waviRefs.get(id)
+    if (!el || !el.isConnected) return { missing: true }
+    if (el.tagName !== 'SELECT') return { notSelect: true }
+    if (el.disabled) return { disabled: true }
+    const options = Array.from(el.options)
+    if (index < 0) return { texts: options.map((o) => o.text), values: options.map((o) => o.value) }
+    el.focus()
+    el.selectedIndex = index
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+    return { chosen: String(el.value) }
+    """#
+
+  /// `wavi browser wait` (PRD v1.362 ⑤): whether the page's text holds `text`.
+  static let hasText = #"""
+    return String((document.body && document.body.innerText) || '').includes(text)
+    """#
+
   /// What is under (x, y) of the viewport, for 标注 (annotate.ts PAGE_SCRIPT plus the border box): facts only, cut on
   /// the native side. Null when there is no element.
   static let elementAt = #"""
@@ -406,11 +459,15 @@ enum PageCall {
     let ms: Int
   }
 
-  /// `work`'s answer, or `TimedOut` after `ms`, whichever comes first; the other is dropped (a script WebKit is still
-  /// running cannot be stopped, its answer is ignored).
-  static func bounded<T: Sendable>(_ ms: Int, _ work: @escaping @MainActor @Sendable () async throws -> T)
-    async throws -> T
-  {
+  /// `stop` turned true first (the page opened a dialog, PRD v1.362 ⑥).
+  struct Stopped: Error {}
+
+  /// `work`'s answer, or `TimedOut` after `ms`, or `Stopped` once `stop` (checked every 100 ms) is true, whichever
+  /// comes first; the rest is dropped (a script WebKit is still running cannot be stopped, its answer is ignored).
+  static func bounded<T: Sendable>(
+    _ ms: Int, stop: (@MainActor @Sendable () -> Bool)? = nil,
+    _ work: @escaping @MainActor @Sendable () async throws -> T
+  ) async throws -> T {
     let once = Once<T>()
     return try await withCheckedThrowingContinuation { continuation in
       MainActor.assumeIsolated {
@@ -418,6 +475,14 @@ enum PageCall {
         once.timer = Task { @MainActor in
           try? await Task.sleep(for: .milliseconds(ms))
           once.finish(.failure(TimedOut(ms: ms)))
+        }
+        if let stop {
+          once.poll = Task { @MainActor in
+            while !Task.isCancelled {
+              try? await Task.sleep(for: .milliseconds(100))
+              if stop() { once.finish(.failure(Stopped())) }
+            }
+          }
         }
         once.work = Task { @MainActor in
           do { once.finish(.success(try await work())) } catch { once.finish(.failure(error)) }
@@ -441,13 +506,15 @@ enum PageCall {
   @MainActor private final class Once<T: Sendable> {
     var continuation: CheckedContinuation<T, any Error>?
     var timer: Task<Void, Never>?
+    var poll: Task<Void, Never>?
     var work: Task<Void, Never>?
 
     func finish(_ result: Result<T, any Error>) {
       guard let continuation else { return }
       self.continuation = nil
       timer?.cancel()
-      if case .failure(let error) = result, error is TimedOut { work?.cancel() }
+      poll?.cancel()
+      if case .failure(let error) = result, error is TimedOut || error is Stopped { work?.cancel() }
       continuation.resume(with: result)
     }
   }

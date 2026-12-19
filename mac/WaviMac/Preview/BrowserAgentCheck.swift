@@ -5,6 +5,8 @@
 //   repository the check makes would run it, with the env DispatchService gives that session's launch): open, snapshot,
 //   type, click (the page sees a trusted click), press (a trusted key), screenshot (a PNG in the session's 0700 folder),
 //   console, network, eval, reload; a web site and a stale ref refused; the page never shown (parked off screen);
+//   and PRD v1.362's on /more: hover, scroll, select, upload (worktree files only), wait, dialog, screenshot --full,
+//   appearance, device;
 // - the console row's count and what 「发给 agent」 puts in the input line; 标注's element query, the numbered PNG and
 //   the text; ⌘L / ⌘R / ⇧⌘E and an app chord on the page's view; the page's right-click menu; a sign-in pop-up that
 //   opens in an in-app window with `window.opener` set, and one opened without input refused.
@@ -484,7 +486,154 @@
         "a pop-up the page opens without a key or mouse press first is refused, with the notice",
         pages.notice(tree) == "拦下了页面自己打开的新窗口" && outside.isEmpty && (live?.popups.isEmpty ?? false),
         "notice \(pages.notice(tree) ?? "-") outside \(outside)")
+      await moreCommands(wavi, ref, check, tree: tree, origin: origin, port: port)
       return results
+    }
+
+    /// PRD v1.362: hover, scroll, select, upload, wait, dialog, screenshot --full, appearance and device, on /more.
+    private static func moreCommands(
+      _ wavi: ([String]) async -> String, _ ref: (String, String) -> String, _ check: (String, Bool, String) -> Void,
+      tree: String, origin: String, port: Int
+    ) async {
+      let pages = BrowserPages.shared
+      let fixtures = tree + "/fixtures"
+      try? FileManager.default.createDirectory(atPath: fixtures, withIntermediateDirectories: true)
+      for name in ["a.txt", "b.txt", ".env"] {
+        FileManager.default.createFile(atPath: "\(fixtures)/\(name)", contents: Data("\(name)\n".utf8))
+      }
+      let outsideFile = base + "/outside.txt"
+      FileManager.default.createFile(atPath: outsideFile, contents: Data("x".utf8))
+
+      _ = await wavi(["open", "\(port)/more"])
+      let snapshot = await wavi(["snapshot"])
+      let hov = ref(snapshot, "\"Hover me\"")
+      let theme = ref(snapshot, "\"Theme\"")
+      let one = ref(snapshot, "\"Attachment\"")
+      let many = ref(snapshot, "\"Attachments\"")
+      let save = ref(snapshot, "\"Save\"")
+      let ask = ref(snapshot, "\"Ask\"")
+      let warn = ref(snapshot, "\"Warn\"")
+      let end = ref(snapshot, "\"End\"")
+
+      let hovered = await wavi(["hover", hov])
+      let hoverCount = await wavi(["eval", "window.__hovered || 0"])
+      check(
+        "hover sends the pointer events of a move onto the element (the page sees mouseover)",
+        hovered.contains("Hovered \(hov) (pointer events") && last(hoverCount) != "0", "\(hovered) / \(hoverCount)")
+
+      let bottom = await wavi(["scroll", "bottom"])
+      let low = await wavi(["eval", "scrollY > 3000"])
+      _ = await wavi(["scroll", "top"])
+      let top = await wavi(["eval", "scrollY"])
+      let toEnd = await wavi(["scroll", end])
+      let endShown = await wavi([
+        "eval", "const r = document.querySelector('#end').getBoundingClientRect(); r.top >= 0 && r.bottom <= innerHeight",
+      ])
+      check(
+        "scroll bottom / top move the page to its ends, scroll <ref> brings the element into view",
+        bottom.contains("Scrolled to") && last(low) == "true" && last(top) == "0"
+          && toEnd.contains("Scrolled to") && last(endShown) == "true",
+        "\(bottom) / \(low) / \(top) / \(toEnd) / \(endShown)")
+
+      let chose = await wavi(["select", theme, "Dark"])
+      let changed = await wavi(["eval", "window.__changed"])
+      let missing = await wavi(["select", theme, "Purple"])
+      check(
+        "select chooses an option by its text and fires change; an option that is not there is listed",
+        chose.contains("Chose option 2 of 2 in \(theme).") && last(changed) == "d"
+          && missing.contains("No option is \"Purple\"") && missing.contains("\"Light\"") && missing.contains("[exit"),
+        "\(chose) / \(changed) / \(missing)")
+
+      let gave = await wavi(["upload", one, "fixtures/a.txt"])
+      let oneName = await wavi(["eval", "document.querySelector('#file').files[0].name"])
+      let gaveTwo = await wavi(["upload", many, "fixtures/a.txt", "\(fixtures)/b.txt"])
+      let twoCount = await wavi(["eval", "document.querySelector('#files').files.length"])
+      let tooMany = await wavi(["upload", one, "fixtures/a.txt", "fixtures/b.txt"])
+      let dotFile = await wavi(["upload", one, "fixtures/.env"])
+      let outside = await wavi(["upload", one, outsideFile])
+      let noChooser = await wavi(["upload", hov, "fixtures/a.txt"])
+      check(
+        "upload gives a file field files of the worktree (two only to a multiple field); a dot file, a file outside"
+          + " the worktree and a ref that opens no chooser are refused",
+        gave.contains("Gave \(one) the file: a.txt.") && last(oneName) == "a.txt"
+          && gaveTwo.contains("2 files: a.txt, b.txt") && last(twoCount) == "2"
+          && tooMany.contains("takes one file") && dotFile.contains("not a file of this worktree")
+          && outside.contains("outside this worktree") && noChooser.contains("opened no file chooser"),
+        "\(gave) / \(oneName) / \(gaveTwo) / \(twoCount) / \(tooMany) / \(dotFile) / \(outside) / \(noChooser)")
+
+      _ = await wavi(["click", save])
+      let waited = await wavi(["wait", "Saved at noon"])
+      let gone = await wavi(["wait", "--gone", "Loading"])
+      let url = await wavi(["wait", "--url", "/more"])
+      let lateStart = ContinuousClock.now
+      let late = await wavi(["wait", "Never here", "--timeout", "2"])
+      let lateTime = ContinuousClock.now - lateStart
+      check(
+        "wait returns once text appears or goes or the address matches; it gives up after --timeout",
+        waited.contains("\"Saved at noon\" is on the page") && gone.contains("\"Loading\" is gone")
+          && url.contains("the address contains \"/more\"") && late.contains("Still not after 2.")
+          && late.contains("[exit") && lateTime < .seconds(5),
+        "\(waited) / \(gone) / \(url) / \(late) \(lateTime)")
+
+      let warned = await wavi(["click", warn])
+      let blocked = await wavi(["click", hov])
+      let accepted = await wavi(["dialog", "accept"])
+      let alerted = await wavi(["eval", "window.__alerted === true"])
+      _ = await wavi(["click", ask])
+      let named = await wavi(["dialog", "accept", "Wavi"])
+      let answer = await wavi(["eval", "window.__answer"])
+      let none = await wavi(["dialog", "dismiss"])
+      let evalStart = ContinuousClock.now
+      let evalDialog = await wavi(["eval", "confirm('Sure?')"])
+      let evalTime = ContinuousClock.now - evalStart
+      let dismissed = await wavi(["dialog", "dismiss"])
+      check(
+        "an alert the page opens returns the click and says so; other commands wait for wavi browser dialog;"
+          + " accept answers a prompt with the text; eval returns at the dialog",
+        warned.contains("Clicked \(warn).") && warned.contains("The page opened an alert: \"Careful\"")
+          && blocked.contains("Answer it with") && blocked.contains("[exit")
+          && accepted.contains("Accepted the alert.") && last(alerted) == "true"
+          && named.contains("Accepted the prompt.") && last(answer) == "Wavi"
+          && none.contains(BrowserAgent.noDialog) && evalDialog.contains("waiting on the dialog")
+          && evalTime < .seconds(5) && dismissed.contains("Dismissed the confirm."),
+        "\(warned) / \(blocked) / \(accepted) / \(alerted) / \(named) / \(answer) / \(none) / \(evalDialog) \(evalTime)"
+          + " / \(dismissed)")
+
+      let full = await wavi(["screenshot", "--full"])
+      let fullPath =
+        full.range(of: "Screenshot saved to ").map { String(full[$0.upperBound...]) }
+        .flatMap { $0.split(separator: " ").first.map(String.init) } ?? ""
+      let fullImage = NSImage(contentsOfFile: fullPath)
+      let rep = fullImage?.representations.first
+      check(
+        "screenshot --full writes the whole page, taller than the viewport",
+        fullImage != nil && (rep?.pixelsHigh ?? 0) > 4000, "\(full) \(rep?.pixelsWide ?? 0)×\(rep?.pixelsHigh ?? 0)")
+
+      let darkSet = await wavi(["appearance", "dark"])
+      let darkNow = await wavi(["eval", "matchMedia('(prefers-color-scheme: dark)').matches"])
+      _ = await wavi(["appearance", "light"])
+      let lightNow = await wavi(["eval", "matchMedia('(prefers-color-scheme: dark)').matches"])
+      let system = await wavi(["appearance", "system"])
+      check(
+        "appearance dark / light lays the page out in that mode; system follows the app again",
+        darkSet.contains("dark mode") && last(darkNow) == "true" && last(lightNow) == "false"
+          && system.contains("follows the app"),
+        "\(darkSet) / \(darkNow) / \(lightNow) / \(system)")
+
+      let phone = await wavi(["device", "iphone-se"])
+      let phoneWidth = await wavi(["eval", "innerWidth"])
+      let phoneState = pages.state(tree).viewport
+      let desk = await wavi(["device", "desktop"])
+      check(
+        "device shows the page at the device's width as the device menu does (its state follows); desktop goes back",
+        phone.contains("iPhone SE, 375 wide") && last(phoneWidth) == "375" && phoneState?.device == .iPhoneSE
+          && desk.contains("the desktop") && pages.state(tree).viewport == nil,
+        "\(phone) / \(phoneWidth) / \(String(describing: phoneState)) / \(desk)")
+    }
+
+    /// The last line of a `wavi` answer: an eval's value.
+    private static func last(_ answer: String) -> String {
+      answer.split(separator: "\n").last.map { String($0).trimmingCharacters(in: .whitespaces) } ?? ""
     }
 
     private static func node() async -> String? { await DispatchHub.cliCommand()?.first }
@@ -691,6 +840,23 @@
       if (window.opener) window.opener.postMessage('signed-in', '*')</script></body></html>
       """
 
+    /// PRD v1.362's commands: a hover target, a select, file fields, text that comes and goes, dialogs, a tall page.
+    nonisolated static let more = """
+      <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+      <title>More</title></head><body style="margin:0;font:13px -apple-system">
+      <button id="hov" onmouseover="window.__hovered = (window.__hovered || 0) + 1">Hover me</button>
+      <select id="theme" aria-label="Theme"><option value="l">Light</option><option value="d">Dark</option></select>
+      <input id="file" type="file" aria-label="Attachment"><input id="files" type="file" multiple aria-label="Attachments">
+      <button id="save" onclick="setTimeout(() => { const p = document.createElement('p'); p.textContent = 'Saved at noon'; document.body.appendChild(p) }, 1200)">Save</button>
+      <button id="ask" onclick="window.__answer = prompt('Your name?', 'anon')">Ask</button>
+      <button id="warn" onclick="alert('Careful'); window.__alerted = true">Warn</button>
+      <p id="loading">Loading</p><div style="height:5000px"></div><button id="end">End</button>
+      <script>
+      document.querySelector('#theme').addEventListener('change', (e) => { window.__changed = e.target.value })
+      setTimeout(() => document.querySelector('#loading').remove(), 1200)
+      </script></body></html>
+      """
+
     /// A button under a frame from a web site (its load is refused by the page's CSP, so nothing leaves this Mac) and a
     /// frame of another local origin (127.0.0.1 for a page on localhost).
     nonisolated static let frames = """
@@ -749,6 +915,7 @@
           case "/": ("200 OK", "text/html", home)
           case "/away": ("302 Found", "text/plain", "")
           case "/frames": ("200 OK", "text/html", frames)
+          case "/more": ("200 OK", "text/html", more)
           case "/app.js": ("200 OK", "text/javascript", app)
           case "/b": ("200 OK", "text/html", "<!doctype html><title>Page B</title><h1>b</h1>")
           case "/popup": ("200 OK", "text/html", popup)

@@ -52,29 +52,76 @@ public enum WaviWhen: Hashable, Sendable {
 /// One `wavi browser <op>`; `address` is what the address bar takes (a port, host:port or a URL).
 public enum WaviBrowserOp: Hashable, Sendable {
   case open(address: String)
-  case reload, snapshot, screenshot, console, network
+  case reload, snapshot, console, network
+  /// `full`: the whole page, not only the viewport (PRD v1.362).
+  case screenshot(full: Bool)
   case click(ref: String)
   case type(ref: String, text: String)
   case press(key: String)
   case eval(js: String)
+  // PRD v1.362.
+  case hover(ref: String)
+  case scroll(ScrollTarget)
+  case select(ref: String, option: String)
+  case upload(ref: String, paths: [String])
+  case wait(WaitFor, value: String, timeout: Int?)
+  /// accept (with the prompt's text, if given) or dismiss.
+  case dialog(accept: Bool, text: String?)
+  case appearance(Scheme)
+  /// nil: the desktop.
+  case device(BrowserRules.Device?, landscape: Bool)
+
+  public enum ScrollTarget: Hashable, Sendable {
+    case ref(String)
+    case up, down, top, bottom
+  }
+
+  public enum WaitFor: String, Hashable, Sendable { case text, gone, url }
+  public enum Scheme: String, Hashable, Sendable { case dark, light, system }
 
   public static let names = [
-    "open", "reload", "snapshot", "click", "type", "press", "screenshot", "console", "network", "eval",
+    "open", "reload", "snapshot", "click", "type", "press", "screenshot", "console", "network", "eval", "hover",
+    "scroll", "select", "upload", "wait", "dialog", "appearance", "device",
   ]
+  /// `wavi browser wait --timeout`: seconds, inside the 30 s a browser command may take.
+  public static let waitDefaultSeconds = 10
+  public static let waitMaxSeconds = 25
+  public static let uploadMaxFiles = 10
+  public static let uploadMaxPath = 4096
+  static let scrollEdges: [(String, ScrollTarget)] = [("up", .up), ("down", .down), ("top", .top), ("bottom", .bottom)]
+  /// The device names `wavi browser device` takes, the desktop's first.
+  public static let deviceNames = ["desktop"] + BrowserRules.Device.allCases.map(\.rawValue)
 
   var json: OrderedJSON {
+    let op = { (name: String, rest: [(String, OrderedJSON?)]) in OrderedJSON.fields([("do", .string(name))] + rest) }
     switch self {
-    case .open(let address): .fields([("do", .string("open")), ("address", .string(address))])
-    case .reload: .fields([("do", .string("reload"))])
-    case .snapshot: .fields([("do", .string("snapshot"))])
-    case .screenshot: .fields([("do", .string("screenshot"))])
-    case .console: .fields([("do", .string("console"))])
-    case .network: .fields([("do", .string("network"))])
-    case .click(let ref): .fields([("do", .string("click")), ("ref", .string(ref))])
-    case .type(let ref, let text):
-      .fields([("do", .string("type")), ("ref", .string(ref)), ("text", .string(text))])
-    case .press(let key): .fields([("do", .string("press")), ("key", .string(key))])
-    case .eval(let js): .fields([("do", .string("eval")), ("js", .string(js))])
+    case .open(let address): return op("open", [("address", .string(address))])
+    case .reload: return op("reload", [])
+    case .snapshot: return op("snapshot", [])
+    case .screenshot(let full): return op("screenshot", [("full", full ? .bool(true) : nil)])
+    case .console: return op("console", [])
+    case .network: return op("network", [])
+    case .click(let ref): return op("click", [("ref", .string(ref))])
+    case .type(let ref, let text): return op("type", [("ref", .string(ref)), ("text", .string(text))])
+    case .press(let key): return op("press", [("key", .string(key))])
+    case .eval(let js): return op("eval", [("js", .string(js))])
+    case .hover(let ref): return op("hover", [("ref", .string(ref))])
+    case .scroll(let target):
+      if case .ref(let ref) = target { return op("scroll", [("ref", .string(ref))]) }
+      let edge = Self.scrollEdges.first { $0.1 == target }?.0 ?? "down"
+      return op("scroll", [("to", .string(edge))])
+    case .select(let ref, let option): return op("select", [("ref", .string(ref)), ("option", .string(option))])
+    case .upload(let ref, let paths): return op("upload", [("ref", .string(ref)), ("paths", .strings(paths))])
+    case .wait(let kind, let value, let timeout):
+      return op(
+        "wait",
+        [("for", .string(kind.rawValue)), ("value", .string(value)), ("timeout", timeout.map { .number(Double($0)) })])
+    case .dialog(let accept, let text):
+      return op("dialog", [("answer", .string(accept ? "accept" : "dismiss")), ("text", text.map { .string($0) })])
+    case .appearance(let scheme): return op("appearance", [("scheme", .string(scheme.rawValue))])
+    case .device(let device, let landscape):
+      return op(
+        "device", [("device", .string(device?.rawValue ?? "desktop")), ("landscape", landscape ? .bool(true) : nil)])
     }
   }
 }
@@ -621,11 +668,76 @@ extension Dispatch {
         ?? .error("wavi browser open needs a port, a host:port or a URL, like 5173 or localhost:3000/login.")
     case "reload": return .ok(.browser(.reload))
     case "snapshot": return .ok(.browser(.snapshot))
-    case "screenshot": return .ok(.browser(.screenshot))
+    case "screenshot": return .ok(.browser(.screenshot(full: o["full"] == .bool(true))))
     case "console": return .ok(.browser(.console))
     case "network": return .ok(.browser(.network))
     case "click":
       return ref().map { .ok(.browser(.click(ref: $0))) } ?? .error(noRef)
+    case "hover":
+      return ref().map { .ok(.browser(.hover(ref: $0))) } ?? .error(noRef)
+    case "scroll":
+      if let r = ref() { return .ok(.browser(.scroll(.ref(r)))) }
+      if let to = o["to"]?.string, let edge = WaviBrowserOp.scrollEdges.first(where: { $0.0 == to }) {
+        return .ok(.browser(.scroll(edge.1)))
+      }
+      return .error(
+        "wavi browser scroll takes a ref from the last snapshot (scrolls it into view), or up, down, top or bottom.")
+    case "select":
+      guard let r = ref() else { return .error(noRef) }
+      return read("option", 1000).map { .ok(.browser(.select(ref: r, option: JSText.trim($0)))) }
+        ?? .error("wavi browser select needs the text or value of the option to choose.")
+    case "upload":
+      guard let r = ref() else { return .error(noRef) }
+      let paths = o["paths"]?.array ?? []
+      let good = paths.compactMap { item -> String? in
+        guard let p = item.string, !JSText.trim(p).isEmpty, !p.utf16.contains(0),
+          p.utf16.count <= WaviBrowserOp.uploadMaxPath
+        else { return nil }
+        return JSText.trim(p)
+      }
+      guard !paths.isEmpty, good.count == paths.count, paths.count <= WaviBrowserOp.uploadMaxFiles else {
+        return .error("wavi browser upload needs 1 to \(WaviBrowserOp.uploadMaxFiles) paths of files in this worktree.")
+      }
+      return .ok(.browser(.upload(ref: r, paths: good)))
+    case "wait":
+      guard let kind = o["for"]?.string.flatMap(WaviBrowserOp.WaitFor.init(rawValue:)), let value = read("value", 1000)
+      else {
+        return .error(
+          "wavi browser wait needs the text to wait for (--gone: until it is gone), or --url with a part of the address."
+        )
+      }
+      var timeout: Int?
+      if let t = o["timeout"] {
+        guard let n = t.number, JSCheck.isInteger(n), n >= 1, n <= Double(WaviBrowserOp.waitMaxSeconds) else {
+          return .error("--timeout is whole seconds from 1 to \(WaviBrowserOp.waitMaxSeconds).")
+        }
+        timeout = Int(n)
+      }
+      return .ok(.browser(.wait(kind, value: value, timeout: timeout)))
+    case "dialog":
+      let answer = o["answer"]?.string
+      guard answer == "accept" || answer == "dismiss" else {
+        return .error("wavi browser dialog is accept [\"<text>\"] or dismiss.")
+      }
+      guard answer == "accept", let text = o["text"] else { return .ok(.browser(.dialog(accept: answer == "accept", text: nil))) }
+      guard let value = text.string, !value.utf16.contains(0), value.utf16.count <= DispatchLimits.message else {
+        return .error("The text is longer than \(DispatchLimits.message) characters.")
+      }
+      return .ok(.browser(.dialog(accept: true, text: value)))
+    case "appearance":
+      guard let scheme = o["scheme"]?.string.flatMap(WaviBrowserOp.Scheme.init(rawValue:)) else {
+        return .error("wavi browser appearance is dark, light or system.")
+      }
+      return .ok(.browser(.appearance(scheme)))
+    case "device":
+      let name = o["device"]?.string
+      if name == "desktop" { return .ok(.browser(.device(nil, landscape: false))) }
+      guard let device = name.flatMap(BrowserRules.Device.init(rawValue:)) else {
+        return .error(
+          "wavi browser device is one of: \(WaviBrowserOp.deviceNames.joined(separator: ", ")) (add --landscape for a device on its side)."
+        )
+      }
+      return .ok(.browser(.device(device, landscape: o["landscape"] == .bool(true))))
     case "type":
       guard let r = ref() else { return .error(noRef) }
       guard let value = o["text"]?.string, !value.isEmpty, !value.utf16.contains(0),

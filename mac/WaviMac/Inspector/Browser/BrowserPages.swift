@@ -114,6 +114,11 @@ final class BrowserPages {
   @ObservationIgnored private var parkWindow: NSWindow?
   @ObservationIgnored private var parkHolds: [ObjectIdentifier: Int] = [:]
   @ObservationIgnored private var parkSize = NSSize(width: 1280, height: 800)
+  /// `wavi browser appearance` (PRD v1.362 ⑧), by worktree; not saved.
+  @ObservationIgnored private var appearances: [String: WaviBrowserOp.Scheme] = [:]
+  /// `wavi browser` commands running, and when the last one ended, by worktree (`agentHoldsDialogs`).
+  @ObservationIgnored private var agentRunning: [String: Int] = [:]
+  @ObservationIgnored private var agentEndedAt: [String: Double] = [:]
   /// A session's worktree folder; set by the window (BrowserRequests).
   @ObservationIgnored var worktreeOf: @MainActor (String) -> String? = { _ in nil }
   /// Where an address that is not the panel's goes (the system browser); the check notes them instead.
@@ -296,6 +301,10 @@ final class BrowserPages {
       state.viewport = viewport
       states[tab] = state
       guard let page = pages[tab] else { continue }
+      // A page off screen (parked for an agent, or in no window) takes the device's width as park gives it.
+      if page.webView.superview == nil || page.webView.superview === parkWindow?.contentView {
+        page.webView.frame.size = Self.parkedSize(viewport, parkSize)
+      }
       page.applyViewport()
       if agentChanged, page.webView.url != nil { page.webView.reload() }
     }
@@ -414,8 +423,7 @@ final class BrowserPages {
     if view.window == nil {
       let window = parkWindow ?? Self.makeParkWindow()
       parkWindow = window
-      let size = state(tab: page.tab).viewport.map { NSSize(width: CGFloat($0.width), height: 800) } ?? parkSize
-      view.frame = NSRect(origin: .zero, size: size)
+      view.frame = NSRect(origin: .zero, size: Self.parkedSize(state(tab: page.tab).viewport, parkSize))
       view.autoresizingMask = []
       window.contentView?.addSubview(view)
       try? await Task.sleep(for: .milliseconds(150))
@@ -439,6 +447,45 @@ final class BrowserPages {
   }
 
   static let parkMs = 2000
+
+  private static func parkedSize(_ viewport: BrowserRules.Viewport?, _ panel: NSSize) -> NSSize {
+    viewport.map { NSSize(width: CGFloat($0.width), height: 800) } ?? panel
+  }
+
+  /// `wavi browser appearance`: dark or light for every page of the worktree, or back to the app's (`system`).
+  func setAppearance(_ worktree: String, _ scheme: WaviBrowserOp.Scheme) {
+    appearances[worktree] = scheme == .system ? nil : scheme
+    for tab in tabs(worktree).ids { pages[tab].map(applyAppearance) }
+  }
+
+  private func applyAppearance(_ page: BrowserPage) {
+    let name: NSAppearance.Name? =
+      switch appearances[page.worktree] {
+      case .dark: .darkAqua
+      case .light: .aqua
+      case .system, nil: nil
+      }
+    page.webView.appearance = name.flatMap(NSAppearance.init(named:))
+  }
+
+  /// A `wavi browser` command starts or ends on the worktree.
+  func agentCommand(_ worktree: String, running: Bool) {
+    agentRunning[worktree, default: 0] += running ? 1 : -1
+    if agentRunning[worktree] ?? 0 <= 0 {
+      agentRunning[worktree] = nil
+      agentEndedAt[worktree] = Date().timeIntervalSince1970 * 1000
+    }
+  }
+
+  /// Whether the page's JavaScript dialogs wait for an agent's `wavi browser dialog` (PRD v1.362 ⑥): while a command
+  /// runs on the worktree and for `agentDialogMs` after the last one (a dialog a timer opens just after a click).
+  func agentHoldsDialogs(_ worktree: String) -> Bool {
+    if agentRunning[worktree] != nil { return true }
+    guard let ended = agentEndedAt[worktree] else { return false }
+    return Date().timeIntervalSince1970 * 1000 - ended < Self.agentDialogMs
+  }
+
+  static let agentDialogMs = 3000.0
 
   private static func makeParkWindow() -> NSWindow {
     let window = NSWindow(
@@ -605,6 +652,7 @@ final class BrowserPages {
     states[tab] = state
     // The device's User-Agent before the first request: a reopened tab on a device loads the site's phone page.
     page.applyViewport()
+    applyAppearance(page)
     return page
   }
 

@@ -216,3 +216,51 @@ private func element(_ v: JSONValue?) -> BrowserAnnotate.Element? {
     }
   }
 }
+
+// PRD v1.362: the native app's own rules, with no TS counterpart.
+@Suite struct BrowserAgentNativeCommandTests {
+  @Test func worktreeRelativePaths() {
+    let root = "/Users/me/repo"
+    #expect(BrowserAgent.worktreeRelative("a/b.png", worktree: root) == "a/b.png")
+    #expect(BrowserAgent.worktreeRelative("./a//b.png", worktree: root) == "a/b.png")
+    #expect(BrowserAgent.worktreeRelative("/Users/me/repo/a.png", worktree: root) == "a.png")
+    #expect(BrowserAgent.worktreeRelative("/Users/me/repo/a.png", worktree: root + "/") == "a.png")
+    #expect(BrowserAgent.worktreeRelative("a/../b.png", worktree: root) == "b.png")
+    #expect(BrowserAgent.worktreeRelative("../other/b.png", worktree: root) == nil)
+    #expect(BrowserAgent.worktreeRelative("/Users/me/repo2/a.png", worktree: root) == nil)
+    #expect(BrowserAgent.worktreeRelative("/etc/passwd", worktree: root) == nil)
+    #expect(BrowserAgent.worktreeRelative(".", worktree: root) == nil)
+  }
+
+  @Test func optionMatchesTextOrValue() {
+    let texts = [" Light ", "Dark", "System"]
+    let values = ["l", "d", "s"]
+    #expect(BrowserAgent.optionIndex("Light", texts: texts, values: values) == 0)
+    #expect(BrowserAgent.optionIndex("d", texts: texts, values: values) == 1)
+    #expect(BrowserAgent.optionIndex("dark", texts: texts, values: values) == nil)
+  }
+
+  @Test func noOptionListsTwentyMarked() {
+    let texts = (1...23).map { "Option \($0)" }
+    let text = BrowserAgent.noOption("x", texts: texts)
+    #expect(text.hasPrefix(BrowserAgent.pageNote))
+    #expect(text.contains("\"Option 20\""))
+    #expect(!text.contains("\"Option 21\""))
+    #expect(text.hasSuffix("… 3 more"))
+  }
+
+  @Test func dialogTextIsMarkedAndCleaned() {
+    let text = BrowserAgent.dialogOpen(.prompt, "Your name?\u{1b}[31m")
+    #expect(text.hasPrefix(BrowserAgent.pageNote))
+    #expect(text.contains("The page opened a prompt: \"Your name? [31m\""))
+    #expect(text.contains("dialog accept [\"<text>\"]"))
+    #expect(BrowserAgent.dialogOpen(.alert, "Hi").contains("The page opened an alert: \"Hi\""))
+    #expect(!BrowserAgent.dialogOpen(.alert, "Hi").contains("<text>"))
+  }
+
+  @Test func waitedForWords() {
+    #expect(BrowserAgent.waitedFor(.text, "Saved") == "\"Saved\" is on the page")
+    #expect(BrowserAgent.waitedFor(.gone, "Loading") == "\"Loading\" is gone from the page")
+    #expect(BrowserAgent.waitedFor(.url, "/done") == "the address contains \"/done\"")
+  }
+}
