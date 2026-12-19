@@ -13,7 +13,7 @@ private func list(_ name: String, in value: JSONValue? = v) -> [JSONValue] { val
 private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
 
 @Suite struct BrowserRulesTests {
-  // Swift only: the native app's tabs (PRD v1.356) next to the Electron version's `url` / `mobile`.
+  // Swift only: the native app's tabs (PRD v1.359) next to the Electron version's `url` / `mobile`.
   @Test func rememberedTabsComeBackOnlyWhenTheyAgreeWithTheAddress() {
     func read(_ entry: String) -> BrowserRules.RememberedPage? {
       BrowserRules.sanitizeRemembered(OrderedJSON.parse("{\"/w\": \(entry)}")).first?.page
@@ -32,7 +32,7 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
     #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\", \"file:///etc\"], \"current\": 0}")?.tabs == [a])
   }
 
-  // Swift only: the device menu's devices next to Electron's phone toggle (PRD v1.356 ③).
+  // Swift only: the device menu's devices next to Electron's phone toggle (PRD v1.359 ③).
   @Test func aRememberedDeviceComesBackAndElectronsPhoneIsTheIPhoneSE() {
     func read(_ entry: String) -> BrowserRules.Viewport? {
       BrowserRules.sanitizeRemembered(OrderedJSON.parse("{\"/w\": \(entry)}")).first?.page.viewport

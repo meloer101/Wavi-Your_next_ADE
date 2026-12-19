@@ -155,7 +155,9 @@ final class BrowserPage: NSObject {
   fileprivate func received(_ body: Any) {
     guard let message = body as? [String: Any], let kind = message["k"] as? String else { return }
     if kind == "batch" {
-      for item in message["items"] as? [Any] ?? [] where (item as? [String: Any])?["k"] as? String != "batch" {
+      // At most the recorder's batch size (BrowserScripts): a page posting its own huge batch cannot stall the app.
+      for item in (message["items"] as? [Any] ?? []).prefix(200)
+      where (item as? [String: Any])?["k"] as? String != "batch" {
         received(item)
       }
       return

@@ -603,6 +603,8 @@ final class BrowserPages {
     var state = state(tab: tab)
     state.live = ObjectIdentifier(page.webView)
     states[tab] = state
+    // The device's User-Agent before the first request: a reopened tab on a device loads the site's phone page.
+    page.applyViewport()
     return page
   }
 

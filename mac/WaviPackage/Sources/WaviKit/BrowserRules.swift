@@ -13,7 +13,7 @@ public enum BrowserRules {
   public static let fileScheme = "wavi-file"
   /// `MAX_URL_LENGTH`.
   public static let maxUrlLength = 8192
-  /// The devices of the toolbar's phone menu (PRD v1.356 ③, Figma 160C), by their CSS viewport upright.
+  /// The devices of the toolbar's phone menu (PRD v1.359 ③, Figma 160C), by their CSS viewport upright.
   public enum Device: String, CaseIterable, Sendable {
     case iPhone17Pro = "iphone-17-pro"
     case iPhoneSE = "iphone-se"
@@ -334,7 +334,7 @@ public enum BrowserRules {
   // MARK: - Remembered pages (remembered.ts)
 
   /// A worktree's remembered pages. `url` is the current tab's address and `mobile` whether a device is on: the fields
-  /// the Electron version reads and writes. The native app's tabs (PRD v1.356) are `tabs` with `current` the index of
+  /// the Electron version reads and writes. The native app's tabs (PRD v1.359) are `tabs` with `current` the index of
   /// `url` in it, its device `device` and `landscape`.
   public struct RememberedPage: Equatable, Sendable {
     public var url: String
@@ -374,7 +374,7 @@ public enum BrowserRules {
     return Array(result.suffix(maxRemembered))
   }
 
-  /// At most this many tabs per worktree (PRD v1.356).
+  /// At most this many tabs per worktree (PRD v1.359).
   public static let maxTabs = 10
 
   /// The tabs of an entry, with the current one's index: as written when `tabs[current]` is `url`, else (the Electron

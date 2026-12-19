@@ -1,5 +1,5 @@
 // Replays Vectors/shortcut-list.json (src/renderer/settings/shortcut-list.vectors.test.ts): 设置 · 快捷键's groups, rows
-// and keys, each key as drawn, and formatAccelerator. The native browser has no port row (PRD v1.356): the TS's
+// and keys, each key as drawn, and formatAccelerator. The native browser has no port row (PRD v1.359): the TS's
 // `port-outside` row is not the app's.
 import Testing
 
