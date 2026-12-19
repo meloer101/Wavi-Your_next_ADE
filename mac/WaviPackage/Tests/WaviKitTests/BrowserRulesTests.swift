@@ -13,6 +13,57 @@ private func list(_ name: String, in value: JSONValue? = v) -> [JSONValue] { val
 private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
 
 @Suite struct BrowserRulesTests {
+  // Swift only: the native app's tabs (PRD v1.356) next to the Electron version's `url` / `mobile`.
+  @Test func rememberedTabsComeBackOnlyWhenTheyAgreeWithTheAddress() {
+    func read(_ entry: String) -> BrowserRules.RememberedPage? {
+      BrowserRules.sanitizeRemembered(OrderedJSON.parse("{\"/w\": \(entry)}")).first?.page
+    }
+    let a = "http://localhost:5173/"
+    let b = "http://localhost:6006/"
+    #expect(
+      read("{\"url\": \"\(b)\", \"mobile\": true, \"tabs\": [\"\(a)\", \"\(b)\"], \"current\": 1}")
+        == BrowserRules.RememberedPage(url: b, viewport: .init(device: .iPhoneSE), tabs: [a, b], current: 1))
+    // Written by the Electron version: no tabs, or tabs that no longer hold its address.
+    #expect(read("{\"url\": \"\(a)\"}") == BrowserRules.RememberedPage(url: a, viewport: nil, tabs: [a], current: 0))
+    #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\", \"\(b)\"], \"current\": 1}")?.tabs == [a])
+    // Damaged: an index out of range, a fraction, a tab that is not an allowed address.
+    #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\"], \"current\": 3}")?.tabs == [a])
+    #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\"], \"current\": 0.5}")?.current == 0)
+    #expect(read("{\"url\": \"\(a)\", \"tabs\": [\"\(a)\", \"file:///etc\"], \"current\": 0}")?.tabs == [a])
+  }
+
+  // Swift only: the device menu's devices next to Electron's phone toggle (PRD v1.356 ③).
+  @Test func aRememberedDeviceComesBackAndElectronsPhoneIsTheIPhoneSE() {
+    func read(_ entry: String) -> BrowserRules.Viewport? {
+      BrowserRules.sanitizeRemembered(OrderedJSON.parse("{\"/w\": \(entry)}")).first?.page.viewport
+    }
+    let url = "\"url\": \"http://localhost:5173/\""
+    #expect(
+      read("{\(url), \"mobile\": true, \"device\": \"ipad-mini\", \"landscape\": true}")
+        == .init(device: .iPadMini, landscape: true))
+    #expect(read("{\(url), \"mobile\": true}") == .init(device: .iPhoneSE))
+    #expect(read("{\(url), \"mobile\": true, \"device\": \"pixel\"}") == .init(device: .iPhoneSE))
+    #expect(read("{\(url), \"mobile\": false, \"device\": \"ipad-mini\"}") == nil)
+    #expect(BrowserRules.Viewport(device: .iPhone17Pro, landscape: true).width == 874)
+    #expect(BrowserRules.mobileLayoutWidth("width=device-width", deviceWidth: 744) == 744)
+    #expect(BrowserRules.mobileLayoutWidth(nil, deviceWidth: 744) == 980)
+  }
+
+  // Swift only: the phone viewport's layout width (Chromium's mobile emulation in the Electron version).
+  @Test func aPhoneLaysAPageOutByItsViewportMeta() {
+    #expect(BrowserRules.mobileLayoutWidth(nil, deviceWidth: 375) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("", deviceWidth: 375) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("user-scalable=no", deviceWidth: 375) == 980)
+    #expect(BrowserRules.mobileLayoutWidth("width=device-width, initial-scale=1", deviceWidth: 375) == 375)
+    #expect(BrowserRules.mobileLayoutWidth(" Width = Device-Width ", deviceWidth: 375) == 375)
+    #expect(BrowserRules.mobileLayoutWidth("initial-scale=1.0", deviceWidth: 375) == 375)
+    #expect(BrowserRules.mobileLayoutWidth("width=600", deviceWidth: 375) == 600)
+    #expect(BrowserRules.mobileLayoutWidth("width=1024; initial-scale=1", deviceWidth: 375) == 1024)
+    #expect(BrowserRules.mobileLayoutWidth("width=20", deviceWidth: 375) == 100)
+    #expect(BrowserRules.mobileLayoutWidth("width=99999", deviceWidth: 375) == 10000)
+    #expect(BrowserRules.mobileLayoutWidth("width=wide", deviceWidth: 375) == 980)
+  }
+
   // Swift only (review fixes): a request WebKit names no page for is not the main frame; a symlink's target that is a
   // dotfile is not served.
   @Test func aRequestWithoutItsPageIsNotTheMainFrame() {
@@ -42,7 +93,6 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
       let split = BrowserRules.splitUrl(url)
       #expect(split.host == item["split"]?["host"]?.string, "split host \(url)")
       #expect(split.path == item["split"]?["path"]?.string, "split path \(url)")
-      #expect(BrowserRules.localPortOf(url) == int(item["localPort"]), "local port \(url)")
       #expect(BrowserRules.pageScope(url).rawValue == item["scope"]?.string, "scope \(url)")
       #expect(BrowserRules.openableUrl(url) == item["openable"]?.string, "openable \(url)")
       let address = BrowserRules.parseFileAddress(url)
@@ -113,20 +163,6 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
         mainFrame: item["resourceType"]?.string == "mainFrame", url: item["url"]?.string ?? "",
         initiatorUrl: item["initiator"]?.string)
       #expect(allowed == (item["out"] == .bool(true)), "\(item["url"]?.string ?? "")")
-    }
-  }
-
-  @Test func portTagsMatchTheTS() {
-    for item in list("ports") {
-      let p = item["port"]
-      let port = ListeningPort(
-        port: int(p?["port"]) ?? 0, pid: int(p?["pid"]) ?? 0, host: p?["host"]?.string ?? "",
-        label: p?["label"]?.string ?? "")
-      #expect(BrowserRules.portText(port) == item["text"]?.string)
-      for open in list("open", in: item) {
-        let page = open["pageUrl"]?.string ?? ""
-        #expect(BrowserRules.isOpenPort(port, pageUrl: page) == (open["out"] == .bool(true)), ":\(port.port) \(page)")
-      }
     }
   }
 

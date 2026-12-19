@@ -12,15 +12,21 @@ enum BrowserScripts {
   /// Wavi's own world: the snapshot's refs live there.
   @MainActor static let world = WKContentWorld.world(name: "wavi")
 
-  /// Console entries, uncaught errors and requests of the main frame, from the document's start. Every message is
-  /// `{k: kind, …}`; strings are cut here so a page cannot post megabytes at a time.
+  /// Console entries, uncaught errors and requests of the main frame, from the document's start. Every entry is
+  /// `{k: kind, …}`; strings are cut here so a page cannot post megabytes at a time. Entries go out as
+  /// `{k: 'batch', items}` at the end of the page's current task, or every 200: one message each made a page that logs
+  /// in a loop about twice as slow and sent the app one message per line (measured 2026-12-18: 20 000 console.log
+  /// 165 → 90 ms, 81 000 entries in 405 messages).
   static let recorder = #"""
     (() => {
       if (window.__waviRecorder) return
       Object.defineProperty(window, '__waviRecorder', { value: true })
       const handler = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.waviPage
       if (!handler) return
-      const post = handler.postMessage.bind(handler)
+      const send = handler.postMessage.bind(handler)
+      let queue = []
+      const flush = () => { const items = queue; queue = []; if (items.length) send({ k: 'batch', items }) }
+      const post = (m) => { if (queue.push(m) === 1) queueMicrotask(flush); else if (queue.length >= 200) flush() }
       const cut = (s) => { s = String(s); return s.length > 2000 ? s.slice(0, 2000) : s }
       const text = (v) => {
         if (typeof v === 'string') return v
@@ -104,6 +110,11 @@ enum BrowserScripts {
         }
         return send0.apply(this, arguments)
       }
+      // The viewport meta, for the phone viewport's layout width (BrowserRules.mobileLayoutWidth).
+      document.addEventListener('DOMContentLoaded', () => {
+        const meta = document.querySelector('meta[name="viewport"]')
+        post({ k: 'viewport', content: meta ? cut(meta.getAttribute('content') || '') : null })
+      })
       // Everything else the page loads (scripts, styles, images, fonts): finished entries of the resource timeline.
       try {
         new PerformanceObserver((list) => {

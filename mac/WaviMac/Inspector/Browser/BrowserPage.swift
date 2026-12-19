@@ -6,7 +6,8 @@
 // certificates are accepted for this machine's host names only (v1.298); every other host keeps WebKit's check.
 // Pop-ups follow `decidePopup`: right after the user (or an agent's `wavi browser click`) pressed a key or the mouse, a
 // sized pop-up (a sign-in window) opens as an in-app window that keeps `window.opener` (BrowserPopup), another site in
-// the system browser. Downloads and permission requests are refused, with a notice for the first two. The page's
+// the system browser. Downloads and permission requests are refused, with a notice for the first two; the page's
+// JavaScript dialogs and file chooser are sheets on the app's window while the page is on screen. The page's
 // console entries, uncaught errors and requests are recorded for the console row and `wavi browser console` /
 // `network` (BrowserScripts.recorder); its right-click menu is the app's (后退 / 刷新 / 复制 / 粘贴 / 检查元素, Figma 145B), and
 // ⌘L / ⌘R / ⇧⌘R / ⌘[ / ⌘] / ⇧⌘E act on the browser while the page has the keyboard; the app's own ⌘ chords are not
@@ -18,6 +19,8 @@ import WebKit
 @MainActor
 final class BrowserPage: NSObject {
   let worktree: String
+  /// The tab of the worktree this page is (BrowserPages, PRD v1.359).
+  let tab: UUID
   let scope: BrowserRules.PageScope
   let webView: BrowserWebView
   weak var owner: BrowserPages?
@@ -43,6 +46,8 @@ final class BrowserPage: NSObject {
   private var requestIndex: [String: Int] = [:]
   private var requestsDropped = 0
   private var observations: [NSKeyValueObservation] = []
+  /// The document's viewport meta `content` (nil: none), reported by the recorder once the document is parsed.
+  private var viewportContent: String?
 
   static let maxConsole = 200
   static let maxRequests = 200
@@ -50,8 +55,9 @@ final class BrowserPage: NSObject {
   /// Safari's tokens: sign-in pages refuse a browser that says it is embedded in an app (`pageUserAgent`).
   static let applicationName = "Version/26.0 Safari/605.1.15"
 
-  init(worktree: String, scope: BrowserRules.PageScope, store: WKWebsiteDataStore, owner: BrowserPages) {
+  init(worktree: String, tab: UUID, scope: BrowserRules.PageScope, store: WKWebsiteDataStore, owner: BrowserPages) {
     self.worktree = worktree
+    self.tab = tab
     self.scope = scope
     self.owner = owner
     let configuration = WKWebViewConfiguration()
@@ -148,6 +154,12 @@ final class BrowserPage: NSObject {
 
   fileprivate func received(_ body: Any) {
     guard let message = body as? [String: Any], let kind = message["k"] as? String else { return }
+    if kind == "batch" {
+      for item in message["items"] as? [Any] ?? [] where (item as? [String: Any])?["k"] as? String != "batch" {
+        received(item)
+      }
+      return
+    }
     let str = { (key: String) in message[key] as? String ?? "" }
     let num = { (key: String) in (message[key] as? NSNumber)?.intValue ?? 0 }
     switch kind {
@@ -166,6 +178,9 @@ final class BrowserPage: NSObject {
       updateRequest(str("id")) { $0.status = self.num(message, "status") }
     case "failed":
       updateRequest(str("id")) { $0.failed = str("error").isEmpty ? "failed" : str("error") }
+    case "viewport":
+      viewportContent = message["content"] as? String
+      applyViewport()
     case "resource":
       let status = num("status")
       let failed = message["failed"] as? String
@@ -218,6 +233,21 @@ final class BrowserPage: NSObject {
   }
 
   /// A new document of the main frame: its console starts empty and the refs point into the old one.
+  /// The device menu (PRD F17, v1.359): the page laid out at the device's layout width (`mobileLayoutWidth`: 980
+  /// without a viewport meta, as Electron's mobile emulation does) and zoomed to fit the view, which is the device's
+  /// width or, in a narrower panel, the panel's; the device's User-Agent. The desktop: zoom 1 and WebKit's own agent.
+  func applyViewport() {
+    let viewport = owner?.state(tab: tab).viewport
+    let agent = viewport?.device.userAgent
+    if webView.customUserAgent != agent { webView.customUserAgent = agent }
+    var zoom = 1.0
+    if let viewport, webView.bounds.width > 0 {
+      let layout = BrowserRules.mobileLayoutWidth(viewportContent, deviceWidth: viewport.width)
+      zoom = Double(min(webView.bounds.width, CGFloat(viewport.width))) / Double(layout)
+    }
+    if abs(webView.pageZoom - zoom) > 0.0001 { webView.pageZoom = zoom }
+  }
+
   private func newDocument() {
     console = []
     refs = [:]
@@ -367,7 +397,7 @@ extension BrowserPage: WKNavigationDelegate {
     if error.code == NSURLErrorCancelled || (error.domain == WKErrorDomain && error.code == 102) { return }
     let url =
       (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString ?? webView.url?.absoluteString
-      ?? owner?.state(worktree).url ?? ""
+      ?? owner?.state(tab: tab).url ?? ""
     loadFailure = "Could not load \(url): \(error.localizedDescription)"
     if let index = requests.lastIndex(where: { $0.url == url && $0.type == "document" && $0.status == nil }) {
       requests[index].failed = error.localizedDescription
@@ -409,6 +439,71 @@ extension BrowserPage: WKUIDelegate {
     popups.append(popup)
     return popup.webView
   }
+
+  // The page's alert / confirm / prompt and file chooser are sheets on the window showing it (Electron shows them
+  // too). A page that is not on screen (the panel closed, or parked for an agent) gets WebKit's answer without a sheet:
+  // OK, false, null, no files.
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo
+  ) async {
+    _ = await dialog(message, frame: frame, cancel: false)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo
+  ) async -> Bool {
+    await dialog(message, frame: frame, cancel: true) != nil
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+    initiatedByFrame frame: WKFrameInfo
+  ) async -> String? {
+    await dialog(prompt, frame: frame, cancel: true, field: defaultText ?? "")
+  }
+
+  func webView(
+    _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo
+  ) async -> [URL]? {
+    guard let window = owner?.sheetWindow(self) else { return nil }
+    let panel = NSOpenPanel()
+    panel.canChooseFiles = true
+    panel.canChooseDirectories = parameters.allowsDirectories
+    panel.allowsMultipleSelection = parameters.allowsMultipleSelection
+    return await panel.beginSheetModal(for: window) == .OK ? panel.urls : nil
+  }
+
+  /// Camera and microphone: refused, like every other permission (host.ts `ALLOWED_PERMISSIONS`).
+  func webView(
+    _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType
+  ) async -> WKPermissionDecision {
+    .deny
+  }
+
+  /// One JavaScript dialog as Safari words it: the page's host as the title, its text below. Returns the field's text
+  /// (empty without a field) for OK, nil for Cancel or when the page is not on screen.
+  private func dialog(_ message: String, frame: WKFrameInfo, cancel: Bool, field: String? = nil) async -> String? {
+    guard let window = owner?.sheetWindow(self) else { return nil }
+    let origin = frame.securityOrigin
+    let host = origin.port == 0 ? origin.host : "\(origin.host):\(origin.port)"
+    let alert = NSAlert()
+    alert.messageText = host.isEmpty ? String(ui: "此网页显示") : String(ui: "\(host) 上的网页显示")
+    alert.informativeText = message
+    alert.addButton(withTitle: String(ui: "好"))
+    if cancel { alert.addButton(withTitle: String(ui: "取消")) }
+    var input: NSTextField?
+    if let field {
+      let text = NSTextField(string: field)
+      text.frame = NSRect(x: 0, y: 0, width: 280, height: 22)
+      alert.accessoryView = text
+      alert.window.initialFirstResponder = text
+      input = text
+    }
+    guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return nil }
+    return input?.stringValue ?? ""
+  }
 }
 
 /// The page's WKWebView: its right-click menu is the app's, its ⌘ chords go to the browser or the app first, and a
@@ -431,6 +526,12 @@ final class BrowserWebView: WKWebView {
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     if hasKeyboard, let taken = page?.chord(event) { return taken }
     return super.performKeyEquivalent(with: event)
+  }
+
+  /// The device's zoom follows the view's width (a narrower panel shows the device smaller).
+  override func setFrameSize(_ newSize: NSSize) {
+    super.setFrameSize(newSize)
+    page?.applyViewport()
   }
 
   override func keyDown(with event: NSEvent) {

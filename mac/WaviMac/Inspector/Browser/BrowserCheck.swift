@@ -6,7 +6,7 @@
 // `site/git.txt` (symlinks to `../.env` and `../.git/config`) and `pr.html`; `<profile>/../tls`
 // holds a self-signed certificate. The check serves pages itself (Network.framework on 127.0.0.1, a random port) and
 // runs `openssl s_server -WWW` for https; nothing leaves this machine. Every action goes through the code a click
-// takes: PrPage for 创建 PR, the terminal's link callback (BrowserPages.terminalLink), the port tag's openPort, the
+// takes: PrPage for 创建 PR, the terminal's link callback (BrowserPages.terminalLink), the tab strip's new / select / close, the
 // toolbar's back / forward / reload / phone toggle, the window's show request for a session switch.
 #if DEBUG
   import AppKit
@@ -24,8 +24,10 @@
       var well: String
       var mobile: Bool
       var notice: String
-      var ports: [String]
-      var selected: [String]
+      /// The title row's tabs, by title.
+      var tabs: [String]
+      /// 标注 is on.
+      var annotating: Bool
     }
 
     /// The view as last drawn; nil until the 浏览器 view shows.
@@ -163,6 +165,61 @@
       let mark = await js(main, "return window.mark ?? 'gone'")
       check("reload loads the page again", reloaded && mark == "\"gone\"", "mark \(mark)")
 
+      // A route the page pushes itself is remembered (host.ts `did-navigate-in-page`); history.back returns to /b.
+      let browserJson = (profile as NSString).appendingPathComponent("browser.json")
+      _ = await js(main, "history.pushState({}, '', '/route'); return 1")
+      let routed = await wait(ms: 3000) { pages.state(main).url == "\(base)/route" }
+      try? await Task.sleep(for: .milliseconds(800))
+      let routeSaved = (try? String(contentsOfFile: browserJson, encoding: .utf8)) ?? ""
+      _ = await js(main, "history.back(); return 1")
+      let unrouted = await wait(ms: 3000) { pages.state(main).url == "\(base)/b" && drawn?.url == "\(base)/b" }
+      check(
+        "a route the page pushes itself is remembered in browser.json",
+        routed && routeSaved.contains("\(base)/route") && unrouted,
+        "routed \(routed), back \(unrouted), saved \(routeSaved)")
+
+      // The page's confirm / prompt and file chooser are sheets on the window; the answer reaches the page. The dialog
+      // waits 300 ms: a page blocked in confirm() would hold back this script's own answer.
+      // Presses the sheet's button with this title, as a click would; nil title: cancels an open panel.
+      func answerSheet(_ title: String?) async -> NSWindow? {
+        guard let window = pages.webView(main)?.window,
+          await wait(ms: 3000, { window.attachedSheet != nil }), let sheet = window.attachedSheet
+        else { return nil }
+        func buttons(_ view: NSView) -> [NSButton] {
+          ((view as? NSButton).map { [$0] } ?? []) + view.subviews.flatMap(buttons)
+        }
+        if let title {
+          buttons(sheet.contentView ?? NSView()).first { $0.title == title }?.performClick(nil)
+        } else {
+          (sheet as? NSOpenPanel)?.cancel(nil)
+        }
+        return sheet
+      }
+      _ = await js(main, "setTimeout(() => { window.said = confirm('sure?') }, 300); return 1")
+      let confirmed = await answerSheet(String(ui: "好")) != nil
+      let said = await js(main, "return window.said")
+      _ = await js(main, "setTimeout(() => { window.said = confirm('sure?') }, 300); return 1")
+      let declined = await answerSheet(String(ui: "取消")) != nil
+      let saidNo = await js(main, "return window.said")
+      _ = await js(main, "setTimeout(() => { window.named = prompt('name?', 'wavi') }, 300); return 1")
+      let prompted = await answerSheet(String(ui: "好")) != nil
+      let named = await js(main, "return window.named")
+      check(
+        "confirm and prompt show as sheets and answer the page",
+        confirmed && said == "true" && declined && saidNo == "false" && prompted && named == "\"wavi\"",
+        "confirm \(confirmed) \(said), cancel \(declined) \(saidNo), prompt \(prompted) \(named)")
+      _ = await js(
+        main,
+        "const i = document.createElement('input'); i.type = 'file'; i.id = 'pick';"
+          + " i.style = 'position:fixed;left:0;top:0;width:200px;height:100px;z-index:9'; document.body.append(i);"
+          + " return 1")
+      if let view = pages.webView(main) { BrowserAgentRunner.click(view, at: CGPoint(x: 50, y: 50)) }
+      let chooser = await answerSheet(nil)
+      _ = await js(main, "document.getElementById('pick')?.remove(); return 1")
+      check(
+        "a file input's click opens the open panel as a sheet", chooser is NSOpenPanel,
+        "sheet \(String(describing: chooser))")
+
       // ⇧⌘E and Esc while the keyboard is outside the page: the panel's own (invisible) buttons take them, as AppKit
       // routes a key equivalent through the window.
       if let window = NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain }) {
@@ -176,9 +233,9 @@
           if !window.performKeyEquivalent(with: down) { window.sendEvent(down) }
         }
         key(14, "e", [.command, .shift])
-        let on = await wait(ms: 3000) { pages.annotating.contains(main) }
+        let on = await wait(ms: 3000) { drawn?.annotating == true }
         key(53, "\u{1b}", [])
-        let off = await wait(ms: 3000) { !pages.annotating.contains(main) }
+        let off = await wait(ms: 3000) { drawn?.annotating == false }
         check(
           "⇧⌘E starts 标注 with the keyboard outside the page, Esc ends it", on && off,
           "on \(on), off \(off), first responder \(String(describing: window.firstResponder))")
@@ -203,27 +260,99 @@
         "two worktrees on the same local origin do not share cookies", otherShown && jar == "\"\"",
         "worktree a sees \(jar)")
 
-      // 5. A port tag: the session's listening port shows in the row; a click opens it and selects the tag.
-      let port = ListeningPort(port: Int(server.port), pid: 1, host: "localhost", label: "check")
-      pages.fixedPorts = [port]
-      let tagged = await wait(ms: 5000) { drawn?.ports == [":\(server.port) check"] }
-      pages.openPort(port, worktree: main)
-      let portShown = await shown(main, "http://localhost:\(server.port)/")
+      // 5. Tabs (PRD v1.359): + makes a new, empty current tab; each tab keeps its page (switching back does not load
+      // it again); browser.json keeps the tabs and the current one; × on the current tab shows its neighbour.
+      let browserFile = (profile as NSString).appendingPathComponent("browser.json")
+      pages.newTab(main)
+      let fresh = await wait(ms: 3000) { drawn?.tabs.count == 2 && drawn?.url == "" && drawn?.well == "empty" }
+      pages.navigate(main, "\(base)/c")
+      let second = await shown(main, "\(base)/c")
+      _ = await js(main, "window.second = 'yes'; return 1")
+      let titles = drawn?.tabs ?? []
+      let ids = pages.tabs(main).ids
+      pages.selectTab(main, ids[0])
+      let firstBack = await shown(main, "\(base)/b")
+      let firstKept = await js(main, "return window.kept ?? 'reloaded'")
+      pages.selectTab(main, ids[1])
+      let secondBack = await shown(main, "\(base)/c")
+      let secondKept = await js(main, "return window.second ?? 'reloaded'")
+      try? await Task.sleep(for: .milliseconds(800))
+      let tabsSaved = (try? String(contentsOfFile: browserFile, encoding: .utf8)) ?? ""
+      let savedRight =
+        tabsSaved.contains("\"tabs\":[\"\(base)/b\",\"\(base)/c\"],\"current\":1")
+        || tabsSaved.contains("\"tabs\": [\"\(base)/b\", \"\(base)/c\"], \"current\": 1")
+      // 标注 on one tab ends when another tab shows; × on a tab that is not current leaves the current one's notice.
+      pages.pageAction(main, .annotate)
+      let marking = await wait(ms: 3000) { drawn?.annotating == true }
+      pages.selectTab(main, ids[0])
+      let unmarked = await wait(ms: 3000) { drawn?.annotating == false && drawn?.url == "\(base)/b" }
+      check("another tab ends 标注 of the one before", marking && unmarked, "on \(marking), off \(unmarked)")
+      pages.setNotice(main, "check notice")
+      pages.closeTab(main, ids[1])
+      let closed = await wait(ms: 3000) { drawn?.tabs == ["Page B"] && drawn?.url == "\(base)/b" }
       check(
-        "a port tag opens its page and is the selected one",
-        tagged && portShown && drawn?.selected == [":\(server.port) check"], "drawn \(String(describing: drawn))")
-      pages.fixedPorts = nil
+        "closing a tab that is not current keeps the current one's notice", closed && drawn?.notice == "check notice",
+        "notice \(drawn?.notice ?? "-")")
+      pages.setNotice(main, nil)
+      check(
+        "+ opens an empty tab; each tab keeps its page; × closes one",
+        fresh && second && titles == ["Page B", "Page C"] && firstBack && firstKept == "\"yes\"" && secondBack
+          && secondKept == "\"yes\"" && closed,
+        "new \(fresh), titles \(titles), back \(firstBack) \(firstKept), \(secondBack) \(secondKept), closed \(closed) "
+          + "\(drawn?.tabs ?? [])")
+      check("browser.json keeps the tabs and the current one", savedRight, tabsSaved)
 
-      // 6. The phone toggle lays the page out 375 wide.
+      // 6. The device menu (PRD v1.359 ③): on the iPhone 17 Pro the view is 402 wide, or the panel's width when that is
+      // narrower; a page without a viewport meta is laid out 980 wide and one with `width=device-width` 402, each zoomed
+      // to fit; the page sees the iPhone's User-Agent (it loads again for it). An agent's click and 标注's element
+      // question go through the zoom: a target at CSS x 600–800 is inside the view.
       let desktop = pages.webView(main)?.frame.width ?? -1
-      pages.setMobile(main, true)
-      let narrow = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - 375) < 1 } ?? false }
-      let inner = await js(main, "return innerWidth")
-      pages.setMobile(main, false)
-      let restored = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - desktop) < 1 } ?? false }
+      let deviceWidth = min(402, desktop)
+      pages.setViewport(main, BrowserRules.Viewport(device: .iPhone17Pro))
+      let narrow = await wait(ms: 3000) { pages.webView(main).map { abs($0.frame.width - deviceWidth) < 1 } ?? false }
+      let reloadedForAgent = await shown(main, "\(base)/b")
+      let wide = await wait(ms: 3000) { (pages.webView(main)?.pageZoom ?? 1) < 0.5 }
+      let innerNoMeta = await js(main, "return innerWidth")
+      let agent = await js(main, "return navigator.userAgent.includes('iPhone')")
+      _ = await js(
+        main,
+        "const t = document.createElement('div'); t.id = 'target';"
+          + " t.style = 'position:fixed;left:600px;top:20px;width:200px;height:100px;background:#ccc';"
+          + " t.onclick = () => { window.hit = 'yes' }; document.body.append(t); return 1")
+      var clicked = "no page"
+      var box = "no element"
+      if let view = pages.webView(main) {
+        BrowserAgentRunner.click(view, at: CGPoint(x: 700, y: 70))
+        try? await Task.sleep(for: .milliseconds(300))
+        clicked = await js(main, "return window.hit ?? 'missed'")
+        let zoom = view.pageZoom
+        let found = await BrowserAnnotateQuery.element(view, at: CGPoint(x: 700 * zoom, y: 70 * zoom), worktree: main)
+        if let found {
+          box = "\(found.box.x) \(found.box.y) \(found.box.width) \(found.box.height) at zoom \(zoom)"
+          let expected = (x: 600 * zoom, width: 200 * zoom)
+          if abs(found.box.x - expected.x) > 1.5 || abs(found.box.width - expected.width) > 1.5 { box = "wrong " + box }
+        }
+      }
+      pages.navigate(main, "\(base)/phone")
+      let phoneShown = await shown(main, "\(base)/phone")
+      let fit = await wait(ms: 3000) {
+        abs((pages.webView(main)?.pageZoom ?? 0) - Double(deviceWidth) / 402) < 0.001
+      }
+      let innerMeta = await js(main, "return innerWidth")
+      pages.setViewport(main, nil)
+      let restored = await wait(ms: 3000) {
+        pages.webView(main).map { abs($0.frame.width - desktop) < 1 && $0.pageZoom == 1 } ?? false
+      }
       check(
-        "手机视口 lays the page out 375 wide, and back", narrow && inner == "375" && restored,
-        "desktop \(desktop), mobile innerWidth \(inner), now \(pages.webView(main)?.frame.width ?? -1)")
+        "iPhone 17 Pro: the view at most 402 wide, a page without a viewport meta laid out at 980, one with "
+          + "device-width at 402, the iPhone's User-Agent, and back to the desktop",
+        narrow && reloadedForAgent && wide && innerNoMeta == "980" && agent == "true" && phoneShown && fit
+          && innerMeta == "402" && restored,
+        "desktop \(desktop), no meta \(innerNoMeta), meta \(innerMeta), iPhone agent \(agent), "
+          + "now \(pages.webView(main)?.frame.width ?? -1)")
+      check(
+        "under the phone viewport's zoom an agent's click and 标注's element question hit the CSS target",
+        clicked == "\"yes\"" && !box.hasPrefix("wrong") && box != "no element", "click \(clicked), box \(box)")
 
       // 7. A worktree .html through wavi-file: the stylesheet applied and the module (and its import) ran.
       let id = BrowserRules.worktreeKey(main)
@@ -342,6 +471,8 @@
       "/": "<!doctype html><title>Home</title><h1>home</h1>",
       "/b": "<!doctype html><title>Page B</title><h1>b</h1>",
       "/c": "<!doctype html><title>Page C</title><h1>c</h1>",
+      "/phone":
+        "<!doctype html><meta name=viewport content=\"width=device-width, initial-scale=1\"><title>Phone</title><h1>p</h1>",
     ]
 
     private init(listener: NWListener) { self.listener = listener }

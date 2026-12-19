@@ -74,10 +74,6 @@ private func cases(_ name: String, count: Int) -> [JSONValue] {
     for item in cases("portUrl", count: 5) {
       #expect(ListeningPorts.url(port(item["port"]!)) == item["out"]?.string)
     }
-    for item in cases("mergePorts", count: 7) {
-      let lists = (item["lists"]?.array ?? []).map { ports($0) }
-      #expect(ListeningPorts.merge(lists) == ports(item["out"]), "\(lists)")
-    }
     for item in cases("portsChanged", count: 13) {
       let a = ports(item["a"])
       let b = ports(item["b"])

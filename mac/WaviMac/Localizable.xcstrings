@@ -357,6 +357,24 @@
         }
       }
     },
+    "%@ 上的网页显示" : {
+      "comment" : "Right panel browser view (PRD F17): title of a page's alert / confirm / prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The page at %@ says:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 上的网页显示"
+          }
+        }
+      }
+    },
     "%@ 屏幕" : {
       "comment" : "iOS Simulator view: accessibility label of the device's screen; the argument is the device name",
       "extractionState" : "manual",
@@ -4392,6 +4410,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭其他会话"
+          }
+        }
+      }
+    },
+    "关闭标签页" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the tabs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭标签页"
           }
         }
       }
@@ -9152,24 +9188,6 @@
         }
       }
     },
-    "手机视口 375" : {
-      "comment" : "Right panel browser view (PRD F17)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Phone viewport 375"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "手机视口 375"
-          }
-        }
-      }
-    },
     "打不开 %@（%@）" : {
       "comment" : "Right panel browser view (PRD F17)",
       "extractionState" : "manual",
@@ -10531,6 +10549,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新增的行"
+          }
+        }
+      }
+    },
+    "桌面" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the device menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desktop"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面"
+          }
+        }
+      }
+    },
+    "横屏" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the device menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Landscape"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "横屏"
+          }
+        }
+      }
+    },
+    "设备" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the device menu",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Device"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备"
+          }
+        }
+      }
+    },
+    "新标签页" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the tabs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新标签页"
+          }
+        }
+      }
+    },
+    "新建标签页" : {
+      "comment" : "Right panel browser view (PRD F17 v1.356): the tabs",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Tab"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建标签页"
           }
         }
       }
@@ -12206,6 +12314,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模拟器"
+          }
+        }
+      }
+    },
+    "此网页显示" : {
+      "comment" : "Right panel browser view (PRD F17): title of a page's alert / confirm / prompt",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This page says:"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此网页显示"
           }
         }
       }
@@ -14501,23 +14627,6 @@
         }
       }
     },
-    "端口用系统浏览器打开" : {
-      "comment" : "Settings · Shortcuts (Figma 139G): row",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open a port in the system browser"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "端口用系统浏览器打开"
-          }
-        }
-      }
-    },
     "第 %lld 行" : {
       "comment" : "file preview header: the line a terminal link asked for",
       "extractionState" : "manual",
@@ -16793,24 +16902,6 @@
         }
       }
     },
-    "这个会话还没有打开网页" : {
-      "comment" : "Right panel browser view (PRD F17)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This session hasn't opened a page yet"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这个会话还没有打开网页"
-          }
-        }
-      }
-    },
     "这个归档已经不在了" : {
       "comment" : "archive (PRD F15)",
       "extractionState" : "manual",
@@ -17231,24 +17322,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出并结束所有会话？"
-          }
-        }
-      }
-    },
-    "退出手机视口" : {
-      "comment" : "Right panel browser view (PRD F17)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Exit phone viewport"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "退出手机视口"
           }
         }
       }

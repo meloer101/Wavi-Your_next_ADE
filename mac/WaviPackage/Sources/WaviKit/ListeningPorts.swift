@@ -117,15 +117,6 @@ public enum ListeningPorts {
   /// The URL a port tag opens (`portUrl`).
   public static func url(_ port: ListeningPort) -> String { "http://\(port.host):\(port.port)/" }
 
-  /// Ports of several sessions (one worktree) as one list: each port once, the first seen, sorted (`mergePorts`).
-  public static func merge(_ lists: [[ListeningPort]]) -> [ListeningPort] {
-    var byPort: [Int: ListeningPort] = [:]
-    for list in lists {
-      for p in list where byPort[p.port] == nil { byPort[p.port] = p }
-    }
-    return byPort.values.sorted { $0.port < $1.port }
-  }
-
   /// Tools worth naming on a tag, matched against the listening process's command line (`KNOWN_SERVERS`).
   private static let knownServers: [(name: String, pattern: JSRegex)] = [
     "storybook", "vite", "next", "nuxt", "astro", "remix", "webpack", "parcel", "expo", "wrangler", "jupyter", "rails",

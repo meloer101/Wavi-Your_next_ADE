@@ -1,5 +1,6 @@
 // Replays Vectors/shortcut-list.json (src/renderer/settings/shortcut-list.vectors.test.ts): 设置 · 快捷键's groups, rows
-// and keys, each key as drawn, and formatAccelerator.
+// and keys, each key as drawn, and formatAccelerator. The native browser has no port row (PRD v1.356): the TS's
+// `port-outside` row is not the app's.
 import Testing
 
 @testable import WaviKit
@@ -13,7 +14,7 @@ import Testing
     let expected = Self.vectors["groups"]!.array!
     #expect(ShortcutList.groups.map(\.id) == expected.map { $0["id"]!.string! })
     for (group, want) in zip(ShortcutList.groups, expected) {
-      let rows = want["rows"]!.array!
+      let rows = want["rows"]!.array!.filter { $0["id"]?.string != "port-outside" }
       #expect(group.rows.map(\.id) == rows.map { $0["id"]!.string! })
       for (row, wantRow) in zip(group.rows, rows) {
         #expect(row.keys == wantRow["keys"]!.strings!, "\(row.id)")

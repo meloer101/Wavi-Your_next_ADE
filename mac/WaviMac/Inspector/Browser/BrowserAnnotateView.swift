@@ -13,8 +13,10 @@ import WebKit
 /// The page as it was when 标注 started: what the layer draws on and what is burned and sent.
 struct PageShot {
   let image: NSImage
-  /// The page's size in CSS px when it was taken (the view's points: the page is at zoom 1).
+  /// The view's size in points when it was taken; the layer's boxes are in these points (CSS px times the page zoom).
   let size: CGSize
+  /// The page zoom when it was taken (a device's, PRD v1.359): the text for the agent is in CSS px.
+  var zoom = 1.0
 }
 
 enum BrowserAnnotateTool { case element, region }
@@ -26,9 +28,11 @@ enum BrowserAnnotateQuery {
   static let answerMs = 2000
 
   static func element(_ view: WKWebView, at point: CGPoint, worktree: String) async -> BrowserAnnotate.Element? {
+    // The layer is in the view's points, the page in CSS px: they differ by the phone viewport's page zoom.
+    let zoom = view.pageZoom
     guard
       let raw = try? await PageCall.script(
-        view, BrowserScripts.elementAt, ["x": point.x, "y": point.y], world: .page, ms: answerMs
+        view, BrowserScripts.elementAt, ["x": point.x / zoom, "y": point.y / zoom], world: .page, ms: answerMs
       ).value,
       let facts = raw as? [String: Any], let chainRaw = facts["chain"] as? [[String: Any]], !chainRaw.isEmpty,
       let boxRaw = facts["box"] as? [String: Any]
@@ -39,7 +43,7 @@ enum BrowserAnnotateQuery {
         classes: (level["classes"] as? [Any] ?? []).compactMap { $0 as? String },
         nth: (level["nth"] as? NSNumber)?.intValue ?? 0, same: (level["same"] as? NSNumber)?.intValue ?? 0)
     }
-    let number = { (key: String) in (boxRaw[key] as? NSNumber)?.doubleValue ?? 0 }
+    let number = { (key: String) in ((boxRaw[key] as? NSNumber)?.doubleValue ?? 0) * zoom }
     // annotate.ts boxOf: the corner rounded, the size rounded from the edges.
     let x = number("x")
     let y = number("y")
@@ -372,7 +376,16 @@ enum BrowserSend {
   ) async throws -> String {
     guard let png = burn(shot, items) else { throw GitStepError(String(ui: "截图没能保存")) }
     let path = try save(png, session: session)
-    let text = BrowserAnnotate.formatAnnotations(url: url, path: path, items: items, lang: AppLang.lang)
+    // The frames are drawn in the view's points; the agent reads the page's CSS px.
+    let css = items.map { item in
+      var item = item
+      let z = shot.zoom > 0 ? shot.zoom : 1
+      item.box = BrowserAnnotate.Box(
+        x: (item.box.x / z).rounded(), y: (item.box.y / z).rounded(), width: (item.box.width / z).rounded(),
+        height: (item.box.height / z).rounded())
+      return item
+    }
+    let text = BrowserAnnotate.formatAnnotations(url: url, path: path, items: css, lang: AppLang.lang)
     try await AgentInput.insert(text, session: session, gitButtons: gitButtons)
     return path
   }

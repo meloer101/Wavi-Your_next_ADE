@@ -565,11 +565,15 @@
       stills[worktree] = nil
       let size = NSSize(width: 320, height: 836)
       func host(_ appearance: NSAppearance.Name) -> (NSWindow, NSHostingView<AnyView>) {
-        let view = BrowserWorktreeView(worktree: worktree, session: session, sessions: [session], preview: false)
-          .padding(12)
-          .frame(width: size.width, height: size.height)
-          .background(Color(nsColor: .windowBackgroundColor))
-          .environment(pages).environment(store).environment(gitButtons)
+        // The panel's title row is the tab strip (InspectorPanel's PaneHeader, Figma 160E).
+        let view = VStack(alignment: .leading, spacing: 12) {
+          BrowserTabStrip(worktree: worktree).frame(height: 24)
+          BrowserWorktreeView(worktree: worktree, session: session, preview: false)
+        }
+        .padding(12)
+        .frame(width: size.width, height: size.height)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .environment(pages).environment(store).environment(gitButtons)
         let host = NSHostingView(rootView: AnyView(view))
         let window = NSWindow(
           contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless],

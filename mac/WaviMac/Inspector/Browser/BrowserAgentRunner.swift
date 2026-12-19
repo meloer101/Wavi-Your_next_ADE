@@ -251,9 +251,11 @@ final class BrowserAgentRunner {
     "\(ref) is covered by a frame from another site; Wavi only clicks pages of this machine."
   }
 
-  /// A mouse click at a point of the viewport (CSS px; the page is at zoom 1): moved, down, up, as AppKit events.
-  static func click(_ view: WKWebView, at point: CGPoint) {
+  /// A mouse click at a point of the viewport (CSS px, times the page zoom of the phone viewport): moved, down, up, as
+  /// AppKit events.
+  static func click(_ view: WKWebView, at css: CGPoint) {
     guard let window = view.window else { return }
+    let point = CGPoint(x: css.x * view.pageZoom, y: css.y * view.pageZoom)
     let local = view.isFlipped ? point : CGPoint(x: point.x, y: view.bounds.height - point.y)
     let location = view.convert(local, to: nil)
     let time = ProcessInfo.processInfo.systemUptime

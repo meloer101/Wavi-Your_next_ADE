@@ -113,9 +113,14 @@ private struct PaneHeader: View {
 
   var body: some View {
     HStack(spacing: 10) {
-      Text(view.title)
-        .font(.headline)
-        .lineLimit(1)
+      // The browser's title row is its tabs (Figma 160E, PRD v1.359).
+      if view == .browser, let worktree = context.worktreePath {
+        BrowserTabStrip(worktree: worktree)
+      } else {
+        Text(view.title)
+          .font(.headline)
+          .lineLimit(1)
+      }
       if let project {
         Text(verbatim: project)
           .font(.subheadline)
@@ -127,7 +132,6 @@ private struct PaneHeader: View {
       if view == .terminal { PanelTerminalNew(context: context) }
       if view == .worktree && !context.preview { WorktreePaneActions(context: context) }
       if view == .simulator { SimulatorPaneActions(model: simulator) }
-      if view == .browser { BrowserPaneActions(worktree: context.worktreePath) }
       PaneAction(title: "关闭右侧栏", symbol: "xmark", action: close)
     }
     .frame(height: 24)

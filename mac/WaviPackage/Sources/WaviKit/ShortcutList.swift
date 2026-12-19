@@ -85,7 +85,6 @@ public enum ShortcutList {
         Row("reload", ["CmdOrCtrl+R", "Shift+CmdOrCtrl+R"]),
         Row("history", ["CmdOrCtrl+[", "CmdOrCtrl+]"]),
         Row("annotate", ["Shift+CmdOrCtrl+E"]),
-        Row("port-outside", ["click:Alt"]),
       ]),
     Group(
       id: "files",
