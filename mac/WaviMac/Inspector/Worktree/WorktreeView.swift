@@ -264,7 +264,7 @@ private struct WorktreeList: View {
         if !groups.cleanable.isEmpty {
           header("可清理", count: groups.cleanable.count) {
             Button("全部清理") { env.cleanAll(groups.cleanable) }
-              .buttonStyle(.stateQuiet)
+              .buttonStyle(.stateText)
               .font(.caption)
               .disabled(env.busy)
           }
