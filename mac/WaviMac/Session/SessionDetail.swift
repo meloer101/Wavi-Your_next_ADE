@@ -111,6 +111,13 @@ struct SessionDetail: View {
     }
     .onScrollPhaseChange { _, phase in if phase == .interacting { scrolledAway = true } }
     .onChange(of: count(session, hold)) { if !atBottom { behind = true } }
+    // A message sent brings the chat to its foot even when it was scrolled up, so the message and the reply under it are
+    // in view. At once, not animated: the bubble's own flight from the composer (UserMessage `land`) is the motion.
+    .onChange(of: session.sends) {
+      behind = false
+      scrolledAway = false
+      position.scrollTo(edge: .bottom)
+    }
     .environment(\.chatFolder, session.cwd)
     .environment(\.showImage, hold?.showImage ?? ImageShower { image = .at($0, in: session.gallery) })
     // Figma 147K's welcome line, nothing said yet: in the middle of the empty chat, both ways (the author, 2026-12-17).

@@ -512,6 +512,8 @@ final class ChatSession {
   var workflowAsk: WorkflowAskState?
   /// Why an edit, a rewind or a send did not go; shown at the end of the transcript.
   var notice: String?
+  /// Messages sent from the composer: the chat goes to its foot on each one, scrolled up or not (SessionDetail).
+  private(set) var sends = 0
   /// Figma 147G: the files a permission prompt asks to change, by the prompt's id.
   var permissionFiles: [String: [FileDiffState]] = [:]
   /// Figma 147K: the project the session works in, named in the welcome line.
@@ -592,6 +594,7 @@ final class ChatSession {
       items.append(.user(UserItemState(id: UUID().uuidString, text: text, files: files, at: Self.now())))
     }
     draft = DraftState()
+    sends += 1
   }
 
   /// What became of a send: queued behind a turn, it is drawn in the queue instead; failed, the reason shows under the
