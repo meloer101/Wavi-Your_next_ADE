@@ -304,7 +304,8 @@ private func element(_ v: JSONValue?) -> BrowserAnnotate.Element? {
     let a = BrowserAnnotate.Annotation(
       id: 1, kind: .element, box: first.box, note: "两个输入框的圆角改成 8", element: first,
       others: [element("#password", "", y: 357)])
-    let text = BrowserAnnotate.formatAnnotations(url: "http://localhost:5173/", path: "/tmp/a.png", items: [a], lang: .zh)
+    let text = BrowserAnnotate.formatAnnotations(
+      url: "http://localhost:5173/", path: "/tmp/a.png", items: [a], lang: .zh)
     #expect(text.contains("① #email「you@acme.dev」220×24\n   + #password 220×24\n   说明：两个输入框的圆角改成 8"))
   }
 }

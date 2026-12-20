@@ -489,7 +489,8 @@ enum BrowserSend {
   static let maxPngBytes = 20 * 1024 * 1024
 
   /// One frame of an annotation with its number, burned in.
-  private static func burnOne(_ context: CGContext, box: BrowserAnnotate.Box, region: Bool, number: Int, scale: CGFloat) {
+  private static func burnOne(_ context: CGContext, box: BrowserAnnotate.Box, region: Bool, number: Int, scale: CGFloat)
+  {
     let black = CGColor(srgbRed: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 1)
     let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
     let rect = CGRect(x: box.x * scale, y: box.y * scale, width: box.width * scale, height: box.height * scale)
@@ -545,7 +546,9 @@ enum BrowserSend {
     context.translateBy(x: 0, y: height)
     context.scaleBy(x: 1, y: -1)
     for (index, item) in items.enumerated() {
-      for box in item.boxes { burnOne(context, box: box, region: item.kind == .region, number: index + 1, scale: scale) }
+      for box in item.boxes {
+        burnOne(context, box: box, region: item.kind == .region, number: index + 1, scale: scale)
+      }
     }
     guard let burned = context.makeImage() else { return nil }
     let data = NSBitmapImageRep(cgImage: burned).representation(using: .png, properties: [:])

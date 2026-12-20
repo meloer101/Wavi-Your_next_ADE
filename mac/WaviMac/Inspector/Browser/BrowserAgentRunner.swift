@@ -104,7 +104,8 @@ final class BrowserAgentRunner {
       }
       _ = page.answerDialog(accept: accept, text: text)
       await settle(page, deadline: deadline)
-      return .ok(withDialog(page, accept ? "Accepted the \(dialog.kind.rawValue)." : "Dismissed the \(dialog.kind.rawValue)."))
+      let done = accept ? "Accepted" : "Dismissed"
+      return .ok(withDialog(page, "\(done) the \(dialog.kind.rawValue)."))
     }
     switch op {
     case .open: return .fail(.failed, "unreachable")
@@ -137,7 +138,9 @@ final class BrowserAgentRunner {
       pages.setViewport(tab: tab, device.map { BrowserRules.Viewport(device: $0, landscape: landscape) })
       let live = pages.livePage(tab: tab) ?? page
       if live.webView.isLoading { _ = await live.waitLoaded(ms: min(Self.loadMs, left(deadline))) }
-      let shown = device.map { "\($0.name)\(landscape ? " on its side" : ""), \(landscape ? $0.height : $0.width) wide" }
+      let shown = device.map {
+        "\($0.name)\(landscape ? " on its side" : ""), \(landscape ? $0.height : $0.width) wide"
+      }
       return .ok("The page is shown as \(shown ?? "the desktop").")
     case .handoff(let text):
       pages.startHandoff(tab: tab, worktree: worktree, session: session, text: text)
@@ -689,7 +692,8 @@ final class BrowserAgentRunner {
     // dropped.
     let outcome: Outcome
     do {
-      outcome = try await PageCall.bounded(limit, stop: { page.pendingDialog != nil }) { () -> Outcome in
+      let stop: @MainActor @Sendable () -> Bool = { page.pendingDialog != nil }
+      outcome = try await PageCall.bounded(limit, stop: stop) { () -> Outcome in
         do {
           let raw = try await view.callAsyncJavaScript(
             BrowserScripts.evaluate, arguments: ["js": js], in: nil, contentWorld: .page)
