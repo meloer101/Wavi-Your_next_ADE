@@ -101,13 +101,13 @@ struct NewSessionView: View {
             LabeledContent {
               Text(model.sessions.projects.first { $0.id == handoff.project }?.name ?? handoff.project)
             } label: {
-              rowLabel("项目", "folder")
+              FormRowLabel("项目", "folder")
             }
           } else {
             Picker(selection: $project) {
               ForEach(model.sessions.projects) { Text($0.name).tag(Optional($0.id)) }
             } label: {
-              rowLabel("项目", "folder")
+              FormRowLabel("项目", "folder")
             }
           }
           if let loadError { Text(loadError).foregroundStyle(Color.noticeDanger) }
@@ -130,7 +130,7 @@ struct NewSessionView: View {
                 Section("本地分支") { ForEach(local, id: \.name) { Text($0.name).font(.mono()).tag(Optional($0.name)) } }
                 if !remote.isEmpty { Section("远程分支") { ForEach(remote, id: \.name) { Text($0.name).font(.mono()).tag(Optional($0.name)) } } }
               } label: {
-                rowLabel("基于", "arrow.trianglehead.branch")
+                FormRowLabel("基于", "arrow.trianglehead.branch")
               }
               LabeledContent("分支名") {
                 TextField("", text: $branch).font(.mono()).multilineTextAlignment(.trailing).autocorrectionDisabled().textInputAutocapitalization(.never)
@@ -146,7 +146,7 @@ struct NewSessionView: View {
             if data.agents.isEmpty {
               LabeledContent("智能体") { Text("Mac 上没有安装").foregroundStyle(Color.noticeDanger) }
             } else {
-              agentMenu(installed: data.agents)
+              AgentMenu(agent: $agent, installed: data.agents)
               modelRow
               if let models { startRows(models) }
             }
@@ -202,37 +202,6 @@ struct NewSessionView: View {
     .task(id: agent) { await loadModels() }
   }
 
-  /// 智能体 (B6): the agents the Mac has, then the rest Wavi supports, dimmed — they show what Wavi can run once installed.
-  /// A menu of our own: the system picker draws the chosen agent's mark flush against its name.
-  private func agentMenu(installed: [String]) -> some View {
-    let missing = Shared.data.agents.map(\.id).filter { $0 != "shell" && !installed.contains($0) }
-    return Menu {
-      Picker("智能体", selection: $agent) {
-        Section("已安装") {
-          ForEach(installed, id: \.self) { id in
-            Label { Text(Shared.agent(id).name) } icon: { AgentMark(agent: id, size: 16) }.tag(id)
-          }
-        }
-      }
-      if !missing.isEmpty {
-        Section("没装") {
-          ForEach(missing, id: \.self) { id in
-            Button {} label: { Label { Text(Shared.agent(id).name) } icon: { AgentMark(agent: id, size: 16) } }.disabled(true)
-          }
-        }
-      }
-    } label: {
-      HStack(spacing: 12) {
-        AgentMark(agent: agent, size: 20)
-        Text(Shared.agent(agent).name).foregroundStyle(Color.textPrimary)
-        Spacer()
-        Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium)).foregroundStyle(Color.textSecondary)
-      }
-      .contentShape(Rectangle())
-    }
-    .accessibilityLabel(String(localized: "智能体：\(Shared.agent(agent).name)"))
-  }
-
   /// 模型 under the agent: the system menu picker. Only 默认 when a GUI agent lists none (one that names its
   /// models only once a session runs, or the Mac could not ask it); no row for an agent that runs only in a terminal.
   @ViewBuilder private var modelRow: some View {
@@ -250,7 +219,7 @@ struct NewSessionView: View {
     }
   }
 
-  private var modelLabel: some View { rowLabel("模型", "gauge.with.needle") }
+  private var modelLabel: some View { FormRowLabel("模型", "gauge.with.needle") }
 
   /// 思考程度 and 模式 (Figma B5): the Mac's lists for the agent, starting at what it last ran with (默认 when none).
   @ViewBuilder private func startRows(_ models: AgentModels) -> some View {
@@ -259,7 +228,7 @@ struct NewSessionView: View {
         if models.effort == nil { Text("默认").tag(String?.none) }
         ForEach(efforts, id: \.value) { Text($0.label).tag(Optional($0.value)) }
       } label: {
-        rowLabel("思考程度", "gauge.with.needle")
+        FormRowLabel("思考程度", "gauge.with.needle")
       }
     }
     if let permissions = models.permissions, !permissions.isEmpty {
@@ -267,14 +236,9 @@ struct NewSessionView: View {
         if models.permission == nil { Text("默认").tag(String?.none) }
         ForEach(permissions, id: \.value) { Text($0.label).tag(Optional($0.value)) }
       } label: {
-        rowLabel("模式", "checkmark.shield")
+        FormRowLabel("模式", "checkmark.shield")
       }
     }
-  }
-
-  /// A row's name with its symbol in the text colour (a form tints label icons with the accent).
-  private func rowLabel(_ title: LocalizedStringKey, _ symbol: String) -> some View {
-    Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(Color.textPrimary) }
   }
 
   private var ready: Bool {
@@ -359,5 +323,56 @@ struct NewSessionView: View {
     }
     model.opening = result.decode(Created.self)?.session
     dismiss()
+  }
+}
+
+/// 智能体 (B6, and 新建定时任务's, E7): the agents the Mac has, then the rest Wavi supports, dimmed — they show what Wavi can run once installed.
+/// A menu of our own: the system picker draws the chosen agent's mark flush against its name.
+struct AgentMenu: View {
+  @Binding var agent: String
+  let installed: [String]
+
+  var body: some View {
+    let missing = Shared.data.agents.map(\.id).filter { $0 != "shell" && !installed.contains($0) }
+    return Menu {
+      Picker("智能体", selection: $agent) {
+        Section("已安装") {
+          ForEach(installed, id: \.self) { id in
+            Label { Text(Shared.agent(id).name) } icon: { AgentMark(agent: id, size: 16) }.tag(id)
+          }
+        }
+      }
+      if !missing.isEmpty {
+        Section("没装") {
+          ForEach(missing, id: \.self) { id in
+            Button {} label: { Label { Text(Shared.agent(id).name) } icon: { AgentMark(agent: id, size: 16) } }.disabled(true)
+          }
+        }
+      }
+    } label: {
+      HStack(spacing: 12) {
+        AgentMark(agent: agent, size: 20)
+        Text(Shared.agent(agent).name).foregroundStyle(Color.textPrimary)
+        Spacer()
+        Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.medium)).foregroundStyle(Color.textSecondary)
+      }
+      .contentShape(Rectangle())
+    }
+    .accessibilityLabel(String(localized: "智能体：\(Shared.agent(agent).name)"))
+  }
+}
+
+/// A form row's name with its symbol in the text colour (a form tints label icons with the accent).
+struct FormRowLabel: View {
+  let title: LocalizedStringKey
+  let symbol: String
+
+  init(_ title: LocalizedStringKey, _ symbol: String) {
+    self.title = title
+    self.symbol = symbol
+  }
+
+  var body: some View {
+    Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(Color.textPrimary) }
   }
 }

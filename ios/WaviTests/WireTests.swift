@@ -213,6 +213,9 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "archived": return .archived
   case "restore": return .restore(worktree: try text(v, "worktree"))
   case "commands": return .commands(session: try text(v, "session"))
+  case "schedules": return .schedules
+  case "schedule-save": return .scheduleSave(schedule: v["schedule"]?.string, draft: try decoded(v["draft"], ScheduleDraft.self, "draft"))
+  case "schedule-act": return .scheduleAct(schedule: try text(v, "schedule"), act: try text(v, "act"))
   default: throw Missing(what: "a PhoneCommand for \(type)")
   }
 }
@@ -316,6 +319,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "archived": try expectRoundTrip(ArchivedList.self, data, label)
       case "restore": try expectRoundTrip(Restored.self, data, label)
       case "commands": try expectRoundTrip(CommandList.self, data, label)
+      case "schedules": try expectRoundTrip(ScheduleList.self, data, label)
+      case "schedule-save": try expectRoundTrip(ScheduleSaved.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
       }
     }

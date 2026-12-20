@@ -176,7 +176,31 @@ private let models = NewSessionView.AgentModels(gui: true, models: [
   efforts: [.init(value: "medium", label: "中"), .init(value: "high", label: "高"), .init(value: "max", label: "最高")], effort: "high",
   permissions: [.init(value: "ask", label: "询问"), .init(value: "auto", label: "自动")], permission: "auto")
 
-private let fixture = BoardFixture(sessions: sessions, board: board, detail: issueDetail, start: start, info: info, models: models)
+/// E6's tasks: two that run (one tomorrow morning, one tonight) and one turned off; runs today, last night, yesterday.
+private let schedules: [RemoteSchedule] = {
+  let calendar = Calendar.current
+  let today = calendar.startOfDay(for: Date()).timeIntervalSince1970 * 1000
+  let new = { (agent: String) in
+    ScheduleAction(kind: "new", projectId: "p2", base: "main", agent: agent, ui: "gui", autoArchive: true, model: "sonnet")
+  }
+  return [
+    RemoteSchedule(id: "t1", name: "每日依赖检查", enabled: true, action: new("claude"),
+      prompt: "检查依赖有没有新版本，能升的升级、跑测试，通过就提交", timing: ScheduleTiming(kind: "weekdays", time: "09:00"),
+      missed: "catch-up", next: today + day + 9 * hour,
+      runs: [
+        RemoteScheduleRun(planned: today + 9 * hour, at: today + 9 * hour, outcome: "opened", text: "升级了 2 个依赖", sessionId: "s4"),
+        RemoteScheduleRun(planned: today - day + 9 * hour, at: today - day + 9 * hour, outcome: "archived", text: "没有改动，已归档"),
+      ]),
+    RemoteSchedule(id: "t2", name: "每晚跑一遍 e2e", enabled: true, action: new("claude"), prompt: "跑一遍 e2e",
+      timing: ScheduleTiming(kind: "daily", time: "23:00"), missed: "catch-up", next: today + 23 * hour,
+      runs: [RemoteScheduleRun(planned: today - day + 23 * hour, at: today - day + 23 * hour, outcome: "failed", text: "失败：3 个用例失败")]),
+    RemoteSchedule(id: "t3", name: "周报草稿", enabled: false, action: new("codex"), prompt: "写本周周报",
+      timing: ScheduleTiming(kind: "weekly", days: [5], time: "17:00"), missed: "skip", runs: []),
+  ]
+}()
+
+private let fixture = BoardFixture(sessions: sessions, board: board, detail: issueDetail, start: start, info: info, models: models,
+  schedules: schedules)
 
 /// The app's tab bar around a board screen (what RootView draws once the phone is paired).
 private struct ShotsTabs<Content: View>: View {
@@ -278,6 +302,17 @@ private func shot<V: View>(_ view: V, _ style: UIUserInterfaceStyle, named name:
   }
 }
 
+
+/// 看板 · 任务 (Figma E6, E7): the list, a new task and an edit, `board-tasks-*.png`, `board-schedule-*.png`.
+@Suite @MainActor struct ScheduleShots {
+  @Test func tasksAndEditor() async throws {
+    for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
+      try await shot(ShotsTabs { BoardView(page: .constant(.tasks), fixture: fixture) }, style, named: "tasks-\(name)")
+      try await shot(ScheduleEditor(editing: nil, fixture: fixture) { _ in }, style, named: "schedule-new-\(name)")
+      try await shot(ScheduleEditor(editing: schedules[0], fixture: fixture) { _ in }, style, named: "schedule-edit-\(name)")
+    }
+  }
+}
 
 /// 111′A–D (PRD v1.243): the session list and the board card with the fold shut and open, `group-fold-*.png`.
 @Suite @MainActor struct GroupFoldShots {

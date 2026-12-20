@@ -570,6 +570,78 @@ struct RemoteCommand: Codable, Hashable, Sendable, Identifiable {
 /// The answer to `commands`.
 struct CommandList: Codable, Sendable { let items: [RemoteCommand] }
 
+// MARK: - 看板 · 任务 (PRD F24, src/shared/schedule.ts)
+
+/// When a task runs: `interval` (`minutes`), `daily` / `weekdays` (`time`, local HH:mm), `weekly` (`days`, 0 = Sunday,
+/// and `time`) or `once` (`at`, ms).
+struct ScheduleTiming: Codable, Hashable, Sendable {
+  var kind: String
+  var minutes: Int? = nil
+  var days: [Int]? = nil
+  var time: String? = nil
+  var at: Double? = nil
+}
+
+/// 每次开新会话 (`new`: a worktree of the project from `base`, with the agent) or 发给已有会话 (`send`). The phone edits
+/// the fields its sheet shows and hands the rest back as the Mac sent them.
+struct ScheduleAction: Codable, Hashable, Sendable {
+  var kind: String
+  var projectId: String? = nil
+  var base: String? = nil
+  var agent: String? = nil
+  var ui: String? = nil
+  var autoArchive: Bool? = nil
+  var model: String? = nil
+  var permission: String? = nil
+  var precheck: String? = nil
+  var sessionId: String? = nil
+}
+
+/// What the Mac's sheet sends for a task (schedule.ts `ScheduleDraft`).
+struct ScheduleDraft: Codable, Hashable, Sendable {
+  var name: String
+  var enabled: Bool
+  var action: ScheduleAction
+  var prompt: String
+  var timing: ScheduleTiming
+  /// `catch-up` / `skip`: what happens to a time the Mac missed.
+  var missed: String
+  /// Last day it may run (local YYYY-MM-DD).
+  var until: String? = nil
+}
+
+/// One run of a task: `outcome` is running / opened / sent / archived / skipped / failed, `text` the Mac's own words.
+struct RemoteScheduleRun: Codable, Hashable, Sendable {
+  let planned: Double
+  let at: Double
+  let outcome: String
+  let text: String
+  var sessionId: String? = nil
+}
+
+/// One task of 看板 · 任务: its draft, `paused` when it turned itself off after failures, `next` (ms) while it will run.
+struct RemoteSchedule: Codable, Hashable, Sendable, Identifiable {
+  let id: String
+  let name: String
+  let enabled: Bool
+  let action: ScheduleAction
+  let prompt: String
+  let timing: ScheduleTiming
+  let missed: String
+  var until: String? = nil
+  var paused: Bool? = nil
+  var next: Double? = nil
+  let runs: [RemoteScheduleRun]
+
+  var draft: ScheduleDraft {
+    ScheduleDraft(name: name, enabled: enabled, action: action, prompt: prompt, timing: timing, missed: missed, until: until)
+  }
+}
+
+/// The answers to `schedules` and `schedule-save`.
+struct ScheduleList: Codable, Sendable { let items: [RemoteSchedule] }
+struct ScheduleSaved: Codable, Sendable { let item: RemoteSchedule }
+
 /// A file inside a session's folder, as the Mac reads it for the phone (src/shared/worktree-files.ts `FilePreview`):
 /// `kind` is text / binary / too-large / missing, and only text carries the file.
 struct RemoteFilePreview: Codable, Hashable, Sendable {
@@ -640,6 +712,12 @@ enum PhoneCommand: Sendable {
   case restore(worktree: String)
   /// / 命令 (Figma C4): `{ items: [RemoteCommand] }`, empty for a terminal session.
   case commands(session: String)
+  /// 看板 · 任务 (Figma E6): `{ items: [RemoteSchedule] }`.
+  case schedules
+  /// 新建 / 编辑定时任务 (Figma E7): a new task without `schedule`; answers `{ item }`.
+  case scheduleSave(schedule: String?, draft: ScheduleDraft)
+  /// on / off / run (立即运行) / remove.
+  case scheduleAct(schedule: String, act: String)
 
   /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
   var decision: String? {
@@ -701,6 +779,12 @@ enum PhoneCommand: Sendable {
     case .archived: return ["type": .string("archived")]
     case .restore(let w): return ["type": .string("restore"), "worktree": .string(w)]
     case .commands(let s): return ["type": .string("commands"), "session": .string(s)]
+    case .schedules: return ["type": .string("schedules")]
+    case .scheduleSave(let id, let draft):
+      var f: [String: JSONValue] = ["type": .string("schedule-save"), "draft": .from(draft)]
+      if let id { f["schedule"] = .string(id) }
+      return f
+    case .scheduleAct(let id, let act): return ["type": .string("schedule-act"), "schedule": .string(id), "act": .string(act)]
     }
   }
 }

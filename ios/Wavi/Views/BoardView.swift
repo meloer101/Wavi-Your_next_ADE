@@ -1,12 +1,13 @@
 // 看板 (PRD F22 v1.229, v1.354; Figma E1 `2647:2074`, E2 `2647:2243`, E3 `2647:2310`): the second tab. No title (the tab bar
-// names it, v1.355): ＋ (a new session), a segmented 进度 | GitHub under it — remembered on this phone — and the desktop board's two pages. 进度 is the sessions grouped by status, each a card in its status colour:
+// names it, v1.355): ＋ (a new session), a segmented 进度 | GitHub | 任务 under it — remembered on this phone — and the desktop board's three pages. 进度 is the sessions grouped by status, each a card in its status colour:
 // sections one under the other on a phone, five equal columns in landscape. GitHub is each project's open issues and PRs
 // through the Mac's gh: a row opens the item, and from there the item can be opened on GitHub or handed to an agent.
+// 任务 is the Mac's scheduled tasks (SchedulesView.swift).
 import SwiftUI
 
 /// Which page of 看板 is open; the last one is remembered on this phone (@AppStorage in RootView).
 enum BoardPage: String {
-  case progress, github
+  case progress, github, tasks
 }
 
 /// What WaviTests/BoardShots hands a screen in place of a Mac (the repo has no stand-in Mac): the answers the screen would
@@ -20,6 +21,7 @@ struct BoardFixture {
   var start: GitHubStart?
   var info: NewSessionView.Info?
   var models: NewSessionView.AgentModels?
+  var schedules: [RemoteSchedule]?
 }
 
 struct BoardView: View {
@@ -35,6 +37,7 @@ struct BoardView: View {
   /// flight, and the first one's answer must not land under the second one's tabs (BoardRequest).
   @State private var request = BoardRequest()
   @State private var creating = false
+  @State private var creatingSchedule = false
 
   var body: some View {
     GeometryReader { proxy in
@@ -43,15 +46,17 @@ struct BoardView: View {
         Picker("看板", selection: $page) {
           Text("进度").tag(BoardPage.progress)
           Text("GitHub").tag(BoardPage.github)
+          Text("任务").tag(BoardPage.tasks)
         }
         .pickerStyle(.segmented)
-        .frame(maxWidth: landscape ? 240 : .infinity)
+        .frame(maxWidth: landscape ? 330 : .infinity)
         .padding(.horizontal, Metric.margin)
         .padding(.top, 4)
         .padding(.bottom, 8)
         switch page {
         case .progress: progress(landscape: landscape)
         case .github: github
+        case .tasks: SchedulesBoard(creating: $creatingSchedule, fixture: fixture)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -61,17 +66,17 @@ struct BoardView: View {
     .background(Color(uiColor: .systemGroupedBackground))
     .tabRootTitle("看板")
     .toolbar {
-      // Figma E1 / E3: ＋ over 进度; over GitHub, asking gh again past the Mac's minute of cache.
+      // Figma E1 / E3 / E6: ＋ over 进度 (a session) and 任务 (a task); over GitHub, asking gh again past the Mac's minute of cache.
       ToolbarItem(placement: .topBarTrailing) {
         if page == .github {
           Button { Task { await load(force: true) } } label: { Image(systemName: "arrow.clockwise") }
             .disabled(!connected || request.loading)
             .accessibilityLabel("刷新")
         } else {
-          Button { creating = true } label: { Image(systemName: "plus") }
+          Button { if page == .tasks { creatingSchedule = true } else { creating = true } } label: { Image(systemName: "plus") }
             .buttonStyle(.glassProminent)
             .disabled(!connected)
-            .accessibilityLabel("新建会话")
+            .accessibilityLabel(page == .tasks ? "新建定时任务" : "新建会话")
         }
       }
     }
