@@ -26,7 +26,7 @@ final class ChatStore {
   func attach(_ id: String, backend: any ChatBackend) -> ChatSession {
     let blank = PicksState(model: "", effort: "", mode: .ask)
     let session =
-      sessions[id] ?? ChatSession(items: [], busy: false, picks: blank, models: [], efforts: [], contextUsed: 0)
+      sessions[id] ?? ChatSession(items: [], busy: false, picks: blank, models: [], efforts: [])
     if session.backend == nil {
       // Drawn before its agent was attached (`session(_:)`'s placeholder pickers).
       session.picks = blank

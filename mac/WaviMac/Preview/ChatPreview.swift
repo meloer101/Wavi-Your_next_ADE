@@ -50,7 +50,7 @@ extension ChatSession {
               TodoState(text: "确认 Safari 的 SameSite 行为", status: .pending),
             ])),
       ],
-      busy: true, picks: claudePicks, models: claudeModels, efforts: claudeEfforts, contextUsed: 0.3)
+      busy: true, picks: claudePicks, models: claudeModels, efforts: claudeEfforts)
   }
 
   /// Today at `hour`:`minute`, as epoch ms.
@@ -62,7 +62,7 @@ extension ChatSession {
   /// A session the preview has no conversation for: empty, idle, with the agent's usual picks.
   static func empty() -> ChatSession {
     ChatSession(
-      items: [], busy: false, picks: claudePicks, models: claudeModels, efforts: claudeEfforts, contextUsed: 0)
+      items: [], busy: false, picks: claudePicks, models: claudeModels, efforts: claudeEfforts)
   }
 
   private static let claudePicks = PicksState(model: "opus", effort: "high", mode: .auto)

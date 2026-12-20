@@ -446,7 +446,7 @@
             GuiItemChange(index: 3 * i + 2, item: GuiChatCheck.tool("c\(i)", "Bash", "ls -la src/\(i)", .ok)))
         }
         state.apply([.items(changes)])
-        GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+        GuiChatMap().apply(state, failure: nil, catalog: nil, to: chat)
         guis.append(id)
         states[id] = state
 
@@ -574,7 +574,7 @@
       let before = SwitchCounts.counts
       // One map for the stream, as GuiSessions keeps one per session.
       let map = GuiChatMap()
-      func push() { map.apply(state, context: nil, failure: nil, catalog: nil, to: chat) }
+      func push() { map.apply(state, failure: nil, catalog: nil, to: chat) }
       // The chat's own session has no agent here, so no status: another session's status changes stand in (the bars
       // read every session's), the terminal off screen seen and unseen. Only the signals that change a state count.
       var changed = 0

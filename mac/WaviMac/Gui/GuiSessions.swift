@@ -236,7 +236,7 @@ final class GuiSessions {
     let state = session.state
     let canEdit = GuiChat.guiCanEdit(entry.agent.rawValue)
     entry.map.apply(
-      state, context: session.context, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
+      state, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
       canEdit: canEdit, workflows: session.workflows ?? [], to: chat)
     showPrompts(entry)
     readBranches(entry, state, canEdit: canEdit)

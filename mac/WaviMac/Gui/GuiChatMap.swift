@@ -35,12 +35,10 @@ final class GuiChatMap {
 
   /// Puts the state into the chat, setting only what changed (an equal value set again still redraws its readers).
   func apply(
-    _ state: GuiState, context: ContextUsage?, failure: String?, catalog: GuiModelCatalog?, branches: [GuiBranch] = [],
+    _ state: GuiState, failure: String?, catalog: GuiModelCatalog?, branches: [GuiBranch] = [],
     canEdit: Bool = false, workflows: [WorkflowRun] = [], to chat: ChatSession
   ) {
     if chat.busy != state.busy { chat.busy = state.busy }
-    let used = min(max((context?.percent ?? 0) / 100, 0), 1)
-    if chat.contextUsed != used { chat.contextUsed = used }
     if chat.canEdit != canEdit { chat.canEdit = canEdit }
     if chat.commands != state.commands { chat.commands = state.commands }
     let users = state.items.reduce(0) { if case .user = $1 { $0 + 1 } else { $0 } }

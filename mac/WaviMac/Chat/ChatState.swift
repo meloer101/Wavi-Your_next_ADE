@@ -477,8 +477,6 @@ final class ChatSession {
   var efforts: [String]
   /// The 模式 choices the agent offers (its permission levels, and 计划 when it has a plan mode).
   var modes: [ModeChoice] = ModeChoice.allCases
-  /// Share of the context window used, 0…1.
-  var contextUsed: Double
   /// What the composer holds: kept while you switch sessions (src/renderer/composer/drafts.ts; in memory until the
   /// workspace file is wired).
   var draft = DraftState()
@@ -535,7 +533,7 @@ final class ChatSession {
   @ObservationIgnored weak var backend: (any ChatBackend)?
 
   init(
-    items: [ChatItemState], busy: Bool, picks: PicksState, models: [PickOption], efforts: [String], contextUsed: Double
+    items: [ChatItemState], busy: Bool, picks: PicksState, models: [PickOption], efforts: [String]
   ) {
     self.items = items
     hasItems = !items.isEmpty
@@ -543,7 +541,6 @@ final class ChatSession {
     self.picks = picks
     self.models = models
     self.efforts = efforts
-    self.contextUsed = contextUsed
   }
 
   /// The transcript's blocks (model.ts `buildFeed`), the finished turns' ends and the task list shown on its own;
