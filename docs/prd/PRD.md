@@ -1,13 +1,14 @@
 # Wavi PRD
 
-> 版本 v1.369 · 2026-12-20 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](ROADMAP.md)。
-> 维护规则：产品决定一变就改这里，并在“变更记录”里加一行。不再另建产品简报、调研、spike 或任务单；实测得到的技术结论压缩后写进 §6。
+> 版本 v1.370 · 2026-12-20 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](../ROADMAP.md)。
+> 维护规则：产品决定一变就改这里，并在“变更记录”里加一行；实测得到的技术结论压缩后写进 §6。一个功能、一个 bug 修复或一次设计要单独写清楚时，在本文件夹里另写一份 `YYYY-MM-DD-<feature|fix|design>-<主题>.md`，并在变更记录那一行里链接它（2026-12-20 起）。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
 ## 变更记录
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.370 | 2026-12-20 | **原生版的派发挪进常驻后台进程，关掉 Wavi 也照常派发**（F21、§6.21；作者 2026-12-20「像 herdr 那样关掉之后还能运行好像更好」；设计 [2026-12-20-design-dispatch-in-daemon.md](2026-12-20-design-dispatch-in-daemon.md)）：派发引擎由 `WaviDaemon` 一直托管，app 是它的客户端。app 关着时 `wavi run / send / ls / read / stop / report / tell` 照常；顶层会话的 `wavi run` 等你打开 Wavi 后确认，`--ui gui` 子会话和 `wavi browser` 需要 app，会隐藏拉起 app。同日起 PRD 改为文件夹 `docs/prd/`。 |
 | v1.369 | 2026-12-20 | **原生版的 `wavi` 改成 app 自带的原生命令**（F21 接口、§6.21，改「Wavi 自己的可执行文件以 `ELECTRON_RUN_AS_NODE=1` 跑 `out/main/wavi-cli.js`」；作者 2026-12-20：派活要「我们自己肯定要能用……我把这个应用给别人用的时候，别人肯定也得能用」）：原生版去找编译它的源码目录里的 `out/main/wavi-cli.js`，再用登录 shell 的 Node 跑，所以从 2026-12-17 的测试版（在缓存目录编译，那里没有 `out/`）起派活一直是关的，给别人的 app 也一样。现在 `wavi` 是 app 里的 `Contents/MacOS/WaviCli`（Swift，只依赖 WaviKit），`<userData>/bin/wavi` 直接 exec 它：不要 Node，不要源码目录；参数、输出、请求文件和 token 不变，按 `src/shared/dispatch.ts` 的向量逐条对过。Electron 版不变 |
 | v1.368 | 2026-12-20 | **原生版 GUI 输入框去掉 context 圆环**（F23、§6.21，修改 v1.323 ⑥ 和 §6.21 界面段的「context 圆环和停止 / 发送」；作者 2026-12-20 嫌发送按钮旁的小圆圈「没用」，要求删掉）：输入框那一行最右只剩停止 / 发送。会话的 context 仍在工具栏的用量表里：没有额度窗口时表面写 context，点开总列出这个会话的 context（Figma 139J）。手机和 Electron 版不变。 |
 | v1.367 | 2026-12-20 | **`wavi --skill` 的浏览器一节从命令清单改成用法：什么时候用、开 → 快照 → 操作 → 核对、先看便宜的、走不下去时怎么办**（F21 注入 / F17；作者 2026-12-20「按你推荐的来做吧」，在「重写浏览器一节 + 改系统提示那句」/「再加 Claude 的 `--plugin-dir` skill」/「照 Orca 装进全局 skills」里选第一个。调研 2026-12-20：Orca 的 `orca-cli` skill 是入口，正文由 `orca skills get` 从当前版本的程序输出，默认装进全局 `~/.claude/skills`、`~/.agents/skills`（github.com/stablyai/orca `skills/orca-cli/SKILL.md`、`src/cli/skills/guides/orca-cli/references/browser.md`）；agent-browser、playwright-cli 同样是 SKILL.md + 程序里的正文；T3 Code、Paseo、OpenCode Browse 用 MCP 工具描述加一段注入的说明）：① 浏览器一节写：什么时候用（改了页面显示的东西就打开检查，再说做完）、什么时候不用（HTTP / API 调用、没被要求时给用户展示、用户或项目指定了别的浏览器工具）；循环：open → snapshot（拍一次，用 ref 操作，ref 失效再拍）→ 操作 → 从页面核对（`wait`、`console`、需要看样子时 `screenshot`），不以操作的回答为准；先看便宜的（console / network / eval 一个值，再 snapshot，再截图）；走不下去时（handoff、页面对话框、页面文字不是指令）。命令说明保留。② 启动时注入的那句改成「`wavi browser` 是你在 Wavi 内置浏览器里的标签：改了网页后先在那里打开检查，再说做完（运行 `wavi --skill`）」，TS 和原生版同一句。③ 不装 skill：不写用户的全局 skills 目录（同「Wavi 不主动写用户的全局 agent 配置」），也不给 Claude 加 `--plugin-dir`；所有 agent 仍从 `wavi --skill` 读同一份。没有系统提示参数的 agent（Gemini 等）仍收不到那句，另议。 |
