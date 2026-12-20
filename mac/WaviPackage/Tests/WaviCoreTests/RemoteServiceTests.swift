@@ -433,3 +433,52 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
       == .failed("The scheduled task could not be saved"))
   #expect(await schedules.list().count == ScheduleLimits.maxSchedules)
 }
+
+@Test func automationSwitchesAndInstructionFilesFromThePhone() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let home = fakes.dir + "/home"
+  try FileManager.default.createDirectory(atPath: home + "/.claude", withIntermediateDirectories: true)
+  try "# rules\n".write(toFile: home + "/.claude/CLAUDE.md", atomically: true, encoding: .utf8)
+  let patches = Mutex<[OrderedJSON]>([])
+  var deps = fakes.deps
+  deps.appSettings = RemoteAppSettings(
+    read: { AppSettings.sanitize(nil) }, update: { patch in patches.withLock { $0.append(patch) } })
+  deps.instructions = InstructionFileService(
+    home: { home }, detect: { AgentAvailability(agents: [.claude: true], adapters: [:]) })
+  let service = RemoteService(deps)
+
+  guard case .ok(let listed) = try await ask(service, .macSettings),
+    let switches = listed?.object?["switches"]?.object
+  else {
+    Issue.record("no switches")
+    return
+  }
+  #expect(switches["power.keepAwake"] == .bool(true) && switches["archive.afterMerge"] == .bool(false))
+  #expect(switches.keys.count == MacSwitch.allCases.count)
+  #expect(try await ask(service, .macSetting(key: .schedulesPaused, value: true)) == .ok(nil))
+  #expect(
+    patches.withLock { $0 } == [.object(JSONObject([("schedules", .object(JSONObject([("paused", .bool(true))])))]))])
+
+  guard case .ok(let files) = try await ask(service, .instructions),
+    let first = files?.object?["items"]?.array?.first?.object
+  else {
+    Issue.record("no files")
+    return
+  }
+  #expect(first["path"] == .string("~/.claude/CLAUDE.md") && first["exists"] == .bool(true))
+  guard case .ok(let read) = try await ask(service, .instructionRead(agent: .claude)) else {
+    Issue.record("not read")
+    return
+  }
+  #expect(read?.object?["text"] == .string("# rules\n"))
+
+  // Written over the text the phone read; refused once the file changed on the Mac.
+  #expect(
+    try await ask(service, .instructionWrite(agent: .claude, text: "# rules\n- 中文\n", previous: "# rules\n"))
+      == .ok(nil))
+  #expect(try String(contentsOfFile: home + "/.claude/CLAUDE.md", encoding: .utf8) == "# rules\n- 中文\n")
+  #expect(
+    try await ask(service, .instructionWrite(agent: .claude, text: "x", previous: "# rules\n"))
+      == .failed("This file changed on the Mac; open it again to edit it"))
+}

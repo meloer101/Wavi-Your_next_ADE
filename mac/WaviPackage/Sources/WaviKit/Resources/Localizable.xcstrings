@@ -8278,6 +8278,54 @@
           }
         }
       }
+    },
+    "设置没能保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The setting could not be saved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置没能保存"
+          }
+        }
+      }
+    },
+    "这份文件在 Mac 上改过了，重新打开再改" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This file changed on the Mac; open it again to edit it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这份文件在 Mac 上改过了，重新打开再改"
+          }
+        }
+      }
+    },
+    "没能写入这个文件" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The file could not be written"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能写入这个文件"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -608,7 +608,8 @@
     "feedPage": 200,
     "windowAnswerMs": 8000,
     "answers": 8,
-    "answerChars": 2000
+    "answerChars": 2000,
+    "instructionChars": 4194304
   },
   "pairing": {
     "alphabet": "23456789ABCDEFGHJKMNPQRSTUVWXYZ",

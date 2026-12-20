@@ -198,6 +198,27 @@
       "type": "schedule-act",
       "schedule": "a1b2",
       "act": "off"
+    },
+    "mac-settings": {
+      "type": "mac-settings"
+    },
+    "mac-setting": {
+      "type": "mac-setting",
+      "key": "schedules.paused",
+      "value": true
+    },
+    "instructions": {
+      "type": "instructions"
+    },
+    "instruction-read": {
+      "type": "instruction-read",
+      "agent": "claude"
+    },
+    "instruction-write": {
+      "type": "instruction-write",
+      "agent": "claude",
+      "text": "# 与我协作的全局约定\n- 中文回复\n",
+      "previous": "# 与我协作的全局约定\n"
     }
   },
   "shipActions": {
@@ -1566,6 +1587,42 @@
           "runs": []
         }
       ]
+    },
+    "mac-settings": {
+      "switches": {
+        "dispatch.tools": true,
+        "dispatch.autoApprove": false,
+        "schedules.paused": false,
+        "schedules.whileClosed": true,
+        "pr.writeOnOpen": true,
+        "pr.evidence": true,
+        "archive.afterMerge": false,
+        "power.keepAwake": true
+      }
+    },
+    "instructions": {
+      "items": [
+        {
+          "path": "~/.claude/CLAUDE.md",
+          "exists": true,
+          "agents": [
+            "claude"
+          ]
+        },
+        {
+          "path": "~/.codex/AGENTS.md",
+          "exists": false,
+          "agents": [
+            "codex",
+            "pi"
+          ]
+        }
+      ]
+    },
+    "instruction-read": {
+      "path": "~/.claude/CLAUDE.md",
+      "exists": true,
+      "text": "# 与我协作的全局约定\n"
     },
     "schedule-save": {
       "item": {

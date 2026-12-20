@@ -195,7 +195,10 @@ final class Automation {
             guard let window = await link.window else { return nil }
             return await window.handle(command)
           }, status: { events.yield(.remote($0)) }), agents: agents,
-        reads: reads, listenHost: listenHost, schedules: schedules))
+        reads: reads, listenHost: listenHost, schedules: schedules,
+        appSettings: RemoteAppSettings(
+          read: { shared.settings.withLock { $0 } }, update: { await SettingsFile.shared.update($0) }),
+        instructions: InstructionsService.shared))
   }
 
   // MARK: - Lifetime

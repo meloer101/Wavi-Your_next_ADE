@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -48,6 +48,9 @@ interface Results {
   commands: { items: RemoteCommand[] }
   schedules: { items: RemoteSchedule[] }
   'schedule-save': { item: RemoteSchedule }
+  'mac-settings': { switches: Record<MacSwitch, boolean> }
+  instructions: { items: RemoteInstructionFile[] }
+  'instruction-read': { path: string; exists: boolean; text: string }
 }
 
 const PHOTO = Buffer.from('not really a jpeg').toString('base64')
@@ -111,7 +114,12 @@ const commands: Commands = {
     schedule: 'a1b2',
     draft: { name: '每日依赖检查', enabled: true, action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'claude', ui: 'gui', model: 'sonnet', autoArchive: true }, prompt: '检查依赖', timing: { kind: 'weekdays', time: '09:00' }, missed: 'catch-up' }
   },
-  'schedule-act': { type: 'schedule-act', schedule: 'a1b2', act: 'off' }
+  'schedule-act': { type: 'schedule-act', schedule: 'a1b2', act: 'off' },
+  'mac-settings': { type: 'mac-settings' },
+  'mac-setting': { type: 'mac-setting', key: 'schedules.paused', value: true },
+  instructions: { type: 'instructions' },
+  'instruction-read': { type: 'instruction-read', agent: 'claude' },
+  'instruction-write': { type: 'instruction-write', agent: 'claude', text: '# 与我协作的全局约定\n- 中文回复\n', previous: '# 与我协作的全局约定\n' }
 }
 
 const session: RemoteSession = {
@@ -440,6 +448,17 @@ const results: Results = {
       }
     ]
   },
+  'mac-settings': {
+    switches: { 'dispatch.tools': true, 'dispatch.autoApprove': false, 'schedules.paused': false, 'schedules.whileClosed': true, 'pr.writeOnOpen': true, 'pr.evidence': true, 'archive.afterMerge': false, 'power.keepAwake': true }
+  },
+  // 设置 · 指令 (Figma F5): Claude's file exists; Codex and Pi read the same AGENTS.md, not written yet.
+  instructions: {
+    items: [
+      { path: '~/.claude/CLAUDE.md', exists: true, agents: ['claude'] },
+      { path: '~/.codex/AGENTS.md', exists: false, agents: ['codex', 'pi'] }
+    ]
+  },
+  'instruction-read': { path: '~/.claude/CLAUDE.md', exists: true, text: '# 与我协作的全局约定\n' },
   'schedule-save': {
     item: { id: 'e5f6', name: '每晚跑一遍 e2e', enabled: true, action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'codex', ui: 'cli', autoArchive: true }, prompt: '跑 e2e', timing: { kind: 'daily', time: '23:00' }, missed: 'catch-up', next: 1_766_070_000_000, runs: [] }
   }

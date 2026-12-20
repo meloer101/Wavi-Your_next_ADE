@@ -1929,6 +1929,113 @@
     },
     {
       "input": {
+        "id": 13,
+        "type": "mac-settings"
+      },
+      "out": {
+        "id": 13,
+        "type": "mac-settings"
+      }
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "pr.evidence",
+        "value": false
+      },
+      "out": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "pr.evidence",
+        "value": false
+      }
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "dispatch.leader",
+        "value": true
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "power.keepAwake",
+        "value": "yes"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instructions"
+      },
+      "out": {
+        "id": 14,
+        "type": "instructions"
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-read",
+        "agent": "codex"
+      },
+      "out": {
+        "id": 14,
+        "type": "instruction-read",
+        "agent": "codex"
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-read",
+        "agent": "shell"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "# 约定\n- 中文",
+        "previous": ""
+      },
+      "out": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "# 约定\n- 中文",
+        "previous": ""
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "a\u0000b",
+        "previous": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "x"
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 2,
         "type": "new-session-info",
         "project": "p1"

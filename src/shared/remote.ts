@@ -53,7 +53,9 @@ export const REMOTE_LIMITS = {
   /** The window must answer a forwarded request within this. */
   windowAnswerMs: 8_000,
   answers: 8,
-  answerChars: 2_000
+  answerChars: 2_000,
+  /** An instruction file the phone edits (the Mac's own cap is 4 MiB of UTF-8). */
+  instructionChars: 4 * 1024 * 1024
 } as const
 
 /** Letters and digits nobody misreads (no 0/O, 1/I/L). */
@@ -418,6 +420,29 @@ export type PhoneCommand =
   | { type: 'schedule-save'; schedule?: string; draft: ScheduleDraft }
   /** A task's switch, 立即运行 or 删除. */
   | { type: 'schedule-act'; schedule: string; act: ScheduleAct }
+  /** 设置 · 自动化 (PRD F22 v1.354, Figma F7): the Mac's switches the phone shows, `{ switches: Record<MacSwitch, boolean> }`. */
+  | { type: 'mac-settings' }
+  | { type: 'mac-setting'; key: MacSwitch; value: boolean }
+  /** 设置 · 指令 (PRD F27, Figma F5): one row per user-level instruction file, `{ items: RemoteInstructionFile[] }`. */
+  | { type: 'instructions' }
+  /** The agent's file as it is on disk: `{ path, exists, text }`. */
+  | { type: 'instruction-read'; agent: CliAgent }
+  /**
+   * 完成 in the editor (Figma F6): `text` replaces the file, but only while the file still holds `previous` (the text
+   * the phone read), so an edit made on the Mac meanwhile is not overwritten.
+   */
+  | { type: 'instruction-write'; agent: CliAgent; text: string; previous: string }
+
+/** A Mac setting the phone can switch: `section.key` of the settings file. */
+export type MacSwitch = (typeof MAC_SWITCHES)[number]
+export const MAC_SWITCHES = ['dispatch.tools', 'dispatch.autoApprove', 'schedules.paused', 'schedules.whileClosed', 'pr.writeOnOpen', 'pr.evidence', 'archive.afterMerge', 'power.keepAwake'] as const
+
+/** One user-level instruction file: its path as shown (`~/…`), whether it exists, the installed agents that read it. */
+export interface RemoteInstructionFile {
+  path: string
+  exists: boolean
+  agents: CliAgent[]
+}
 
 export type ScheduleAct = 'on' | 'off' | 'run' | 'remove'
 
@@ -683,6 +708,19 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       const draft = parseDraft(v.draft)
       if (!draft || (v.schedule !== undefined && !isId(v.schedule))) return null
       return { id, type: 'schedule-save', ...(v.schedule !== undefined ? { schedule: v.schedule } : {}), draft }
+    }
+    case 'mac-settings':
+      return { id, type: 'mac-settings' }
+    case 'instructions':
+      return { id, type: 'instructions' }
+    case 'mac-setting':
+      return (MAC_SWITCHES as readonly unknown[]).includes(v.key) && typeof v.value === 'boolean' ? { id, type: 'mac-setting', key: v.key as MacSwitch, value: v.value } : null
+    case 'instruction-read':
+      return isCliAgent(v.agent) ? { id, type: 'instruction-read', agent: v.agent } : null
+    case 'instruction-write': {
+      const text = cleanText(v.text, REMOTE_LIMITS.instructionChars)
+      const previous = cleanText(v.previous, REMOTE_LIMITS.instructionChars)
+      return isCliAgent(v.agent) && text !== null && previous !== null ? { id, type: 'instruction-write', agent: v.agent, text, previous } : null
     }
     case 'schedule-act':
       return isId(v.schedule) && (v.act === 'on' || v.act === 'off' || v.act === 'run' || v.act === 'remove') ? { id, type: 'schedule-act', schedule: v.schedule, act: v.act } : null

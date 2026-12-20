@@ -25,6 +25,8 @@ public enum Remote {
     public static let windowAnswerMs = 8_000
     public static let answers = 8
     public static let answerChars = 2_000
+    /// An instruction file the phone edits (InstructionFileService's own cap is 4 MiB of UTF-8).
+    public static let instructionChars = 4 * 1024 * 1024
   }
 
   /// Letters and digits nobody misreads (no 0/O, 1/I/L).
@@ -267,6 +269,47 @@ public enum PhoneCommand: Hashable, Sendable {
   case scheduleSave(schedule: String?, draft: ScheduleDraft)
   /// A task's switch, 立即运行 or 删除.
   case scheduleAct(schedule: String, act: ScheduleAct)
+  /// 设置 · 自动化 (Figma F7): the switches the phone shows, and one of them set.
+  case macSettings
+  case macSetting(key: MacSwitch, value: Bool)
+  /// 设置 · 指令 (PRD F27, Figma F5 / F6): the user-level instruction files, one read, one written while it still holds
+  /// `previous`.
+  case instructions
+  case instructionRead(agent: CliAgent)
+  case instructionWrite(agent: CliAgent, text: String, previous: String)
+}
+
+/// A Mac setting the phone can switch (`MAC_SWITCHES`): `section.key` of the settings file.
+public enum MacSwitch: String, CaseIterable, Hashable, Sendable {
+  case dispatchTools = "dispatch.tools"
+  case dispatchAutoApprove = "dispatch.autoApprove"
+  case schedulesPaused = "schedules.paused"
+  case schedulesWhileClosed = "schedules.whileClosed"
+  case prWriteOnOpen = "pr.writeOnOpen"
+  case prEvidence = "pr.evidence"
+  case archiveAfterMerge = "archive.afterMerge"
+  case keepAwake = "power.keepAwake"
+
+  /// Where it lives in the settings file: `{ section: { key: value } }` is the patch that sets it.
+  public var section: String { String(rawValue.prefix { $0 != "." }) }
+  public var key: String { String(rawValue.drop { $0 != "." }.dropFirst()) }
+
+  public func value(_ settings: AppSettings) -> Bool {
+    switch self {
+    case .dispatchTools: settings.dispatch.tools
+    case .dispatchAutoApprove: settings.dispatch.autoApprove
+    case .schedulesPaused: settings.schedules.paused
+    case .schedulesWhileClosed: settings.schedules.whileClosed
+    case .prWriteOnOpen: settings.pr.writeOnOpen
+    case .prEvidence: settings.pr.evidence
+    case .archiveAfterMerge: settings.archiveAfterMerge
+    case .keepAwake: settings.keepAwake
+    }
+  }
+
+  public func patch(_ value: Bool) -> OrderedJSON {
+    .object(JSONObject([(section, .object(JSONObject([(key, .bool(value))])))]))
+  }
 }
 
 /// What `schedule-act` does to a task.
@@ -356,6 +399,15 @@ public struct PhoneRequest: Hashable, Sendable {
       return of("schedule-save", [("schedule", str(schedule)), ("draft", draft.json)])
     case .scheduleAct(let schedule, let act):
       return of("schedule-act", [("schedule", .string(schedule)), ("act", .string(act.rawValue))])
+    case .macSettings: return of("mac-settings")
+    case .macSetting(let key, let value):
+      return of("mac-setting", [("key", .string(key.rawValue)), ("value", .bool(value))])
+    case .instructions: return of("instructions")
+    case .instructionRead(let agent): return of("instruction-read", [("agent", .string(agent.rawValue))])
+    case .instructionWrite(let agent, let text, let previous):
+      return of(
+        "instruction-write",
+        [("agent", .string(agent.rawValue)), ("text", .string(text)), ("previous", .string(previous))])
     }
   }
 }
@@ -632,6 +684,21 @@ extension Remote {
         let act = v["act"]?.string.flatMap(ScheduleAct.init(rawValue:))
       else { return nil }
       return .scheduleAct(schedule: schedule, act: act)
+    case "mac-settings": return .macSettings
+    case "mac-setting":
+      guard let key = v["key"]?.string.flatMap(MacSwitch.init(rawValue:)), let value = v["value"]?.bool else {
+        return nil
+      }
+      return .macSetting(key: key, value: value)
+    case "instructions": return .instructions
+    case "instruction-read":
+      return v["agent"]?.string.flatMap(CliAgent.init(rawValue:)).map { .instructionRead(agent: $0) }
+    case "instruction-write":
+      guard let agent = v["agent"]?.string.flatMap(CliAgent.init(rawValue:)),
+        let text = RemoteCheck.text(v["text"], Limits.instructionChars),
+        let previous = RemoteCheck.text(v["previous"], Limits.instructionChars)
+      else { return nil }
+      return .instructionWrite(agent: agent, text: text, previous: previous)
     default: return nil
     }
   }

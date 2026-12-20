@@ -450,6 +450,11 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
     case 'schedules':
     case 'schedule-save':
     case 'schedule-act':
+    case 'mac-settings':
+    case 'mac-setting':
+    case 'instructions':
+    case 'instruction-read':
+    case 'instruction-write':
       return remoteFail(pickLang(M).nativeOnly)
   }
 }

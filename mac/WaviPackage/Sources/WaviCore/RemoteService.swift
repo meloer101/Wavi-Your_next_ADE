@@ -203,6 +203,10 @@ public struct RemoteServiceDeps: Sendable {
   public var toJpeg: RemotePhotos.ToJpeg
   /// 定时任务 (PRD F24): the app's own; nil answers 看板 · 任务 with no tasks and refuses changes.
   public var schedules: ScheduleService?
+  /// 设置 · 自动化's switches (Figma F7): the app's settings now, and a patch written to its settings file.
+  public var appSettings: RemoteAppSettings?
+  /// 设置 · 指令 (PRD F27): the app's own InstructionFileService, the one the Mac's pane edits through.
+  public var instructions: InstructionFileService?
 
   public init(
     userData: String, attachmentsDir: String, version: String,
@@ -211,7 +215,8 @@ public struct RemoteServiceDeps: Sendable {
     now: @escaping @Sendable () -> Double = WallClock.milliseconds,
     log: @escaping @Sendable (String) -> Void = { print("[remote] \($0)") }, listenHost: String = "0.0.0.0",
     watchFile: FeedHub.WatchFile? = nil, toJpeg: @escaping RemotePhotos.ToJpeg = RemotePhotos.sips,
-    schedules: ScheduleService? = nil
+    schedules: ScheduleService? = nil, appSettings: RemoteAppSettings? = nil,
+    instructions: InstructionFileService? = nil
   ) {
     self.userData = userData
     self.attachmentsDir = attachmentsDir
@@ -228,6 +233,22 @@ public struct RemoteServiceDeps: Sendable {
     self.watchFile = watchFile
     self.toJpeg = toJpeg
     self.schedules = schedules
+    self.appSettings = appSettings
+    self.instructions = instructions
+  }
+}
+
+/// The app's settings as the phone reads and switches them.
+public struct RemoteAppSettings: Sendable {
+  public var read: @Sendable () async -> AppSettings
+  /// `{ section: { key: value } }`, as the settings window writes it.
+  public var update: @Sendable (OrderedJSON) async -> Void
+
+  public init(
+    read: @escaping @Sendable () async -> AppSettings, update: @escaping @Sendable (OrderedJSON) async -> Void
+  ) {
+    self.read = read
+    self.update = update
   }
 }
 
@@ -244,6 +265,8 @@ private final class RemoteShared: Sendable {
 }
 
 public actor RemoteService {
+  /// The phone's own owner in InstructionFileService (the Mac's pane is `settings`).
+  static let instructionOwner = "phone"
   private let deps: RemoteServiceDeps
   private let shared: RemoteShared
   private let feed: FeedHub
@@ -882,6 +905,49 @@ public actor RemoteService {
       case .remove: try await service.remove(id)
       }
       return .ok(nil)
+
+    // 设置 · 自动化 (Figma F7): the switches, each written as the settings window writes it.
+    case .macSettings:
+      guard let settings = await deps.appSettings?.read() else { return fail(.settingNotSaved) }
+      let switches = MacSwitch.allCases.map { ($0.rawValue, OrderedJSON.bool($0.value(settings))) }
+      return .ok(.object(JSONObject([("switches", .object(JSONObject(switches)))])))
+    case .macSetting(let key, let value):
+      guard let side = deps.appSettings else { return fail(.settingNotSaved) }
+      await side.update(key.patch(value))
+      return .ok(nil)
+
+    // 设置 · 指令 (PRD F27, Figma F5 / F6): the files the Mac's pane edits, under an owner of the phone's own.
+    case .instructions:
+      let rows = await deps.instructions?.list() ?? []
+      let items = rows.map { row in
+        OrderedJSON.object(
+          JSONObject([
+            ("path", .string(row.path)), ("exists", .bool(row.exists)),
+            ("agents", .array(row.agents.map { .string($0.rawValue) })),
+          ]))
+      }
+      return .ok(.object(JSONObject([("items", .array(items))])))
+    case .instructionRead(let agent):
+      guard let service = deps.instructions else { return fail(.fileNotSaved) }
+      do {
+        let file = try await service.read(owner: Self.instructionOwner, agent: agent.rawValue)
+        return .ok(
+          .object(
+            JSONObject([("path", .string(file.path)), ("exists", .bool(file.exists)), ("text", .string(file.text))])))
+      } catch {
+        return .failed("\(error)")
+      }
+    case .instructionWrite(let agent, let text, let previous):
+      guard let service = deps.instructions else { return fail(.fileNotSaved) }
+      do {
+        // Written only over the text the phone read: an edit made on the Mac meanwhile stays.
+        let now = try await service.read(owner: Self.instructionOwner, agent: agent.rawValue)
+        guard now.text == previous else { return fail(.instructionChanged) }
+        let result = try await service.write(owner: Self.instructionOwner, agent: agent.rawValue, text: text)
+        return result == .failed ? fail(.fileNotSaved) : .ok(nil)
+      } catch {
+        return .failed("\(error)")
+      }
     }
   }
 }
