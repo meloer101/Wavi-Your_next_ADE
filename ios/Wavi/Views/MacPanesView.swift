@@ -68,17 +68,16 @@ struct AutomationSettingsView: View {
     }
   }
 
-  /// Flipped at once; put back when the Mac refuses.
+  /// Flipped at once; when the Mac refuses, the Mac's own values are read again (another flip may still be on its way).
   private func set(_ key: String, _ on: Bool) {
     guard fixture == nil else { return }
     switches?[key] = on
     failure = nil
     Task {
       let result = await model.call(.macSetting(key: key, value: on))
-      if let error = result.error {
-        switches?[key] = !on
-        failure = error
-      }
+      guard let error = result.error else { return }
+      await load()
+      failure = error
     }
   }
 }

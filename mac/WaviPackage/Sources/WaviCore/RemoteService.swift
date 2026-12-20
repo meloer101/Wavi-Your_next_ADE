@@ -941,9 +941,9 @@ public actor RemoteService {
       guard let service = deps.instructions else { return fail(.fileNotSaved) }
       do {
         // Written only over the text the phone read: an edit made on the Mac meanwhile stays.
-        let now = try await service.read(owner: Self.instructionOwner, agent: agent.rawValue)
-        guard now.text == previous else { return fail(.instructionChanged) }
-        let result = try await service.write(owner: Self.instructionOwner, agent: agent.rawValue, text: text)
+        let result = try await service.write(
+          owner: Self.instructionOwner, agent: agent.rawValue, text: text, previous: previous)
+        guard let result else { return fail(.instructionChanged) }
         return result == .failed ? fail(.fileNotSaved) : .ok(nil)
       } catch {
         return .failed("\(error)")

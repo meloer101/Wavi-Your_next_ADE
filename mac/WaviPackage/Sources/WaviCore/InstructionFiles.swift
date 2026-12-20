@@ -179,6 +179,17 @@ public actor InstructionFileService {
     return result
   }
 
+  /// Writes `text` only while the file still holds `previous`, byte for byte; nil when it changed. One call on the actor,
+  /// so no other write (the Mac's own pane) lands between the check and the write.
+  public func write(owner: String, agent value: String, text: String, previous: String) throws
+    -> InstructionWriteResult?
+  {
+    let agent = try Self.agentWithFile(value)
+    let now = try Self.readContent(NodePath.join(home(), try fileOf(agent)))
+    guard Array(now.text.utf8) == Array(previous.utf8) else { return nil }
+    return try write(owner: owner, agent: agent.rawValue, text: text)
+  }
+
   /// Watches this agent's file (also one not created yet) instead of any other this window watched; `onChange` gets
   /// each new content on disk.
   public func watch(
