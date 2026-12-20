@@ -536,6 +536,13 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
     return
   }
   #expect(saved.withLock { $0.map(\.0) } == ["p1"])
+  // A level the settings row does not offer for this agent in this 界面 is refused.
+  if let other = GuiPermission.allCases.first(where: { !IssueWatch.permissionLevels(draft).contains($0) }) {
+    var odd = draft
+    odd.permission = other
+    #expect(
+      try await ask(service, .issueProject(project: "p1", draft: odd)) == .failed(RemoteHandlerText.noOption.text(.en)))
+  }
   // A project the window does not have is refused, not created.
   #expect(try await ask(service, .issueProject(project: "nope", draft: draft)) == .failed("The project doesn't exist"))
 }

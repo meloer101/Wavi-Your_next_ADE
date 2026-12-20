@@ -724,11 +724,13 @@ extension Remote {
       return .issueProject(project: project, draft: draft)
     case "issue-settings":
       guard let r = v["settings"]?.object else { return nil }
-      func count(_ key: String) -> Int? {
-        guard let n = r[key]?.number, JSCheck.isInteger(n), n >= 1, n <= 1440 else { return nil }
+      func count(_ key: String, _ min: Int, _ max: Int) -> Int? {
+        guard let n = r[key]?.number, JSCheck.isInteger(n), n >= Double(min), n <= Double(max) else { return nil }
         return Int(n)
       }
-      guard let interval = count("intervalMinutes"), let concurrent = count("concurrent"), let daily = count("daily")
+      guard let interval = count("intervalMinutes", IssueWatch.minIntervalMinutes, IssueWatch.maxIntervalMinutes),
+        let concurrent = count("concurrent", IssueWatch.minConcurrent, IssueWatch.maxConcurrent),
+        let daily = count("daily", IssueWatch.minDaily, IssueWatch.maxDaily)
       else { return nil }
       return .issueSettings(IssueWatchSettings(intervalMinutes: interval, concurrent: concurrent, daily: daily))
     case "port-base":

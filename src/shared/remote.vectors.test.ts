@@ -147,6 +147,8 @@ const REQUESTS: unknown[] = [
   { id: 16, type: 'issue-settings', settings: { intervalMinutes: 10, concurrent: 3, daily: 20 } },
   { id: 16, type: 'issue-settings', settings: { intervalMinutes: 10, concurrent: 0, daily: 20 } },
   { id: 16, type: 'issue-settings', settings: { intervalMinutes: 2.5, concurrent: 3, daily: 20 } },
+  { id: 16, type: 'issue-settings', settings: { intervalMinutes: 10, concurrent: 11, daily: 20 } },
+  { id: 16, type: 'issue-settings', settings: { intervalMinutes: 1, concurrent: 3, daily: 100 } },
   { id: 15, type: 'port-base', value: 4100 },
   { id: 15, type: 'port-base', value: 41.5 },
   { id: 15, type: 'port-base', value: 70000 },

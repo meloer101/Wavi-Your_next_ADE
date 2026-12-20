@@ -167,7 +167,7 @@ struct IssueProjectView: View {
       if let failure = rules.failure { Notice(tone: .danger, message: failure).listRowInsets(EdgeInsets()).listRowBackground(Color.clear) }
       if let item {
         Section {
-          Toggle(isOn: binding(\.enabled)) {
+          Toggle(isOn: binding(\.enabled, item.draft)) {
             VStack(alignment: .leading, spacing: 2) {
               Text("自动领取 issue")
               if let repo = item.repo { Text(repo).font(.mono(.footnote)).foregroundStyle(Color.textSecondary) }
@@ -191,11 +191,16 @@ struct IssueProjectView: View {
       if old == .accept { storeAccept() }
     }
     .task(id: item?.draft.agent) { await loadModels() }
+    // Leaving by the back swipe with the keyboard up still stores what was typed.
+    .onDisappear {
+      if field == .label { storeLabel() }
+      if field == .accept { storeAccept() }
+    }
   }
 
   @ViewBuilder private func rows(_ item: RemoteIssueProject) -> some View {
     Section("领哪些") {
-      Picker("范围", selection: binding(\.mode)) {
+      Picker("范围", selection: binding(\.mode, item.draft)) {
         Text("自己人直接领，外人等 label").tag("members")
         Text("全部直接领").tag("all")
       }
@@ -207,19 +212,19 @@ struct IssueProjectView: View {
     Section("交给谁") {
       let agents = rules.rules?.agents ?? []
       AgentMenu(agent: Binding(get: { item.draft.agent }, set: { pickAgent($0, agents) }), installed: agents.map(\.agent))
-      Picker("界面", selection: binding(\.ui)) {
+      Picker("界面", selection: binding(\.ui, item.draft)) {
         Text(verbatim: "GUI").tag("gui")
         Text("终端").tag("cli").selectionDisabled(agents.first { $0.agent == item.draft.agent }?.cli == false)
       }
       if let models, !models.models.isEmpty, item.draft.ui == "gui" {
-        Picker("模型", selection: binding(\.model)) {
+        Picker("模型", selection: binding(\.model, item.draft)) {
           Text("默认").tag(String?.none)
           ForEach(models.models, id: \.value) { Text($0.label).tag(Optional($0.value)) }
           if let picked = item.draft.model, !models.models.contains(where: { $0.value == picked }) { Text(picked).tag(Optional(picked)) }
         }
       }
       if !item.permissions.isEmpty {
-        Picker("权限", selection: binding(\.permission)) {
+        Picker("权限", selection: binding(\.permission, item.draft)) {
           // A GUI agent lists no 默认 of its own; a task that never picked one still shows it.
           if item.draft.permission == nil, !item.permissions.contains(where: { $0.value == nil }) { Text("默认").tag(String?.none) }
           ForEach(item.permissions, id: \.self) { Text($0.label).tag($0.value) }
@@ -234,10 +239,16 @@ struct IssueProjectView: View {
     }
   }
 
-  private func binding<Value>(_ path: WritableKeyPath<IssueWatchDraft, Value>) -> Binding<Value> {
-    Binding(get: { self.item!.draft[keyPath: path] }, set: { value in
+  /// A field of the draft drawn now; a change is stored from the draft the Mac last answered.
+  private func binding<Value>(_ path: WritableKeyPath<IssueWatchDraft, Value>, _ shown: IssueWatchDraft) -> Binding<Value> {
+    Binding(get: { shown[keyPath: path] }, set: { value in
       guard var draft = self.item?.draft else { return }
       draft[keyPath: path] = value
+      // Another 界面 offers other models and permissions: it starts from its defaults, as a new agent does.
+      if path == \IssueWatchDraft.ui {
+        draft.model = nil
+        draft.permission = nil
+      }
       rules.save(project, draft, model)
     })
   }

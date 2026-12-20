@@ -2134,6 +2134,30 @@
     },
     {
       "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 11,
+          "daily": 20
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 1,
+          "concurrent": 3,
+          "daily": 100
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 15,
         "type": "port-base",
         "value": 4100

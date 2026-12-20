@@ -301,6 +301,13 @@ extension Schedule {
 // MARK: - 领取规则 (PRD F26, Figma F12 / F13)
 
 extension IssueWatch {
+  /// The 权限 the Mac's settings row offers for the draft's agent in its 界面 (nil: 默认).
+  public static func permissionLevels(_ draft: IssueWatchProjectDraft) -> [GuiPermission?] {
+    draft.ui == .gui
+      ? AgentLaunch.guiPermissionLevels(draft.agent)
+      : (AgentLaunch.cliPermissionHasDefault(draft.agent) ? [nil] : []) + AgentLaunch.cliPermissionLevels(draft.agent)
+  }
+
   /// One project's row of 领取规则 (`RemoteIssueProject`): its draft (the Mac pane's defaults while never set), what its
   /// last check found, the claims of today and whether the daily cap is reached, and the 权限 its agent offers in its
   /// 界面 (no `value`: 默认).
@@ -317,11 +324,7 @@ extension IssueWatch {
     case .error(let message): fields += [("github", .string("error")), ("error", .string(message))]
     case .idle, nil: fields.append(("github", .string("unknown")))
     }
-    let levels: [GuiPermission?] =
-      draft.ui == .gui
-      ? AgentLaunch.guiPermissionLevels(draft.agent)
-      : (AgentLaunch.cliPermissionHasDefault(draft.agent) ? [nil] : []) + AgentLaunch.cliPermissionLevels(draft.agent)
-    let permissions = levels.map { level in
+    let permissions = permissionLevels(draft).map { level in
       OrderedJSON.fields([
         ("value", level.map { .string($0.rawValue) }), ("label", .string(level?.label(lang) ?? localized("默认", lang))),
       ])

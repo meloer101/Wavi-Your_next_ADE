@@ -999,6 +999,10 @@ public actor RemoteService {
     case .issueProject(let project, let draft):
       guard let issues = deps.issues else { return fail(.settingNotSaved) }
       guard shared.sessions.withLock({ $0.projects.contains { $0.id == project } }) else { return fail(.noProject) }
+      // Only a level the settings row offers for this agent in this 界面 (a GUI agent's list has no 默认).
+      guard draft.permission == nil || IssueWatch.permissionLevels(draft).contains(draft.permission) else {
+        return fail(.noOption)
+      }
       guard let state = await issues.saveProject(project, draft.json) else { return fail(.settingNotSaved) }
       return .ok(.object(JSONObject([("item", issueProject(project, state))])))
     case .issueSettings(let settings):

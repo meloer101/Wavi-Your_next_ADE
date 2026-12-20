@@ -163,7 +163,8 @@ struct BoardView: View {
       return
     }
     guard connected, fixture == nil else { return }
-    claims = await model.call(.issueRules).decode(RemoteIssueRules.self).map(IssueClaims.init)
+    // A failed ask (the link dropping) keeps the row as it was.
+    if let rules = await model.call(.issueRules).decode(RemoteIssueRules.self) { claims = IssueClaims(rules) }
   }
 
   private func load(force: Bool = false) async {

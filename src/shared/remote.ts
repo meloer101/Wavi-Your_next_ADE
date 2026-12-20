@@ -5,7 +5,7 @@ import { isCliAgent, usageVendor, type CliAgent, type UsageVendor } from './agen
 import type { PendingPrompt } from './agent-events'
 import { parseGitHubLink, type BoardScope, type GitHubItemKind } from './github-board'
 import { GUI_MODEL_ID, GUI_PERMISSIONS, type GuiPermission } from './gui-chat'
-import { parseProjectDraft, type IssueWatchProjectDraft, type IssueWatchSettings } from './issue-watch'
+import { MAX_CONCURRENT, MAX_DAILY, MAX_INTERVAL_MINUTES, MIN_CONCURRENT, MIN_DAILY, MIN_INTERVAL_MINUTES, parseProjectDraft, type IssueWatchProjectDraft, type IssueWatchSettings } from './issue-watch'
 import { isStartAt } from './new-session'
 import { parseDraft, type RunOutcome, type ScheduleDraft } from './schedule'
 import { isSettingKind, parseSessionSettings, settingValue, type SessionSettings, type SettingKind } from './session-settings'
@@ -435,7 +435,7 @@ export type PhoneCommand =
   | { type: 'issue-rules' }
   /** One project's rules (Figma F13), as the Mac's settings row sends them; answers `{ item: RemoteIssueProject }`. */
   | { type: 'issue-project'; project: string; draft: IssueWatchProjectDraft }
-  /** 检查间隔, 每个项目同时处理, 每个项目每天最多领 (the Mac clamps each to its range). */
+  /** 检查间隔, 每个项目同时处理, 每个项目每天最多领, each within issue-watch.ts's range. */
   | { type: 'issue-settings'; settings: IssueWatchSettings }
   /** 设置 · 指令 (PRD F27, Figma F5): one row per user-level instruction file, `{ items: RemoteInstructionFile[] }`. */
   | { type: 'instructions' }
@@ -776,8 +776,8 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
     }
     case 'issue-settings': {
       const r = record(v.settings)
-      const count = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1440
-      if (!r || !count(r.intervalMinutes) || !count(r.concurrent) || !count(r.daily)) return null
+      const count = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
+      if (!r || !count(r.intervalMinutes, MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES) || !count(r.concurrent, MIN_CONCURRENT, MAX_CONCURRENT) || !count(r.daily, MIN_DAILY, MAX_DAILY)) return null
       return { id, type: 'issue-settings', settings: { intervalMinutes: r.intervalMinutes, concurrent: r.concurrent, daily: r.daily } }
     }
     case 'port-base':
