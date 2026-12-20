@@ -6,7 +6,9 @@
 // tab, and the last three post `showRequest`, which the window showing the session (else the one with the keyboard)
 // answers by showing the session and the panel's 浏览器 view (BrowserRequests). A page is one native view, drawn in one
 // window at a time: when two windows' panels show the same worktree, the window that showed it last has it and the
-// other's well stays empty until it is that window's again (`host`).
+// other's well stays empty until it is that window's again (`host`). `wavi browser` works on the calling session's own
+// agent tab instead (PRD v1.363: `owners`, marked with the session's agent; not remembered across runs), and its
+// `handoff` puts a card under that tab's page until the user clicks 继续 or closes the tab (`handoffs`).
 import AppKit
 import CryptoKit
 import SwiftUI
@@ -51,6 +53,15 @@ final class BrowserPages {
   private(set) var tabLists: [String: BrowserTabs] = [:]
   /// One line at the bottom per worktree: a refused address, a blocked pop-up or download.
   private(set) var notices: [String: String] = [:]
+  /// The session each agent tab is for (PRD v1.363).
+  private(set) var owners: [UUID: String] = [:]
+  /// What an agent asked the user to do on its tab (`wavi browser handoff`), by tab.
+  private(set) var handoffs: [UUID: Handoff] = [:]
+
+  struct Handoff: Equatable {
+    let session: String
+    let text: String
+  }
   /// Bumped to ask the window for the 浏览器 view (and a session).
   private(set) var showRequest: ShowRequest?
 
@@ -114,10 +125,21 @@ final class BrowserPages {
   @ObservationIgnored private var parkWindow: NSWindow?
   @ObservationIgnored private var parkHolds: [ObjectIdentifier: Int] = [:]
   @ObservationIgnored private var parkSize = NSSize(width: 1280, height: 800)
+  /// `wavi browser appearance` (PRD v1.362 ⑧), by agent tab (v1.363); not saved.
+  @ObservationIgnored private var appearances: [UUID: WaviBrowserOp.Scheme] = [:]
+  /// `wavi browser` commands running, and when the last one ended, by worktree (`agentHoldsDialogs`).
+  @ObservationIgnored private var agentRunning: [String: Int] = [:]
+  @ObservationIgnored private var agentEndedAt: [String: Double] = [:]
   /// A session's worktree folder; set by the window (BrowserRequests).
   @ObservationIgnored var worktreeOf: @MainActor (String) -> String? = { _ in nil }
   /// Where an address that is not the panel's goes (the system browser); the check notes them instead.
   @ObservationIgnored var openOutside: @MainActor (URL) -> Void = { NSWorkspace.shared.open($0) }
+  /// A session's agent, for its tab's mark; set by the window (BrowserRequests).
+  @ObservationIgnored var agentOf: @MainActor (String) -> AgentKind? = { _ in nil }
+  /// A handoff began (DispatchHub makes the session ask, in the same main-actor turn as the card).
+  @ObservationIgnored var handoffBegan: @MainActor (_ handoff: Handoff) -> Void = { _ in }
+  /// A handoff ended: 继续 (true) or its tab closed (false); DispatchHub tells the session.
+  @ObservationIgnored var handoffEnded: @MainActor (_ handoff: Handoff, _ continued: Bool) -> Void = { _, _ in }
 
   private init() {}
 
@@ -174,6 +196,9 @@ final class BrowserPages {
     guard let index = list.ids.firstIndex(of: tab) else { return }
     let viewport = state(tab: tab).viewport
     if let page = pages.removeValue(forKey: tab) { page.close() }
+    owners[tab] = nil
+    appearances[tab] = nil
+    if let handoff = handoffs.removeValue(forKey: tab) { handoffEnded(handoff, false) }
     states[tab] = nil
     restoredUrls[tab] = nil
     worktreeOfTab[tab] = nil
@@ -251,8 +276,10 @@ final class BrowserPages {
   }
 
   /// `hard` (⇧⌘R): past the cache.
-  func reload(_ worktree: String, hard: Bool = false) {
-    let tab = current(worktree)
+  func reload(_ worktree: String, hard: Bool = false) { reload(tab: current(worktree), hard: hard) }
+
+  /// The tab's page loads again (the address again after a failed load); a closed one comes back from its address.
+  func reload(tab: UUID, hard: Bool = false) {
     guard let page = pages[tab] else {
       _ = reopen(tab)
       return
@@ -290,16 +317,27 @@ final class BrowserPages {
   /// The device menu (Figma 160C): the desktop (nil) or a device, for every tab of the worktree. A page whose
   /// User-Agent changes loads again, so the site sees the new one.
   func setViewport(_ worktree: String, _ viewport: BrowserRules.Viewport?) {
-    for tab in tabs(worktree).ids {
+    setViewport(tabs: tabs(worktree).ids, viewport)
+    remember(worktree)
+  }
+
+  /// `wavi browser device` (PRD v1.363): the agent's own tab only, not remembered.
+  func setViewport(tab: UUID, _ viewport: BrowserRules.Viewport?) { setViewport(tabs: [tab], viewport) }
+
+  private func setViewport(tabs: [UUID], _ viewport: BrowserRules.Viewport?) {
+    for tab in tabs {
       var state = state(tab: tab)
       let agentChanged = state.viewport?.device.userAgent != viewport?.device.userAgent
       state.viewport = viewport
       states[tab] = state
       guard let page = pages[tab] else { continue }
+      // A page off screen (parked for an agent, or in no window) takes the device's width as park gives it.
+      if page.webView.superview == nil || page.webView.superview === parkWindow?.contentView {
+        page.webView.frame.size = Self.parkedSize(viewport, parkSize)
+      }
       page.applyViewport()
       if agentChanged, page.webView.url != nil { page.webView.reload() }
     }
-    remember(worktree)
   }
 
   /// 用系统浏览器打开: the page's address, or for a file page the file itself (checked as the handler checks it).
@@ -379,29 +417,80 @@ final class BrowserPages {
     return BrowserRules.fileUrl(worktreeId: BrowserRules.worktreeKey(worktree), relativePath: relative)
   }
 
-  // MARK: - `wavi browser` (BrowserAgentRunner): the worktree's current tab, shown or not
+  // MARK: - `wavi browser` (BrowserAgentRunner): the session's agent tab, shown or not (PRD v1.363)
 
   /// The address the worktree's current page is on or last had ("" when it never had one).
   func currentUrl(_ worktree: String) -> String { state(worktree).url }
 
-  /// The worktree's current page: live, else its address opened again; nil when it has none. Never shown.
-  func agentPage(_ worktree: String) -> BrowserPage? {
-    let tab = current(worktree)
-    return pages[tab] ?? reopen(tab)
+  /// The address the tab's page is on or last had.
+  func url(tab: UUID) -> String { state(tab: tab).url }
+
+  /// The session's agent tab in its worktree, if it still has one.
+  func agentTab(session: String, worktree: String) -> UUID? {
+    tabs(worktree).ids.first { owners[$0] == session }
   }
 
-  /// A page for `url` in the right data store (made if there is none); its load starts with `agentLoad`.
-  func agentPrepare(_ worktree: String, url: String) -> BrowserPage {
+  /// A new agent tab for the session, last in the worktree's tabs and not made current, on `url` ("" = none yet); nil
+  /// when the worktree has `maxTabs` already.
+  func openAgentTab(session: String, worktree: String, url: String) -> UUID? {
+    var list = tabs(worktree)
+    guard list.ids.count < BrowserRules.maxTabs else { return nil }
+    let id = UUID()
+    worktreeOfTab[id] = worktree
+    states[id] = BrowserPageState(url: url, viewport: state(worktree).viewport)
+    owners[id] = session
+    list.ids.append(id)
+    setTabs(worktree, list)
+    return id
+  }
+
+  /// The tab's live page, if it has one (nothing opened again).
+  func livePage(tab: UUID) -> BrowserPage? { pages[tab] }
+
+  /// The tab's page: live, else its address opened again; nil when it has none. Never shown.
+  func agentPage(tab: UUID) -> BrowserPage? { pages[tab] ?? reopen(tab) }
+
+  /// A page for `url` in the tab, in the right data store (made if there is none); its load starts with `agentLoad`.
+  func agentPrepare(tab: UUID, worktree: String, url: String) -> BrowserPage {
     let scope = BrowserRules.pageScope(url)
-    let tab = current(worktree)
     guard let page = pages[tab] else { return create(worktree, tab: tab, scope: scope) }
     return page.scope == scope ? page : rescope(page, scope)
   }
 
-  func agentLoad(_ page: BrowserPage, _ url: String) {
-    setNotice(page.worktree, nil)
-    load(page, url)
+  /// `wavi browser handoff`: the agent tab becomes current with the card under its page, and the window shows the
+  /// session's 浏览器 view.
+  func startHandoff(tab: UUID, worktree: String, session: String, text: String) {
+    let handoff = Handoff(session: session, text: text)
+    handoffs[tab] = handoff
+    handoffBegan(handoff)
+    selectTab(worktree, tab)
+    show(session: session)
   }
+
+  /// 继续 on the card.
+  func continueHandoff(tab: UUID) {
+    guard let handoff = handoffs.removeValue(forKey: tab) else { return }
+    handoffEnded(handoff, true)
+  }
+
+  /// The session's handoff, if one waits.
+  func handoff(session: String) -> (tab: UUID, handoff: Handoff)? {
+    handoffs.first { $0.value.session == session }.map { ($0.key, $0.value) }
+  }
+
+  /// The session talked to its agent instead (or is gone): its card goes, and nothing is sent.
+  func dropHandoffs(sessions: Set<String>) {
+    for (tab, handoff) in handoffs where sessions.contains(handoff.session) { handoffs[tab] = nil }
+  }
+
+  /// Closed sessions: their cards go and their agent tabs become ordinary tabs.
+  func forget(sessions: Set<String>) {
+    dropHandoffs(sessions: sessions)
+    for (tab, session) in owners where sessions.contains(session) { owners[tab] = nil }
+  }
+
+  /// The agent's `open`: the notice line is the user's tab's, so it stays.
+  func agentLoad(_ page: BrowserPage, _ url: String) { load(page, url) }
 
   /// A page that is not in a window gets one for an agent command: input and screenshots need it laid out and drawn.
   /// It sits in a window off every screen at the panel's last size (1280 × 800 before the panel ever showed one) and
@@ -414,8 +503,7 @@ final class BrowserPages {
     if view.window == nil {
       let window = parkWindow ?? Self.makeParkWindow()
       parkWindow = window
-      let size = state(tab: page.tab).viewport.map { NSSize(width: CGFloat($0.width), height: 800) } ?? parkSize
-      view.frame = NSRect(origin: .zero, size: size)
+      view.frame = NSRect(origin: .zero, size: Self.parkedSize(state(tab: page.tab).viewport, parkSize))
       view.autoresizingMask = []
       window.contentView?.addSubview(view)
       try? await Task.sleep(for: .milliseconds(150))
@@ -439,6 +527,48 @@ final class BrowserPages {
   }
 
   static let parkMs = 2000
+
+  private static func parkedSize(_ viewport: BrowserRules.Viewport?, _ panel: NSSize) -> NSSize {
+    viewport.map { NSSize(width: CGFloat($0.width), height: 800) } ?? panel
+  }
+
+  /// `wavi browser appearance`: the agent tab's page dark or light, or back to the app's (`system`).
+  func setAppearance(tab: UUID, _ scheme: WaviBrowserOp.Scheme) {
+    appearances[tab] = scheme == .system ? nil : scheme
+    pages[tab].map(applyAppearance)
+  }
+
+  private func applyAppearance(_ page: BrowserPage) {
+    let name: NSAppearance.Name? =
+      switch appearances[page.tab] {
+      case .dark: .darkAqua
+      case .light: .aqua
+      case .system, nil: nil
+      }
+    page.webView.appearance = name.flatMap(NSAppearance.init(named:))
+  }
+
+  /// A `wavi browser` command starts or ends on the worktree.
+  func agentCommand(_ worktree: String, running: Bool) {
+    agentRunning[worktree, default: 0] += running ? 1 : -1
+    if agentRunning[worktree] ?? 0 <= 0 {
+      agentRunning[worktree] = nil
+      agentEndedAt[worktree] = Date().timeIntervalSince1970 * 1000
+    }
+  }
+
+  /// Whether the page's JavaScript dialogs wait for an agent's `wavi browser dialog` (PRD v1.362 ⑥): an agent tab's
+  /// (v1.363), while a command runs on the worktree and for `agentDialogMs` after the last one (a dialog a timer opens
+  /// just after a click). The user's own tabs never wait for an agent.
+  func agentHoldsDialogs(_ page: BrowserPage) -> Bool {
+    guard owners[page.tab] != nil else { return false }
+    let worktree = page.worktree
+    if agentRunning[worktree] != nil { return true }
+    guard let ended = agentEndedAt[worktree] else { return false }
+    return Date().timeIntervalSince1970 * 1000 - ended < Self.agentDialogMs
+  }
+
+  static let agentDialogMs = 3000.0
 
   private static func makeParkWindow() -> NSWindow {
     let window = NSWindow(
@@ -605,6 +735,7 @@ final class BrowserPages {
     states[tab] = state
     // The device's User-Agent before the first request: a reopened tab on a device loads the site's phone page.
     page.applyViewport()
+    applyAppearance(page)
     return page
   }
 
@@ -736,6 +867,7 @@ struct BrowserRequests: ViewModifier {
     content
       .onAppear {
         pages.worktreeOf = { [store] id in store.worktree(of: id)?.path }
+        pages.agentOf = { [store] id in store.session(id)?.kind }
       }
       .onChange(of: pages.showRequest) { _, request in
         guard let request, answers(request.session) else { return }

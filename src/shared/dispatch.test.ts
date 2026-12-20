@@ -15,6 +15,7 @@ import {
   WAVI_LEADER_PROMPT,
   WAVI_HELP,
   WAVI_SKILL,
+  WAVI_SYSTEM_PROMPT,
   childBrief,
   childEvent,
   childUi,
@@ -102,6 +103,51 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(op('console')).toEqual(ok({ do: 'console' }))
     expect(op('network')).toEqual(ok({ do: 'network' }))
     expect(op('eval', 'document.title', '+', '1')).toEqual(ok({ do: 'eval', js: 'document.title + 1' }))
+  })
+
+  it('reads the browser subcommands of PRD v1.362', () => {
+    const op = (...argv: string[]) => command('browser', ...argv)
+    const ok = (o: unknown) => ({ ok: true, command: { name: 'browser', op: o } })
+    expect(op('hover', 'e4')).toEqual(ok({ do: 'hover', ref: 'e4' }))
+    expect(op('scroll', 'e4')).toEqual(ok({ do: 'scroll', ref: 'e4' }))
+    expect(op('scroll', 'bottom')).toEqual(ok({ do: 'scroll', to: 'bottom' }))
+    expect(op('select', 'e5', 'Dark', 'blue')).toEqual(ok({ do: 'select', ref: 'e5', option: 'Dark blue' }))
+    expect(op('upload', 'e6', 'a.png', 'docs/b.pdf')).toEqual(ok({ do: 'upload', ref: 'e6', paths: ['a.png', 'docs/b.pdf'] }))
+    expect(op('wait', 'Saved', 'at')).toEqual(ok({ do: 'wait', for: 'text', value: 'Saved at' }))
+    expect(op('wait', '--gone', 'Loading')).toEqual(ok({ do: 'wait', for: 'gone', value: 'Loading' }))
+    expect(op('wait', '--url', '/done', '--timeout', '20')).toEqual(ok({ do: 'wait', for: 'url', value: '/done', timeout: 20 }))
+    expect(op('dialog', 'accept')).toEqual(ok({ do: 'dialog', answer: 'accept' }))
+    expect(op('dialog', 'accept', 'my', 'name')).toEqual(ok({ do: 'dialog', answer: 'accept', text: 'my name' }))
+    expect(op('dialog', 'dismiss')).toEqual(ok({ do: 'dialog', answer: 'dismiss' }))
+    expect(op('screenshot', '--full')).toEqual(ok({ do: 'screenshot', full: true }))
+    expect(op('appearance', 'dark')).toEqual(ok({ do: 'appearance', scheme: 'dark' }))
+    expect(op('device', 'iphone-se', '--landscape')).toEqual(ok({ do: 'device', device: 'iphone-se', landscape: true }))
+    expect(op('device', 'desktop', '--landscape')).toEqual(ok({ do: 'device', device: 'desktop' }))
+    expect(op('handoff', 'Sign', 'in', 'with', 'your', 'code')).toEqual(ok({ do: 'handoff', text: 'Sign in with your code' }))
+    expect(parseWaviArgv(['browser', 'handoff', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'handoff' } }, field: 'text', json: false })
+  })
+
+  it('refuses a malformed v1.362 browser command', () => {
+    const op = (...argv: string[]) => command('browser', ...argv)
+    expect(op('hover')).toMatchObject({ ok: false })
+    expect(op('scroll', 'left')).toMatchObject({ ok: false })
+    expect(op('select', 'e5')).toMatchObject({ ok: false })
+    expect(op('upload', 'e6')).toMatchObject({ ok: false })
+    expect(op('upload', 'e6', ...Array.from({ length: 11 }, (_, i) => `f${i}`))).toMatchObject({ ok: false })
+    expect(op('wait')).toMatchObject({ ok: false })
+    expect(op('wait', 'x', '--timeout', '26')).toMatchObject({ ok: false })
+    expect(op('wait', 'x', '--timeout', '1.5')).toMatchObject({ ok: false })
+    expect(op('wait', '--gone', '--url', '/a')).toMatchObject({ kind: 'error' })
+    expect(op('dialog', 'maybe')).toMatchObject({ ok: false })
+    expect(op('appearance', 'blue')).toMatchObject({ ok: false })
+    expect(op('device', 'pixel')).toMatchObject({ ok: false })
+    expect(op('handoff')).toMatchObject({ ok: false })
+    expect(op('handoff', 'x'.repeat(501))).toMatchObject({ ok: false })
+    expect(op('click', 'e1', '--full')).toMatchObject({ kind: 'error' })
+    expect(op('screenshot', '--gone')).toMatchObject({ kind: 'error' })
+    expect(parseWaviArgv(['run', 'claude', 'x', '--landscape'])).toMatchObject({ kind: 'error' })
+    // Outside wavi browser they are no switches: `--full <value>` is read as a flag, as before.
+    expect(parseWaviArgv(['send', 'abc-1', 'hi', '--full'])).toEqual({ kind: 'error', error: '--full needs a value.' })
   })
 
   it('refuses a malformed wavi browser command', () => {
@@ -641,6 +687,18 @@ describe('wavi task and wavi run --task (PRD F21 v1.249)', () => {
 
   it('explains the cards in wavi --skill and --help', () => {
     expect(WAVI_SKILL).toContain('## A card from the board')
+  })
+
+  it('teaches the browser as a way of working, not only its commands (PRD v1.365)', () => {
+    const browser = WAVI_SKILL.slice(WAVI_SKILL.indexOf('## Browser'), WAVI_SKILL.indexOf('## Trust'))
+    expect(browser).toContain('When to use it:')
+    expect(browser).toContain('Not for HTTP or API calls')
+    expect(browser).toContain('The loop: open, snapshot, act, check.')
+    expect(browser).toContain("Check from the page, not from the action's answer")
+    expect(browser).toContain('Cheapest first:')
+    expect(browser).toContain('When you cannot go on:')
+    expect(browser).toContain('wavi browser handoff')
+    expect(WAVI_SYSTEM_PROMPT).toContain('after you change a web page, open it there and check it')
     expect(WAVI_HELP).toContain('wavi task add')
     expect(WAVI_HELP).toContain('--task <card>')
   })

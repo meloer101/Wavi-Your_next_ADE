@@ -8,6 +8,8 @@ import Foundation
 public enum BrowserAnnotate {
   public static let maxAnnotations = 20
   public static let maxNote = 300
+  /// ⇧ adds elements to one annotation (PRD v1.364): at most this many in all.
+  public static let maxElements = 10
   /// A drag smaller than this is a click, not a region.
   public static let minRegion = 6.0
   /// The newest annotated screenshots kept per session.
@@ -80,13 +82,42 @@ public enum BrowserAnnotate {
     public var note: String
     /// What the app knew about the element; nil for a region.
     public var element: Element?
+    /// The elements ⇧ added to it after the first (PRD v1.364): one number, one note.
+    public var others: [Element] = []
 
-    public init(id: Int, kind: Kind, box: Box, note: String, element: Element?) {
+    public init(id: Int, kind: Kind, box: Box, note: String, element: Element?, others: [Element] = []) {
       self.id = id
       self.kind = kind
       self.box = box
       self.note = note
       self.element = element
+      self.others = others
+    }
+
+    /// Every frame of it: its box, then the boxes of the elements ⇧ added.
+    public var boxes: [Box] { [box] + others.map(\.box) }
+
+    /// The box around all its frames; with several, the count's line under them is in it too (the note box goes
+    /// below that).
+    public var outline: Box {
+      let all = boxes
+      let left = all.map(\.x).min() ?? box.x
+      let top = all.map(\.y).min() ?? box.y
+      let right = all.map { $0.x + $0.width }.max() ?? box.x + box.width
+      let bottom = all.map { $0.y + $0.height }.max() ?? box.y + box.height
+      return Box(x: left, y: top, width: right - left, height: bottom - top + (all.count > 1 ? 20 : 0))
+    }
+
+    /// `element` added with ⇧: not again when it is in already (the same selector and box), nor past `maxElements`.
+    public func adding(_ element: Element) -> Annotation? {
+      guard kind == .element, boxes.count < BrowserAnnotate.maxElements else { return nil }
+      let known = ([self.element].compactMap { $0 } + others).contains {
+        $0.selector == element.selector && $0.box == element.box
+      }
+      guard !known else { return nil }
+      var next = self
+      next.others.append(element)
+      return next
     }
   }
 
@@ -168,6 +199,11 @@ public enum BrowserAnnotate {
     return x >= 0 && y >= 0 && x <= page.width && y <= page.height ? (x, y) : nil
   }
 
+  /// Whether (x, y) is inside the box, edges included.
+  public static func contains(_ box: Box, _ x: Double, _ y: Double) -> Bool {
+    x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height
+  }
+
   /// The number's dot: 8 px up and left of the frame's corner, kept inside the page.
   public static func dotPosition(_ box: Box) -> (left: Double, top: Double) {
     (Swift.max(0, box.x - 8), Swift.max(0, box.y - 8))
@@ -232,9 +268,20 @@ public enum BrowserAnnotate {
         w.annotationElement(
           mark, BrowserAgent.cleanPageText(element.selector, 120), BrowserAgent.cleanPageText(element.text, 80), size))
     }
-    if let component = a.element?.component, !component.isEmpty {
-      let source = a.element?.source.map { BrowserAgent.cleanPageText($0, 120) } ?? ""
+    func componentLine(_ element: Element?) {
+      guard let component = element?.component, !component.isEmpty else { return }
+      let source = element?.source.map { BrowserAgent.cleanPageText($0, 120) } ?? ""
       lines.append("   <\(BrowserAgent.cleanPageText(component, 60))>\(source.isEmpty ? "" : " \(source)")")
+    }
+    componentLine(a.element)
+    // The elements ⇧ added (PRD v1.364): one line each under the first, `+` in place of the number.
+    for other in a.others {
+      let otherSize = "\(BrowserAgent.jsNumber(other.box.width))×\(BrowserAgent.jsNumber(other.box.height))"
+      lines.append(
+        w.annotationElement(
+          "   +", BrowserAgent.cleanPageText(other.selector, 120), BrowserAgent.cleanPageText(other.text, 80),
+          otherSize))
+      componentLine(other)
     }
     let note = BrowserAgent.cleanPageText(a.note, maxNote)
     if !note.isEmpty { lines.append(w.annotationNote(note)) }

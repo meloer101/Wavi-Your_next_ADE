@@ -853,8 +853,8 @@
     },
     {
       "name": "browser unknown op",
-      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"scroll\"}}",
-      "out": "{\"ok\":false,\"error\":\"wavi browser is one of: open, reload, snapshot, click, type, press, screenshot, console, network, eval. Run wavi --skill.\"}"
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"fly\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser is one of: open, reload, snapshot, click, type, press, screenshot, console, network, eval, hover, scroll, select, upload, wait, dialog, appearance, device, handoff. Run wavi --skill.\"}"
     },
     {
       "name": "browser open port",
@@ -1028,6 +1028,225 @@
       "name": "browser eval blank",
       "input": "{\"name\":\"browser\",\"op\":{\"do\":\"eval\",\"js\":\"\\n\"}}",
       "out": "{\"ok\":false,\"error\":\"wavi browser eval needs JavaScript (at most 20000 characters).\"}"
+    },
+    {
+      "name": "browser hover",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"hover\",\"ref\":\" e4 \"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"hover\",\"ref\":\"e4\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser hover no ref",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"hover\"}}",
+      "out": "{\"ok\":false,\"error\":\"Pass a ref from the last snapshot, like e12 (wavi browser snapshot lists them).\"}"
+    },
+    {
+      "name": "browser scroll ref",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"scroll\",\"ref\":\"e4\",\"to\":\"top\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"scroll\",\"ref\":\"e4\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser scroll to",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"scroll\",\"to\":\"down\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"scroll\",\"to\":\"down\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser scroll bad",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"scroll\",\"to\":\"left\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser scroll takes a ref from the last snapshot (scrolls it into view), or up, down, top or bottom.\"}"
+    },
+    {
+      "name": "browser select",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"select\",\"ref\":\"e5\",\"option\":\" Dark \"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"select\",\"ref\":\"e5\",\"option\":\"Dark\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser select blank",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"select\",\"ref\":\"e5\",\"option\":\" \"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser select needs the text or value of the option to choose.\"}"
+    },
+    {
+      "name": "browser select long",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"select\",\"ref\":\"e5\",\"option\":\"⟦1001×a⟧\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser select needs the text or value of the option to choose.\"}"
+    },
+    {
+      "name": "browser upload",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":[\" a.png \",\"b/c.pdf\"]}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":[\"a.png\",\"b/c.pdf\"]}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser upload none",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":[]}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser upload needs 1 to 10 paths of files in this worktree.\"}"
+    },
+    {
+      "name": "browser upload not array",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":\"a.png\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser upload needs 1 to 10 paths of files in this worktree.\"}"
+    },
+    {
+      "name": "browser upload blank path",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":[\"a\",\" \"]}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser upload needs 1 to 10 paths of files in this worktree.\"}"
+    },
+    {
+      "name": "browser upload eleven",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":[\"f0\",\"f1\",\"f2\",\"f3\",\"f4\",\"f5\",\"f6\",\"f7\",\"f8\",\"f9\",\"f10\"]}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser upload needs 1 to 10 paths of files in this worktree.\"}"
+    },
+    {
+      "name": "browser upload long path",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"upload\",\"ref\":\"e6\",\"paths\":[\"⟦4097×a⟧\"]}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser upload needs 1 to 10 paths of files in this worktree.\"}"
+    },
+    {
+      "name": "browser wait text",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\" Saved \"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\" Saved \"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser wait gone timeout",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"gone\",\"value\":\"Loading\",\"timeout\":25}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"gone\",\"value\":\"Loading\",\"timeout\":25}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser wait url",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"url\",\"value\":\"/done\",\"timeout\":1}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"url\",\"value\":\"/done\",\"timeout\":1}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser wait timeout 0",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\"x\",\"timeout\":0}}",
+      "out": "{\"ok\":false,\"error\":\"--timeout is whole seconds from 1 to 25.\"}"
+    },
+    {
+      "name": "browser wait timeout 26",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\"x\",\"timeout\":26}}",
+      "out": "{\"ok\":false,\"error\":\"--timeout is whole seconds from 1 to 25.\"}"
+    },
+    {
+      "name": "browser wait timeout fraction",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\"x\",\"timeout\":2.5}}",
+      "out": "{\"ok\":false,\"error\":\"--timeout is whole seconds from 1 to 25.\"}"
+    },
+    {
+      "name": "browser wait timeout string",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\"x\",\"timeout\":\"5\"}}",
+      "out": "{\"ok\":false,\"error\":\"--timeout is whole seconds from 1 to 25.\"}"
+    },
+    {
+      "name": "browser wait bad for",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"title\",\"value\":\"x\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser wait needs the text to wait for (--gone: until it is gone), or --url with a part of the address.\"}"
+    },
+    {
+      "name": "browser wait blank",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\" \"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser wait needs the text to wait for (--gone: until it is gone), or --url with a part of the address.\"}"
+    },
+    {
+      "name": "browser dialog accept",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser dialog accept text",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\",\"text\":\" me \"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\",\"text\":\" me \"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser dialog accept empty text",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\",\"text\":\"\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\",\"text\":\"\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser dialog dismiss drops text",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"dismiss\",\"text\":\"x\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"dismiss\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser dialog bad",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"ok\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser dialog is accept [\\\"<text>\\\"] or dismiss.\"}"
+    },
+    {
+      "name": "browser dialog text not string",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"dialog\",\"answer\":\"accept\",\"text\":3}}",
+      "out": "{\"ok\":false,\"error\":\"The text is longer than 20000 characters.\"}"
+    },
+    {
+      "name": "browser screenshot full",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"screenshot\",\"full\":true}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"screenshot\",\"full\":true}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser screenshot full not true",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"screenshot\",\"full\":\"yes\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"screenshot\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser appearance",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"appearance\",\"scheme\":\"light\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"appearance\",\"scheme\":\"light\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser appearance bad",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"appearance\",\"scheme\":\"Dark\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser appearance is dark, light or system.\"}"
+    },
+    {
+      "name": "browser device",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"device\",\"device\":\"ipad-mini\",\"landscape\":true}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"device\",\"device\":\"ipad-mini\",\"landscape\":true}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser device desktop landscape",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"device\",\"device\":\"desktop\",\"landscape\":true}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"device\",\"device\":\"desktop\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser device bad",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"device\",\"device\":\"iphone\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser device is one of: desktop, iphone-17-pro, iphone-se, ipad-mini (add --landscape for a device on its side).\"}"
+    },
+    {
+      "name": "browser handoff",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\" Sign in, then continue \"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"Sign in, then continue\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser handoff blank",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\" \"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser handoff needs what the user should do on the page (at most 500 characters).\"}"
+    },
+    {
+      "name": "browser handoff 500",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+      "out": "{\"ok\":true,\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}}",
+      "responseMs": 30000
+    },
+    {
+      "name": "browser handoff 501",
+      "input": "{\"name\":\"browser\",\"op\":{\"do\":\"handoff\",\"text\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\"}}",
+      "out": "{\"ok\":false,\"error\":\"wavi browser handoff needs what the user should do on the page (at most 500 characters).\"}"
     }
   ],
   "parseWaviResult": [

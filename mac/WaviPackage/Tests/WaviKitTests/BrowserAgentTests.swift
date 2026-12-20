@@ -216,3 +216,96 @@ private func element(_ v: JSONValue?) -> BrowserAnnotate.Element? {
     }
   }
 }
+
+// PRD v1.362: the native app's own rules, with no TS counterpart.
+@Suite struct BrowserAgentNativeCommandTests {
+  @Test func worktreeRelativePaths() {
+    let root = "/Users/me/repo"
+    #expect(BrowserAgent.worktreeRelative("a/b.png", worktree: root) == "a/b.png")
+    #expect(BrowserAgent.worktreeRelative("./a//b.png", worktree: root) == "a/b.png")
+    #expect(BrowserAgent.worktreeRelative("/Users/me/repo/a.png", worktree: root) == "a.png")
+    #expect(BrowserAgent.worktreeRelative("/Users/me/repo/a.png", worktree: root + "/") == "a.png")
+    #expect(BrowserAgent.worktreeRelative("a/../b.png", worktree: root) == "b.png")
+    #expect(BrowserAgent.worktreeRelative("../other/b.png", worktree: root) == nil)
+    #expect(BrowserAgent.worktreeRelative("/Users/me/repo2/a.png", worktree: root) == nil)
+    #expect(BrowserAgent.worktreeRelative("/etc/passwd", worktree: root) == nil)
+    #expect(BrowserAgent.worktreeRelative(".", worktree: root) == nil)
+  }
+
+  @Test func optionMatchesTextOrValue() {
+    let texts = [" Light ", "Dark", "System"]
+    let values = ["l", "d", "s"]
+    #expect(BrowserAgent.optionIndex("Light", texts: texts, values: values) == 0)
+    #expect(BrowserAgent.optionIndex("d", texts: texts, values: values) == 1)
+    #expect(BrowserAgent.optionIndex("dark", texts: texts, values: values) == nil)
+  }
+
+  @Test func noOptionListsTwentyMarked() {
+    let texts = (1...23).map { "Option \($0)" }
+    let text = BrowserAgent.noOption("x", texts: texts)
+    #expect(text.hasPrefix(BrowserAgent.pageNote))
+    #expect(text.contains("\"Option 20\""))
+    #expect(!text.contains("\"Option 21\""))
+    #expect(text.hasSuffix("… 3 more"))
+  }
+
+  @Test func dialogTextIsMarkedAndCleaned() {
+    let text = BrowserAgent.dialogOpen(.prompt, "Your name?\u{1b}[31m")
+    #expect(text.hasPrefix(BrowserAgent.pageNote))
+    #expect(text.contains("The page opened a prompt: \"Your name? [31m\""))
+    #expect(text.contains("dialog accept [\"<text>\"]"))
+    #expect(BrowserAgent.dialogOpen(.alert, "Hi").contains("The page opened an alert: \"Hi\""))
+    #expect(!BrowserAgent.dialogOpen(.alert, "Hi").contains("<text>"))
+  }
+
+  @Test func waitedForWords() {
+    #expect(BrowserAgent.waitedFor(.text, "Saved") == "\"Saved\" is on the page")
+    #expect(BrowserAgent.waitedFor(.gone, "Loading") == "\"Loading\" is gone from the page")
+    #expect(BrowserAgent.waitedFor(.url, "/done") == "the address contains \"/done\"")
+  }
+}
+
+// PRD v1.364: ⇧ puts several elements in one annotation.
+@Suite struct BrowserAnnotateGroupTests {
+  private func element(_ selector: String, _ text: String, y: Double) -> BrowserAnnotate.Element {
+    BrowserAnnotate.Element(
+      selector: selector, label: "input", box: BrowserAnnotate.Box(x: 38, y: y, width: 220, height: 24), text: text,
+      component: nil, source: nil)
+  }
+
+  @Test func addingKeepsOneNumberAndRefusesRepeats() {
+    let first = element("#email", "", y: 321)
+    var a = BrowserAnnotate.Annotation(id: 1, kind: .element, box: first.box, note: "", element: first)
+    guard let two = a.adding(element("#password", "", y: 357)) else {
+      Issue.record("not added")
+      return
+    }
+    a = two
+    #expect(a.boxes.count == 2)
+    #expect(a.adding(element("#password", "", y: 357)) == nil)
+    #expect(a.outline == BrowserAnnotate.Box(x: 38, y: 321, width: 220, height: 60 + 20))
+    let region = BrowserAnnotate.Annotation(
+      id: 2, kind: .region, box: BrowserAnnotate.Box(x: 0, y: 0, width: 10, height: 10), note: "", element: nil)
+    #expect(region.adding(first) == nil)
+    var full = BrowserAnnotate.Annotation(id: 3, kind: .element, box: first.box, note: "", element: first)
+    for i in 1..<BrowserAnnotate.maxElements { full = full.adding(element("#f\(i)", "", y: Double(i))) ?? full }
+    #expect(full.boxes.count == BrowserAnnotate.maxElements)
+    #expect(full.adding(element("#more", "", y: 999)) == nil)
+  }
+
+  @Test func containsTakesTheEdges() {
+    let box = BrowserAnnotate.Box(x: 10, y: 20, width: 30, height: 40)
+    #expect(BrowserAnnotate.contains(box, 10, 20) && BrowserAnnotate.contains(box, 40, 60))
+    #expect(!BrowserAnnotate.contains(box, 41, 30) && !BrowserAnnotate.contains(box, 20, 19))
+  }
+
+  @Test func textListsTheAddedElementsUnderTheNumber() {
+    let first = element("#email", "you@acme.dev", y: 321)
+    let a = BrowserAnnotate.Annotation(
+      id: 1, kind: .element, box: first.box, note: "两个输入框的圆角改成 8", element: first,
+      others: [element("#password", "", y: 357)])
+    let text = BrowserAnnotate.formatAnnotations(
+      url: "http://localhost:5173/", path: "/tmp/a.png", items: [a], lang: .zh)
+    #expect(text.contains("① #email「you@acme.dev」220×24\n   + #password 220×24\n   说明：两个输入框的圆角改成 8"))
+  }
+}

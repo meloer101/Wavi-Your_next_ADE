@@ -2512,6 +2512,96 @@
         }
       }
     },
+    "「%@」要你在浏览器里操作" : {
+      "comment" : "Notification: an agent's wavi browser handoff (PRD v1.363)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” needs you in the browser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」要你在浏览器里操作"
+          }
+        }
+      }
+    },
+    "%@ 需要你" : {
+      "comment" : "Browser handoff card title: the agent's name (PRD v1.363)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ needs you"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要你"
+          }
+        }
+      }
+    },
+    "继续" : {
+      "comment" : "Browser handoff card button (PRD v1.363)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "%lld · %lld 个元素" : {
+      "comment" : "标注: one annotation with several elements (PRD v1.364)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · %lld elements"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · %lld 个元素"
+          }
+        }
+      }
+    },
+    "单击选中；⇧ 单击加到同一条标注；↑ ↓ 换外层或里层" : {
+      "comment" : "标注 元素 tool tooltip (PRD v1.364)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to select; ⇧-click to add to the same annotation; ↑ ↓ for the outer or inner element"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击选中；⇧ 单击加到同一条标注；↑ ↓ 换外层或里层"
+          }
+        }
+      }
+    },
     "「%@」要你决定" : {
       "comment" : "Notification: a leader's wavi tell",
       "extractionState" : "manual",

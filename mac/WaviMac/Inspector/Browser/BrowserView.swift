@@ -4,7 +4,8 @@
 // text · 标注 · the 375 phone viewport · 用系统浏览器打开), then the current tab's page in a rounded well, and at the
 // bottom one notice line, or the console row (errors and warnings since the page loaded, and 「发给 <agent>」 for the
 // errors), or, while 标注 is on, its bar (BrowserAnnotateView). Nothing more sits above the page: with the session's
-// toolbar three rows (v1.359). A new tab's well is empty; a failed load shows its reason. The tabs are per worktree
+// toolbar three rows (v1.359). A session's agent tab carries its agent's mark, and an agent's handoff takes the bottom
+// line as a card with 继续 (v1.363, Figma 165). A new tab's well is empty; a failed load shows its reason. The tabs are per worktree
 // (BrowserPages): a session switch shows the other worktree's, and coming back finds them as they were; two windows
 // showing one worktree's page draw it in the window that showed it last, the other's well empty (BrowserPages.host).
 // ⇧⌘E toggles 标注, Esc leaves it; ⌘L in the page focuses the address field.
@@ -43,11 +44,16 @@ struct BrowserWorktreeView: View {
   var body: some View {
     let state = pages.state(worktree)
     let canAnnotate = pages.canAnnotate(worktree)
+    let current = pages.tabs(worktree).current
     VStack(alignment: .leading, spacing: 12) {
       BrowserBar(
         worktree: worktree, state: state, annotating: shot != nil, canAnnotate: canAnnotate, toggleAnnotate: toggle)
       well(state)
-      if let shot {
+      if let handoff = pages.handoffs[current] {
+        HandoffCard(handoff: handoff, agent: pages.agentOf(handoff.session)) {
+          pages.continueHandoff(tab: current)
+        }
+      } else if let shot {
         AnnotateBar(
           tool: $tool, count: pages.annotations[worktree]?.count ?? 0, sendLabel: sendLabel, busy: sending,
           clear: { pages.setAnnotations(worktree, []) }, send: { send(shot, url: state.url) })
@@ -379,6 +385,7 @@ struct BrowserTabStrip: View {
           ForEach(list.ids, id: \.self) { tab in
             BrowserTabItem(
               title: pages.title(tab: tab), current: tab == list.current,
+              agent: pages.owners[tab].flatMap { pages.agentOf($0) },
               select: { pages.selectTab(worktree, tab) }, close: { pages.closeTab(worktree, tab) })
           }
         }
@@ -394,12 +401,15 @@ struct BrowserTabStrip: View {
 private struct BrowserTabItem: View {
   let title: String
   let current: Bool
+  /// An agent tab's session agent (PRD v1.363): its mark before the title.
+  let agent: AgentKind?
   let select: () -> Void
   let close: () -> Void
   @State private var hover = false
 
   var body: some View {
     HStack(spacing: 4) {
+      if let agent { AgentMark(agent: AgentMarkKind(agent), size: 14) }
       Text(verbatim: title)
         .lineLimit(1)
         .truncationMode(.tail)
@@ -435,6 +445,42 @@ private struct BrowserTabItem: View {
     .help(Text(verbatim: title))
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(current ? [.isButton, .isSelected] : .isButton)
+  }
+}
+
+/// An agent's `wavi browser handoff` (PRD v1.363, Figma 165B): its mark, 「<agent> 需要你」, what to do, 继续. It takes
+/// the bottom line under the page, not a place over it: the page is a native view.
+private struct HandoffCard: View {
+  let handoff: BrowserPages.Handoff
+  let agent: AgentKind?
+  let proceed: () -> Void
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 6) {
+        if let agent { AgentMark(agent: AgentMarkKind(agent), size: 14) }
+        Text("\(name) 需要你").fontWeight(.medium)
+      }
+      Text(verbatim: handoff.text)
+        .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+      HStack {
+        Spacer(minLength: 0)
+        Button(action: proceed) { Text("继续") }
+          .buttonStyle(.borderedProminent)
+          .controlSize(.small)
+      }
+    }
+    .font(.callout)
+    .padding(12)
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .background(.background.secondary, in: .rect(cornerRadius: 12))
+    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.separator, lineWidth: 1))
+  }
+
+  private var name: String {
+    if case .agent(let agent) = agent { return agent.shortName }
+    return "Agent"
   }
 }
 

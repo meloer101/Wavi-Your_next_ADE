@@ -7,7 +7,8 @@
 // Pop-ups follow `decidePopup`: right after the user (or an agent's `wavi browser click`) pressed a key or the mouse, a
 // sized pop-up (a sign-in window) opens as an in-app window that keeps `window.opener` (BrowserPopup), another site in
 // the system browser. Downloads and permission requests are refused, with a notice for the first two; the page's
-// JavaScript dialogs and file chooser are sheets on the app's window while the page is on screen. The page's
+// JavaScript dialogs and file chooser are sheets on the app's window while the page is on screen, and an agent answers
+// them with `wavi browser dialog` / `upload` (PRD v1.362). The page's
 // console entries, uncaught errors and requests are recorded for the console row and `wavi browser console` /
 // `network` (BrowserScripts.recorder); its right-click menu is the app's (后退 / 刷新 / 复制 / 粘贴 / 检查元素, Figma 145B), and
 // ⌘L / ⌘R / ⇧⌘R / ⌘[ / ⌘] / ⇧⌘E act on the browser while the page has the keyboard; the app's own ⌘ chords are not
@@ -38,6 +39,10 @@ final class BrowserPage: NSObject {
   private(set) var documents = 0
   /// The in-app sign-in windows this page opened.
   private(set) var popups: [BrowserPopup] = []
+  /// The JavaScript dialog the page waits on (PRD v1.362 ⑥): answered by the user's sheet or `wavi browser dialog`.
+  private(set) var pendingDialog: PendingDialog?
+  /// Files `wavi browser upload` hands the next file chooser (PRD v1.362 ④).
+  var upload: UploadRequest?
   /// Loads begun / ended (finished or failed) since the page was made, for `waitLoaded`.
   private var loadsStarted = 0
   private var loadsEnded = 0
@@ -106,6 +111,7 @@ final class BrowserPage: NSObject {
   }
 
   func close() {
+    if let pendingDialog { finish(pendingDialog, nil) }
     observations = []
     for popup in popups { popup.close() }
     popups = []
@@ -132,11 +138,13 @@ final class BrowserPage: NSObject {
   // MARK: - Loads (host.ts waitLoaded)
 
   /// Waits until the page stops loading; the main-frame load's failure, or a note after `ms`. `expectStart`: a load
-  /// was just asked for, so a page that is not loading yet gets 2 s to begin before it counts as idle.
+  /// was just asked for, so a page that is not loading yet gets 2 s to begin before it counts as idle. A JavaScript
+  /// dialog the page waits on ends the wait: the load goes on only once it is answered.
   func waitLoaded(ms: Int, expectStart: Bool = false) async -> String? {
     let begin = ContinuousClock.now
     let startedBefore = loadsStarted
     while ContinuousClock.now - begin < .milliseconds(ms) {
+      if pendingDialog != nil { return nil }
       let started = loadsStarted > startedBefore || webView.isLoading
       let grace = ContinuousClock.now - begin < .milliseconds(expectStart ? 2000 : 400)
       if !webView.isLoading && loadsEnded >= loadsStarted && (started || !grace) {
@@ -449,25 +457,31 @@ extension BrowserPage: WKUIDelegate {
   func webView(
     _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo
   ) async {
-    _ = await dialog(message, frame: frame, cancel: false)
+    _ = await dialog(message, frame: frame, kind: .alert)
   }
 
   func webView(
     _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo
   ) async -> Bool {
-    await dialog(message, frame: frame, cancel: true) != nil
+    await dialog(message, frame: frame, kind: .confirm) != nil
   }
 
   func webView(
     _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
     initiatedByFrame frame: WKFrameInfo
   ) async -> String? {
-    await dialog(prompt, frame: frame, cancel: true, field: defaultText ?? "")
+    await dialog(prompt, frame: frame, kind: .prompt, field: defaultText ?? "")
   }
 
   func webView(
     _ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo
   ) async -> [URL]? {
+    // An agent's `upload` armed this chooser: its files, never a panel (more than one only for a `multiple` field).
+    if let upload, upload.offered == nil {
+      let fits = upload.files.count == 1 || parameters.allowsMultipleSelection
+      upload.offered = fits
+      return fits ? upload.files : nil
+    }
     guard let window = owner?.sheetWindow(self) else { return nil }
     let panel = NSOpenPanel()
     panel.canChooseFiles = true
@@ -484,27 +498,91 @@ extension BrowserPage: WKUIDelegate {
     .deny
   }
 
-  /// One JavaScript dialog as Safari words it: the page's host as the title, its text below. Returns the field's text
-  /// (empty without a field) for OK, nil for Cancel or when the page is not on screen.
-  private func dialog(_ message: String, frame: WKFrameInfo, cancel: Bool, field: String? = nil) async -> String? {
-    guard let window = owner?.sheetWindow(self) else { return nil }
-    let origin = frame.securityOrigin
-    let host = origin.port == 0 ? origin.host : "\(origin.host):\(origin.port)"
-    let alert = NSAlert()
-    alert.messageText = host.isEmpty ? String(ui: "此网页显示") : String(ui: "\(host) 上的网页显示")
-    alert.informativeText = message
-    alert.addButton(withTitle: String(ui: "好"))
-    if cancel { alert.addButton(withTitle: String(ui: "取消")) }
-    var input: NSTextField?
-    if let field {
-      let text = NSTextField(string: field)
-      text.frame = NSRect(x: 0, y: 0, width: 280, height: 22)
-      alert.accessoryView = text
-      alert.window.initialFirstResponder = text
-      input = text
+  /// One JavaScript dialog as Safari words it: the page's host as the title, its text below, as a sheet while the page
+  /// is on screen. Returns the field's text (empty without a field) for OK, nil for Cancel. While an agent drives the
+  /// page (`agentHoldsDialogs`) the dialog also waits for `wavi browser dialog`, whichever answers first; off screen
+  /// with no agent it gets WebKit's answer at once, and a held one off screen gets it after `heldDialogMs`.
+  private func dialog(_ message: String, frame: WKFrameInfo, kind: BrowserAgent.DialogKind, field: String? = nil)
+    async -> String?
+  {
+    let window = owner?.sheetWindow(self)
+    let held = owner?.agentHoldsDialogs(self) ?? false
+    guard window != nil || held else { return nil }
+    if let pendingDialog { finish(pendingDialog, nil) }
+    let pending = PendingDialog(kind: kind, message: message, field: field)
+    pendingDialog = pending
+    return await withCheckedContinuation { continuation in
+      pending.continuation = continuation
+      guard let window else {
+        Task { @MainActor [weak self, weak pending] in
+          try? await Task.sleep(for: .milliseconds(Self.heldDialogMs))
+          if let self, let pending { self.finish(pending, nil) }
+        }
+        return
+      }
+      let origin = frame.securityOrigin
+      let host = origin.port == 0 ? origin.host : "\(origin.host):\(origin.port)"
+      let alert = NSAlert()
+      alert.messageText = host.isEmpty ? String(ui: "此网页显示") : String(ui: "\(host) 上的网页显示")
+      alert.informativeText = message
+      alert.addButton(withTitle: String(ui: "好"))
+      if kind != .alert { alert.addButton(withTitle: String(ui: "取消")) }
+      var input: NSTextField?
+      if let field {
+        let text = NSTextField(string: field)
+        text.frame = NSRect(x: 0, y: 0, width: 280, height: 22)
+        alert.accessoryView = text
+        alert.window.initialFirstResponder = text
+        input = text
+      }
+      pending.sheet = alert.window
+      alert.beginSheetModal(for: window) { [weak self, weak pending] response in
+        guard let self, let pending else { return }
+        self.finish(pending, response == .alertFirstButtonReturn ? (input?.stringValue ?? "") : nil)
+      }
     }
-    guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return nil }
-    return input?.stringValue ?? ""
+  }
+
+  /// How long a dialog held for an agent waits off screen before it gets WebKit's answer.
+  static let heldDialogMs = 120_000
+
+  /// `wavi browser dialog`: answers the open dialog (accept: the given text, else the prompt's own); false when none
+  /// is open.
+  func answerDialog(accept: Bool, text: String?) -> Bool {
+    guard let pendingDialog else { return false }
+    finish(pendingDialog, accept ? (text ?? pendingDialog.field ?? "") : nil)
+    return true
+  }
+
+  /// Resumes the page once, closes the sheet if it is still up.
+  private func finish(_ pending: PendingDialog, _ result: String?) {
+    guard let continuation = pending.continuation else { return }
+    pending.continuation = nil
+    if pendingDialog === pending { pendingDialog = nil }
+    if let sheet = pending.sheet, let parent = sheet.sheetParent { parent.endSheet(sheet) }
+    continuation.resume(returning: result)
+  }
+
+  @MainActor final class PendingDialog {
+    let kind: BrowserAgent.DialogKind
+    let message: String
+    let field: String?
+    fileprivate var continuation: CheckedContinuation<String?, Never>?
+    fileprivate weak var sheet: NSWindow?
+
+    init(kind: BrowserAgent.DialogKind, message: String, field: String?) {
+      self.kind = kind
+      self.message = message
+      self.field = field
+    }
+  }
+
+  /// The files of one `upload`; `offered` is set when the chooser asked (false: it takes one file, more were given).
+  @MainActor final class UploadRequest {
+    let files: [URL]
+    var offered: Bool?
+
+    init(files: [URL]) { self.files = files }
   }
 }
 

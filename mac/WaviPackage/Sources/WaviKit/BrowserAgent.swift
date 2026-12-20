@@ -38,6 +38,88 @@ public enum BrowserAgent {
   /// The page-content line, then the text cut at `maxText`.
   public static func withNote(_ body: String) -> String { "\(pageNote)\n\(capText(body))" }
 
+  // MARK: - PRD v1.362 (the native app only; no TS counterpart)
+
+  /// A JavaScript dialog the page waits on.
+  public enum DialogKind: String, Sendable { case alert, confirm, prompt }
+
+  /// What a command adds when the page opened a dialog while it ran, and what every command but `dialog` answers
+  /// while one is open. The dialog's text is the page's: marked and cleaned.
+  public static func dialogOpen(_ kind: DialogKind, _ message: String) -> String {
+    let text = jsonQuoted(cleanPageText(message, 2000))
+    let accept = kind == .prompt ? "`wavi browser dialog accept [\"<text>\"]`" : "`wavi browser dialog accept`"
+    return "\(pageNote)\nThe page opened \(kind == .alert ? "an" : "a") \(kind.rawValue): \(text)\n"
+      + "Answer it with \(accept) or `wavi browser dialog dismiss` before anything else."
+  }
+
+  public static let noDialog = "No dialog is open on the page."
+
+  // MARK: - PRD v1.363
+
+  public static let tabsFull =
+    "The worktree's browser has \(BrowserRules.maxTabs) tabs open, so Wavi could not open one for you. Ask the user to close one."
+
+  public static let handoffStarted =
+    "The user sees your tab in Wavi with your request and a Continue button. End your turn now; do not wait or poll. "
+    + "When they click Continue you get a message, then go on with wavi browser."
+
+  /// Every browser command while the session's handoff waits.
+  public static func handoffWaiting(_ text: String) -> String {
+    "You asked the user to \(jsonQuoted(text)) on your tab and they have not clicked Continue yet. End your turn now; "
+      + "you get a message when they do."
+  }
+
+  /// A file of at most this many bytes goes to a file field.
+  public static let uploadMaxBytes = 50 * 1024 * 1024
+
+  /// `path` as a path inside the worktree: relative paths as given (`./` dropped), absolute ones under the worktree's
+  /// own spelling with it cut off; nil for an absolute path elsewhere (the caller tries its resolved spelling) or one
+  /// that climbs out with `..`.
+  public static func worktreeRelative(_ path: String, worktree: String) -> String? {
+    let root = worktree.hasSuffix("/") ? String(worktree.dropLast()) : worktree
+    var rest: Substring
+    if path.hasPrefix("/") {
+      guard path.hasPrefix(root + "/") else { return nil }
+      rest = path.dropFirst(root.count + 1)
+    } else {
+      rest = Substring(path)
+    }
+    var parts: [Substring] = []
+    for part in rest.split(separator: "/", omittingEmptySubsequences: true) where part != "." {
+      if part == ".." {
+        guard !parts.isEmpty else { return nil }
+        parts.removeLast()
+      } else {
+        parts.append(part)
+      }
+    }
+    return parts.isEmpty ? nil : parts.joined(separator: "/")
+  }
+
+  /// `wavi browser select`: the option whose text (trimmed) or value is `wanted`, by index; nil when none is.
+  public static func optionIndex(_ wanted: String, texts: [String], values: [String]) -> Int? {
+    texts.indices.first { JSText.trim(texts[$0]) == wanted || (values.indices.contains($0) && values[$0] == wanted) }
+  }
+
+  /// `wavi browser select` without a matching option: the first 20 options (page text, marked).
+  public static func noOption(_ wanted: String, texts: [String]) -> String {
+    let shown = texts.prefix(20).map { "  \(jsonQuoted(cleanPageText(JSText.trim($0), 200)))" }.joined(separator: "\n")
+    let more = texts.count > 20 ? "\n  … \(texts.count - 20) more" : ""
+    return "\(pageNote)\nNo option is \(jsonQuoted(wanted)). The options:\n\(shown)\(more)"
+  }
+
+  /// What `wait` waited for, as its answer words it.
+  public static func waitedFor(_ kind: WaviBrowserOp.WaitFor, _ value: String) -> String {
+    switch kind {
+    case .text: "\(jsonQuoted(value)) is on the page"
+    case .gone: "\(jsonQuoted(value)) is gone from the page"
+    case .url: "the address contains \(jsonQuoted(value))"
+    }
+  }
+
+  /// The tallest full-page screenshot, in pixels.
+  public static let maxFullShot = 16384
+
   // MARK: - snapshot
 
   /// One node of the accessibility tree (`Accessibility.getFullAXTree`'s shape; the app builds it in the page).
