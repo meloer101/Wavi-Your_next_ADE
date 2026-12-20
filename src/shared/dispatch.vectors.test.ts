@@ -236,7 +236,7 @@ const COMMANDS: Array<[string, unknown]> = [
   ['browser press missing', { name: 'browser', op: { do: 'press' } }],
   ['browser eval', { name: 'browser', op: { do: 'eval', js: ' document.title ' } }],
   ['browser eval blank', { name: 'browser', op: { do: 'eval', js: '\n' } }],
-  // PRD v1.362
+  // PRD v1.364
   ['browser hover', { name: 'browser', op: { do: 'hover', ref: ' e4 ' } }],
   ['browser hover no ref', { name: 'browser', op: { do: 'hover' } }],
   ['browser scroll ref', { name: 'browser', op: { do: 'scroll', ref: 'e4', to: 'top' } }],
@@ -273,7 +273,7 @@ const COMMANDS: Array<[string, unknown]> = [
   ['browser device', { name: 'browser', op: { do: 'device', device: 'ipad-mini', landscape: true } }],
   ['browser device desktop landscape', { name: 'browser', op: { do: 'device', device: 'desktop', landscape: true } }],
   ['browser device bad', { name: 'browser', op: { do: 'device', device: 'iphone' } }],
-  // PRD v1.363
+  // PRD v1.365
   ['browser handoff', { name: 'browser', op: { do: 'handoff', text: ' Sign in, then continue ' } }],
   ['browser handoff blank', { name: 'browser', op: { do: 'handoff', text: ' ' } }],
   ['browser handoff 500', { name: 'browser', op: { do: 'handoff', text: long(500) } }],

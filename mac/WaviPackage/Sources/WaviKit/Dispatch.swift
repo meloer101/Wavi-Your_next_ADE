@@ -53,13 +53,13 @@ public enum WaviWhen: Hashable, Sendable {
 public enum WaviBrowserOp: Hashable, Sendable {
   case open(address: String)
   case reload, snapshot, console, network
-  /// `full`: the whole page, not only the viewport (PRD v1.362).
+  /// `full`: the whole page, not only the viewport (PRD v1.364).
   case screenshot(full: Bool)
   case click(ref: String)
   case type(ref: String, text: String)
   case press(key: String)
   case eval(js: String)
-  // PRD v1.362.
+  // PRD v1.364.
   case hover(ref: String)
   case scroll(ScrollTarget)
   case select(ref: String, option: String)
@@ -70,7 +70,7 @@ public enum WaviBrowserOp: Hashable, Sendable {
   case appearance(Scheme)
   /// nil: the desktop.
   case device(BrowserRules.Device?, landscape: Bool)
-  /// PRD v1.363: what the user should do on the agent's tab.
+  /// PRD v1.365: what the user should do on the agent's tab.
   case handoff(text: String)
 
   public enum ScrollTarget: Hashable, Sendable {

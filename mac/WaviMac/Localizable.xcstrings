@@ -2548,7 +2548,7 @@
       }
     },
     "「%@」要你在浏览器里操作" : {
-      "comment" : "Notification: an agent's wavi browser handoff (PRD v1.363)",
+      "comment" : "Notification: an agent's wavi browser handoff (PRD v1.365)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2566,7 +2566,7 @@
       }
     },
     "%@ 需要你" : {
-      "comment" : "Browser handoff card title: the agent's name (PRD v1.363)",
+      "comment" : "Browser handoff card title: the agent's name (PRD v1.365)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2584,7 +2584,7 @@
       }
     },
     "继续" : {
-      "comment" : "Browser handoff card button (PRD v1.363)",
+      "comment" : "Browser handoff card button (PRD v1.365)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2602,7 +2602,7 @@
       }
     },
     "%lld · %lld 个元素" : {
-      "comment" : "标注: one annotation with several elements (PRD v1.364)",
+      "comment" : "标注: one annotation with several elements (PRD v1.366)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -2620,7 +2620,7 @@
       }
     },
     "单击选中；⇧ 单击加到同一条标注；↑ ↓ 换外层或里层" : {
-      "comment" : "标注 元素 tool tooltip (PRD v1.364)",
+      "comment" : "标注 元素 tool tooltip (PRD v1.366)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {

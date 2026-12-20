@@ -5,8 +5,8 @@
 //   repository the check makes would run it, with the env DispatchService gives that session's launch): open, snapshot,
 //   type, click (the page sees a trusted click), press (a trusted key), screenshot (a PNG in the session's 0700 folder),
 //   console, network, eval, reload; a web site and a stale ref refused; the page never shown (parked off screen);
-//   and PRD v1.362's on /more: hover, scroll, select, upload (worktree files only), wait, dialog, screenshot --full,
-//   appearance, device; and v1.363's: the session's own agent tab (never the tab the user looks at) and `handoff`
+//   and PRD v1.364's on /more: hover, scroll, select, upload (worktree files only), wait, dialog, screenshot --full,
+//   appearance, device; and v1.365's: the session's own agent tab (never the tab the user looks at) and `handoff`
 //   (the card, the ask, 继续 and closing the tab);
 // - the console row's count and what 「发给 agent」 puts in the input line; 标注's element query, the numbered PNG and
 //   the text; ⌘L / ⌘R / ⇧⌘E and an app chord on the page's view; the page's right-click menu; a sign-in pop-up that
@@ -317,7 +317,7 @@
         arguments: [:], in: nil, contentWorld: .page)
       let xy = (center as? [NSNumber])?.map(\.doubleValue) ?? [0, 0]
       let element = await BrowserAnnotateQuery.element(page.webView, at: CGPoint(x: xy[0], y: xy[1]), worktree: tree)
-      // ↑ (PRD v1.364): one level out is the form, and far out stops short of the document's root.
+      // ↑ (PRD v1.366): one level out is the form, and far out stops short of the document's root.
       let outer = await BrowserAnnotateQuery.levelled(
         page.webView, at: CGPoint(x: xy[0], y: xy[1]), up: 1, worktree: tree)
       let top = await BrowserAnnotateQuery.levelled(
@@ -342,7 +342,7 @@
           && top?.element.label.hasPrefix("body") == true,
         "\(String(describing: outer)) / \(String(describing: top))")
       if let element, let still, let emailField {
-        // ⇧ (PRD v1.364): the email field joins annotation 1; its frame and number are burned in too.
+        // ⇧ (PRD v1.366): the email field joins annotation 1; its frame and number are burned in too.
         guard
           let grouped = BrowserAnnotate.Annotation(
             id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element
@@ -528,7 +528,7 @@
       return results
     }
 
-    /// PRD v1.363: `handoff` shows the agent tab with its card and makes the session ask; 继续 ends it, the next
+    /// PRD v1.365: `handoff` shows the agent tab with its card and makes the session ask; 继续 ends it, the next
     /// commands run; closing the tab ends it too, and the next `open` makes a new agent tab.
     private static func handoffs(
       _ wavi: ([String]) async -> String, _ check: (String, Bool, String) -> Void, hub: DispatchHub, session id: String,
@@ -587,7 +587,7 @@
           && DispatchHub.handoffMessage("x", continued: false).contains("closed your browser tab"), "")
     }
 
-    /// PRD v1.362: hover, scroll, select, upload, wait, dialog, screenshot --full, appearance and device, on /more.
+    /// PRD v1.364: hover, scroll, select, upload, wait, dialog, screenshot --full, appearance and device, on /more.
     private static func moreCommands(
       _ wavi: ([String]) async -> String, _ ref: (String, String) -> String, _ check: (String, Bool, String) -> Void,
       tree: String, origin: String, port: Int
@@ -867,7 +867,7 @@
       guard let element, stills[worktree] != nil else {
         return [Result(check: "shots", pass: false, detail: "no still or element in the well")]
       }
-      // 166A (PRD v1.364): the two fields in one annotation.
+      // 166A (PRD v1.366): the two fields in one annotation.
       var fields: [BrowserAnnotate.Element] = []
       for selector in ["#email", "input[type=password]"] {
         let held = await pages.park(page)
@@ -888,7 +888,7 @@
           pages.continueHandoff(tab: tab)
           size.height -= 96
         }
-        // 165B (PRD v1.363): the agent tab with its mark, and the handoff card in the bottom line.
+        // 165B (PRD v1.365): the agent tab with its mark, and the handoff card in the bottom line.
         if name == "165B" {
           // The still keeps its size in the well (a live page would give way): the card's height on top.
           size.height += 96
@@ -989,7 +989,7 @@
       if (window.opener) window.opener.postMessage('signed-in', '*')</script></body></html>
       """
 
-    /// PRD v1.362's commands: a hover target, a select, file fields, text that comes and goes, dialogs, a tall page.
+    /// PRD v1.364's commands: a hover target, a select, file fields, text that comes and goes, dialogs, a tall page.
     nonisolated static let more = """
       <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
       <title>More</title></head><body style="margin:0;font:13px -apple-system">

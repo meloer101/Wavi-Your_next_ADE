@@ -5,7 +5,7 @@
 // bottom one notice line, or the console row (errors and warnings since the page loaded, and 「发给 <agent>」 for the
 // errors), or, while 标注 is on, its bar (BrowserAnnotateView). Nothing more sits above the page: with the session's
 // toolbar three rows (v1.359). A session's agent tab carries its agent's mark, and an agent's handoff takes the bottom
-// line as a card with 继续 (v1.363, Figma 165). A new tab's well is empty; a failed load shows its reason. The tabs are per worktree
+// line as a card with 继续 (v1.365, Figma 165). A new tab's well is empty; a failed load shows its reason. The tabs are per worktree
 // (BrowserPages): a session switch shows the other worktree's, and coming back finds them as they were; two windows
 // showing one worktree's page draw it in the window that showed it last, the other's well empty (BrowserPages.host).
 // ⇧⌘E toggles 标注, Esc leaves it; ⌘L in the page focuses the address field.
@@ -401,7 +401,7 @@ struct BrowserTabStrip: View {
 private struct BrowserTabItem: View {
   let title: String
   let current: Bool
-  /// An agent tab's session agent (PRD v1.363): its mark before the title.
+  /// An agent tab's session agent (PRD v1.365): its mark before the title.
   let agent: AgentKind?
   let select: () -> Void
   let close: () -> Void
@@ -448,7 +448,7 @@ private struct BrowserTabItem: View {
   }
 }
 
-/// An agent's `wavi browser handoff` (PRD v1.363, Figma 165B): its mark, 「<agent> 需要你」, what to do, 继续. It takes
+/// An agent's `wavi browser handoff` (PRD v1.365, Figma 165B): its mark, 「<agent> 需要你」, what to do, 继续. It takes
 /// the bottom line under the page, not a place over it: the page is a native view.
 private struct HandoffCard: View {
   let handoff: BrowserPages.Handoff

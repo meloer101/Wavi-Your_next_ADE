@@ -272,7 +272,7 @@ export type WaviBrowserOp =
   | { do: 'console' }
   | { do: 'network' }
   | { do: 'eval'; js: string }
-  // PRD v1.362: the native app only.
+  // PRD v1.364: the native app only.
   | { do: 'hover'; ref: string }
   | { do: 'scroll'; ref: string }
   | { do: 'scroll'; to: BrowserScrollTo }
@@ -282,7 +282,7 @@ export type WaviBrowserOp =
   | { do: 'dialog'; answer: 'accept' | 'dismiss'; text?: string }
   | { do: 'appearance'; scheme: BrowserScheme }
   | { do: 'device'; device: BrowserDevice; landscape?: true }
-  // PRD v1.363: the native app only.
+  // PRD v1.365: the native app only.
   | { do: 'handoff'; text: string }
 
 export const BROWSER_OPS = ['open', 'reload', 'snapshot', 'click', 'type', 'press', 'screenshot', 'console', 'network', 'eval', 'hover', 'scroll', 'select', 'upload', 'wait', 'dialog', 'appearance', 'device', 'handoff'] as const

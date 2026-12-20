@@ -217,7 +217,7 @@ private func element(_ v: JSONValue?) -> BrowserAnnotate.Element? {
   }
 }
 
-// PRD v1.362: the native app's own rules, with no TS counterpart.
+// PRD v1.364: the native app's own rules, with no TS counterpart.
 @Suite struct BrowserAgentNativeCommandTests {
   @Test func worktreeRelativePaths() {
     let root = "/Users/me/repo"
@@ -265,7 +265,7 @@ private func element(_ v: JSONValue?) -> BrowserAnnotate.Element? {
   }
 }
 
-// PRD v1.364: ⇧ puts several elements in one annotation.
+// PRD v1.366: ⇧ puts several elements in one annotation.
 @Suite struct BrowserAnnotateGroupTests {
   private func element(_ selector: String, _ text: String, y: Double) -> BrowserAnnotate.Element {
     BrowserAnnotate.Element(

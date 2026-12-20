@@ -7,7 +7,7 @@
 // answers by showing the session and the panel's 浏览器 view (BrowserRequests). A page is one native view, drawn in one
 // window at a time: when two windows' panels show the same worktree, the window that showed it last has it and the
 // other's well stays empty until it is that window's again (`host`). `wavi browser` works on the calling session's own
-// agent tab instead (PRD v1.363: `owners`, marked with the session's agent; not remembered across runs), and its
+// agent tab instead (PRD v1.365: `owners`, marked with the session's agent; not remembered across runs), and its
 // `handoff` puts a card under that tab's page until the user clicks 继续 or closes the tab (`handoffs`).
 import AppKit
 import CryptoKit
@@ -53,7 +53,7 @@ final class BrowserPages {
   private(set) var tabLists: [String: BrowserTabs] = [:]
   /// One line at the bottom per worktree: a refused address, a blocked pop-up or download.
   private(set) var notices: [String: String] = [:]
-  /// The session each agent tab is for (PRD v1.363).
+  /// The session each agent tab is for (PRD v1.365).
   private(set) var owners: [UUID: String] = [:]
   /// What an agent asked the user to do on its tab (`wavi browser handoff`), by tab.
   private(set) var handoffs: [UUID: Handoff] = [:]
@@ -125,7 +125,7 @@ final class BrowserPages {
   @ObservationIgnored private var parkWindow: NSWindow?
   @ObservationIgnored private var parkHolds: [ObjectIdentifier: Int] = [:]
   @ObservationIgnored private var parkSize = NSSize(width: 1280, height: 800)
-  /// `wavi browser appearance` (PRD v1.362 ⑧), by agent tab (v1.363); not saved.
+  /// `wavi browser appearance` (PRD v1.364 ⑧), by agent tab (v1.365); not saved.
   @ObservationIgnored private var appearances: [UUID: WaviBrowserOp.Scheme] = [:]
   /// `wavi browser` commands running, and when the last one ended, by worktree (`agentHoldsDialogs`).
   @ObservationIgnored private var agentRunning: [String: Int] = [:]
@@ -321,7 +321,7 @@ final class BrowserPages {
     remember(worktree)
   }
 
-  /// `wavi browser device` (PRD v1.363): the agent's own tab only, not remembered.
+  /// `wavi browser device` (PRD v1.365): the agent's own tab only, not remembered.
   func setViewport(tab: UUID, _ viewport: BrowserRules.Viewport?) { setViewport(tabs: [tab], viewport) }
 
   private func setViewport(tabs: [UUID], _ viewport: BrowserRules.Viewport?) {
@@ -417,7 +417,7 @@ final class BrowserPages {
     return BrowserRules.fileUrl(worktreeId: BrowserRules.worktreeKey(worktree), relativePath: relative)
   }
 
-  // MARK: - `wavi browser` (BrowserAgentRunner): the session's agent tab, shown or not (PRD v1.363)
+  // MARK: - `wavi browser` (BrowserAgentRunner): the session's agent tab, shown or not (PRD v1.365)
 
   /// The address the worktree's current page is on or last had ("" when it never had one).
   func currentUrl(_ worktree: String) -> String { state(worktree).url }
@@ -557,8 +557,8 @@ final class BrowserPages {
     }
   }
 
-  /// Whether the page's JavaScript dialogs wait for an agent's `wavi browser dialog` (PRD v1.362 ⑥): an agent tab's
-  /// (v1.363), while a command runs on the worktree and for `agentDialogMs` after the last one (a dialog a timer opens
+  /// Whether the page's JavaScript dialogs wait for an agent's `wavi browser dialog` (PRD v1.364 ⑥): an agent tab's
+  /// (v1.365), while a command runs on the worktree and for `agentDialogMs` after the last one (a dialog a timer opens
   /// just after a click). The user's own tabs never wait for an agent.
   func agentHoldsDialogs(_ page: BrowserPage) -> Bool {
     guard owners[page.tab] != nil else { return false }
