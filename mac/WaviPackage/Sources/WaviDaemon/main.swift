@@ -25,8 +25,15 @@ DispatchQueue.main.async {
   MainActor.assumeIsolated {
     do {
       let daemon = try Daemon(dir: dir, socketPath: socketPath)
-      try daemon.start()
-      running = daemon
+      Task { @MainActor in
+        do {
+          try await daemon.start()
+          running = daemon
+        } catch {
+          log("could not start: \(error)")
+          exit(1)
+        }
+      }
     } catch {
       log("could not start: \(error)")
       exit(1)

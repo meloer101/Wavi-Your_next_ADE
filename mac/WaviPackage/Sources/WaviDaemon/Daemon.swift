@@ -6,6 +6,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import WaviCore
 import WaviKit
 
 private let helloTimeoutMs = 5_000
@@ -35,6 +36,7 @@ final class Daemon {
   private let snapshotMaxWaitMs = environmentMs("TR_PTYD_SNAPSHOT_MAX_WAIT_MS", default: 30_000)
   private var host: SessionHost!
   private var hooks: DaemonHooks!
+  private var dispatchHost: DaemonDispatchHost!
   private var snapshots: DiskSnapshots!
   private var wake: WakeTimer!
   private var idle: IdleTimer!
@@ -73,7 +75,10 @@ final class Daemon {
         hooks.journal.retain(Set(host.list().map(\.id)))
         idle.update()
       },
-      onDetachedOutput: { [unowned self] id in snapshots.touch(id) })
+      onDetachedOutput: { [unowned self] id in snapshots.touch(id) },
+      onProcessExit: { [unowned self] id, exit in
+        dispatchHost?.ptyExited(id, code: exit.exitCode)
+      })
     // The same files the app's main process writes (src/main/terminal-snapshots.ts) while it is attached.
     let snapshotDir = ((dir as NSString).deletingLastPathComponent as NSString).appendingPathComponent(
       "terminal-snapshots")
@@ -96,8 +101,19 @@ final class Daemon {
       changed: { [unowned self] in idle.update() })
     idle = IdleTimer(
       graceMs: idleExitMs,
-      isIdle: { [unowned self] in active == nil && host.liveCount == 0 && !wake.pending },
+      isIdle: { [unowned self] in
+        active == nil && host.liveCount == 0 && !wake.pending && !(dispatchHost?.keepsDaemonUp ?? false)
+      },
       onIdle: { [unowned self] in shutdown("idle", killSessions: false) })
+    dispatchHost = DaemonDispatchHost(
+      userData: (dir as NSString).deletingLastPathComponent,
+      io: DaemonDispatchIO(
+        screen: { [unowned self] id in host.screenText(id) },
+        write: { [unowned self] id, data in host.writeText(id, data) },
+        live: { [unowned self] id in host.livePty(id) }))
+    dispatchHost.onActivity = { [unowned self] in idle.update() }
+    hooks.onHook = { [unowned self] request, payload in dispatchHost?.handleHook(request, payload: payload) }
+    hooks.shouldJournal = { [unowned self] id in !(dispatchHost?.skipsJournal(id) ?? false) }
   }
 
   /// The executable's hash, as the TS daemon hashes its script. Read in chunks: the universal binary is ~10 MB, which a
@@ -121,8 +137,9 @@ final class Daemon {
 
   // MARK: - Start
 
-  func start() throws {
+  func start() async throws {
     installSignals()
+    await dispatchHost.refreshWorkspace()
     do {
       try listen()
     } catch let error as POSIXError where error.code == .EADDRINUSE {
@@ -138,6 +155,8 @@ final class Daemon {
     let recordPath = (dir as NSString).appendingPathComponent(Wire.recordFile)
     FileManager.default.createFile(atPath: recordPath, contents: record, attributes: [.posixPermissions: 0o600])
     log("listening on \(socketPath) build \(buildId)")
+    // No app is attached yet: dispatch is hosted from the start, before any hook or `wavi` request can arrive.
+    dispatchHost.startImmediately()
     // Only now, owning the endpoint: a second daemon that lost the race must not replace the first one's hook socket.
     // Agents work without hooks (status falls back to titles); the hook socket never keeps the daemon from serving.
     do {
@@ -283,6 +302,8 @@ final class Daemon {
 
   /// A newly connected app takes over from any earlier one (e.g. one that hung while quitting).
   private func adopt(_ client: Client) {
+    // The app takes dispatch back before its hello is answered: write what the daemon held for it to merge.
+    dispatchHost?.stop()
     let previous = active
     active = client
     if let previous {
@@ -303,6 +324,12 @@ final class Daemon {
     // on unload, unless it crashed), waiting for the writes when the system is going down: we may be ended right after.
     // Detached ones are written by their quiet timer.
     snapshots.writeNow(attached, wait: systemShutdownInProgress())
+    // No app: the daemon hosts dispatch again. Started now, synchronously, so a hook or request right after finds it.
+    dispatchHost?.startImmediately()
+    Task { [weak self] in
+      await self?.dispatchHost?.refreshWorkspace()
+      self?.idle.update()
+    }
     log("app disconnected; sessions keep running: \(host.liveCount)")
     idle.update()
   }
@@ -398,6 +425,7 @@ final class Daemon {
     log("shutting down: \(reason)\(killSessions ? " (ending sessions)" : "")")
     idle.stop()
     wake.stop()
+    dispatchHost?.stop()
     // The screens the app streams go to disk first (⌥⌘Q: the next launch shows them), then the detached ones whose
     // quiet timer has not fired yet (logout's SIGTERM: the cold path after the reboot shows them). The writes run on
     // this thread and `flush` waits for quiet-timer writes already queued, so they are done well within the TS

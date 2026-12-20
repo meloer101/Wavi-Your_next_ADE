@@ -96,6 +96,9 @@ final class DispatchHub {
     // Launches wait for this, whatever comes of it (on success, as soon as `dispatch` is set below).
     defer { terminals.hooks.dispatchStarted() }
     guard !store.isPreview, service == nil else { return }
+    // The daemon hosts dispatch until this app's hello reaches it: let it stop and write what it held before our
+    // request server starts, so the two never take the same request file.
+    await waitForDaemon()
     // The 派活 switches come from settings.json: read before `wavi` answers anything.
     await SettingsFile.shared.load()
     guard let command = Self.cliCommand() else {
@@ -132,6 +135,7 @@ final class DispatchHub {
     // (dispatch/store.ts `forgetLeader`).
     store.leadersGone = { [weak self] gone in self?.engine.leadersGone(gone) }
     engine.restore()
+    mergeDaemonState()
     for _ in 0..<100 where terminals.hooks.status == nil { try? await Task.sleep(for: .milliseconds(100)) }
     terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
       self?.changed(id, previous, next, signal)
@@ -143,6 +147,32 @@ final class DispatchHub {
       return engine.finishGoesToDispatcher(id) || engine.leaderTurnQuiet(id, turnStartedAt: next.turnStartedAt)
     }
     syncAsks()
+  }
+
+  /// Waits briefly for the daemon handshake to finish (it stops hosting on the hello): a failed daemon does not wait.
+  private func waitForDaemon() async {
+    for _ in 0..<100 {
+      if terminals.isReady { return }
+      if case .failed = terminals.phase { return }
+      try? await Task.sleep(for: .milliseconds(10))
+    }
+  }
+
+  /// Merges what the daemon saved while no app was attached (docs/prd/2026-12-20-design-dispatch-in-daemon.md P2a)
+  /// into the restored engine, then deletes the file.
+  private func mergeDaemonState() {
+    let path = DaemonDispatchState.path(userData: AppProfile.dir)
+    guard FileManager.default.fileExists(atPath: path) else { return }
+    defer { try? FileManager.default.removeItem(atPath: path) }
+    let sessions = Set(store.file.sessions.map(\.id))
+    guard let state = DaemonDispatchState.read(path: path, sessions: sessions) else { return }
+    engine.mergeDaemonState(state)
+    // The daemon's Stop hooks were consumed while no app was attached: its last replies come back here, so the
+    // workspace's one-line previews and `wavi read` show them.
+    for (id, text) in state.messages where store.session(id) != nil {
+      guard let reply = SessionStateMachine.replyLine(text), store.session(id)?.lastReply != reply else { continue }
+      store.updateSession(id) { $0.lastReply = reply }
+    }
   }
 
   /// pty/index.ts `dispatchLaunchFor` + `leaderArgsFor`: a dispatched child gets no system prompt (its brief says

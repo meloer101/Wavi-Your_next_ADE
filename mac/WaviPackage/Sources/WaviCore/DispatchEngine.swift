@@ -115,6 +115,12 @@ public protocol DispatchStarter: AnyObject, Sendable {
   func hasUncommitted(_ path: String) async -> Bool
   /// Adds the child at once, starts its worktree and its agent; false when the workspace refused it.
   func addChild(_ child: DispatchChildStart, failed: @escaping @MainActor () async -> Void) -> Bool
+  /// Why this host cannot start or adopt a session now (the daemon without the app), or nil.
+  var unavailable: WaviResult? { get }
+}
+
+extension DispatchStarter {
+  public var unavailable: WaviResult? { nil }
 }
 
 /// Putting a message into a session (its channel, a GUI chat or typing), interrupting a turn, and the typing state.
@@ -147,6 +153,12 @@ public protocol DispatchTaskBoard: AnyObject, Sendable {
   func update(_ id: String, _ patch: TaskPatch) async -> TaskCard?
   func claim(_ id: String) -> Bool
   func release(_ id: String)
+  /// Why the board cannot be used now (the daemon without the app), or nil.
+  func refusal() -> WaviResult?
+}
+
+extension DispatchTaskBoard {
+  public func refusal() -> WaviResult? { nil }
 }
 
 /// The commands whose work stays app-side: `wavi browser` and `wavi schedule*` (the browser and the 定时任务 service).
@@ -253,13 +265,22 @@ public final class DispatchEngine {
 
   func persist() {
     queueVersion &+= 1
+    directory.saveDispatch(savedDispatchSnapshot())
+  }
+
+  /// What the engine would save: nil when nothing waits or is queued.
+  func savedDispatchSnapshot() -> SavedDispatch? {
     var savedQueues = JSRecord<ReportQueue>()
     for (id, queue) in queues.sorted(by: { $0.key < $1.key }) where queue != .empty { savedQueues[id] = queue }
     var savedHeld = JSRecord<[HeldItem]>()
     for (id, items) in held.sorted(by: { $0.key < $1.key }) where !items.isEmpty { savedHeld[id] = items }
     let saved = SavedDispatch(confirms: confirms, queues: savedQueues, held: savedHeld)
-    directory.saveDispatch(confirms.isEmpty && savedQueues.isEmpty && savedHeld.isEmpty ? nil : saved)
+    return confirms.isEmpty && savedQueues.isEmpty && savedHeld.isEmpty ? nil : saved
   }
+
+  /// Whether a report waits to go out or something waits under a session for the user: the daemon stays up for it.
+  public var hasPendingReports: Bool { queues.values.contains { !$0.pending.isEmpty } }
+  public var hasPendingHeld: Bool { held.values.contains { !$0.isEmpty } }
 
   /// A leader left the workspace (closed by any path or replaced): its `wavi tell` and wake time go.
   public func leadersGone(_ ids: Set<String>) {

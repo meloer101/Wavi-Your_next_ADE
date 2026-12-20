@@ -248,11 +248,16 @@ final class PipeSessions {
   private let emit: (HostEvent) -> Void
   /// A pipe session started, ended or was forgotten (the daemon's idle exit and hook journal follow it).
   private let onSessionsChanged: () -> Void
+  private let onProcessExit: (String, HostExit) -> Void
   private var host: PipeHost!
 
-  init(emit: @escaping (HostEvent) -> Void, onSessionsChanged: @escaping () -> Void) {
+  init(
+    emit: @escaping (HostEvent) -> Void, onSessionsChanged: @escaping () -> Void,
+    onProcessExit: @escaping (String, HostExit) -> Void = { _, _ in }
+  ) {
     self.emit = emit
     self.onSessionsChanged = onSessionsChanged
+    self.onProcessExit = onProcessExit
     // Lines go out over the daemon's socket: one too long for a frame is dropped and logged, not sent.
     host = PipeHost(
       line: { [unowned self] id, line, seq in
@@ -354,6 +359,7 @@ final class PipeSessions {
   private func onExit(_ session: PipeSession) {
     // A killed (or replaced) process ending late: not the session now held under this id.
     guard host.current(session.id) === session, let exit = session.exit else { return }
+    onProcessExit(session.id, HostExit(exitCode: exit.exitCode, signal: exit.signal))
     if records[session.id]?.attached == true {
       forget(session.id)
       emit(.pipeExit(id: session.id, exit: exit))

@@ -42,16 +42,20 @@ final class SessionHost {
   private let onSessionsChanged: () -> Void
   /// A session no client is attached to printed something (its screen changed unseen).
   private let onDetachedOutput: (String) -> Void
+  /// A PTY or pipe process ended, attached or not: the daemon's dispatch status follows exits while no app watches.
+  private let onProcessExit: (String, HostExit) -> Void
   private var pipes: PipeSessions!
 
   init(
     emit: @escaping (HostEvent) -> Void, onSessionsChanged: @escaping () -> Void,
-    onDetachedOutput: @escaping (String) -> Void
+    onDetachedOutput: @escaping (String) -> Void,
+    onProcessExit: @escaping (String, HostExit) -> Void = { _, _ in }
   ) {
     self.emit = emit
     self.onSessionsChanged = onSessionsChanged
     self.onDetachedOutput = onDetachedOutput
-    pipes = PipeSessions(emit: emit, onSessionsChanged: onSessionsChanged)
+    self.onProcessExit = onProcessExit
+    pipes = PipeSessions(emit: emit, onSessionsChanged: onSessionsChanged, onProcessExit: onProcessExit)
   }
 
   func handle(_ request: HostRequest) {
@@ -116,6 +120,23 @@ final class SessionHost {
 
   /// The session's screen as its mirror has it (scrollback + screen, no modes); nil without one.
   func screen(_ id: String) -> HostScreen? { sessions[id].flatMap(capture)?.screen }
+
+  /// The session's visible screen text with escape sequences stripped (dispatch's send echo wait).
+  func screenText(_ id: String) -> String {
+    guard let screen = screen(id) else { return "" }
+    return plainTerminalText(screen.data)
+  }
+
+  /// Types text into a live PTY (dispatch typing); false when the session has no live PTY.
+  func writeText(_ id: String, _ data: String) -> Bool {
+    guard let session = live(id) else { return false }
+    session.proc.write(data)
+    session.batcher.inputWritten()
+    return true
+  }
+
+  /// Whether the session's PTY process runs now.
+  func livePty(_ id: String) -> Bool { live(id) != nil }
 
   /// Running processes (PTYs and pipe sessions).
   var liveCount: Int { pipes.liveCount + sessions.values.filter { $0.exit == nil }.count }
@@ -214,6 +235,7 @@ final class SessionHost {
       // A replaced session's late exit must not report on the new one.
       guard sessions[id] === session else { return }
       let exit = HostExit(exitCode: exitCode, signal: signal == 0 ? nil : signal)
+      onProcessExit(id, exit)
       if session.attached {
         remove(id, session)
         emit(.exit(id: id, exit: exit))
@@ -294,4 +316,41 @@ final class SessionHost {
     session.batcher.dispose()
     if session.exit == nil { session.proc.kill() }
   }
+}
+
+/// Terminal output with its escape sequences removed, leaving the visible text.
+func plainTerminalText(_ text: String) -> String {
+  let scalars = Array(text.unicodeScalars)
+  var out = String.UnicodeScalarView()
+  var i = 0
+  while i < scalars.count {
+    let scalar = scalars[i]
+    guard scalar.value == 0x1B, i + 1 < scalars.count else {
+      out.append(scalar)
+      i += 1
+      continue
+    }
+    let next = scalars[i + 1]
+    if next == "[" {
+      i += 2
+      while i < scalars.count, !(0x40...0x7E).contains(scalars[i].value) { i += 1 }
+      if i < scalars.count { i += 1 }
+    } else if next == "]" {
+      i += 2
+      while i < scalars.count {
+        if scalars[i].value == 0x07 {
+          i += 1
+          break
+        }
+        if scalars[i].value == 0x1B, i + 1 < scalars.count, scalars[i + 1] == "\\" {
+          i += 2
+          break
+        }
+        i += 1
+      }
+    } else {
+      i += 2
+    }
+  }
+  return String(out)
 }

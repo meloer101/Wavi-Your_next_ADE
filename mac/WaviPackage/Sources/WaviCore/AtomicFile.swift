@@ -38,7 +38,7 @@ public enum AtomicFile {
   }
 
   /// `readFileSync(path, 'utf8')`: invalid UTF-8 reads as U+FFFD; nil when there is no such file.
-  static func read(_ path: String) throws -> String? {
+  public static func read(_ path: String) throws -> String? {
     do {
       return String(decoding: try Data(contentsOf: URL(fileURLWithPath: path)), as: UTF8.self)
     } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
