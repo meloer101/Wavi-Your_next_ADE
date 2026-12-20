@@ -1991,6 +1991,149 @@
     },
     {
       "input": {
+        "id": 16,
+        "type": "issue-rules"
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-rules"
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "members",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui",
+          "model": "sonnet",
+          "permission": "auto",
+          "accept": "npm test"
+        }
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "members",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui",
+          "model": "sonnet",
+          "permission": "auto",
+          "accept": "npm test"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "codex",
+          "ui": "cli",
+          "model": "",
+          "accept": ""
+        }
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "codex",
+          "ui": "cli"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "everyone",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 3,
+          "daily": 20
+        }
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 3,
+          "daily": 20
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 0,
+          "daily": 20
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 2.5,
+          "concurrent": 3,
+          "daily": 20
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 15,
         "type": "port-base",
         "value": 4100

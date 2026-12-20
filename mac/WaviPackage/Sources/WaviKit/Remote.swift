@@ -281,6 +281,10 @@ public enum PhoneCommand: Hashable, Sendable {
   case portBase(value: Int)
   /// 设置 · 智能体 (Figma F4, F8, F9).
   case agents
+  /// 领取规则 (PRD F26, Figma F12 / F13): every project's issue watch, one project's rules, the bounds.
+  case issueRules
+  case issueProject(project: String, draft: IssueWatchProjectDraft)
+  case issueSettings(IssueWatchSettings)
 }
 
 /// A Mac setting the phone can switch (`MAC_SWITCHES`): `section.key` of the settings file.
@@ -416,6 +420,10 @@ public struct PhoneRequest: Hashable, Sendable {
         [("agent", .string(agent.rawValue)), ("text", .string(text)), ("previous", .string(previous))])
     case .portBase(let value): return of("port-base", [("value", .number(Double(value)))])
     case .agents: return of("agents")
+    case .issueRules: return of("issue-rules")
+    case .issueProject(let project, let draft):
+      return of("issue-project", [("project", .string(project)), ("draft", draft.json)])
+    case .issueSettings(let settings): return of("issue-settings", [("settings", settings.json)])
     }
   }
 }
@@ -708,6 +716,21 @@ extension Remote {
       else { return nil }
       return .instructionWrite(agent: agent, text: text, previous: previous)
     case "agents": return .agents
+    case "issue-rules": return .issueRules
+    case "issue-project":
+      guard let project = RemoteCheck.id(v["project"]), let draft = IssueWatch.parseProjectDraft(v["draft"]) else {
+        return nil
+      }
+      return .issueProject(project: project, draft: draft)
+    case "issue-settings":
+      guard let r = v["settings"]?.object else { return nil }
+      func count(_ key: String) -> Int? {
+        guard let n = r[key]?.number, JSCheck.isInteger(n), n >= 1, n <= 1440 else { return nil }
+        return Int(n)
+      }
+      guard let interval = count("intervalMinutes"), let concurrent = count("concurrent"), let daily = count("daily")
+      else { return nil }
+      return .issueSettings(IssueWatchSettings(intervalMinutes: interval, concurrent: concurrent, daily: daily))
     case "port-base":
       guard let n = v["value"]?.number, JSCheck.isInteger(n), n >= 1, n <= 65535 else { return nil }
       return .portBase(value: Int(n))

@@ -129,7 +129,7 @@ final class Automation {
     let runner = GitRunner(lang: lang)
     let board = GitHubBoardService(gh: gh, runner: runner, lang: lang, isProjectRoot: isProjectRoot)
     self.board = board
-    issueService = IssueWatchService(
+    let issues = IssueWatchService(
       userData: profile, board: board, scripts: ScriptRun(), lang: { AppLang.lang }, rootOf: roots,
       workspaceOk: { projectId, root, worktree in roots(projectId) == root && isFolder(worktree) },
       // Claims wait for a window that can open their session (the watcher holds them until `windowReady`).
@@ -138,6 +138,7 @@ final class Automation {
         Task { @MainActor in await link.issues?.open(fire) }
         return true
       }, changed: { events.yield(.issues($0)) })
+    issueService = issues
     let graph = GitGraphService(runner: runner)
     let files = WorktreeFileService(runner: runner)
     let create = WorktreeCreateService(runner: runner, isProjectRoot: isProjectRoot)
@@ -199,7 +200,7 @@ final class Automation {
         appSettings: RemoteAppSettings(
           read: { shared.settings.withLock { $0 } }, update: { await SettingsFile.shared.update($0) },
           versions: { await AgentVersionProbe.versions(of: $0) }),
-        instructions: InstructionsService.shared))
+        instructions: InstructionsService.shared, issues: RemoteIssueWatch(issues.watcher)))
   }
 
   // MARK: - Lifetime

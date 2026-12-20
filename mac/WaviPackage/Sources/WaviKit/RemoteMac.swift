@@ -5,6 +5,8 @@
 // answer (`SLOW_WINDOW_MS`), and the request handler's texts. WaviCore's RemoteService runs them. Replayed against
 // Vectors/remote-index.json (src/main/remote/index.vectors.test.ts).
 
+import Foundation
+
 /// One of the Mac's addresses (an entry of Node's `os.networkInterfaces()`).
 public struct NetworkAddress: Hashable, Sendable {
   public var address: String
@@ -293,5 +295,45 @@ extension Schedule {
         ])
       })
     return .object(object)
+  }
+}
+
+// MARK: - 领取规则 (PRD F26, Figma F12 / F13)
+
+extension IssueWatch {
+  /// One project's row of 领取规则 (`RemoteIssueProject`): its draft (the Mac pane's defaults while never set), what its
+  /// last check found, the claims of today and whether the daily cap is reached, and the 权限 its agent offers in its
+  /// 界面 (no `value`: 默认).
+  public static func remoteProject(
+    _ id: String, _ state: IssueWatchState, now: Double, timeZone: TimeZone, lang: Lang
+  ) -> OrderedJSON {
+    let draft =
+      state.projects.first { $0.projectId == id }?.draft
+      ?? IssueWatchProjectDraft(enabled: false, mode: .members, label: defaultLabel, agent: .claude, ui: .cli)
+    var fields: [(String, OrderedJSON?)] = [("project", .string(id)), ("draft", draft.json)]
+    switch state.scans[id] {
+    case .ok(let repo): fields += [("github", .string("ok")), ("repo", .string("\(repo.owner)/\(repo.name)"))]
+    case .notGitHub: fields.append(("github", .string("not-github")))
+    case .error(let message): fields += [("github", .string("error")), ("error", .string(message))]
+    case .idle, nil: fields.append(("github", .string("unknown")))
+    }
+    let levels: [GuiPermission?] =
+      draft.ui == .gui
+      ? AgentLaunch.guiPermissionLevels(draft.agent)
+      : (AgentLaunch.cliPermissionHasDefault(draft.agent) ? [nil] : []) + AgentLaunch.cliPermissionLevels(draft.agent)
+    let permissions = levels.map { level in
+      OrderedJSON.fields([
+        ("value", level.map { .string($0.rawValue) }), ("label", .string(level?.label(lang) ?? localized("默认", lang))),
+      ])
+    }
+    fields += [
+      ("today", .number(Double(claimsToday(state.issues, projectId: id, now: now, timeZone: timeZone)))),
+      (
+        "full",
+        .bool(dailyCapReached(state.issues, settings: state.settings, projectId: id, now: now, timeZone: timeZone))
+      ),
+      ("permissions", .array(permissions)),
+    ]
+    return .fields(fields)
   }
 }

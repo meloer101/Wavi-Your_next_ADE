@@ -5,6 +5,7 @@ import { isCliAgent, usageVendor, type CliAgent, type UsageVendor } from './agen
 import type { PendingPrompt } from './agent-events'
 import { parseGitHubLink, type BoardScope, type GitHubItemKind } from './github-board'
 import { GUI_MODEL_ID, GUI_PERMISSIONS, type GuiPermission } from './gui-chat'
+import { parseProjectDraft, type IssueWatchProjectDraft, type IssueWatchSettings } from './issue-watch'
 import { isStartAt } from './new-session'
 import { parseDraft, type RunOutcome, type ScheduleDraft } from './schedule'
 import { isSettingKind, parseSessionSettings, settingValue, type SessionSettings, type SettingKind } from './session-settings'
@@ -430,6 +431,12 @@ export type PhoneCommand =
   | { type: 'port-base'; value: number }
   /** 设置 · 智能体 (PRD F4, Figma F4, F8, F9): every CLI Wavi runs, `{ items: RemoteAgentInfo[] }`. */
   | { type: 'agents' }
+  /** 领取规则 (PRD F26, Figma F12): every workspace project's issue watch and the bounds, RemoteIssueRules. */
+  | { type: 'issue-rules' }
+  /** One project's rules (Figma F13), as the Mac's settings row sends them; answers `{ item: RemoteIssueProject }`. */
+  | { type: 'issue-project'; project: string; draft: IssueWatchProjectDraft }
+  /** 检查间隔, 每个项目同时处理, 每个项目每天最多领 (the Mac clamps each to its range). */
+  | { type: 'issue-settings'; settings: IssueWatchSettings }
   /** 设置 · 指令 (PRD F27, Figma F5): one row per user-level instruction file, `{ items: RemoteInstructionFile[] }`. */
   | { type: 'instructions' }
   /** The agent's file as it is on disk: `{ path, exists, text }`. */
@@ -443,6 +450,31 @@ export type PhoneCommand =
 /** A Mac setting the phone can switch: `section.key` of the settings file. */
 export type MacSwitch = (typeof MAC_SWITCHES)[number]
 export const MAC_SWITCHES = ['dispatch.tools', 'dispatch.autoApprove', 'schedules.paused', 'schedules.whileClosed', 'pr.writeOnOpen', 'pr.evidence', 'archive.afterMerge', 'power.keepAwake', 'alerts.usage'] as const
+
+/**
+ * 领取规则: the bounds, the installed agents with the 界面 each can be watched in (a CLI that reports only its title
+ * cannot), and every workspace project in the list's order.
+ */
+export interface RemoteIssueRules {
+  settings: IssueWatchSettings
+  agents: { agent: CliAgent; gui: boolean; cli: boolean }[]
+  projects: RemoteIssueProject[]
+}
+
+/**
+ * One project's watch: its draft (the defaults while never set), what the last check found (`unknown` before one), the
+ * claims of today and whether the daily cap is reached, and the 权限 its agent offers in its 界面 (no `value`: 默认).
+ */
+export interface RemoteIssueProject {
+  project: string
+  draft: IssueWatchProjectDraft
+  github: 'unknown' | 'ok' | 'not-github' | 'error'
+  repo?: string
+  error?: string
+  today: number
+  full: boolean
+  permissions: { value?: GuiPermission; label: string }[]
+}
 
 /**
  * One CLI for 设置 · 智能体: installed or not; an installed one's version, whether Wavi knows its state exactly
@@ -736,6 +768,18 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       return { id, type: 'instructions' }
     case 'agents':
       return { id, type: 'agents' }
+    case 'issue-rules':
+      return { id, type: 'issue-rules' }
+    case 'issue-project': {
+      const draft = parseProjectDraft(v.draft)
+      return isId(v.project) && draft ? { id, type: 'issue-project', project: v.project, draft } : null
+    }
+    case 'issue-settings': {
+      const r = record(v.settings)
+      const count = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= 1440
+      if (!r || !count(r.intervalMinutes) || !count(r.concurrent) || !count(r.daily)) return null
+      return { id, type: 'issue-settings', settings: { intervalMinutes: r.intervalMinutes, concurrent: r.concurrent, daily: r.daily } }
+    }
     case 'port-base':
       return typeof v.value === 'number' && Number.isInteger(v.value) && v.value >= 1 && v.value <= 65535 ? { id, type: 'port-base', value: v.value } : null
     case 'mac-setting':

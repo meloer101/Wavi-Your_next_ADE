@@ -217,6 +217,31 @@
     "agents": {
       "type": "agents"
     },
+    "issue-rules": {
+      "type": "issue-rules"
+    },
+    "issue-project": {
+      "type": "issue-project",
+      "project": "proj1",
+      "draft": {
+        "enabled": true,
+        "mode": "members",
+        "label": "wavi",
+        "agent": "claude",
+        "ui": "gui",
+        "model": "sonnet",
+        "permission": "auto",
+        "accept": "npm test"
+      }
+    },
+    "issue-settings": {
+      "type": "issue-settings",
+      "settings": {
+        "intervalMinutes": 5,
+        "concurrent": 2,
+        "daily": 10
+      }
+    },
     "instruction-read": {
       "type": "instruction-read",
       "agent": "claude"
@@ -1608,6 +1633,115 @@
         "alerts.usage": true
       },
       "portBase": 3000
+    },
+    "issue-rules": {
+      "settings": {
+        "intervalMinutes": 5,
+        "concurrent": 2,
+        "daily": 10
+      },
+      "agents": [
+        {
+          "agent": "claude",
+          "gui": true,
+          "cli": true
+        },
+        {
+          "agent": "gemini",
+          "gui": true,
+          "cli": false
+        }
+      ],
+      "projects": [
+        {
+          "project": "proj1",
+          "draft": {
+            "enabled": true,
+            "mode": "members",
+            "label": "wavi",
+            "agent": "claude",
+            "ui": "gui",
+            "model": "sonnet",
+            "permission": "auto",
+            "accept": "npm test"
+          },
+          "github": "ok",
+          "repo": "meloer101/terminal-reborn",
+          "today": 2,
+          "full": false,
+          "permissions": [
+            {
+              "value": "ask",
+              "label": "询问"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "project": "proj2",
+          "draft": {
+            "enabled": false,
+            "mode": "members",
+            "label": "wavi",
+            "agent": "claude",
+            "ui": "cli"
+          },
+          "github": "unknown",
+          "today": 0,
+          "full": false,
+          "permissions": [
+            {
+              "label": "默认"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "project": "proj3",
+          "draft": {
+            "enabled": false,
+            "mode": "members",
+            "label": "wavi",
+            "agent": "claude",
+            "ui": "cli"
+          },
+          "github": "not-github",
+          "today": 0,
+          "full": false,
+          "permissions": [
+            {
+              "label": "默认"
+            }
+          ]
+        }
+      ]
+    },
+    "issue-project": {
+      "item": {
+        "project": "proj2",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "cli"
+        },
+        "github": "error",
+        "error": "gh: not logged in",
+        "today": 0,
+        "full": false,
+        "permissions": [
+          {
+            "label": "默认"
+          }
+        ]
+      }
     },
     "agents": {
       "items": [

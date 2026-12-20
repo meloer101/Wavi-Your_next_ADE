@@ -496,3 +496,46 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
     try await ask(service, .instructionWrite(agent: .claude, text: "x", previous: "# rules\n"))
       == .failed("This file changed on the Mac; open it again to edit it"))
 }
+
+@Test func issueRulesListEveryProjectAndSaveOne() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let saved = Mutex<[(String, OrderedJSON)]>([])
+  var scans = JSRecord<IssueWatchScan>()
+  scans["p1"] = .ok(GitHubRepo(host: "github.com", owner: "acme", name: "web"))
+  let state = IssueWatchState(
+    settings: IssueWatchSettings(intervalMinutes: 5, concurrent: 2, daily: 10),
+    projects: [
+      IssueWatchProjectSettings(
+        projectId: "p1", enabledAt: 1,
+        draft: IssueWatchProjectDraft(enabled: true, mode: .all, label: "wavi", agent: .claude, ui: .gui))
+    ], scans: scans, issues: [])
+  var deps = fakes.deps
+  deps.issues = RemoteIssueWatch(
+    state: { state },
+    saveProject: { id, draft in
+      saved.withLock { $0.append((id, draft)) }
+      return state
+    }, saveSettings: { _ in state })
+  let service = RemoteService(deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+
+  guard case .ok(let rules) = try await ask(service, .issueRules), let rows = rules?.object?["projects"]?.array else {
+    Issue.record("no rules")
+    return
+  }
+  let first = rows.first?.object
+  #expect(
+    first?["project"] == .string("p1") && first?["github"] == .string("ok") && first?["repo"] == .string("acme/web"))
+  #expect(first?["draft"]?.object?["enabled"] == .bool(true) && first?["today"] == .number(0))
+  #expect(rules?.object?["agents"]?.array?.isEmpty == false)
+
+  let draft = IssueWatchProjectDraft(enabled: true, mode: .members, label: "wavi", agent: .codex, ui: .cli)
+  guard case .ok = try await ask(service, .issueProject(project: "p1", draft: draft)) else {
+    Issue.record("not saved")
+    return
+  }
+  #expect(saved.withLock { $0.map(\.0) } == ["p1"])
+  // A project the window does not have is refused, not created.
+  #expect(try await ask(service, .issueProject(project: "nope", draft: draft)) == .failed("The project doesn't exist"))
+}

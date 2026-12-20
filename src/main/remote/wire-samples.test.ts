@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type RemoteAgentInfo, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type RemoteAgentInfo, type RemoteIssueRules, type RemoteIssueProject, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -50,6 +50,8 @@ interface Results {
   'schedule-save': { item: RemoteSchedule }
   'mac-settings': { switches: Record<MacSwitch, boolean>; portBase: number }
   agents: { items: RemoteAgentInfo[] }
+  'issue-rules': RemoteIssueRules
+  'issue-project': { item: RemoteIssueProject }
   instructions: { items: RemoteInstructionFile[] }
   'instruction-read': { path: string; exists: boolean; text: string }
 }
@@ -121,6 +123,9 @@ const commands: Commands = {
   instructions: { type: 'instructions' },
   'port-base': { type: 'port-base', value: 4100 },
   agents: { type: 'agents' },
+  'issue-rules': { type: 'issue-rules' },
+  'issue-project': { type: 'issue-project', project: 'proj1', draft: { enabled: true, mode: 'members', label: 'wavi', agent: 'claude', ui: 'gui', model: 'sonnet', permission: 'auto', accept: 'npm test' } },
+  'issue-settings': { type: 'issue-settings', settings: { intervalMinutes: 5, concurrent: 2, daily: 10 } },
   'instruction-read': { type: 'instruction-read', agent: 'claude' },
   'instruction-write': { type: 'instruction-write', agent: 'claude', text: '# 与我协作的全局约定\n- 中文回复\n', previous: '# 与我协作的全局约定\n' }
 }
@@ -454,6 +459,33 @@ const results: Results = {
   'mac-settings': {
     switches: { 'dispatch.tools': true, 'dispatch.autoApprove': false, 'schedules.paused': false, 'schedules.whileClosed': true, 'pr.writeOnOpen': true, 'pr.evidence': true, 'archive.afterMerge': false, 'power.keepAwake': true, 'alerts.usage': true },
     portBase: 3000
+  },
+  // 领取规则 (Figma F12): one project on with a claim today, one off, one not on GitHub.
+  'issue-rules': {
+    settings: { intervalMinutes: 5, concurrent: 2, daily: 10 },
+    agents: [
+      { agent: 'claude', gui: true, cli: true },
+      { agent: 'gemini', gui: true, cli: false }
+    ],
+    projects: [
+      {
+        project: 'proj1',
+        draft: { enabled: true, mode: 'members', label: 'wavi', agent: 'claude', ui: 'gui', model: 'sonnet', permission: 'auto', accept: 'npm test' },
+        github: 'ok',
+        repo: 'meloer101/terminal-reborn',
+        today: 2,
+        full: false,
+        permissions: [
+          { value: 'ask', label: '询问' },
+          { value: 'auto', label: '自动' }
+        ]
+      },
+      { project: 'proj2', draft: { enabled: false, mode: 'members', label: 'wavi', agent: 'claude', ui: 'cli' }, github: 'unknown', today: 0, full: false, permissions: [{ label: '默认' }, { value: 'auto', label: '自动' }] },
+      { project: 'proj3', draft: { enabled: false, mode: 'members', label: 'wavi', agent: 'claude', ui: 'cli' }, github: 'not-github', today: 0, full: false, permissions: [{ label: '默认' }] }
+    ]
+  },
+  'issue-project': {
+    item: { project: 'proj2', draft: { enabled: true, mode: 'all', label: 'wavi', agent: 'claude', ui: 'cli' }, github: 'error', error: 'gh: not logged in', today: 0, full: false, permissions: [{ label: '默认' }] }
   },
   // 设置 · 智能体 (Figma F4, F8, F9): one exact, one estimated that an upgrade makes exact, one missing.
   agents: {
