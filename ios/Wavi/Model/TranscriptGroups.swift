@@ -372,3 +372,21 @@ func messageTime(_ at: Double, now: Double, calendar: Calendar = .current, local
   if calendar.isDate(date, inSameDayAs: Date(timeIntervalSince1970: now / 1000)) { return date.formatted(style.hour().minute()) }
   return date.formatted(style.month(.abbreviated).day().hour().minute())
 }
+
+// MARK: - 任务清单 (Figma C1)
+
+/// The agent's task list as its last task-list call left it, while something on it is not done; nil otherwise (no list
+/// in the loaded feed, or every item completed).
+func openTodos(_ items: [ChatItem]) -> [ChatTodo]? {
+  guard let list = items.last(where: { $0.todos != nil })?.todos, !list.isEmpty,
+    list.contains(where: { $0.status != "completed" })
+  else { return nil }
+  return list
+}
+
+/// `2/5` and the item the agent is on (else the first not started).
+func todoSummary(_ list: [ChatTodo]) -> (done: Int, total: Int, current: String) {
+  let done = list.filter { $0.status == "completed" }.count
+  let current = list.first { $0.status == "in_progress" } ?? list.first { $0.status != "completed" }
+  return (done, list.count, current?.text ?? "")
+}

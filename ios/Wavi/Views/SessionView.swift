@@ -130,6 +130,7 @@ struct SessionView: View {
     }
     .safeAreaBar(edge: .bottom) {
       VStack(spacing: 8) {
+        if let todos = openTodos(conversation?.feed.items ?? []) { TodoBar(todos: todos) }
         PromptBar(prompts: prompts)
         Composer(remote: session)
       }
@@ -819,6 +820,61 @@ struct ToolMark: View {
     case "running": Spinner(color: .textSecondary).accessibilityLabel("运行中")
     case "error": Icon("xmark", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14).accessibilityLabel("出错")
     default: Icon("checkmark", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14).accessibilityLabel("完成")
+    }
+  }
+}
+
+/// 任务清单 (Figma C1): the agent's list while it is not done, over the composer — `任务 2/5` and the item it is on; a tap
+/// opens every item with its state.
+struct TodoBar: View {
+  let todos: [ChatTodo]
+  @State private var open = false
+
+  var body: some View {
+    let summary = todoSummary(todos)
+    VStack(alignment: .leading, spacing: 0) {
+      if open {
+        VStack(alignment: .leading, spacing: 10) {
+          ForEach(Array(todos.enumerated()), id: \.offset) { _, item in
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+              mark(item.status)
+              Text(item.text).font(.ui(.subheadline))
+                .foregroundStyle(item.status == "completed" ? Color.textSecondary : Color.textPrimary)
+                .strikethrough(item.status == "completed", color: Color.textHint)
+            }
+            .accessibilityElement(children: .combine)
+          }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 4)
+      }
+      Button {
+        withAnimation(.snappy) { open.toggle() }
+      } label: {
+        HStack(spacing: 8) {
+          Text("任务 \(summary.done)/\(summary.total)").font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary)
+            .monospacedDigit()
+          Text(summary.current).font(.ui(.subheadline)).foregroundStyle(Color.textSecondary).lineLimit(1)
+          Spacer(minLength: 0)
+          Image(systemName: open ? "chevron.down" : "chevron.up").font(.footnote.weight(.semibold)).foregroundStyle(Color.textHint)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 40)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(String(localized: "任务 \(summary.done)/\(summary.total)：\(summary.current)"))
+    }
+    .glass(20)
+    .padding(.horizontal, Metric.margin)
+  }
+
+  @ViewBuilder private func mark(_ status: String) -> some View {
+    switch status {
+    case "completed": Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.statusDone)
+    case "in_progress": Image(systemName: "circle.dotted.circle").foregroundStyle(Color.statusWorking)
+    default: Image(systemName: "circle").foregroundStyle(Color.textHint)
     }
   }
 }

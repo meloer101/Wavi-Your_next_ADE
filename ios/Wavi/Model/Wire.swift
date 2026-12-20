@@ -277,6 +277,12 @@ struct ToolDiff: Codable, Hashable, Sendable {
 }
 
 /// One item of a session's conversation (transcript-chat.ts): `kind` is user / text / thinking / tool / system / unknown.
+/// One item of an agent's task list: `status` is pending / in_progress / completed.
+struct ChatTodo: Codable, Hashable, Sendable {
+  let text: String
+  let status: String
+}
+
 struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   let kind: String
   let id: String
@@ -296,6 +302,8 @@ struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   var files: [ToolDiff]? = nil
   /// A subagent's own item: the id of the call that started it.
   var parent: String? = nil
+  /// A task-list call (TodoWrite, a plan): the whole list after it.
+  var todos: [ChatTodo]? = nil
 
   /// Every file a call changed.
   var changes: [ToolDiff] { files ?? diff.map { [$0] } ?? [] }

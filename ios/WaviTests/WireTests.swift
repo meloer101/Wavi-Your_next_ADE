@@ -51,10 +51,7 @@ private func decoded<T: Decodable>(_ v: JSONValue?, _ type: T.Type, _ key: Strin
 // Key paths relative to the sample's payload; `[]` stands for any array element. Each entry is a field the Mac sends
 // that the phone deliberately leaves alone. The test also fails when an entry is no longer in the samples or the app
 // starts reading it, so this list stays true.
-private let chatItemUnread = [
-  // A task list (TodoWrite / plan): the phone shows the tool row only.
-  "todos",
-]
+private let chatItemUnread: [String] = []
 
 private func items(_ prefix: String) -> [String] { chatItemUnread.map { "\(prefix)[].\($0)" } }
 
