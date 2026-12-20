@@ -414,7 +414,7 @@ enum StepPart: Identifiable {
   /// Calls and thinking folded into one row.
   case group([ChatItemState])
   /// A subagent, a question or plan the agent asks, the call waiting on you, the task list shown (its card, or a row
-  /// opening to it while it is at the transcript's foot), or an edit that went through (its diff under its row, Figma 138A2).
+  /// opening to it while it is at the transcript's foot), or an edit that went through (its diff, folded to its top line, Figma 138A2).
   case alone(ChatItemState)
 
   /// A group keeps its first item's id while it grows, so one you opened stays open.
