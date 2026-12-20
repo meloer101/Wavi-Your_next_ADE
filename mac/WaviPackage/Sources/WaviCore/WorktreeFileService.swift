@@ -98,6 +98,16 @@ public struct WorktreeFileService: Sendable {
     }.map(\.element)
   }
 
+  /// A folder of a session's folder as the phone browses it (… · 文件): `listDir` without the protected folders of a
+  /// home-directory session, which `readSessionFile` refuses too.
+  public func listSessionDir(_ root: String, dir: String, protectedFolders: [String]) throws -> [DirEntry] {
+    let realRoot = try Self.resolveRoot(root)
+    let guarded = WorktreeFiles.protectedInside(realRoot, folders: protectedFolders)
+    let base = NodePath.join(realRoot, dir)
+    if WorktreeFiles.isGuarded(base, guarded) { return [] }
+    return try listDir(root, dir: dir).filter { !WorktreeFiles.isGuarded(NodePath.join(base, $0.name), guarded) }
+  }
+
   /// The errors that mean "not a file the phone may read".
   static let unreadableCodes: Set<String> = ["ENOENT", "ENOTDIR", "EISDIR", "EACCES", "EPERM", "ELOOP"]
   static let unreadableMessages: Set<String> = ["path outside the worktree", "not a file"]

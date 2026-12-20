@@ -285,6 +285,10 @@ public enum PhoneCommand: Hashable, Sendable {
   case issueRules
   case issueProject(project: String, draft: IssueWatchProjectDraft)
   case issueSettings(IssueWatchSettings)
+  /// … · 文件 (Figma C5′): one folder of the session's folder ('' for its top).
+  case files(session: String, dir: String)
+  /// … · 让 <agent> 审阅改动 (PRD F13, Figma C5): a new session of `agent` in the session's worktree, sent its review.
+  case review(session: String, agent: CliAgent)
 }
 
 /// A Mac setting the phone can switch (`MAC_SWITCHES`): `section.key` of the settings file.
@@ -424,6 +428,9 @@ public struct PhoneRequest: Hashable, Sendable {
     case .issueProject(let project, let draft):
       return of("issue-project", [("project", .string(project)), ("draft", draft.json)])
     case .issueSettings(let settings): return of("issue-settings", [("settings", settings.json)])
+    case .files(let session, let dir): return of("files", [("session", .string(session)), ("dir", .string(dir))])
+    case .review(let session, let agent):
+      return of("review", [("session", .string(session)), ("agent", .string(agent.rawValue))])
     }
   }
 }
@@ -717,6 +724,13 @@ extension Remote {
       return .instructionWrite(agent: agent, text: text, previous: previous)
     case "agents": return .agents
     case "issue-rules": return .issueRules
+    case "review":
+      guard let session, let agent = v["agent"]?.string.flatMap(CliAgent.init(rawValue:)) else { return nil }
+      return .review(session: session, agent: agent)
+    case "files":
+      let dir = v["dir"] == .string("") ? "" : RemoteCheck.relPath(v["dir"])
+      guard let session, let dir else { return nil }
+      return .files(session: session, dir: dir)
     case "issue-project":
       guard let project = RemoteCheck.id(v["project"]), let draft = IssueWatch.parseProjectDraft(v["draft"]) else {
         return nil

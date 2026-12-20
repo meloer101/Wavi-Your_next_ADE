@@ -235,6 +235,7 @@ final class RemoteWindowSide {
     case .send(let session, let text, let paths): return await send(session, text, paths)
     case .interrupt(let session): return await interrupt(session)
     case .newSession(let request, let paths): return await newSession(request, paths)
+    case .review(let session, let agent): return await review(session, agent)
     case .agentModels(let agent): return await models(agent)
     case .exits(let session): return await exits(session)
     case .ship(let session, let action): return await ship(session, action)
@@ -511,21 +512,48 @@ final class RemoteWindowSide {
         session.github = task.link
       }
     }
-    if typed, let text {
-      Task { [weak self] in
-        guard let self else { return }
-        guard await self.whenReady(id) else {
-          print("[remote] the task did not reach the agent: the agent didn't start within a minute")
-          return
-        }
-        do {
-          try await self.input.submit(id, text)
-        } catch {
-          print("[remote] the task did not reach the agent: \(error)")
-        }
+    if typed, let text { deliver(text, to: id) }
+    return .ok(.object(JSONObject([("session", .string(id))])))
+  }
+
+  /// Types a session's first message once its agent is up, for an agent whose command line cannot carry it.
+  private func deliver(_ text: String, to id: String) {
+    Task { [weak self] in
+      guard let self else { return }
+      guard await self.whenReady(id) else {
+        print("[remote] the task did not reach the agent: the agent didn't start within a minute")
+        return
+      }
+      do {
+        try await self.input.submit(id, text)
+      } catch {
+        print("[remote] the task did not reach the agent: \(error)")
       }
     }
-    return .ok(.object(JSONObject([("session", .string(id))])))
+  }
+
+  /// 让 <agent> 审阅改动 (PRD F13): a new session of `agent` in the session's worktree (the project's main checkout for
+  /// one there), started with the agent's review command or the review prompt, as the git button's 审阅 words it.
+  private func review(_ id: String, _ agent: CliAgent) async -> RemoteResult {
+    guard let session = store.session(id),
+      let worktree = store.file.worktrees.first(where: { $0.id == session.worktreeId }),
+      let project = store.file.projects.first(where: { $0.id == worktree.projectId })
+    else { return fail(.noSession) }
+    let installed = await AgentDetection.detect()
+    guard installed.agents.contains(agent) else { return fail(.notInstalled) }
+    let ui = phoneUi(agent, installed)
+    let text = GitButton.reviewText(
+      kind: .agent(agent), ui: ui, base: worktree.baseBranch ?? worktree.branch, lang: lang)
+    let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(agent)
+    var launch = AgentLaunchOptions(model: nil)
+    if !typed { launch.initialPrompt = text }
+    let plan: CreatePlan = worktree.isMain ? .current : .existing(path: worktree.path, branch: worktree.branch)
+    guard
+      let made = create(
+        NewSessionRequest(project: project.id, plan: plan, agent: .agent(agent), ui: ui, task: nil), launch)
+    else { return fail(.createFailed) }
+    if typed { deliver(text, to: made) }
+    return .ok(.object(JSONObject([("session", .string(made))])))
   }
 
   /// A session in the main checkout or an existing worktree, through the store (a GUI one saved as GUI).

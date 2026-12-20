@@ -171,6 +171,10 @@ final class Automation {
         return try files.readSessionFile(cwd, path: path, protectedFolders: WorktreeFileService.protectedFolders())
           .wireJSON
       },
+      listDir: { cwd, dir in
+        guard isFolder(cwd) else { return [] }
+        return try files.listSessionDir(cwd, dir: dir, protectedFolders: WorktreeFileService.protectedFolders())
+      },
       encodeNewSessionInfo: { $0.wireJSON }, encodeBoard: { $0.wireJSON }, encodeDetail: { $0.wireJSON },
       encodeChanges: { $0.wireJSON })
     let home = NSHomeDirectory()

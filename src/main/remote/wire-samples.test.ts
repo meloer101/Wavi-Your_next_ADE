@@ -51,6 +51,8 @@ interface Results {
   'mac-settings': { switches: Record<MacSwitch, boolean>; portBase: number }
   agents: { items: RemoteAgentInfo[] }
   'issue-rules': RemoteIssueRules
+  files: { entries: { name: string; dir: boolean }[] }
+  review: { session: string }
   'issue-project': { item: RemoteIssueProject }
   instructions: { items: RemoteInstructionFile[] }
   'instruction-read': { path: string; exists: boolean; text: string }
@@ -124,6 +126,8 @@ const commands: Commands = {
   'port-base': { type: 'port-base', value: 4100 },
   agents: { type: 'agents' },
   'issue-rules': { type: 'issue-rules' },
+  files: { type: 'files', session: 's1', dir: 'src' },
+  review: { type: 'review', session: 's1', agent: 'codex' },
   'issue-project': { type: 'issue-project', project: 'proj1', draft: { enabled: true, mode: 'members', label: 'wavi', agent: 'claude', ui: 'gui', model: 'sonnet', permission: 'auto', accept: 'npm test' } },
   'issue-settings': { type: 'issue-settings', settings: { intervalMinutes: 5, concurrent: 2, daily: 10 } },
   'instruction-read': { type: 'instruction-read', agent: 'claude' },
@@ -460,6 +464,9 @@ const results: Results = {
     switches: { 'dispatch.tools': true, 'dispatch.autoApprove': false, 'schedules.paused': false, 'schedules.whileClosed': true, 'pr.writeOnOpen': true, 'pr.evidence': true, 'archive.afterMerge': false, 'power.keepAwake': true, 'alerts.usage': true },
     portBase: 3000
   },
+  // … · 文件 (Figma C5′): folders first.
+  files: { entries: [{ name: 'auth', dir: true }, { name: 'index.ts', dir: false }] },
+  review: { session: 's7' },
   // 领取规则 (Figma F12): one project on with a claim today, one off, one not on GitHub.
   'issue-rules': {
     settings: { intervalMinutes: 5, concurrent: 2, daily: 10 },

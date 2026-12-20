@@ -2001,6 +2001,91 @@
     },
     {
       "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": ""
+      },
+      "out": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": ""
+      }
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "src/auth"
+      },
+      "out": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "src/auth"
+      }
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "../etc"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "/etc"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 18,
+        "type": "review",
+        "session": "s1",
+        "agent": "codex"
+      },
+      "out": {
+        "id": 18,
+        "type": "review",
+        "session": "s1",
+        "agent": "codex"
+      }
+    },
+    {
+      "input": {
+        "id": 18,
+        "type": "review",
+        "session": "s1",
+        "agent": "shell"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 18,
+        "type": "review",
+        "session": "s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 16,
         "type": "issue-project",
         "project": "p1",

@@ -460,6 +460,8 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
     case 'issue-rules':
     case 'issue-project':
     case 'issue-settings':
+    case 'files':
+    case 'review':
       return remoteFail(pickLang(M).nativeOnly)
   }
 }

@@ -391,6 +391,16 @@ export type PhoneCommand =
   | { type: 'changes'; session: string }
   /** The file a reply's chip names (PRD v1.230): `path` as written, relative to the session folder or absolute inside it; the Mac checks. */
   | { type: 'file'; session: string; path: string }
+  /**
+   * … · 文件 (Figma C5′): one folder of the session's folder, `dir` relative to it ('' for its top), folders first,
+   * `.git` and protected folders left out: `{ entries: { name: string; dir: boolean }[] }`.
+   */
+  | { type: 'files'; session: string; dir: string }
+  /**
+   * … · 让 <agent> 审阅改动 (PRD F13, Figma C5): a new session of `agent` in the session's worktree, started with that
+   * agent's own review command (or the review prompt where it has none); answers `{ session }`.
+   */
+  | { type: 'review'; session: string; agent: CliAgent }
   /** One file of `changes`: its unified diff (Git · 变更's own groups, PRD F5). */
   | { type: 'diff'; session: string; path: string; scope: 'uncommitted' | 'committed'; oldPath?: string; untracked?: boolean }
   /** Git · 变更's exits for the session's worktree (RemoteExits). */
@@ -732,6 +742,12 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
     case 'file': {
       const path = cleanText(v.path, 1000)
       return isId(v.session) && path ? { id, type: 'file', session: v.session, path } : null
+    }
+    case 'review':
+      return isId(v.session) && isCliAgent(v.agent) ? { id, type: 'review', session: v.session, agent: v.agent } : null
+    case 'files': {
+      const dir = v.dir === '' ? '' : relPath(v.dir)
+      return isId(v.session) && dir !== null ? { id, type: 'files', session: v.session, dir } : null
     }
     case 'exits':
       return isId(v.session) ? { id, type: 'exits', session: v.session } : null

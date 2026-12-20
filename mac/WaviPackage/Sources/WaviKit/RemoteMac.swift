@@ -131,6 +131,8 @@ public enum RemoteWindowCommand: Hashable, Sendable {
   case restore(worktree: String)
   /// A GUI session's / 命令, as its agent reported them.
   case commands(session: String)
+  /// 让 <agent> 审阅改动: a new session of `agent` in the session's worktree, sent its review.
+  case review(session: String, agent: CliAgent)
 
   /// The command for the phone's 新建会话: what the phone left empty is not passed on.
   public static func newSession(from request: RemoteNewSession, paths: [String] = []) -> RemoteWindowCommand {
@@ -152,7 +154,7 @@ public enum RemoteWindowCommand: Hashable, Sendable {
     switch self {
     case .agentModels, .exits, .ship, .send, .setSetting: 30_000
     case .archive, .restore: 120_000
-    case .newSession: 60_000
+    case .newSession, .review: 60_000
     case .interrupt, .open, .markRead, .rename, .showOnMac, .archived, .commands: Remote.Limits.windowAnswerMs
     }
   }

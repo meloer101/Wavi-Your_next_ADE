@@ -220,6 +220,16 @@
     "issue-rules": {
       "type": "issue-rules"
     },
+    "files": {
+      "type": "files",
+      "session": "s1",
+      "dir": "src"
+    },
+    "review": {
+      "type": "review",
+      "session": "s1",
+      "agent": "codex"
+    },
     "issue-project": {
       "type": "issue-project",
       "project": "proj1",
@@ -1633,6 +1643,21 @@
         "alerts.usage": true
       },
       "portBase": 3000
+    },
+    "files": {
+      "entries": [
+        {
+          "name": "auth",
+          "dir": true
+        },
+        {
+          "name": "index.ts",
+          "dir": false
+        }
+      ]
+    },
+    "review": {
+      "session": "s7"
     },
     "issue-rules": {
       "settings": {

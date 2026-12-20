@@ -145,6 +145,8 @@ public struct RemoteReads: Sendable {
   public var fileDiff: @Sendable (GitFileDiffRequest) async throws -> String
   /// `readSessionFile`'s answer as the phone reads it.
   public var file: @Sendable (_ cwd: String, _ path: String) async throws -> OrderedJSON
+  /// One folder of a session's folder (… · 文件), protected folders left out.
+  public var listDir: @Sendable (_ cwd: String, _ dir: String) async throws -> [DirEntry]
   public var encodeNewSessionInfo: @Sendable (NewSessionInfo) -> OrderedJSON
   public var encodeBoard: @Sendable (BoardProject) -> OrderedJSON
   public var encodeDetail: @Sendable (BoardDetailResult) -> OrderedJSON
@@ -159,6 +161,7 @@ public struct RemoteReads: Sendable {
     changes: @escaping @Sendable (_ cwd: String, _ base: String?) async throws -> GitChanges?,
     fileDiff: @escaping @Sendable (GitFileDiffRequest) async throws -> String,
     file: @escaping @Sendable (_ cwd: String, _ path: String) async throws -> OrderedJSON,
+    listDir: @escaping @Sendable (_ cwd: String, _ dir: String) async throws -> [DirEntry] = { _, _ in [] },
     encodeNewSessionInfo: @escaping @Sendable (NewSessionInfo) -> OrderedJSON,
     encodeBoard: @escaping @Sendable (BoardProject) -> OrderedJSON,
     encodeDetail: @escaping @Sendable (BoardDetailResult) -> OrderedJSON,
@@ -172,6 +175,7 @@ public struct RemoteReads: Sendable {
     self.changes = changes
     self.fileDiff = fileDiff
     self.file = file
+    self.listDir = listDir
     self.encodeNewSessionInfo = encodeNewSessionInfo
     self.encodeBoard = encodeBoard
     self.encodeDetail = encodeDetail
@@ -885,6 +889,12 @@ public actor RemoteService {
     case .file(let session, let path):
       guard let folder = folder(session) else { return fail(.noSession) }
       return .ok(try await reads.file(folder.cwd, path))
+    case .files(let session, let dir):
+      guard let folder = folder(session) else { return fail(.noSession) }
+      let entries = try await reads.listDir(folder.cwd, dir).map { entry in
+        OrderedJSON.object(JSONObject([("name", .string(entry.name)), ("dir", .bool(entry.dir))]))
+      }
+      return .ok(.object(JSONObject([("entries", .array(entries))])))
 
     // Exits and 归档 run in the main window, through Git · 变更's own code (PRD F16 / F15).
     case .exits(let session):
@@ -906,6 +916,8 @@ public actor RemoteService {
     case .restore(let worktree):
       return await askWindow(.main, .restore(worktree: worktree))
     // / 命令 (Figma C4): the session's own window holds its agent's list.
+    case .review(let session, let agent):
+      return known(session) ? await askWindow(.main, .review(session: session, agent: agent)) : fail(.noSession)
     case .commands(let session):
       return known(session) ? await askWindow(.ownerOrMain(session), .commands(session: session)) : fail(.noSession)
 

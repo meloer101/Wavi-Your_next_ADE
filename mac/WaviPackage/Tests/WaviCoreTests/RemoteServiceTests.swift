@@ -546,3 +546,39 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   // A project the window does not have is refused, not created.
   #expect(try await ask(service, .issueProject(project: "nope", draft: draft)) == .failed("The project doesn't exist"))
 }
+
+@Test func filesListAFolderOfTheSessionsFolder() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let root = fakes.dir + "/acme"
+  try FileManager.default.createDirectory(atPath: root + "/src", withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(atPath: root + "/.git", withIntermediateDirectories: true)
+  try "x".write(toFile: root + "/README.md", atomically: true, encoding: .utf8)
+  let files = WorktreeFileService(runner: GitRunner(lang: .en))
+  var deps = fakes.deps
+  deps.reads.listDir = { _, dir in try files.listSessionDir(root, dir: dir, protectedFolders: []) }
+  let service = RemoteService(deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  guard case .ok(let listed) = try await ask(service, .files(session: "s1", dir: "")),
+    let entries = listed?.object?["entries"]?.array
+  else {
+    Issue.record("no entries")
+    return
+  }
+  // Folders first, .git left out.
+  #expect(entries.map { $0.object?["name"]?.string } == ["src", "README.md"])
+  #expect(try await ask(service, .files(session: "nope", dir: "")) == .failed("The session doesn't exist"))
+}
+
+@Test func aReviewByAnotherAgentGoesToTheMainWindow() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  fakes.answer.withLock { $0 = .ok(.object(JSONObject([("session", .string("s9"))]))) }
+  #expect(
+    try await ask(service, .review(session: "s1", agent: .codex))
+      == .ok(.object(JSONObject([("session", .string("s9"))]))))
+  #expect(fakes.asks.withLock { $0.last?.1 } == .review(session: "s1", agent: .codex))
+  #expect(try await ask(service, .review(session: "nope", agent: .codex)) == .failed("The session doesn't exist"))
+}
