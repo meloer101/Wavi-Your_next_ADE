@@ -219,6 +219,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "port-base": return .portBase(Int(try number(v, "value")))
   case "agents": return .agents
   case "issue-rules": return .issueRules
+  case "files": return .files(session: try text(v, "session"), dir: try text(v, "dir"))
+  case "review": return .review(session: try text(v, "session"), agent: try text(v, "agent"))
   case "issue-project": return .issueProject(project: try text(v, "project"), draft: try decoded(v["draft"], IssueWatchDraft.self, "draft"))
   case "issue-settings": return .issueSettings(try decoded(v["settings"], IssueWatchBounds.self, "settings"))
   case "instruction-read": return .instructionRead(agent: try text(v, "agent"))
@@ -332,6 +334,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "instructions": try expectRoundTrip(InstructionFileList.self, data, label)
       case "agents": try expectRoundTrip(AgentInfoList.self, data, label)
       case "issue-rules": try expectRoundTrip(RemoteIssueRules.self, data, label)
+      case "files": try expectRoundTrip(DirListing.self, data, label)
+      case "review": try expectRoundTrip(NewSessionView.Created.self, data, label)
       case "issue-project": try expectRoundTrip(IssueProjectSaved.self, data, label)
       case "instruction-read": try expectRoundTrip(InstructionFileText.self, data, label)
       default: Issue.record("\(label): no screen decodes it")

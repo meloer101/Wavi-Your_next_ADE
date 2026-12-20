@@ -93,6 +93,19 @@ private let issueRules = RemoteIssueRules(
       github: "not-github", today: 0, full: false, permissions: [.init(label: "默认")]),
   ])
 
+/// C5″: a GUI session with its three settings, a linked issue and its context.
+private let infoSession: RemoteSession = {
+  var session = sessions.sessions[0]
+  session.settings = SessionSettings(items: [
+    .init(kind: "model", current: "opus", values: [.init(value: "opus", label: "Opus 5.5")]),
+    .init(kind: "effort", current: "high", values: [.init(value: "high", label: "高")]),
+    .init(kind: "permission", current: "auto", values: [.init(value: "auto", label: "自动")]),
+  ], locked: nil, readOnly: nil)
+  session.github = GitHubLink(repo: "github.com/meloer101/terminal-reborn", kind: "issue", number: 142)
+  session.context = RemoteContext(percent: 86, usedTokens: 172_000, windowTokens: 200_000, markPercent: 92, high: true)
+  return session
+}()
+
 /// F4, F8, F9: two exact, one estimated, one missing.
 private let agentInfos = [
   RemoteAgentInfo(agent: "claude", installed: true, version: "2.1.347", precise: true, install: "npm install -g @anthropic-ai/claude-code"),
@@ -301,6 +314,11 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
       try await shot(Host { WorktreeSettingsView(fixture: automationSwitches) }, style, named: "settings-worktree-\(name)")
       try await shot(Host { UsageSettingsView(fixture: usageList, switches: automationSwitches) }, style, named: "settings-usage-\(name)")
       try await shot(Host { AgentsSettingsView(fixture: agentInfos) }, style, named: "settings-agents-\(name)")
+      try await shot(Host { SessionInfoView(session: infoSession) }, style, named: "session-info-\(name)")
+      try await shot(Host { FilesView(session: "s1", dir: "", branch: "auth-fix", fixture: [
+        .init(name: ".github", dir: true), .init(name: "docs", dir: true), .init(name: "src", dir: true), .init(name: "tests", dir: true),
+        .init(name: "package.json", dir: false), .init(name: "README.md", dir: false), .init(name: "tsconfig.json", dir: false),
+      ]) }, style, named: "session-files-\(name)")
       try await shot(Host { AgentDetailView(info: agentInfos[0]) }, style, named: "settings-agent-\(name)")
       try await shot(Host { AgentDetailView(info: agentInfos[3]) }, style, named: "settings-agent-missing-\(name)")
       try await shot(Host { InstructionsSettingsView(fixture: instructionFiles) }, style, named: "settings-instructions-\(name)")

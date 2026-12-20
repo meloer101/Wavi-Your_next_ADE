@@ -669,6 +669,15 @@ struct RemoteAgentInfo: Codable, Hashable, Sendable, Identifiable {
 
 struct AgentInfoList: Codable, Sendable { let items: [RemoteAgentInfo] }
 
+/// The answer to `files` (… · 文件): one folder's entries, folders first.
+struct DirListing: Codable, Sendable {
+  struct Entry: Codable, Hashable, Sendable {
+    let name: String
+    let dir: Bool
+  }
+  let entries: [Entry]
+}
+
 // MARK: - 领取规则 (PRD F26, src/shared/issue-watch.ts)
 
 /// What a project's issue watch is set to, as the Mac's settings row sends it. `mode`: members / all; `ui`: gui / cli.
@@ -834,6 +843,10 @@ enum PhoneCommand: Sendable {
   case issueRules
   case issueProject(project: String, draft: IssueWatchDraft)
   case issueSettings(IssueWatchBounds)
+  /// … · 文件 (Figma C5′): one folder of the session's folder ('' for its top).
+  case files(session: String, dir: String)
+  /// 让 <agent> 审阅改动 (PRD F13, Figma C5): `{ session }`, the new session of `agent` in this one's worktree.
+  case review(session: String, agent: String)
 
   /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
   var decision: String? {
@@ -912,6 +925,8 @@ enum PhoneCommand: Sendable {
     case .issueRules: return ["type": .string("issue-rules")]
     case .issueProject(let project, let draft): return ["type": .string("issue-project"), "project": .string(project), "draft": .from(draft)]
     case .issueSettings(let bounds): return ["type": .string("issue-settings"), "settings": .from(bounds)]
+    case .files(let s, let dir): return ["type": .string("files"), "session": .string(s), "dir": .string(dir)]
+    case .review(let s, let agent): return ["type": .string("review"), "session": .string(s), "agent": .string(agent)]
     }
   }
 }
