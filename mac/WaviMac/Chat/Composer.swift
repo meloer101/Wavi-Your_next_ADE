@@ -1,7 +1,7 @@
 // The GUI session's composer (src/renderer/gui/Composer.tsx, Figma 138A `Composer`, 147D / 147I / 147J / 147K): a
 // glass panel over the transcript's bottom; the attachments waiting to go, the text, then 添加附件 · model (tiles by
-// family, `ModelPanel`) · reasoning effort (a slider, `EffortPanel`) · mode (with 快速 and Ultracode under it), the
-// context ring and send (stop while a turn runs). Typing `/` opens the agent's commands and skills above it; a sent message flies from its first line.
+// family, `ModelPanel`) · reasoning effort (a slider, `EffortPanel`) · mode (with 快速 and Ultracode under it) and
+// send (stop while a turn runs). Typing `/` opens the agent's commands and skills above it; a sent message flies from its first line.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -104,8 +104,6 @@ struct ComposerView: View {
             })
         }
         Spacer(minLength: 0)
-        ContextRing(used: session.contextUsed)
-          .padding(.trailing, 8)
         SendButton(busy: session.busy, empty: session.draft.isEmpty || session.switching) {
           if session.busy { session.stop() } else { session.send(from: anchor?.firstLine) }
         }
@@ -464,29 +462,6 @@ private struct PickerLabel<Content: View>: View {
     .padding(.horizontal, 8)
     .padding(.vertical, 6)
     .contentShape(.capsule)
-  }
-}
-
-/// How much of the context window the conversation uses, as a ring.
-private struct ContextRing: View {
-  let used: Double
-
-  private var percent: Int { Int((min(max(used, 0), 1) * 100).rounded()) }
-
-  var body: some View {
-    ZStack {
-      Circle().stroke(.quaternary, lineWidth: 2)
-      if used > 0 {
-        Circle().trim(from: 0, to: min(used, 1))
-          .stroke(.primary, style: StrokeStyle(lineWidth: 2, lineCap: .round))
-          .rotationEffect(.degrees(-90))
-      }
-    }
-    .frame(width: 12, height: 12)
-    .padding(2)
-    .help(Text("context 已用 \(percent)%"))
-    .accessibilityElement()
-    .accessibilityLabel(Text("context 已用 \(percent)%"))
   }
 }
 

@@ -245,7 +245,7 @@ final class GuiSessions {
       }
     }
     entry.map.apply(
-      shown, context: session.context, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
+      shown, failure: entry.failure, catalog: entry.catalog, branches: entry.branches,
       canEdit: canEdit, workflows: session.workflows ?? [], to: chat)
     showPrompts(entry)
     readBranches(entry, state, canEdit: canEdit)

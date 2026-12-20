@@ -112,8 +112,7 @@
 
     static func blankChat() -> ChatSession {
       ChatSession(
-        items: [], busy: false, picks: PicksState(model: "", effort: "", mode: .ask), models: [], efforts: [],
-        contextUsed: 0)
+        items: [], busy: false, picks: PicksState(model: "", effort: "", mode: .ask), models: [], efforts: [])
     }
 
     /// Figma 159's turn: part 0 the calls (thinking, a group, a link paragraph, the diff, a console opened), part 1 the
@@ -249,7 +248,7 @@
       ])
       let branches = [GuiBranch(messageId: "m2", older: [[user("old2", "second, first try"), text("oa", "earlier")]])]
       func apply() {
-        map.apply(state, context: nil, failure: nil, catalog: nil, branches: branches, canEdit: true, to: chat)
+        map.apply(state, failure: nil, catalog: nil, branches: branches, canEdit: true, to: chat)
       }
       backend.onRedraw = apply
       apply()
@@ -412,7 +411,7 @@
           GuiItemChange(index: 4, item: tool("b", "Bash", "pnpm vitest run cookie", .running)),
         ]),
       ])
-      nestedMap.apply(running, context: nil, failure: nil, catalog: nil, to: nested)
+      nestedMap.apply(running, failure: nil, catalog: nil, to: nested)
       let agent = nested.items.compactMap { item -> ToolItemState? in
         if case .tool(let tool) = item, tool.id == "ag" { tool } else { nil }
       }.first
@@ -426,13 +425,13 @@
           && !nested.items.contains { $0.id == "b" },
         "run \(String(describing: nested.run)), items \(nested.items.map(\.id))")
       running.apply([.items([GuiItemChange(index: 4, item: tool("b", "Bash", "pnpm vitest run cookie", .ok))])])
-      nestedMap.apply(running, context: nil, failure: nil, catalog: nil, to: nested)
+      nestedMap.apply(running, failure: nil, catalog: nil, to: nested)
       check(
         "with nothing running the row reads 思考中, and the call is a row again",
         nested.run?.verb == nil && nested.run?.since == 1000 && nested.items.contains { $0.id == "b" },
         "run \(String(describing: nested.run))")
       running.apply([.live(GuiLive(kind: .text, text: "写"))])
-      nestedMap.apply(running, context: nil, failure: nil, catalog: nil, to: nested)
+      nestedMap.apply(running, failure: nil, catalog: nil, to: nested)
       check("while the agent writes there is no run row", nested.run == nil, "\(String(describing: nested.run))")
       check(
         "the run clock and a subagent's time read as Figma 147F / 147H",
@@ -684,7 +683,7 @@
           GuiChat.ultracodeOption(false, lang: .zh),
         ])
       ])
-      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      GuiChatMap().apply(state, failure: nil, catalog: nil, to: chat)
       chat.choose(ultracode: true)
       check(
         "快速 and Ultracode show as the agent has them and go back to it",
@@ -698,7 +697,7 @@
           .permission(
             GuiPermissionPrompt(id: "p1", tool: "Edit", detail: "server/auth/refresh.ts", options: [], diff: diff)))
       ])
-      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      GuiChatMap().apply(state, failure: nil, catalog: nil, to: chat)
       check(
         "a permission to edit a file carries its diff for the card",
         chat.permissionFiles["p1"]?.map(\.path) == ["server/auth/refresh.ts"], "\(chat.permissionFiles)")
@@ -748,7 +747,7 @@
               id: "p-wf", tool: "Workflow", detail: "", options: options,
               workflow: GuiWorkflowCall(name: "review-auth-migration", phases: phases)))),
       ])
-      map.apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      map.apply(state, failure: nil, catalog: nil, to: chat)
       let blocks = chat.layout.blocks.map(\.id)
       check(
         "a Workflow's permission is asked on the card at its call, not over the composer",
@@ -757,7 +756,7 @@
         "ask \(String(describing: chat.workflowAsk)), blocks \(blocks)")
       chat.answerWorkflow(allow: true)
       chat.answerWorkflow(allow: true)
-      map.apply(state, context: nil, failure: nil, catalog: nil, to: chat)
+      map.apply(state, failure: nil, catalog: nil, to: chat)
       check(
         "运行 answers once and the buttons wait while the answer goes",
         backend.workflowAnswers.map { "\($0.0) \($0.1)" } == ["p-wf true"] && chat.workflowAsk?.pending == true,
@@ -765,7 +764,7 @@
 
       let now = ChatSession.now()
       state.apply([.promptDone(id: "p-wf")])
-      map.apply(state, context: nil, failure: nil, catalog: nil, workflows: [reviewRun(now: now)], to: chat)
+      map.apply(state, failure: nil, catalog: nil, workflows: [reviewRun(now: now)], to: chat)
       let run = chat.workflows["wf1"]
       let views = run.map { Workflows.phaseViews($0, now: now) } ?? []
       check(
@@ -957,7 +956,7 @@
         ]),
         .busy(true, at: 1000),
       ])
-      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: rows)
+      GuiChatMap().apply(state, failure: nil, catalog: nil, to: rows)
       check(
         "the run row's call keeps its own items off the top level",
         rows.items.map(\.id) == ["m"] && rows.run?.name == "Bash", "items \(rows.items.map(\.id))")
@@ -1397,7 +1396,7 @@
         ])
       ])
       let mapped = blankChat()
-      GuiChatMap().apply(state, context: nil, failure: nil, catalog: nil, to: mapped)
+      GuiChatMap().apply(state, failure: nil, catalog: nil, to: mapped)
       var carried: [String] = []
       if case .text(_, let text, _)? = mapped.items.first { carried = text.images }
       check(

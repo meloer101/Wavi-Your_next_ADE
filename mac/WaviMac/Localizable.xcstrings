@@ -2160,23 +2160,6 @@
         }
       }
     },
-    "context 已用 %lld%%" : {
-      "comment" : "The composer's context ring: how much of the context window is used.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Context %lld%% used"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "context 已用 %lld%%"
-          }
-        }
-      }
-    },
     "gh 还没有登录：在终端运行 gh auth login" : {
       "comment" : "GitHub board: gh signed out",
       "extractionState" : "manual",
