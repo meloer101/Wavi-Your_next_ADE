@@ -109,7 +109,8 @@ private func parseWaviArgv(_ vector: DispatchVectors.Argv) {
 @Test func withStdin() {
   let run = OrderedJSON.fields([("name", .string("run")), ("agent", .string("codex"))])
   #expect(
-    WaviArgv.withStdin(run, field: "task", text: "a\nb").stringify() == #"{"name":"run","agent":"codex","task":"a\nb"}"#)
+    WaviArgv.withStdin(run, field: "task", text: "a\nb").stringify() == #"{"name":"run","agent":"codex","task":"a\nb"}"#
+  )
   let type = OrderedJSON.fields([
     ("name", .string("browser")), ("op", .fields([("do", .string("type")), ("ref", .string("e3"))])),
   ])
