@@ -567,6 +567,15 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   }
   // Folders first, .git left out.
   #expect(entries.map { $0.object?["name"]?.string } == ["src", "README.md"])
+
+  // A home session's protected folder stays out, also behind a link to it inside the folder.
+  try FileManager.default.createDirectory(atPath: root + "/Documents/secret", withIntermediateDirectories: true)
+  try FileManager.default.createSymbolicLink(atPath: root + "/docs-link", withDestinationPath: root + "/Documents")
+  // As the service resolves it (/var is /private/var), so the protected folder is inside the root.
+  let realRoot = try FileSystem.realPath(root)
+  let guarded = try files.listSessionDir(root, dir: "", protectedFolders: [realRoot + "/Documents"]).map(\.name)
+  #expect(!guarded.contains("Documents") && !guarded.contains("docs-link"))
+  #expect(try files.listSessionDir(root, dir: "docs-link", protectedFolders: [realRoot + "/Documents"]).isEmpty)
   #expect(try await ask(service, .files(session: "nope", dir: "")) == .failed("The session doesn't exist"))
 }
 

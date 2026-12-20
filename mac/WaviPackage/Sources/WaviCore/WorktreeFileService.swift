@@ -103,9 +103,14 @@ public struct WorktreeFileService: Sendable {
   public func listSessionDir(_ root: String, dir: String, protectedFolders: [String]) throws -> [DirEntry] {
     let realRoot = try Self.resolveRoot(root)
     let guarded = WorktreeFiles.protectedInside(realRoot, folders: protectedFolders)
-    let base = NodePath.join(realRoot, dir)
+    // Where the folder really is: a link inside the session folder must not lead into a protected one.
+    let base = dir.isEmpty ? realRoot : try Self.resolveInside(realRoot, dir).abs
     if WorktreeFiles.isGuarded(base, guarded) { return [] }
-    return try listDir(root, dir: dir).filter { !WorktreeFiles.isGuarded(NodePath.join(base, $0.name), guarded) }
+    return try listDir(root, dir: dir).filter { entry in
+      let path = NodePath.join(base, entry.name)
+      let real = (try? FileSystem.realPath(path)) ?? path
+      return !WorktreeFiles.isGuarded(path, guarded) && !WorktreeFiles.isGuarded(real, guarded)
+    }
   }
 
   /// The errors that mean "not a file the phone may read".

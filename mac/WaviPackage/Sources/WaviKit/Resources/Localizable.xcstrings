@@ -8342,6 +8342,22 @@
           }
         }
       }
+    },
+    "读不到这个文件夹" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder can’t be read"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读不到这个文件夹"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

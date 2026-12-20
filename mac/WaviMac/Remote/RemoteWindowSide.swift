@@ -533,10 +533,10 @@ final class RemoteWindowSide {
   }
 
   /// 让 <agent> 审阅改动 (PRD F13): a new session of `agent` in the session's worktree (the project's main checkout for
-  /// one there), started with the agent's review command or the review prompt, as the git button's 审阅 words it.
+  /// one there; none for an archived worktree, whose folder is gone), started with the agent's review command or the review prompt, as the git button's 审阅 words it.
   private func review(_ id: String, _ agent: CliAgent) async -> RemoteResult {
     guard let session = store.session(id),
-      let worktree = store.file.worktrees.first(where: { $0.id == session.worktreeId }),
+      let worktree = store.file.worktrees.first(where: { $0.id == session.worktreeId && $0.archived == nil }),
       let project = store.file.projects.first(where: { $0.id == worktree.projectId })
     else { return fail(.noSession) }
     let installed = await AgentDetection.detect()

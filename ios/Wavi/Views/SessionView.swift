@@ -130,7 +130,10 @@ struct SessionView: View {
     }
     .safeAreaBar(edge: .bottom) {
       VStack(spacing: 8) {
-        if let todos = openTodos(conversation?.feed.items ?? []) { TodoBar(todos: todos) }
+        // While the turn runs or waits: a list the agent left unfinished when it stopped is not a live one.
+        if session.status == .running || session.status == .needsYou, let todos = openTodos(conversation?.feed.items ?? []) {
+          TodoBar(todos: todos)
+        }
         PromptBar(prompts: prompts)
         Composer(remote: session)
       }

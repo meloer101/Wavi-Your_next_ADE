@@ -891,7 +891,9 @@ public actor RemoteService {
       return .ok(try await reads.file(folder.cwd, path))
     case .files(let session, let dir):
       guard let folder = folder(session) else { return fail(.noSession) }
-      let entries = try await reads.listDir(folder.cwd, dir).map { entry in
+      // Not the file system's own words: they carry the Mac's paths.
+      guard let listed = try? await reads.listDir(folder.cwd, dir) else { return fail(.folderUnreadable) }
+      let entries = listed.map { entry in
         OrderedJSON.object(JSONObject([("name", .string(entry.name)), ("dir", .bool(entry.dir))]))
       }
       return .ok(.object(JSONObject([("entries", .array(entries))])))
