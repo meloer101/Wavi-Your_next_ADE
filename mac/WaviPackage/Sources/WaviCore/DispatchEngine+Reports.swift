@@ -123,7 +123,7 @@ extension DispatchEngine {
     // Taken before the report goes in: the turn it wakes can start before deliverTo returns.
     let sentAt = clock.now
     if await deliverTo(parentId, text) != .delivered {
-      if deliverer.retriesDraft(parentId), deliverer.typing(in: parentId).draft,
+      if deliverer.retriesDraft, deliverer.typing(in: parentId).draft,
         directory.session(parentId) != nil, !gone(parentId), state(parentId)?.phase == .ready
       {
         let since = draftWaitingSince[parentId] ?? sentAt
