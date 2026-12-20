@@ -4,7 +4,7 @@
 // Prints a TSV on stdout and exits 0; the first line is a header, the count goes to stderr.
 //   file:line  Owner.field  writes=<production writes> testReads=<reads in tests>  <the declaration>
 // Candidates only: a field that is sent over IPC, a socket or the phone, or persisted, is read on the other side
-// (see CLAUDE.md and docs/PRD.md before deleting one). Adapted from the dead-code sweep's fields.cjs / merge.cjs.
+// (see CLAUDE.md and docs/prd/PRD.md before deleting one). Adapted from the dead-code sweep's fields.cjs / merge.cjs.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'

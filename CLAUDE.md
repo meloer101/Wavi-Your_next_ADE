@@ -4,11 +4,11 @@ macOS terminal for running many CLI coding agents (Claude Code, Codex) in parall
 
 **Native rewrite resumed (PRD §6.21 v1.334, 2026-12-14):** new work goes to the Swift app under `mac/`; the Electron app is frozen again (bug fixes only). Since 2026-12-16 (PRD v1.338) the author uses the native app daily: the test build `~/Applications/Wavi Native Test.app` (signed Release from main: `bash mac/install-test.sh` after each batch merge — incremental, in its own cache; while the app runs it swaps in when the author quits it and reopens it; never quit it for them), with the Electron app (`npm run app:install`) kept installed as the fallback. R0 passes after 3 days of that daily use with no WaviMac crash report in `~/Library/Logs/DiagnosticReports`; the two crash kinds never reproduced are no longer a gate (ROADMAP 「进行中：原生重写」 R0). Priority until then: what the author hits in daily use, not measurement-driven tuning. The Electron macOS 26 restyle (ROADMAP 「完成：Electron 换成 macOS 26 外观」) is closed.
 
-- Product spec: `docs/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
+- Product spec: `docs/prd/PRD.md` — what the product should become (read the section your task points to before coding). Measured CLI / daemon behaviour is in PRD §6.6–§6.9.
 - Route: `docs/ROADMAP.md` — the major route (tech stack, architecture, phases); it changes only when the route does.
 - Design source of truth: Figma `x6HGsLiMTk7fWDoKI5YkKh` — screen node IDs are in PRD §5. Use the Figma MCP (`get_design_context` / `get_screenshot`) on the exact node you are implementing.
 
-**These are the only two docs.** When a product decision changes, edit `docs/PRD.md` and add a line to its 变更记录. Edit `docs/ROADMAP.md` only for a major route change, such as a new tech stack or an important architecture change; a finished feature, fix or tweak does not touch it. Do not create task briefs, plans, acceptance records, spikes or research files; put a short brief in the session or PR instead, and fold new measured findings into PRD §6.
+**Docs (since 2026-12-20).** `docs/prd/` is a folder: `PRD.md` is the whole product spec (when a product decision changes, edit it and add a line to its 变更记录), and a feature, a fix or a design that needs its own write-up gets `docs/prd/YYYY-MM-DD-<feature|fix|design>-<topic>.md`, linked from that 变更记录 line; an L-size change starts with such a design doc. `docs/ROADMAP.md` stays one file, edited only for a major route change (a new tech stack, an important architecture change). Fold new measured findings into PRD §6.
 
 ## Commands
 
