@@ -482,13 +482,13 @@ private struct StepsView: View {
   }
 }
 
-/// A call on its own row: the task list as its card (a row opening to it while the list is at the transcript's foot), an edit with its diff under it (open until you close it; not while it waits on you, the card
-/// shows it), a subagent with what it does, or the row alone.
+/// A call on its own row: the task list as its card (a row opening to it while the list is at the transcript's foot), an edit with its diff under it (folded to its top line until you open it; not while it waits on
+/// you, the card shows it), a subagent with what it does, or the row alone.
 private struct CallView: View {
   let call: ChatItemState
   let waiting: Bool
   let atFoot: Bool
-  @State private var open = true
+  @State private var open = false
   @State private var listOpen = false
 
   var body: some View {
