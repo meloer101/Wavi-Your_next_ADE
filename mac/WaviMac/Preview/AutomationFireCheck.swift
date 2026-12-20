@@ -7,8 +7,8 @@
 // PermissionRequest from the fake is held by the relay, reaches the phone server's prompt list, and its hook traffic
 // reaches the phone's feed (`activity`); an answer from the phone's side resolves it and the list empties; a listener
 // started in `s-shell` shows in that session's ports, and goes when it stops; with the main window closed the services
-// hear it is gone and a schedule change still arrives, and opened again it is ready. Dispatch (`-WaviCliScript` names
-// wavi-cli.js): the fake's argv has dispatch's system prompt and the fake runs `wavi ls` (a `{"sh": …}` step the
+// hear it is gone and a schedule change still arrives, and opened again it is ready. Dispatch (the app's own
+// WaviCli): the fake's argv has dispatch's system prompt and the fake runs `wavi ls` (a `{"sh": …}` step the
 // fixture adds to the fake), which the hub answers. A task due in two seconds opens its run's session in a new worktree
 // with the task's message as the first one and reports it; that session's turn ends with nothing changed and 自动归档
 // archives it. With `issue-watch.json` on 全部直接领 and a fake `gh` listing issue #7 (TR_FAKE_GH_DIR, the project's

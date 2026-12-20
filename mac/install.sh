@@ -1,8 +1,7 @@
 #!/bin/bash
-# Builds the native app in Release and installs it as "/Applications/Wavi Preview.app" (`npm run app:install:mac`,
-# which builds `out/` first: the app's `wavi` CLI runs this checkout's out/main/wavi-cli.js), next to the Electron
-# Wavi.app until the switch (PRD §6.21). Signed with the keychain's Developer ID Application identity (ad hoc when
-# there is none); not notarized and without the update key, so it is for this Mac only and does not update itself
+# Builds the native app in Release and installs it as "/Applications/Wavi Preview.app" (`npm run app:install:mac`;
+# the app's `wavi` CLI is its own WaviCli, so no `out/` is needed), next to the Electron Wavi.app until the switch
+# (PRD §6.21). Signed with the keychain's Developer ID Application identity (ad hoc when there is none); not notarized and without the update key, so it is for this Mac only and does not update itself
 # (mac/release.sh makes the release). The copy it replaces goes to the Trash. A running Wavi Preview keeps its old
 # code until it is quit and opened again.
 set -euo pipefail

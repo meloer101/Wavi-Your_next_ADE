@@ -1,6 +1,6 @@
 // The app's side of dispatch (src/main/dispatch/index.ts, PRD F21): the `wavi` command on every agent's PATH, its
 // requests relayed to the window that owns the calling session, and messages delivered into a session through its
-// agent's own channel (§6.14). The `wavi` CLI itself is the TS one (out/main/wavi-cli.js); the app writes the
+// agent's own channel (§6.14). The `wavi` CLI itself is the app's WaviCli; the app writes the
 // `<userData>/bin/wavi` wrapper that runs it, so the same files and tokens work whichever app is running. The window
 // work (what each command does) is the app's: it gets `DispatchRequest`s through `send` and answers with `answer`.
 import CryptoKit
@@ -22,7 +22,7 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
   public struct Options: Sendable {
     /// The profile's folder (Electron's `userData`).
     public var userData: String
-    /// What `<userData>/bin/wavi` runs, before the user's arguments: e.g. Wavi's Electron binary and `wavi-cli.js`.
+    /// What `<userData>/bin/wavi` runs, before the user's arguments: the app's WaviCli.
     public var cliCommand: [String]
     /// Environment set on that line (`ELECTRON_RUN_AS_NODE=1` for Electron as Node).
     public var cliEnv: [(String, String)]
