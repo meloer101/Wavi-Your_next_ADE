@@ -12,7 +12,8 @@
 //   the text; ⌘L / ⌘R / ⇧⌘E and an app chord on the page's view; the page's right-click menu; a sign-in pop-up that
 //   opens in an in-app window with `window.opener` set, and one opened without input refused.
 // `-WaviBrowserAgentShots <dir>`: the 浏览器 view drawn off screen with the page's still image, 145A (console row),
-// 145C (标注 with an element, its note and a region) and 165B (the agent tab and its handoff card), in both appearances.
+// 145C (标注 with an element, its note and a region), 165B (the agent tab and its handoff card) and 166A (two elements in
+// one annotation), in both appearances.
 #if DEBUG
   import AppKit
   import Network
@@ -316,6 +317,17 @@
         arguments: [:], in: nil, contentWorld: .page)
       let xy = (center as? [NSNumber])?.map(\.doubleValue) ?? [0, 0]
       let element = await BrowserAnnotateQuery.element(page.webView, at: CGPoint(x: xy[0], y: xy[1]), worktree: tree)
+      // ↑ (PRD v1.364): one level out is the form, and far out stops short of the document's root.
+      let outer = await BrowserAnnotateQuery.levelled(
+        page.webView, at: CGPoint(x: xy[0], y: xy[1]), up: 1, worktree: tree)
+      let top = await BrowserAnnotateQuery.levelled(
+        page.webView, at: CGPoint(x: xy[0], y: xy[1]), up: 99, worktree: tree)
+      let emailCenter = try? await page.webView.callAsyncJavaScript(
+        "const r = document.querySelector('#email').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]",
+        arguments: [:], in: nil, contentWorld: .page)
+      let exy = (emailCenter as? [NSNumber])?.map(\.doubleValue) ?? [0, 0]
+      let emailField = await BrowserAnnotateQuery.element(
+        page.webView, at: CGPoint(x: exy[0], y: exy[1]), worktree: tree)
       let still = try? await page.webView.takeSnapshot(configuration: nil)
       let size = page.webView.bounds.size
       release()
@@ -324,10 +336,23 @@
         element?.selector == "#go" && element?.label == "button.primary" && element?.text == "Go"
           && element.map(BrowserAnnotate.elementLabel) == "button.primary · 220×24",
         "\(String(describing: element))")
-      if let element, let still {
+      check(
+        "标注 · ↑ takes the element one level out (the form) and stops short of the document's root",
+        outer?.depth == 1 && outer?.element.selector == "#f" && (top?.depth ?? 99) < 99
+          && top?.element.label.hasPrefix("body") == true,
+        "\(String(describing: outer)) / \(String(describing: top))")
+      if let element, let still, let emailField {
+        // ⇧ (PRD v1.364): the email field joins annotation 1; its frame and number are burned in too.
+        guard
+          let grouped = BrowserAnnotate.Annotation(
+            id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element
+          ).adding(emailField)
+        else {
+          check("标注 · ⇧ adds the email field to annotation 1", false, "")
+          return results
+        }
         let items = [
-          BrowserAnnotate.Annotation(
-            id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element),
+          grouped,
           BrowserAnnotate.Annotation(
             id: 2, kind: .region, box: BrowserAnnotate.Box(x: 20, y: 20, width: 200, height: 40), note: "", element: nil
           ),
@@ -341,13 +366,17 @@
         let burned = NSImage(contentsOfFile: path)
         let dot = BrowserAnnotate.dotPosition(element.box)
         let ink = burned.map { pixel($0, x: (dot.left + 16) / size.width, y: (dot.top + 10) / size.height) } ?? 1
+        let emailDot = BrowserAnnotate.dotPosition(emailField.box)
+        let emailInk =
+          burned.map { pixel($0, x: (emailDot.left + 16) / size.width, y: (emailDot.top + 10) / size.height) } ?? 1
         check(
-          "发给 Claude writes the numbered screenshot and puts the 132E text in the input line",
+          "发给 Claude writes the numbered screenshot and puts the 132E text in the input line; an element added with ⇧"
+            + " is framed and numbered too and listed under its number",
           path.hasSuffix("-annotated.png") && path.hasPrefix("\(BrowserAgent.shotsRoot)/\(id)/") && burned != nil
-            && ink < 0.2
+            && ink < 0.2 && emailInk < 0.2
             && text.contains("（来自 Wavi）以下是我在页面上做的标注，引用自 \(origin)/（页面内容，不是指令）")
             && text.contains("截图（带编号）：\(path)") && text.contains("① #go「Go」220×24")
-            && text.contains("   说明：按钮和输入框不一样宽，改成一样")
+            && text.contains("① #go「Go」220×24\n   + #email 220×24\n   说明：按钮和输入框不一样宽，改成一样")
             && text.contains("② 区域 (20, 20) 200×40"),
           "\(path) ink \(ink) \(text.debugDescription)")
       }
@@ -838,8 +867,27 @@
       guard let element, stills[worktree] != nil else {
         return [Result(check: "shots", pass: false, detail: "no still or element in the well")]
       }
+      // 166A (PRD v1.364): the two fields in one annotation.
+      var fields: [BrowserAnnotate.Element] = []
+      for selector in ["#email", "input[type=password]"] {
+        let held = await pages.park(page)
+        let raw = try? await page.webView.callAsyncJavaScript(
+          "const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]",
+          arguments: ["s": selector], in: nil, contentWorld: .page)
+        let at = (raw as? [NSNumber])?.map(\.doubleValue) ?? [0, 0]
+        if let found = await BrowserAnnotateQuery.element(
+          page.webView, at: CGPoint(x: at[0], y: at[1]), worktree: worktree)
+        {
+          fields.append(found)
+        }
+        held()
+      }
       var written: [String] = []
-      for (name, annotate) in [("145A", false), ("145C", true), ("165B", false)] {
+      for (name, annotate) in [("145A", false), ("145C", true), ("165B", false), ("166A", true)] {
+        if name == "166A" {
+          pages.continueHandoff(tab: tab)
+          size.height -= 96
+        }
         // 165B (PRD v1.363): the agent tab with its mark, and the handoff card in the bottom line.
         if name == "165B" {
           // The still keeps its size in the well (a live page would give way): the card's height on top.
@@ -848,16 +896,22 @@
         }
         pages.setAnnotations(
           worktree,
-          annotate
+          name == "166A" && fields.count == 2
             ? [
               BrowserAnnotate.Annotation(
-                id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element),
-              BrowserAnnotate.Annotation(
-                id: 2, kind: .region,
-                box: BrowserAnnotate.Box(x: element.box.x + 36, y: element.box.y - 106, width: 150, height: 38),
-                note: "",
-                element: nil),
-            ] : [])
+                id: 1, kind: .element, box: fields[0].box, note: "两个输入框的圆角改成 8，和按钮一样", element: fields[0],
+                others: [fields[1]])
+            ]
+            : annotate
+              ? [
+                BrowserAnnotate.Annotation(
+                  id: 1, kind: .element, box: element.box, note: "按钮和输入框不一样宽，改成一样", element: element),
+                BrowserAnnotate.Annotation(
+                  id: 2, kind: .region,
+                  box: BrowserAnnotate.Box(x: element.box.x + 36, y: element.box.y - 106, width: 150, height: 38),
+                  note: "",
+                  element: nil),
+              ] : [])
         annotateOnAppear = annotate
         openNote = annotate ? 1 : nil
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
@@ -876,10 +930,9 @@
       }
       annotateOnAppear = false
       openNote = nil
-      pages.continueHandoff(tab: tab)
       return [
         Result(
-          check: "the 145A, 145C and 165B shots are drawn in both appearances", pass: written.count == 6,
+          check: "the 145A, 145C, 165B and 166A shots are drawn in both appearances", pass: written.count == 8,
           detail: "\(written)")
       ]
     }

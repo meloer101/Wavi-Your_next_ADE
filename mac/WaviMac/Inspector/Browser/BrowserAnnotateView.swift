@@ -1,7 +1,9 @@
 // 标注 (PRD F17 v1.301, Figma 145C; src/renderer/panels/browser/annotate/Annotate.tsx, burn.ts, send.ts and
 // src/main/browser/annotate.ts): the layer over the frozen screenshot of the page, and the bar that replaces the console
 // row while it is on. 元素: hover frames the element under the pointer (the page answers, BrowserScripts.elementAt), a
-// click selects it. 框选: drag a dashed rectangle. Each annotation gets a number; a note box (删除 · 加入 ↵) opens after
+// click selects it; ⇧-click adds the element to the open annotation (else the last element one), one number and one
+// note for all (PRD v1.364, Figma 166A); ↑ / ↓ while hovering move the frame out to the parent and back (166B).
+// 框选: drag a dashed rectangle. Each annotation gets a number; a note box (删除 · 加入 ↵) opens after
 // the click and again from the number. Frames and numbers are black and white only. 「发给 <agent>」 burns the numbers
 // into the screenshot, writes it to /private/tmp/wavi-shots/<session>/ and puts the text (WaviKit
 // BrowserAnnotate.formatAnnotations) in the session's input line, never sent.
@@ -28,11 +30,19 @@ enum BrowserAnnotateQuery {
   static let answerMs = 2000
 
   static func element(_ view: WKWebView, at point: CGPoint, worktree: String) async -> BrowserAnnotate.Element? {
+    await levelled(view, at: point, up: 0, worktree: worktree)?.element
+  }
+
+  /// The element under the point, `up` levels out (↑ while hovering, PRD v1.364), and how many levels it went.
+  static func levelled(_ view: WKWebView, at point: CGPoint, up: Int, worktree: String) async
+    -> (element: BrowserAnnotate.Element, depth: Int)?
+  {
     // The layer is in the view's points, the page in CSS px: they differ by the phone viewport's page zoom.
     let zoom = view.pageZoom
     guard
       let raw = try? await PageCall.script(
-        view, BrowserScripts.elementAt, ["x": point.x / zoom, "y": point.y / zoom], world: .page, ms: answerMs
+        view, BrowserScripts.elementAt, ["x": point.x / zoom, "y": point.y / zoom, "up": up], world: .page,
+        ms: answerMs
       ).value,
       let facts = raw as? [String: Any], let chainRaw = facts["chain"] as? [[String: Any]], !chainRaw.isEmpty,
       let boxRaw = facts["box"] as? [String: Any]
@@ -54,13 +64,15 @@ enum BrowserAnnotateQuery {
     let file = facts["file"] as? String ?? ""
     let line = (facts["line"] as? NSNumber)?.doubleValue ?? 0
     let cleanComponent = BrowserAgent.cleanPageText(component, 60)
-    return BrowserAnnotate.Element(
+    let depth = (facts["depth"] as? NSNumber)?.intValue ?? 0
+    let element = BrowserAnnotate.Element(
       selector: BrowserAnnotate.buildSelector(chain), label: BrowserAnnotate.buildLabel(chain[0]),
       box: BrowserAnnotate.Box(
         x: BrowserAnnotate.jsRound(x), y: BrowserAnnotate.jsRound(y), width: width, height: height),
       text: BrowserAgent.cleanPageText(facts["text"] as? String, 80),
       component: component.isEmpty || cleanComponent.isEmpty ? nil : cleanComponent,
       source: component.isEmpty ? nil : BrowserAnnotate.sourceOf(file: file, line: line, worktree: worktree))
+    return (element, depth)
   }
 }
 
@@ -76,6 +88,10 @@ struct AnnotateLayer: View {
   @State private var openId: Int?
   @State private var asking = false
   @State private var waiting: CGPoint?
+  /// Where the pointer is, and how many levels out of the element under it the hover frame is (↑ / ↓).
+  @State private var point: CGPoint?
+  @State private var level = 0
+  @FocusState private var keys: Bool
 
   private var list: [BrowserAnnotate.Annotation] { pages.annotations[worktree] ?? [] }
   private var page: (width: Double, height: Double) { (shot.size.width, shot.size.height) }
@@ -85,7 +101,7 @@ struct AnnotateLayer: View {
       Image(nsImage: shot.image)
         .resizable()
         .frame(width: shot.size.width, height: shot.size.height)
-      if tool == .element, openId == nil, let hover {
+      if tool == .element, let hover {
         AnnotateFrame(box: hover.box, dashed: false)
         let place = BrowserAnnotate.labelPlacement(hover.box)
         Text(verbatim: BrowserAnnotate.elementLabel(hover))
@@ -105,17 +121,33 @@ struct AnnotateLayer: View {
         AnnotateFrame(box: box, dashed: true)
       }
       ForEach(Array(list.enumerated()), id: \.element.id) { index, item in
-        AnnotateFrame(box: item.box, dashed: item.kind == .region)
-        let dot = BrowserAnnotate.dotPosition(item.box)
-        AnnotateNumber(number: index + 1)
-          .offset(x: dot.left - 1, y: dot.top - 1)
-          .onTapGesture { openId = item.id }
-          .accessibilityLabel(Text("标注 \(index + 1)"))
-          .accessibilityAddTraits(.isButton)
+        // Every element of it is framed and carries its number; several are counted under the last.
+        ForEach(Array(item.boxes.enumerated()), id: \.offset) { _, box in
+          AnnotateFrame(box: box, dashed: item.kind == .region)
+          let dot = BrowserAnnotate.dotPosition(box)
+          AnnotateNumber(number: index + 1)
+            .offset(x: dot.left - 1, y: dot.top - 1)
+            .onTapGesture { openId = item.id }
+            .accessibilityLabel(Text("标注 \(index + 1)"))
+            .accessibilityAddTraits(.isButton)
+        }
+        if item.boxes.count > 1 {
+          // Under all its frames (the outline's last 20 points).
+          let outline = item.outline
+          Text("\(index + 1) · \(item.boxes.count) 个元素")
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 5)
+            .frame(height: 16)
+            .background(Color.black, in: .rect(cornerRadius: 3))
+            .fixedSize()
+            .offset(x: max(0, outline.x + 2), y: outline.y + outline.height - 16)
+            .allowsHitTesting(false)
+        }
       }
       if let openId, let item = list.first(where: { $0.id == openId }) {
         let size = (width: 248.0, height: 74.0)
-        let place = BrowserAnnotate.popoverPlacement(item.box, page: page, size: size)
+        let place = BrowserAnnotate.popoverPlacement(item.outline, page: page, size: size)
         NoteBox(
           note: item.note,
           remove: {
@@ -135,13 +167,26 @@ struct AnnotateLayer: View {
     .frame(width: shot.size.width, height: shot.size.height, alignment: .topLeading)
     .contentShape(.rect)
     .onContinuousHover(coordinateSpace: .local) { phase in
-      guard tool == .element, openId == nil else { return }
+      guard tool == .element else { return }
       switch phase {
-      case .active(let point): ask(point)
-      case .ended: hover = nil
+      case .active(let at):
+        if at != point { level = 0 }
+        point = at
+        ask(at)
+      case .ended:
+        hover = nil
+        point = nil
       }
     }
     .gesture(gesture)
+    // ↑ / ↓: the hover frame one level out or back in (PRD v1.364).
+    .focusable()
+    .focusEffectDisabled()
+    .focused($keys)
+    .onKeyPress(.upArrow) { step(1) }
+    .onKeyPress(.downArrow) { step(-1) }
+    .onAppear { keys = true }
+    .onChange(of: openId) { _, open in if open == nil { keys = true } }
     #if DEBUG
       .onAppear { if let id = BrowserAgentCheck.openNote { openId = id } }
     #endif
@@ -157,6 +202,16 @@ struct AnnotateLayer: View {
       }
       .onEnded { value in
         defer { drag = nil }
+        // ⇧ in 元素: one more element for the open annotation, else for the last element one.
+        if tool == .element, NSEvent.modifierFlags.contains(.shift),
+          let target = openId ?? list.last(where: { $0.kind == .element })?.id
+        {
+          Task { @MainActor in
+            guard let found = await picked(at: value.location) else { return }
+            addTo(target, found)
+          }
+          return
+        }
         if openId != nil {
           openId = nil
           return
@@ -171,9 +226,7 @@ struct AnnotateLayer: View {
           add(.region, box: box, element: nil)
         case .element:
           Task { @MainActor in
-            guard let webView,
-              let found = await BrowserAnnotateQuery.element(webView, at: value.location, worktree: worktree)
-            else { return }
+            guard let found = await picked(at: value.location) else { return }
             add(.element, box: found.box, element: found)
           }
         }
@@ -186,6 +239,26 @@ struct AnnotateLayer: View {
       worktree, list + [BrowserAnnotate.Annotation(id: id, kind: kind, box: box, note: "", element: element)])
     openId = id
     hover = nil
+  }
+
+  /// The element a click takes: the hover frame's (at its level) when the click is in it, else the one under the point.
+  private func picked(at location: CGPoint) async -> BrowserAnnotate.Element? {
+    if let hover, BrowserAnnotate.contains(hover.box, location.x, location.y) { return hover }
+    guard let webView else { return nil }
+    return await BrowserAnnotateQuery.element(webView, at: location, worktree: worktree)
+  }
+
+  private func addTo(_ id: Int, _ element: BrowserAnnotate.Element) {
+    guard let item = list.first(where: { $0.id == id }), let next = item.adding(element) else { return }
+    pages.setAnnotations(worktree, list.map { $0.id == id ? next : $0 })
+    openId = id
+  }
+
+  private func step(_ delta: Int) -> KeyPress.Result {
+    guard tool == .element, let point, delta > 0 || level > 0 else { return .ignored }
+    level = max(0, level + delta)
+    ask(point)
+    return .handled
   }
 
   private func with(_ item: BrowserAnnotate.Annotation, note: String) -> BrowserAnnotate.Annotation {
@@ -209,8 +282,14 @@ struct AnnotateLayer: View {
       var next: CGPoint? = point
       while let current = next {
         var found: BrowserAnnotate.Element?
-        if let webView { found = await BrowserAnnotateQuery.element(webView, at: current, worktree: worktree) }
-        if openId == nil { hover = found }
+        if let webView,
+          let levelled = await BrowserAnnotateQuery.levelled(webView, at: current, up: level, worktree: worktree)
+        {
+          found = levelled.element
+          // At the root ↑ goes no further: the level is what the page could give.
+          if levelled.depth < level { level = levelled.depth }
+        }
+        hover = found
         next = waiting
         waiting = nil
       }
@@ -308,6 +387,7 @@ struct AnnotateBar: View {
   var body: some View {
     HStack(spacing: 4) {
       toolButton(.element, "元素", symbol: "cursorarrow")
+        .help(Text("单击选中；⇧ 单击加到同一条标注；↑ ↓ 换外层或里层"))
       toolButton(.region, "框选", symbol: "rectangle.dashed")
       Spacer(minLength: 4)
       Button("清除", action: clear)
@@ -380,9 +460,17 @@ enum BrowserSend {
     let css = items.map { item in
       var item = item
       let z = shot.zoom > 0 ? shot.zoom : 1
-      item.box = BrowserAnnotate.Box(
-        x: (item.box.x / z).rounded(), y: (item.box.y / z).rounded(), width: (item.box.width / z).rounded(),
-        height: (item.box.height / z).rounded())
+      func css(_ box: BrowserAnnotate.Box) -> BrowserAnnotate.Box {
+        BrowserAnnotate.Box(
+          x: (box.x / z).rounded(), y: (box.y / z).rounded(), width: (box.width / z).rounded(),
+          height: (box.height / z).rounded())
+      }
+      item.box = css(item.box)
+      item.others = item.others.map { other in
+        var other = other
+        other.box = css(other.box)
+        return other
+      }
       return item
     }
     let text = BrowserAnnotate.formatAnnotations(url: url, path: path, items: css, lang: AppLang.lang)
@@ -392,6 +480,48 @@ enum BrowserSend {
 
   /// The largest annotated screenshot written (`MAX_ANNOTATED_PNG_BYTES`).
   static let maxPngBytes = 20 * 1024 * 1024
+
+  /// One frame of an annotation with its number, burned in.
+  private static func burnOne(_ context: CGContext, box: BrowserAnnotate.Box, region: Bool, number: Int, scale: CGFloat) {
+    let black = CGColor(srgbRed: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 1)
+    let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
+    let rect = CGRect(x: box.x * scale, y: box.y * scale, width: box.width * scale, height: box.height * scale)
+
+    let path = CGPath(roundedRect: rect, cornerWidth: 4 * scale, cornerHeight: 4 * scale, transform: nil)
+    context.addPath(path)
+    context.setFillColor(CGColor(srgbRed: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 0.06))
+    context.fillPath()
+    context.setLineDash(phase: 0, lengths: [])
+    context.setLineWidth(3 * scale)
+    context.setStrokeColor(white)
+    context.addPath(path)
+    context.strokePath()
+    context.setLineWidth(1.5 * scale)
+    context.setStrokeColor(black)
+    if region { context.setLineDash(phase: 0, lengths: [5 * scale, 3 * scale]) }
+    context.addPath(path)
+    context.strokePath()
+    context.setLineDash(phase: 0, lengths: [])
+    let dot = BrowserAnnotate.dotPosition(box)
+    let center = CGPoint(x: (dot.left + 10) * scale, y: (dot.top + 10) * scale)
+    let circle = CGRect(x: center.x - 10 * scale, y: center.y - 10 * scale, width: 20 * scale, height: 20 * scale)
+    context.setFillColor(black)
+    context.fillEllipse(in: circle)
+    context.setLineWidth(1.5 * scale)
+    context.setStrokeColor(white)
+    context.strokeEllipse(in: circle)
+    let label = NSAttributedString(
+      string: "\(number)",
+      attributes: [.font: NSFont.systemFont(ofSize: 11 * scale, weight: .semibold), .foregroundColor: NSColor.white])
+    let line = CTLineCreateWithAttributedString(label)
+    let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
+    context.saveGState()
+    context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
+    context.textPosition = CGPoint(
+      x: center.x - bounds.width / 2 - bounds.minX, y: center.y + bounds.height / 2 + bounds.minY)
+    CTLineDraw(line, context)
+    context.restoreGState()
+  }
 
   /// The screenshot with the frames and numbers burned in, at the screenshot's own scale (burn.ts).
   static func burn(_ shot: PageShot, _ items: [BrowserAnnotate.Annotation]) -> Data? {
@@ -407,45 +537,8 @@ enum BrowserSend {
     // Top-left origin, like the page.
     context.translateBy(x: 0, y: height)
     context.scaleBy(x: 1, y: -1)
-    let black = CGColor(srgbRed: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 1)
-    let white = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1)
     for (index, item) in items.enumerated() {
-      let rect = CGRect(
-        x: item.box.x * scale, y: item.box.y * scale, width: item.box.width * scale, height: item.box.height * scale)
-      let path = CGPath(roundedRect: rect, cornerWidth: 4 * scale, cornerHeight: 4 * scale, transform: nil)
-      context.addPath(path)
-      context.setFillColor(CGColor(srgbRed: 10 / 255, green: 10 / 255, blue: 10 / 255, alpha: 0.06))
-      context.fillPath()
-      context.setLineDash(phase: 0, lengths: [])
-      context.setLineWidth(3 * scale)
-      context.setStrokeColor(white)
-      context.addPath(path)
-      context.strokePath()
-      context.setLineWidth(1.5 * scale)
-      context.setStrokeColor(black)
-      if item.kind == .region { context.setLineDash(phase: 0, lengths: [5 * scale, 3 * scale]) }
-      context.addPath(path)
-      context.strokePath()
-      context.setLineDash(phase: 0, lengths: [])
-      let dot = BrowserAnnotate.dotPosition(item.box)
-      let center = CGPoint(x: (dot.left + 10) * scale, y: (dot.top + 10) * scale)
-      let circle = CGRect(x: center.x - 10 * scale, y: center.y - 10 * scale, width: 20 * scale, height: 20 * scale)
-      context.setFillColor(black)
-      context.fillEllipse(in: circle)
-      context.setLineWidth(1.5 * scale)
-      context.setStrokeColor(white)
-      context.strokeEllipse(in: circle)
-      let label = NSAttributedString(
-        string: "\(index + 1)",
-        attributes: [.font: NSFont.systemFont(ofSize: 11 * scale, weight: .semibold), .foregroundColor: NSColor.white])
-      let line = CTLineCreateWithAttributedString(label)
-      let bounds = CTLineGetBoundsWithOptions(line, .useOpticalBounds)
-      context.saveGState()
-      context.textMatrix = CGAffineTransform(scaleX: 1, y: -1)
-      context.textPosition = CGPoint(
-        x: center.x - bounds.width / 2 - bounds.minX, y: center.y + bounds.height / 2 + bounds.minY)
-      CTLineDraw(line, context)
-      context.restoreGState()
+      for box in item.boxes { burnOne(context, box: box, region: item.kind == .region, number: index + 1, scale: scale) }
     }
     guard let burned = context.makeImage() else { return nil }
     let data = NSBitmapImageRep(cgImage: burned).representation(using: .png, properties: [:])

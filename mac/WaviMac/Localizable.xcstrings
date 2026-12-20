@@ -2601,6 +2601,42 @@
         }
       }
     },
+    "%lld · %lld 个元素" : {
+      "comment" : "标注: one annotation with several elements (PRD v1.364)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · %lld elements"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld · %lld 个元素"
+          }
+        }
+      }
+    },
+    "单击选中；⇧ 单击加到同一条标注；↑ ↓ 换外层或里层" : {
+      "comment" : "标注 元素 tool tooltip (PRD v1.364)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to select; ⇧-click to add to the same annotation; ↑ ↓ for the outer or inner element"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单击选中；⇧ 单击加到同一条标注；↑ ↓ 换外层或里层"
+          }
+        }
+      }
+    },
     "「%@」要你决定" : {
       "comment" : "Notification: a leader's wavi tell",
       "extractionState" : "manual",

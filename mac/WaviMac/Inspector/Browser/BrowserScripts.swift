@@ -375,10 +375,16 @@ enum BrowserScripts {
     """#
 
   /// What is under (x, y) of the viewport, for 标注 (annotate.ts PAGE_SCRIPT plus the border box): facts only, cut on
-  /// the native side. Null when there is no element.
+  /// the native side. Null when there is no element. `up`: that many levels out (↑, PRD v1.364), short of the
+  /// document's root; `depth` says how many it went.
   static let elementAt = #"""
-    const el = document.elementFromPoint(x, y)
+    let el = document.elementFromPoint(x, y)
     if (!el || el.nodeType !== 1) return null
+    let depth = 0
+    while (depth < up && el.parentElement && el.parentElement !== document.documentElement) {
+      el = el.parentElement
+      depth++
+    }
     const r = el.getBoundingClientRect()
     const chain = []
     for (let node = el; node && node.nodeType === 1 && chain.length < 4; node = node.parentElement) {
@@ -419,7 +425,7 @@ enum BrowserScripts {
         }
       }
     } catch (e) {}
-    return { chain, text, component, file, line, box: { x: r.left, y: r.top, width: r.width, height: r.height } }
+    return { chain, text, component, file, line, depth, box: { x: r.left, y: r.top, width: r.width, height: r.height } }
     """#
 
   /// `wavi browser eval`: the script's completion value (indirect eval, as a REPL gives it), awaited, written as text
