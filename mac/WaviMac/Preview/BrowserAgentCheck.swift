@@ -1,7 +1,7 @@
-// Debug builds only: `-WaviBrowserAgentCheck <out.json>` with `-WaviProfile <dir>` (and `-WaviCliScript <wavi-cli.js>`
-// when this checkout has no `out/`) checks ROADMAP N4 P10 on pages it serves itself (Network.framework on 127.0.0.1, a
-// port the system picks; nothing leaves this machine), then quits (0 when every check passed):
-// - every `wavi browser` subcommand through the real `wavi` (the TS CLI, run as a Claude Code session of a git
+// Debug builds only: `-WaviBrowserAgentCheck <out.json>` with `-WaviProfile <dir>` checks ROADMAP N4 P10 on pages it
+// serves itself (Network.framework on 127.0.0.1, a port the system picks; nothing leaves this machine), then quits (0
+// when every check passed):
+// - every `wavi browser` subcommand through the real `wavi` (the app's WaviCli, run as a Claude Code session of a git
 //   repository the check makes would run it, with the env DispatchService gives that session's launch): open, snapshot,
 //   type, click (the page sees a trusted click), press (a trusted key), screenshot (a PNG in the session's 0700 folder),
 //   console, network, eval, reload; a web site and a stale ref refused; the page never shown (parked off screen);
@@ -105,7 +105,7 @@
       }
       _ = await wait(seconds: 20) { store.loaded && hub.service != nil }
       guard let service = hub.service else {
-        check("the dispatch service runs (node and wavi-cli.js)", false, "loaded \(store.loaded)")
+        check("the dispatch service runs (WaviCli in the app)", false, "loaded \(store.loaded)")
         return results
       }
       base =
@@ -139,11 +139,10 @@
       AgentInput.dryRun = true
 
       func wavi(_ args: [String]) async -> String {
-        guard let launch = service.launch(sessionId: id, agent: .claude, child: false), let node = await node()
-        else { return "no launch" }
+        guard let launch = service.launch(sessionId: id, agent: .claude, child: false) else { return "no launch" }
         var env = AppEnvironment.current().filter { !$0.key.hasPrefix("CLAUDE_CODE_MESSAGING_") }
           .merging(launch.env) { $1 }
-        env["PATH"] = launch.pathPrefix + ":" + (node as NSString).deletingLastPathComponent + ":/usr/bin:/bin"
+        env["PATH"] = launch.pathPrefix + ":/usr/bin:/bin"
         let wrapper = launch.env["WAVI_BIN"] ?? ""
         return await Task.detached {
           let process = Process()
@@ -486,8 +485,6 @@
         "notice \(pages.notice(tree) ?? "-") outside \(outside)")
       return results
     }
-
-    private static func node() async -> String? { await DispatchHub.cliCommand()?.first }
 
     /// How many pixels of the image are dark (text and the button): a blank capture has none.
     private static func darkPixels(_ image: NSImage) -> Int {

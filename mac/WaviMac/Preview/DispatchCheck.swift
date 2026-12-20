@@ -1,5 +1,5 @@
 // Debug builds only: `-WaviDispatchCheck <out.json>` with `-WaviProfile <dir>` checks dispatch (PRD F21) along the real
-// path — the real `wavi` (the TS CLI, through the profile's `<profile>/bin/wavi` wrapper that DispatchService writes)
+// path — the real `wavi` (the app's WaviCli, through the profile's `<profile>/bin/wavi` wrapper that DispatchService writes)
 // asks this app over its request folders, the confirm bar answers, children start in new worktrees, reports come back —
 // then quits (0 when every check passed). The profile's workspace.json has one project (a git repository on `main`)
 // with a Claude Code terminal session `s-lead` (the one shown, titled `Claude Code`: the notification step looks for
@@ -79,8 +79,8 @@
       var notes: [StatusNotification] = []
       hub.focused = { false }
       hub.post = { notes.append($0) }
-      guard let node = await DispatchHub.cliCommand()?.first else {
-        return [Result(check: "node and wavi-cli.js", pass: false, detail: "not found")]
+      guard let path = await LoginPath.once(), let node = AgentsInstalled.executableOnPath(path, "node") else {
+        return [Result(check: "node for the inbox listener", pass: false, detail: "not found")]
       }
       // The terminal leader's Claude inbox: every line Wavi writes there, appended to inbox.log.
       // A Unix socket path stays under 104 bytes: a short one of this run's own.

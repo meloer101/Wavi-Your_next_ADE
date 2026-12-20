@@ -62,6 +62,10 @@ targets:
       - package: WaviPackage
         product: WaviDaemon
         link: false
+      # `wavi` (PRD F21 接口), copied into Contents/MacOS by Embed WaviCli: dispatch needs no Node and no checkout.
+      - package: WaviPackage
+        product: WaviCli
+        link: false
     postBuildScripts:
       - name: Embed WaviDaemon
         basedOnDependencyAnalysis: true
@@ -86,6 +90,25 @@ targets:
           if [ "$CODE_SIGNING_ALLOWED" = YES ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
             codesign --force --options runtime --entitlements "$SRCROOT/$CODE_SIGN_ENTITLEMENTS" $OTHER_CODE_SIGN_FLAGS \
               --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$new"
+          fi
+          mv -f "$new" "$SCRIPT_OUTPUT_FILE_0"
+          ln "$SCRIPT_OUTPUT_FILE_0" "$new"
+      # The same atomic swap as the daemon's (agents may be running `wavi` while the app is rebuilt); signed without
+      # entitlements, since it only reads and writes its session's request files.
+      - name: Embed WaviCli
+        basedOnDependencyAnalysis: true
+        inputFiles:
+          - $(BUILT_PRODUCTS_DIR)/WaviCli
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/WaviCli
+          - $(DERIVED_FILE_DIR)/WaviCli.new
+        script: |
+          set -e
+          new="$SCRIPT_OUTPUT_FILE_1"
+          rm -f "$new"
+          cp "$SCRIPT_INPUT_FILE_0" "$new"
+          if [ "$CODE_SIGNING_ALLOWED" = YES ] && [ -n "$EXPANDED_CODE_SIGN_IDENTITY" ]; then
+            codesign --force --options runtime $OTHER_CODE_SIGN_FLAGS --sign "$EXPANDED_CODE_SIGN_IDENTITY" "$new"
           fi
           mv -f "$new" "$SCRIPT_OUTPUT_FILE_0"
           ln "$SCRIPT_OUTPUT_FILE_0" "$new"

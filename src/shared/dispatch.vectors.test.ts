@@ -15,6 +15,7 @@ import {
   looksLikeReport,
   parseDeliverRequest,
   parseEvery,
+  parseWaviArgv,
   parseWaviCommand,
   parseWaviResult,
   reportChannelOf,
@@ -22,6 +23,8 @@ import {
   systemPromptArgs,
   titleFor,
   turnEndEstimated,
+  WAVI_HELP,
+  WAVI_SKILL,
   waviOutput,
   isSessionIdText,
   type DispatchAgent,
@@ -282,6 +285,65 @@ const TITLES: Array<[string, string | null]> = [
   [long(90, '😀'), null]
 ]
 
+// [name, argv]: every branch of parseWaviArgv (the native `wavi`, WaviArgv.swift), plus flag spellings and stdin.
+const ARGVS: Array<[string, string[]]> = [
+  ['nothing', []],
+  ['help word', ['help']],
+  ['--help', ['ls', '--help']],
+  ['-h', ['-h']],
+  ['skill word', ['skill']],
+  ['--skill wins', ['run', 'codex', 'x', '--skill']],
+  ['run', ['run', 'dsh', 'Fix', 'the', 'bug']],
+  ['run every flag', ['run', 'claude', 'Port it', '--model', 'claude-opus-5-5', '--title=Parser port', '--base', 'snapshot', '--ui', 'gui', '--task', '#7', '--json']],
+  ['run stdin', ['run', 'codex', '-', '--title', 't']],
+  ['run no agent', ['run']],
+  ['run flag without value', ['run', 'codex', 'x', '--model']],
+  ['run unknown flag', ['run', 'codex', 'x', '--offset', '3']],
+  ['run unknown switch', ['run', 'codex', 'x', '--all']],
+  ['--=x is a flag named =x', ['run', 'codex', 'x', '--=x']],
+  ['empty value', ['run', 'codex', 'x', '--model=']],
+  ['send', ['send', 's-1', 'please', 'fix']],
+  ['send stdin', ['send', 's-1', '-']],
+  ['report', ['report', 'done']],
+  ['report stdin', ['report', '-']],
+  ['ls', ['ls']],
+  ['ls --all --json', ['ls', '--all', '--json']],
+  ['adopt', ['adopt', 's-2', 'take', 'it']],
+  ['tell', ['tell', 'pick', 'one']],
+  ['read', ['read', 's-1']],
+  ['read offset', ['read', 's-1', '--offset', '16000']],
+  ['read offset blank', ['read', 's-1', '--offset', ' ']],
+  ['read offset word', ['read', 's-1', '--offset', 'ten']],
+  ['stop', ['stop', 's-1']],
+  ['schedule every', ['schedule', 'check', 'CI', '--every', '30m']],
+  ['schedule all', ['schedule', '-', '--daily', '09:00', '--weekdays', '10:00', '--at', '14:30', '--title', 'T', '--new', 'codex']],
+  ['schedules', ['schedules']],
+  ['unschedule', ['unschedule', 'sch-1']],
+  ['task alone', ['task']],
+  ['task add', ['task', 'add', 'New', 'card', '--parent', '3', '--body', 'b']],
+  ['task add stdin title', ['task', 'add', '-']],
+  ['task add stdin body', ['task', 'add', 'Title', '--body', '-']],
+  ['task add both stdin', ['task', 'add', '-', '--body', '-']],
+  ['task update', ['task', 'update', '4', '--note', 'n', '--title', 't', '--done', '--cancel']],
+  ['task update unknown flag', ['task', 'update', '4', '--parent', '1']],
+  ['task ls', ['task', 'ls', '--all']],
+  ['task show', ['task', 'show', '#4']],
+  ['task bad', ['task', 'move', '4']],
+  ['switch on a command without it', ['task', 'show', '4', '--done', '--all']],
+  ['browser open', ['browser', 'open', '5173']],
+  ['browser plain ops', ['browser', 'snapshot']],
+  ['browser click', ['browser', 'click', 'e12']],
+  ['browser press', ['browser', 'press', 'Meta+a']],
+  ['browser type', ['browser', 'type', 'e3', 'hello', 'there']],
+  ['browser type stdin', ['browser', 'type', 'e3', '-']],
+  ['browser eval', ['browser', 'eval', 'document.title']],
+  ['browser eval stdin', ['browser', 'eval', '-']],
+  ['browser none', ['browser']],
+  ['browser bad', ['browser', 'zoom']],
+  ['unknown', ['dance']],
+  ['unknown with quotes', ['a"b']]
+]
+
 const EVERY: unknown[] = ['30m', '2h', ' 10m ', '9m', '0h', '10080m', '10081m', '168h', '169h', '1234m', '12345m', 'm', '30', '30 m', '３０m', 30, null]
 
 const REPORTS = ['[Wavi 派活报告]', '  [Wavi dispatch]', '　[Wavi', '[wavi', 'x [Wavi', '', '[Wav']
@@ -308,6 +370,9 @@ function compute() {
         ...(parsed.ok ? { responseMs: responseMsFor(parsed.command) } : {})
       }
     }),
+    parseWaviArgv: ARGVS.map(([name, argv]) => ({ name, argv, out: JSON.stringify(parseWaviArgv(argv)) })),
+    waviHelp: WAVI_HELP,
+    waviSkill: WAVI_SKILL,
     parseWaviResult: RESULTS.map(([name, raw]) => {
       // A cut inside a surrogate pair leaves a lone half, which a Swift String holds as U+FFFD.
       const result = swiftStrings(parseWaviResult(raw)) as WaviResult | null

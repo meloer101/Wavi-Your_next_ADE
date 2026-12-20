@@ -85,16 +85,16 @@ final class DispatchHub {
 
   // MARK: - Starting
 
-  /// Serves this profile's `wavi` and takes up what the workspace saved. Nothing in the preview; nothing when the CLI
-  /// script or Node cannot be found (dispatch is then off for this run).
+  /// Serves this profile's `wavi` and takes up what the workspace saved. Nothing in the preview; nothing when the app
+  /// has no WaviCli (dispatch is then off for this run).
   func start() async {
     // Launches wait for this, whatever comes of it (on success, as soon as `dispatch` is set below).
     defer { terminals.hooks.dispatchStarted() }
     guard !store.isPreview, service == nil else { return }
     // The 派活 switches come from settings.json: read before `wavi` answers anything.
     await SettingsFile.shared.load()
-    guard let command = await Self.cliCommand() else {
-      FileHandle.standardError.write(Data("[dispatch] no wavi CLI (node and out/main/wavi-cli.js): off\n".utf8))
+    guard let command = Self.cliCommand() else {
+      FileHandle.standardError.write(Data("[dispatch] no WaviCli next to the app's executable: off\n".utf8))
       return
     }
     let options = DispatchService<DispatchOwner>.Options(
@@ -141,8 +141,6 @@ final class DispatchHub {
     syncAsks()
   }
 
-  /// `node <repo>/out/main/wavi-cli.js`: `-WaviCliScript <path>`, else the checkout this app was built from (the
-  /// TS CLI, built by `npx electron-vite build`); Node from the user's login shell.
   /// pty/index.ts `dispatchLaunchFor` + `leaderArgsFor`: a dispatched child gets no system prompt (its brief says
   /// it); a task card's leader gets its own flags; nil when neither adds anything.
   private func launchExtra(_ id: String, agent: CliAgent, gui: Bool) -> DispatchExtra? {
@@ -156,18 +154,12 @@ final class DispatchHub {
       env: launch?.env ?? [:], pathPrefix: launch?.pathPrefix, extraArgs: leaderArgs + (launch?.extraArgs ?? []))
   }
 
-  static func cliCommand() async -> [String]? {
-    var scripts: [String] = []
-    #if DEBUG
-      if let given = UserDefaults.standard.string(forKey: "WaviCliScript") { scripts.append(given) }
-    #endif
-    let checkout = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-      .deletingLastPathComponent().deletingLastPathComponent()
-    scripts.append(checkout.appendingPathComponent("out/main/wavi-cli.js").path)
-    guard let script = scripts.first(where: { FileManager.default.fileExists(atPath: $0) }),
-      let path = await LoginPath.once(), let node = AgentsInstalled.executableOnPath(path, "node")
-    else { return nil }
-    return [node, script]
+  /// `wavi`: WaviCli, shipped next to the app's own executable (Embed WaviCli in mac/project.yml), so dispatch works
+  /// in any copy of the app, with no Node and no checkout.
+  static func cliCommand() -> [String]? {
+    guard let dir = Bundle.main.executableURL?.deletingLastPathComponent() else { return nil }
+    let cli = dir.appendingPathComponent("WaviCli").path
+    return FileManager.default.isExecutableFile(atPath: cli) ? [cli] : nil
   }
 
   /// Requests, queues and held messages the workspace saved: what is due goes out, the rest waits for its time again.

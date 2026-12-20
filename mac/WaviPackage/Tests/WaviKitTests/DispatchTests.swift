@@ -46,7 +46,16 @@ private struct DispatchVectors: Decodable, Sendable {
     let text: String
     let out: Bool
   }
+  struct Argv: Decodable, Sendable, CustomTestStringConvertible {
+    let name: String
+    let argv: [String]
+    let out: String
+    var testDescription: String { name }
+  }
   let parseWaviCommand: [Raw]
+  let parseWaviArgv: [Argv]
+  let waviHelp: String
+  let waviSkill: String
   let parseWaviResult: [Raw]
   let parseDeliverRequest: [Raw]
   let agents: [Agent]
@@ -72,6 +81,41 @@ private func parseWaviCommand(_ vector: DispatchVectors.Raw) {
     }
   #expect(json.stringify() == expand(vector.out))
   if case .ok(let command) = parsed { #expect(command.responseMs == vector.responseMs) }
+}
+
+/// `wavi`'s argv as the TS `WaviArgv` union, `{ kind, … }`.
+@Test(arguments: vectors.parseWaviArgv)
+private func parseWaviArgv(_ vector: DispatchVectors.Argv) {
+  let json: OrderedJSON =
+    switch WaviArgv.parse(vector.argv) {
+    case .command(let command, let asJSON):
+      .fields([("kind", .string("command")), ("command", command), ("json", .bool(asJSON))])
+    case .commandStdin(let command, let field, let asJSON):
+      .fields([
+        ("kind", .string("command-stdin")), ("command", command), ("field", .string(field)), ("json", .bool(asJSON)),
+      ])
+    case .skill: .fields([("kind", .string("skill"))])
+    case .help: .fields([("kind", .string("help"))])
+    case .error(let error): .fields([("kind", .string("error")), ("error", .string(error))])
+    }
+  #expect(json.stringify() == JSONValue.expand(vector.out))
+}
+
+@Test func waviTexts() {
+  #expect(WaviArgv.helpText == vectors.waviHelp)
+  #expect(WaviArgv.skillText == vectors.waviSkill)
+}
+
+@Test func withStdin() {
+  let run = OrderedJSON.fields([("name", .string("run")), ("agent", .string("codex"))])
+  #expect(
+    WaviArgv.withStdin(run, field: "task", text: "a\nb").stringify() == #"{"name":"run","agent":"codex","task":"a\nb"}"#)
+  let type = OrderedJSON.fields([
+    ("name", .string("browser")), ("op", .fields([("do", .string("type")), ("ref", .string("e3"))])),
+  ])
+  #expect(
+    WaviArgv.withStdin(type, field: "text", text: "hi").stringify()
+      == #"{"name":"browser","op":{"do":"type","ref":"e3","text":"hi"}}"#)
 }
 
 @Test(arguments: vectors.parseWaviResult)

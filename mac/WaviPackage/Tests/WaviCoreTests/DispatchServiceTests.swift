@@ -474,10 +474,10 @@ private func recordedArgs(_ dir: String) -> [String] {
     #expect(sent.all.map(\.sessionId) == ["s1"])
   }
 
-  /// The real `wavi` CLI (out/main/wavi-cli.js run by Node) against this server: set WAVI_TEST_NODE and
-  /// WAVI_TEST_CLI_JS to run it (it needs a built CLI, which `npm run check` does not make).
+  /// The real `wavi` (WaviCli) against this server: set WAVI_TEST_CLI to a built one (`swift build --product WaviCli`
+  /// in mac/WaviPackage prints its folder with `--show-bin-path`) to run it.
   @Test(
-    .enabled(if: ProcessInfo.processInfo.environment["WAVI_TEST_CLI_JS"] != nil),
+    .enabled(if: ProcessInfo.processInfo.environment["WAVI_TEST_CLI"] != nil),
     arguments: [
       (["task", "ls", "--all"], 0, "#1 Write docs\n"),
       (["run", "nope", "x"], 1, "[invalid_request] Unknown agent \"nope\". One of: "),
@@ -492,8 +492,8 @@ private func recordedArgs(_ dir: String) -> [String] {
     defer { svc.stop() }
     let launch = try #require(svc.launch(sessionId: "s1", agent: .codex, child: true))
     let process = Process()
-    process.executableURL = URL(fileURLWithPath: env["WAVI_TEST_NODE"] ?? "/usr/local/bin/node")
-    process.arguments = [env["WAVI_TEST_CLI_JS"]!] + args
+    process.executableURL = URL(fileURLWithPath: env["WAVI_TEST_CLI"]!)
+    process.arguments = args
     process.environment = [
       "WAVI_DIR": launch.env["WAVI_DIR"]!, "WAVI_TOKEN": launch.env["WAVI_TOKEN"]!, "PATH": "/usr/bin:/bin",
     ]

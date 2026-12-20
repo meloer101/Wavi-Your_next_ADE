@@ -2,7 +2,7 @@
 // The native Mac app's code below the interface (PRD §6.21). The dependency direction is these target dependencies and
 // nothing else: WaviKit (pure logic) ← WaviCore (system work) ← the WaviMac app (mac/project.yml); WaviCore also depends
 // on the iPhone app's local Ristretto255 package (the PAKE group, one copy of libsodium's sources for both apps);
-// WaviDaemon (the PTY daemon) depends on WaviKit only. Do not add other edges.
+// WaviDaemon (the PTY daemon) and WaviCli (the `wavi` command agents run) depend on WaviKit only. Do not add other edges.
 //
 // Tests run through Xcode's build system (`xcodebuild test -scheme WaviPackage-Package`, `npm run check:mac`): plain
 // `swift test` copies WaviKit's String Catalog without compiling it, so the English vectors would see the Chinese keys.
@@ -24,6 +24,7 @@ let package = Package(
     .library(name: "WaviKit", targets: ["WaviKit"]),
     .library(name: "WaviCore", targets: ["WaviCore"]),
     .executable(name: "WaviDaemon", targets: ["WaviDaemon"]),
+    .executable(name: "WaviCli", targets: ["WaviCli"]),
   ],
   dependencies: [.package(path: "../../ios/Packages/Ristretto255")],
   targets: [
@@ -39,6 +40,8 @@ let package = Package(
       swiftSettings: ghosttyVtHeaders,
       linkerSettings: [.unsafeFlags(["-L" + ghosttyVt + "/lib"])]
     ),
+    // `wavi`, embedded in the app next to the daemon (mac/project.yml), so dispatch needs no Node and no checkout.
+    .executableTarget(name: "WaviCli", dependencies: ["WaviKit"]),
     .testTarget(name: "WaviKitTests", dependencies: ["WaviKit"], resources: [.copy("Vectors")]),
     .testTarget(name: "WaviCoreTests", dependencies: ["WaviCore"], resources: [.copy("Samples")]),
     .testTarget(name: "WaviDaemonTests", dependencies: ["WaviDaemon"], swiftSettings: ghosttyVtHeaders),
