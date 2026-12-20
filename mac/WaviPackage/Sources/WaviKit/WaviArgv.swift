@@ -51,14 +51,16 @@ public enum WaviArgv: Hashable, Sendable {
       }
       i += 1
     }
-    guard let name = words.first, name != "help" else { return .help }
+    guard let name = words.first, !name.isEmpty, name != "help" else { return .help }
     if name == "skill" { return .skill }
     let rest = Array(words.dropFirst())
     let key = name == "task" && !rest.isEmpty ? "task \(rest[0])" : name
     let allowed = flagNames[key] ?? []
-    // A flag with no name (`--=x`) is never reported: the TS `find` returns "", which reads as none.
-    if let unknown = flags.keys.first(where: { !$0.isEmpty && !allowed.contains($0) })
-      ?? switches.sorted(by: { switchOrder($0, $1, argv) }).first(where: { !(switchNames[key] ?? []).contains($0) })
+    // A flag with no name (`--=x`) ends the check without an error: the TS `find` returns "", which `??` keeps and
+    // `if` reads as none.
+    if let unknown = flags.keys.first(where: { !allowed.contains($0) })
+      ?? switches.sorted(by: { switchOrder($0, $1, argv) }).first(where: { !(switchNames[key] ?? []).contains($0) }),
+      !unknown.isEmpty
     {
       return .error("wavi \(key) has no --\(unknown). Run wavi --skill.")
     }
@@ -88,7 +90,8 @@ public enum WaviArgv: Hashable, Sendable {
     case "read":
       return .command(
         object([
-          ("name", .string(name)), ("id", str(rest.first)), ("offset", flag("offset").map { .number(jsNumber($0)) }),
+          ("name", .string(name)), ("id", str(rest.first)),
+          ("offset", flag("offset").map { .number(JSNumber.parse($0)) }),
         ]), json: json)
     case "stop", "unschedule":
       return .command(object([("name", .string(name)), ("id", str(rest.first))]), json: json)
@@ -159,10 +162,12 @@ public enum WaviArgv: Hashable, Sendable {
       .commandStdin(
         object([("name", .string("browser")), ("op", object([("do", str(sub))] + fields))]), field: field, json: json)
     }
-    // A flag or switch the subcommand does not take: the flags first, then the switches as given.
+    // A flag or switch the subcommand does not take: the flags first, then the switches as given; a flag with no
+    // name ends the check (as above).
     let takes = browserFlags[sub ?? ""] ?? []
     if let given = flags.keys.first(where: { !takes.contains($0) })
-      ?? switches.sorted(by: { switchOrder($0, $1, argv) }).first(where: { !takes.contains($0) })
+      ?? switches.sorted(by: { switchOrder($0, $1, argv) }).first(where: { !takes.contains($0) }),
+      !given.isEmpty
     {
       return .error("wavi browser \(sub ?? "") has no --\(given). Run wavi --skill.")
     }
@@ -180,7 +185,7 @@ public enum WaviArgv: Hashable, Sendable {
       if flag("url") != nil && switches.contains("gone") {
         return .error("wavi browser wait takes --gone or --url, not both.")
       }
-      let timeout = flag("timeout").map { OrderedJSON.number(jsNumber($0)) }
+      let timeout = flag("timeout").map { OrderedJSON.number(JSNumber.parse($0)) }
       if let url = flag("url") { return op([("for", .string("url")), ("value", .string(url)), ("timeout", timeout)]) }
       return op([
         ("for", .string(switches.contains("gone") ? "gone" : "text")), ("value", joined(args)), ("timeout", timeout),
@@ -253,14 +258,6 @@ public enum WaviArgv: Hashable, Sendable {
 
   /// An object of the fields that have a value (`undefined` is left out by JSON.stringify).
   private static func object(_ fields: [(String, OrderedJSON?)]) -> OrderedJSON { .fields(fields) }
-
-  /// `Number(text)`: blank is 0, anything else not a decimal number is NaN (which JSON writes as null).
-  static func jsNumber(_ text: String) -> Double {
-    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-    if trimmed.isEmpty { return 0 }
-    guard trimmed.allSatisfy({ "0123456789.eE+-".contains($0) }), let value = Double(trimmed) else { return .nan }
-    return value
-  }
 
   // MARK: - Texts
 
@@ -371,6 +368,4 @@ public enum WaviArgv: Hashable, Sendable {
     - Your sessions put their questions in their reply and end the turn, so a question reaches you with the report: answer it with `wavi send`. A permission prompt or a question in a session's own terminal is the user's; no wavi command answers it.
     - `wavi tell "<what the user should decide>"` puts one decision in front of the user: it shows on your session until they answer in your terminal. Then end your turn. Decide everything else yourself.
     """#
-
-  private static let agentIds = CliAgent.allCases.map(\.rawValue).joined(separator: ", ")
 }
