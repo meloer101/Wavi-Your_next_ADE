@@ -1055,7 +1055,7 @@ final class WorkspaceStore {
     return status
   }
 
-  static func makeId(_ prefix: String) -> String { "\(prefix)-\(UUID().uuidString.lowercased().prefix(8))" }
+  static func makeId(_ prefix: String) -> String { EntityId.make(prefix) }
 
   /// A new session's title: the agent's name, 终端 for a shell (workspace-model.ts DEFAULT_SESSION_TITLE).
   static func defaultTitle(_ kind: AgentKind) -> String {

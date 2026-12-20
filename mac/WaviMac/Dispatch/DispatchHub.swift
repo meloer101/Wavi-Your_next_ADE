@@ -43,8 +43,6 @@ final class DispatchHub {
   @ObservationIgnored let clock: HubClock
   @ObservationIgnored lazy var engine: DispatchEngine = makeEngine()
 
-  typealias Place = DispatchPlace
-
   init(store: WorkspaceStore, terminals: Terminals, guis: GuiSessions) {
     self.store = store
     self.terminals = terminals
@@ -234,19 +232,12 @@ final class DispatchHub {
     engine.handoffEnded(sessionId: handoff.session, text: handoff.text, continued: continued)
   }
 
-  static func handoffMessage(_ text: String, continued: Bool) -> String {
-    DispatchEngine.handoffMessage(text, continued: continued)
-  }
-
-  static func noSubCard(_ child: String) -> String { DispatchEngine.noSubCard(child) }
-
   // MARK: - Reports (reports.ts)
 
   private func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) {
-    var hadHandoff = false
-    if case .event(.promptSubmit) = signal, engine.handoffs[id] != nil { hadHandoff = true }
-    engine.changed(id, previous, next, signal)
-    if hadHandoff { BrowserPages.shared.dropHandoffs(sessions: [id]) }
+    if engine.changed(id, previous, next, signal) {
+      BrowserPages.shared.dropHandoffs(sessions: [id])
+    }
   }
 
   /// The user answered the bar under a dispatcher (开始 / 拒绝 / ⌘↵): every request it shows.

@@ -168,7 +168,7 @@ extension DispatchEngine {
       takenFolders: (info.takenFolders + waiting.map(\.request.folder)
         + worktrees.map { ($0.path as NSString).lastPathComponent }).filter { !$0.isEmpty },
       prepare: info.includeCount > 0 || info.hasSetup)
-    let childId = Self.newChildId()
+    let childId = EntityId.make("s")
     let modelText = model.map { " · \($0)" } ?? ""
     let note = childUi.note.map { " \($0)" } ?? ""
     let what = "\(agent.rawValue)\(modelText), \(Self.whereText(plan))"
@@ -214,8 +214,6 @@ extension DispatchEngine {
     (plan.branch.isEmpty ? "a read-only snapshot of your working tree" : "branch \(plan.branch)")
       + (plan.item.gui ? ", shown as a chat" : "")
   }
-
-  static func newChildId() -> String { "s-\(UUID().uuidString.lowercased().prefix(8))" }
 
   /// A request waits for 开始 under the dispatcher (10 minutes), with a notification when Wavi is not in front.
   private func hold(_ pending: PendingStart, _ caller: DispatchPlace) {

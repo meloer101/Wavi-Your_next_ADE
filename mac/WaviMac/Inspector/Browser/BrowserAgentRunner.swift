@@ -209,6 +209,7 @@ final class BrowserAgentRunner {
   /// The tab's live page after a wait, refused when the load ended on a web site (a redirect from a local page
   /// moves to the shared data store's view, `cross`): nothing of that page goes back to the agent.
   private func stillLocal(_ page: BrowserPage) throws -> BrowserPage {
+    try closedTab(page)
     let live = pages.livePage(tab: page.tab) ?? page
     for url in [pages.url(tab: page.tab), live.webView.url?.absoluteString ?? ""]
     where !url.isEmpty && BrowserRules.pageScope(url) != .local {
@@ -239,9 +240,7 @@ final class BrowserAgentRunner {
   // MARK: - snapshot
 
   private func snapshot(_ page: BrowserPage, deadline: Double) async throws -> WaviResult {
-    let raw = try await PageCall.script(
-      page.webView, BrowserScripts.snapshot, world: BrowserScripts.world, ms: left(deadline)
-    ).value
+    let raw = try await script(page, BrowserScripts.snapshot, deadline: deadline)
     _ = try stillLocal(page)
     let json = (raw as? String).flatMap { try? JSONDecoder().decode(JSONValue.self, from: Data($0.utf8)) }
     var items: [JSONValue] = []
@@ -291,24 +290,50 @@ final class BrowserAgentRunner {
   private func act(_ page: BrowserPage, _ source: String, _ arguments: [String: Any], deadline: Double) async throws
     -> [String: Any]?
   {
+    let pages = pages
     do {
       let raw = try await PageCall.script(
         page.webView, source, arguments, world: BrowserScripts.world, ms: left(deadline),
-        stop: { page.pendingDialog != nil }
+        stop: { page.pendingDialog != nil || !pages.hasTab(page.tab) }
       ).value
       return raw as? [String: Any] ?? [:]
     } catch is PageCall.Stopped {
+      try closedTab(page)
       return nil
     }
+  }
+
+  /// A script that runs none of the page's handlers: it ends at once when the page opens a dialog (which holds the
+  /// page's script thread, PRD v1.364 ⑥) or the user closes the tab, with what happened, instead of at the deadline.
+  private func script(_ page: BrowserPage, _ source: String, _ arguments: [String: Any] = [:], deadline: Double)
+    async throws -> Any?
+  {
+    let pages = pages
+    do {
+      return try await PageCall.script(
+        page.webView, source, arguments, world: BrowserScripts.world, ms: left(deadline),
+        stop: { page.pendingDialog != nil || !pages.hasTab(page.tab) }
+      ).value
+    } catch is PageCall.Stopped {
+      try closedTab(page)
+      // The dialog that stopped it was answered before this ran: nothing of the script's answer came back.
+      guard let dialog = page.pendingDialog else {
+        throw Refusal("A dialog opened and closed while the command ran; nothing came back. Run it again.")
+      }
+      throw Refusal(BrowserAgent.dialogOpen(dialog.kind, dialog.message), .failed)
+    }
+  }
+
+  /// Refused once the user closed the agent's tab: nothing more is done on its page.
+  private func closedTab(_ page: BrowserPage) throws {
+    if !pages.hasTab(page.tab) { throw Refusal(BrowserAgent.tabClosed, .notFound) }
   }
 
   /// The centre of `ref` in the viewport (scrolled into view first), refused when it has no size or a frame of
   /// another site covers it. The page must be parked (or on screen) already.
   private func point(_ page: BrowserPage, _ ref: String, deadline: Double) async throws -> CGPoint {
     let id = try node(page, ref)
-    let raw = try await PageCall.script(
-      page.webView, BrowserScripts.box, ["id": id], world: BrowserScripts.world, ms: left(deadline)
-    ).value
+    let raw = try await script(page, BrowserScripts.box, ["id": id], deadline: deadline)
     let box = raw as? [String: Any] ?? [:]
     if box["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
     if Self.foreign(box["frame"]) { throw Refusal(Self.foreignFrame(ref), .notAllowed) }
@@ -339,9 +364,7 @@ final class BrowserAgentRunner {
     }
     let release = await pages.park(page)
     defer { release() }
-    let frame = try await PageCall.script(
-      page.webView, BrowserScripts.focusedFrame, world: BrowserScripts.world, ms: left(deadline)
-    ).value
+    let frame = try await script(page, BrowserScripts.focusedFrame, deadline: deadline)
     if Self.foreign(frame) {
       throw Refusal(
         "The keyboard is in a frame from another site; Wavi only presses keys on pages of this machine.", .notAllowed)
@@ -382,9 +405,7 @@ final class BrowserAgentRunner {
     -> WaviResult
   {
     let id = try node(page, ref)
-    let read = try await PageCall.script(
-      page.webView, BrowserScripts.select, ["id": id, "index": -1], world: BrowserScripts.world, ms: left(deadline)
-    ).value
+    let read = try await script(page, BrowserScripts.select, ["id": id, "index": -1], deadline: deadline)
     let options = read as? [String: Any] ?? [:]
     if options["missing"] != nil { throw Refusal(BrowserAgent.stale(ref), .notFound) }
     if options["notSelect"] != nil { throw Refusal("\(ref) is not a select; click it and pick the option instead.") }
@@ -462,9 +483,10 @@ final class BrowserAgentRunner {
       if kind == .url {
         found = live.webView.url?.absoluteString.contains(value) ?? false
       } else if !live.webView.isLoading {
+        let pages = pages
         let raw = try? await PageCall.script(
           live.webView, BrowserScripts.hasText, ["text": value], world: BrowserScripts.world,
-          ms: max(0, min(1000, left(deadline)))
+          ms: max(0, min(1000, left(deadline))), stop: { live.pendingDialog != nil || !pages.hasTab(live.tab) }
         ).value
         found = (raw as? Bool).map { kind == .text ? $0 : !$0 }
       }
@@ -692,7 +714,8 @@ final class BrowserAgentRunner {
     // dropped.
     let outcome: Outcome
     do {
-      let stop: @MainActor @Sendable () -> Bool = { page.pendingDialog != nil }
+      let pages = pages
+      let stop: @MainActor @Sendable () -> Bool = { page.pendingDialog != nil || !pages.hasTab(page.tab) }
       outcome = try await PageCall.bounded(limit, stop: stop) { () -> Outcome in
         do {
           let raw = try await view.callAsyncJavaScript(
@@ -706,6 +729,7 @@ final class BrowserAgentRunner {
         }
       }
     } catch is PageCall.Stopped {
+      if !pages.hasTab(page.tab) { return .fail(.notFound, BrowserAgent.tabClosed) }
       return .fail(.failed, withDialog(page, "The script is waiting on the dialog; its answer is dropped."))
     } catch {
       outcome = .late
@@ -713,7 +737,7 @@ final class BrowserAgentRunner {
     switch outcome {
     case .value(let shown): return .ok(BrowserAgent.withNote(shown))
     case .threw(let threw): return .fail(.failed, BrowserAgent.withNote("The script threw: \(threw)"))
-    case .blocked: return await evaluateDirectly(view, js, ms: max(0, limit - 200))
+    case .blocked: return await evaluateDirectly(page, js, ms: max(0, limit - 200))
     case .late:
       let seconds = Int((Double(limit) / 1000).rounded())
       return .fail(.failed, "The script did not finish in \(seconds) s; Wavi stopped waiting for it.")
@@ -722,12 +746,18 @@ final class BrowserAgentRunner {
 
   /// The page's Content-Security-Policy refuses `eval` (nothing ran): the script as WebKit runs an app's script, its
   /// completion value without awaiting it.
-  private func evaluateDirectly(_ view: WKWebView, _ js: String, ms: Int) async -> WaviResult {
+  private func evaluateDirectly(_ page: BrowserPage, _ js: String, ms: Int) async -> WaviResult {
+    let view = page.webView
+    let pages = pages
     do {
-      let shown = try await PageCall.bounded(ms) {
+      let stop: @MainActor @Sendable () -> Bool = { page.pendingDialog != nil || !pages.hasTab(page.tab) }
+      let shown = try await PageCall.bounded(ms, stop: stop) {
         Self.show(try await view.evaluateJavaScript(js, in: nil, contentWorld: .page))
       }
       return .ok(BrowserAgent.withNote(shown))
+    } catch is PageCall.Stopped {
+      if !pages.hasTab(page.tab) { return .fail(.notFound, BrowserAgent.tabClosed) }
+      return .fail(.failed, withDialog(page, "The script is waiting on the dialog; its answer is dropped."))
     } catch let late as PageCall.TimedOut {
       return .fail(.failed, Self.stuck(late.ms))
     } catch {

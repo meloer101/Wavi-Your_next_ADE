@@ -6,17 +6,25 @@ import WaviKit
 extension DispatchEngine {
   // MARK: - Reports (reports.ts)
 
-  public func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) {
+  /// Returns whether a browser handoff of this session ended (so the app drops its card).
+  @discardableResult
+  public func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) -> Bool {
     if case .event(.stop(let message, _)) = signal, let message, !message.isEmpty { messages[id] = message }
     if case .event(.promptSubmit) = signal, tells[id] != nil { tells[id] = nil }
-    if case .event(.promptSubmit) = signal, handoffs[id] != nil { handoffs[id] = nil }
+    // A handoff ends with the user's own message, not with one Wavi put in (a report, a tell's answer: `[Wavi…`).
+    var handoffEnded = false
+    if case .event(.promptSubmit(let prompt)) = signal, handoffs[id] != nil, !prompt.hasPrefix("[Wavi") {
+      handoffs[id] = nil
+      handoffEnded = true
+    }
     if next.phase == .exited, previous.phase != .exited { dropConfirms(of: id) }
     guard let session = directory.session(id), session.dispatchedBy != nil,
       let event = Dispatch.childEvent(prev: Self.view(previous), next: Self.view(next))
-    else { return }
+    else { return handoffEnded }
     // Its turn ended after it reported itself: the report said it all.
-    if reported.remove(id) != nil, event == .done { return }
+    if reported.remove(id) != nil, event == .done { return handoffEnded }
     queueReport(session, event)
+    return handoffEnded
   }
 
   private static func view(_ state: SessionState) -> ChildView {

@@ -9,8 +9,20 @@ import WaviKit
 @MainActor
 private final class FakeClock: DispatchClock {
   var current: Double = 1_000
+  /// False holds sleeps until the test flips it or the timer task is cancelled.
+  var autoAdvance = true
   var now: Double { current }
+
   func sleep(milliseconds: Int) async {
+    if autoAdvance {
+      current += Double(milliseconds)
+      await Task.yield()
+      return
+    }
+    while !Task.isCancelled && !autoAdvance {
+      try? await Task.sleep(for: .milliseconds(2))
+    }
+    guard !Task.isCancelled else { return }
     current += Double(milliseconds)
     await Task.yield()
   }
@@ -338,5 +350,82 @@ private let info = NewSessionInfo(
     #expect(text.contains("Also keep the old route."))
     #expect(h.deliverer.submitted.count == 1)
     #expect(h.deliverer.submitted.first?.2 == false)
+  }
+
+  @Test @MainActor func handoffEndsOnlyOnTheUsersPrompt() {
+    let h = Harness(oneSession)
+    let state = SessionState(
+      kind: .agent(.claude), now: 1_000, options: .init(status: .idle, phase: .ready))
+    h.engine.handoffBegan(sessionId: "s-lead", text: "Sign in")
+
+    let kept = h.engine.changed(
+      "s-lead", state, state, .event(.promptSubmit(prompt: "[Wavi dispatch report] a child finished")))
+    #expect(!kept)
+    #expect(h.engine.handoffs["s-lead"] == "Sign in")
+
+    let cleared = h.engine.changed("s-lead", state, state, .event(.promptSubmit(prompt: "done, go on")))
+    #expect(cleared)
+    #expect(h.engine.handoffs["s-lead"] == nil)
+  }
+
+  @Test @MainActor func tellIsClearedByAPromptSubmit() async {
+    let h = Harness(oneSession)
+    if var file = h.directory.file {
+      file.leaderSessions["p1"] = "s-lead"
+      h.directory.file = file
+    }
+    let state = SessionState(
+      kind: .agent(.claude), now: 1_000, options: .init(status: .idle, phase: .ready))
+
+    let told = await h.engine.answer(h.request("s-lead", .tell(text: "Keep the old cookie?")))
+    #expect(told.isOk)
+    #expect(h.engine.tells["s-lead"] == "Keep the old cookie?")
+    #expect(h.approver.notifications.contains { $0.title == "「Lead」要你决定" })
+
+    _ = h.engine.changed("s-lead", state, state, .event(.promptSubmit(prompt: "keep it")))
+    #expect(h.engine.tells["s-lead"] == nil)
+  }
+
+  @Test @MainActor func confirmIsDeclinedWithoutStartingAndTellsTheDispatcher() async throws {
+    let h = Harness(oneSession)
+    h.starter.info = info
+    h.clock.autoAdvance = false
+
+    let result = await h.engine.answer(
+      h.request(
+        "s-lead",
+        .run(agent: .claude, task: "Wait for me", title: "Wait", model: nil, base: .head, ui: nil, card: nil)))
+    #expect(result.isOk)
+    #expect(result.output.contains("waits for the user's 开始"))
+    let pending = try #require(h.engine.confirms.first)
+    #expect(pending.parentId == "s-lead")
+    #expect(h.starter.children.isEmpty)
+
+    h.engine.decide(parent: "s-lead", go: false)
+    #expect(h.engine.confirms.isEmpty)
+    #expect(h.starter.children.isEmpty)
+    #expect(await h.waitUntil { h.deliverer.channelCalls.count == 1 })
+    let text = try #require(h.deliverer.channelCalls.first?["text"]?.string)
+    #expect(text.contains("用户拒绝了这些会话"))
+  }
+
+  @Test @MainActor func confirmTimesOutThroughTheClock() async throws {
+    let h = Harness(oneSession)
+    h.starter.info = info
+    h.clock.autoAdvance = false
+
+    let result = await h.engine.answer(
+      h.request(
+        "s-lead",
+        .run(agent: .claude, task: "Wait for me", title: "Wait", model: nil, base: .head, ui: nil, card: nil)))
+    #expect(result.isOk)
+    #expect(h.engine.confirms.count == 1)
+    #expect(h.starter.children.isEmpty)
+
+    h.clock.autoAdvance = true
+    #expect(await h.waitUntil { h.engine.confirms.isEmpty && h.deliverer.channelCalls.count == 1 })
+    #expect(h.starter.children.isEmpty)
+    let text = try #require(h.deliverer.channelCalls.first?["text"]?.string)
+    #expect(text.contains("用户 10 分钟内没有回答"))
   }
 }

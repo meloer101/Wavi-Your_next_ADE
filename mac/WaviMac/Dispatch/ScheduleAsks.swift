@@ -13,7 +13,7 @@ extension DispatchHub {
   static var agentSchedulesOn: Bool { SettingsFile.shared.settings.schedules.agents }
 
   func scheduleRequest(
-    _ caller: Place, _ request: DispatchRequest, text: String, when: WaviWhen, title: String?, agent: CliAgent?
+    _ caller: DispatchPlace, _ request: DispatchRequest, text: String, when: WaviWhen, title: String?, agent: CliAgent?
   ) async -> WaviResult {
     var repo: ScheduleRequests.RepoInfo?
     if agent != nil, Self.agentSchedulesOn {
@@ -38,7 +38,7 @@ extension DispatchHub {
     }
   }
 
-  func unschedule(_ caller: Place, id: String) async -> WaviResult {
+  func unschedule(_ caller: DispatchPlace, id: String) async -> WaviResult {
     guard let service = automation?.scheduleService else {
       return .fail(.notFound, "No scheduled task of yours has that id (wavi schedules lists them).")
     }
@@ -74,7 +74,7 @@ extension DispatchHub {
   }
 
   /// The tasks a session made, as the service has them now (`wavi schedules`).
-  func schedulesList(_ caller: Place) async -> WaviResult {
+  func schedulesList(_ caller: DispatchPlace) async -> WaviResult {
     let all = await automation?.scheduleService.list() ?? []
     return ScheduleRequests.list(all, sessionId: caller.session.id, zone: .current, lang: lang)
   }
