@@ -409,6 +409,17 @@ const ARGVS: Array<[string, string[]]> = [
   ['browser switch then flag order', ['browser', 'device', 'desktop', '--landscape', '--url', 'x']],
   ['browser flag elsewhere', ['run', 'claude', 't', '--full', 'x']],
   ['browser switch before browser', ['--landscape', 'browser', 'device', 'desktop']],
+  // Edges where TS semantics are easy to miss: a flag with no name ends the unknown-flag check, an empty command is help,
+  // numbers read as JavaScript's Number().
+  ['empty flag name then unknown flag', ['ls', '--=x', '--bogus=1']],
+  ['empty flag name then wrong switch', ['ls', '--=x', '--done']],
+  ['browser empty flag name', ['browser', 'snapshot', '--=x']],
+  ['empty command', ['']],
+  ['offset hex', ['read', 's1', '--offset', '0x10']],
+  ['timeout binary', ['browser', 'wait', 'x', '--timeout', '0b11']],
+  ['offset next-line space', ['read', 's1', '--offset', '\u00855']],
+  ['offset BOM', ['read', 's1', '--offset', '\ufeff5']],
+  ['repeated flag', ['run', 'claude', 't', '--model', 'a', '--model', 'b']],
   ['unknown', ['dance']],
   ['unknown with quotes', ['a"b']]
 ]

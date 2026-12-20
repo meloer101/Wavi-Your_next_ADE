@@ -2017,6 +2017,94 @@
       "out": "{\"kind\":\"error\",\"error\":\"wavi device has no --landscape. Run wavi --skill.\"}"
     },
     {
+      "name": "empty flag name then unknown flag",
+      "argv": [
+        "ls",
+        "--=x",
+        "--bogus=1"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"ls\"},\"json\":false}"
+    },
+    {
+      "name": "empty flag name then wrong switch",
+      "argv": [
+        "ls",
+        "--=x",
+        "--done"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"ls\"},\"json\":false}"
+    },
+    {
+      "name": "browser empty flag name",
+      "argv": [
+        "browser",
+        "snapshot",
+        "--=x"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"snapshot\"}},\"json\":false}"
+    },
+    {
+      "name": "empty command",
+      "argv": [
+        ""
+      ],
+      "out": "{\"kind\":\"help\"}"
+    },
+    {
+      "name": "offset hex",
+      "argv": [
+        "read",
+        "s1",
+        "--offset",
+        "0x10"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"read\",\"id\":\"s1\",\"offset\":16},\"json\":false}"
+    },
+    {
+      "name": "timeout binary",
+      "argv": [
+        "browser",
+        "wait",
+        "x",
+        "--timeout",
+        "0b11"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"browser\",\"op\":{\"do\":\"wait\",\"for\":\"text\",\"value\":\"x\",\"timeout\":3}},\"json\":false}"
+    },
+    {
+      "name": "offset next-line space",
+      "argv": [
+        "read",
+        "s1",
+        "--offset",
+        "5"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"read\",\"id\":\"s1\",\"offset\":null},\"json\":false}"
+    },
+    {
+      "name": "offset BOM",
+      "argv": [
+        "read",
+        "s1",
+        "--offset",
+        "﻿5"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"read\",\"id\":\"s1\",\"offset\":5},\"json\":false}"
+    },
+    {
+      "name": "repeated flag",
+      "argv": [
+        "run",
+        "claude",
+        "t",
+        "--model",
+        "a",
+        "--model",
+        "b"
+      ],
+      "out": "{\"kind\":\"command\",\"command\":{\"name\":\"run\",\"agent\":\"claude\",\"model\":\"b\",\"task\":\"t\"},\"json\":false}"
+    },
+    {
       "name": "unknown",
       "argv": [
         "dance"
