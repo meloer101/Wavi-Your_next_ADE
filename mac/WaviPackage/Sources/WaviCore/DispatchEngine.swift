@@ -79,7 +79,6 @@ public struct DispatchChildStart {
   public var launch: AgentLaunchOptions
   public var gui: Bool
   public var callerId: String
-  public var callId: String
   public var title: String
   public var task: String
   /// A `wavi run` without `--task` gets a card under its caller's.
@@ -87,7 +86,7 @@ public struct DispatchChildStart {
 
   public init(
     id: String, project: String, path: String, branch: String, base: String?, make: JSONValue,
-    fields: [(String, OrderedJSON)], launch: AgentLaunchOptions, gui: Bool, callerId: String, callId: String,
+    fields: [(String, OrderedJSON)], launch: AgentLaunchOptions, gui: Bool, callerId: String,
     title: String, task: String, addSubCard: Bool
   ) {
     self.id = id
@@ -100,7 +99,6 @@ public struct DispatchChildStart {
     self.launch = launch
     self.gui = gui
     self.callerId = callerId
-    self.callId = callId
     self.title = title
     self.task = task
     self.addSubCard = addSubCard

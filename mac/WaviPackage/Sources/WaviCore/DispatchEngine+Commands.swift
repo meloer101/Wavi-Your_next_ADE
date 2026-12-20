@@ -328,7 +328,7 @@ extension DispatchEngine {
       make: make, fields: fields,
       launch: AgentLaunchOptions(
         model: plan.item.model, permission: ui == .cli ? permission : nil, initialPrompt: brief),
-      gui: ui == .gui, callerId: caller.session.id, callId: callId, title: plan.item.title, task: plan.item.task,
+      gui: ui == .gui, callerId: caller.session.id, title: plan.item.title, task: plan.item.task,
       addSubCard: card == nil)
     let callerId = caller.session.id
     let added = starter.addChild(child) { [weak self] in
