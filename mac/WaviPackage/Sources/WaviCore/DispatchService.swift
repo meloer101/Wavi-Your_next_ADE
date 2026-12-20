@@ -33,12 +33,16 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
     public var toolsOn: @Sendable () -> Bool
     /// The user's login-shell PATH (agents-installed.ts `userLoginPath`), for `codex queue`.
     public var loginPath: @Sendable () async -> String?
+    /// Write `<userData>/bin/wavi` in `start()`. Off in the daemon: the app wrote the wrapper and the daemon does not
+    /// rewrite it with a CLI path it may not have.
+    public var writeWrapper: Bool
     /// `$CODEX_HOME/config.toml`, else `~/.codex/config.toml`.
     public var codexConfig: String
 
     public init(
       userData: String, cliCommand: [String], cliEnv: [(String, String)] = [("ELECTRON_RUN_AS_NODE", "1")],
       toolsOn: @escaping @Sendable () -> Bool, loginPath: @escaping @Sendable () async -> String?,
+      writeWrapper: Bool = true,
       codexConfig: String = CodexSandboxMode.configPath(
         env: AppEnvironment.current(), home: AgentsInstalled.home(AppEnvironment.current()))
     ) {
@@ -47,6 +51,7 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
       self.cliEnv = cliEnv
       self.toolsOn = toolsOn
       self.loginPath = loginPath
+      self.writeWrapper = writeWrapper
       self.codexConfig = codexConfig
     }
   }
@@ -82,7 +87,12 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
   /// Writes the wrapper and starts answering `wavi` requests. A failure leaves dispatch off for this run.
   public func start() throws {
     let binDir = options.userData + "/bin"
-    let wrapper = try Self.writeWrapper(dir: binDir, command: options.cliCommand, env: options.cliEnv)
+    let wrapper =
+      if options.writeWrapper {
+        try Self.writeWrapper(dir: binDir, command: options.cliCommand, env: options.cliEnv)
+      } else {
+        binDir + "/wavi"
+      }
     let secret = try Self.profileSecret(dir: options.userData + "/dispatch")
     let root = Self.requestsRoot(userData: options.userData, base: options.tmpBase, uid: options.uid)
     let broker = self.broker

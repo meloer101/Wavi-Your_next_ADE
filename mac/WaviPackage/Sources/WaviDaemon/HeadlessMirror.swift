@@ -40,6 +40,10 @@ protocol HeadlessTerminal: AnyObject {
   func modes() -> MirrorModes
   /// The last OSC 0/2 title; empty when none was set.
   var title: String { get }
+  /// The active screen's rows, one per line, soft wraps not joined.
+  func visibleRows() -> String
+  /// Cursor position within the active screen (0-indexed cells), nil when unknown.
+  var cursor: (x: Int, y: Int)? { get }
 }
 
 /// Escape sequences that switch the modes back on in a fresh terminal (the screen itself, including an active alternate
@@ -97,11 +101,12 @@ final class HeadlessMirror {
     terminal.resize(cols: cols, rows: rows)
   }
 
-  /// The screen as of everything written so far, and that stream position.
-  func capture() -> (seq: Int, screen: HostScreen) {
+  /// The screen as of everything written so far, and that stream position. `visibleOnly` leaves out scrollback:
+  /// what the send loop's echo wait and draft check need, without serializing 2000 rows per read.
+  func capture(visibleOnly: Bool = false) -> (seq: Int, screen: HostScreen) {
     guard let terminal else { return (position, HostScreen(data: "", cols: 0, rows: 0, modes: "")) }
     var data = ""
-    for scrollback in screenScrollbackSteps {
+    for scrollback in visibleOnly ? [0] : screenScrollbackSteps {
       data = terminal.serialize(scrollback: scrollback)
       if data.utf16.count <= screenMaxChars { break }
     }
@@ -114,6 +119,12 @@ final class HeadlessMirror {
         title: title.isEmpty ? nil : title)
     )
   }
+
+  /// The active screen's rows, one per line, without scrollback.
+  func visibleRows() -> String { terminal?.visibleRows() ?? "" }
+
+  /// The cursor's (column, row) on the active screen, 0-indexed cells; nil when unknown.
+  func cursor() -> (x: Int, y: Int)? { terminal?.cursor }
 
   func dispose() { terminal = nil }
 }

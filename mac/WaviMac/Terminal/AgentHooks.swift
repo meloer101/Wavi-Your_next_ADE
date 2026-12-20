@@ -109,6 +109,7 @@ final class AgentHooks {
           guard let take = self?.onDispatch else { return reply(200, "") }
           take(hook, reply)
         }
+        relay.onReplayEnd = { [weak self] id in self?.status?.endHookReplay(id) }
         relay.holdPermissions = { [weak self] agent, id in self?.holdsPermission(agent, id) ?? false }
         connection.onHook = { [weak relay] hook, reply in
           guard let relay else { return reply(200, "") }
@@ -273,7 +274,7 @@ final class AgentHooks {
     if case .sessionStart(let agentSessionId?) = envelope.event {
       onAgentSessionId?(envelope.sessionId, agentSessionId)
     }
-    status?.handle(envelope.sessionId, envelope.event)
+    status?.handle(envelope.sessionId, envelope.event, at: envelope.at, replayed: envelope.replayed)
   }
 }
 

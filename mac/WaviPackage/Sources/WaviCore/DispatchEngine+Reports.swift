@@ -8,7 +8,13 @@ extension DispatchEngine {
 
   /// Returns whether a browser handoff of this session ended (so the app drops its card).
   @discardableResult
-  public func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) -> Bool {
+  public func changed(
+    _ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal, at: Double? = nil,
+    replayed: Bool = false
+  ) -> Bool {
+    // A live hook settles any bound from the daemon's journal replay; the app's own signals (.reattached, .launch,
+    // .ptyExit) come before the replay and must leave it.
+    if !replayed, case .event = signal { daemonReplayBounds[id] = nil }
     if case .event(.stop(let message, _)) = signal, let message, !message.isEmpty { messages[id] = message }
     if case .event(.promptSubmit) = signal, tells[id] != nil { tells[id] = nil }
     // A handoff ends with the user's own message, not with one Wavi put in (a report, a tell's answer: `[Wavi…`).
@@ -23,6 +29,8 @@ extension DispatchEngine {
     else { return handoffEnded }
     // Its turn ended after it reported itself: the report said it all.
     if reported.remove(id) != nil, event == .done { return handoffEnded }
+    // A replayed journal event at or before the daemon's last hook of this child was already reported there.
+    if replayed, let bound = daemonReplayBounds[id], let at, at <= bound { return handoffEnded }
     queueReport(session, event)
     return handoffEnded
   }
@@ -71,6 +79,7 @@ extension DispatchEngine {
       persist()
       Task { [weak self] in await self?.flush(parentId, batch) }
     case .held(let queue):
+      draftWaitingSince[parentId] = nil
       addHeld(parentId, queue.pending.map { .report($0) })
       var cleared = queue
       cleared.pending = []
@@ -114,10 +123,48 @@ extension DispatchEngine {
     // Taken before the report goes in: the turn it wakes can start before deliverTo returns.
     let sentAt = clock.now
     if await deliverTo(parentId, text) != .delivered {
-      addHeld(parentId, full.map { .report($0) })
-    } else if isLeader(parentId) {
-      woken[parentId] = sentAt
+      if deliverer.retriesDraft(parentId), deliverer.typing(in: parentId).draft,
+        directory.session(parentId) != nil, !gone(parentId), state(parentId)?.phase == .ready
+      {
+        let since = draftWaitingSince[parentId] ?? sentAt
+        draftWaitingSince[parentId] = since
+        if sentAt - since >= 60_000 {
+          draftWaitingSince[parentId] = nil
+          dropFailedWake(parentId)
+          addHeld(parentId, full.map { .report($0) })
+        } else {
+          requeueDraft(parentId, full)
+        }
+      } else {
+        draftWaitingSince[parentId] = nil
+        addHeld(parentId, full.map { .report($0) })
+      }
+    } else {
+      draftWaitingSince[parentId] = nil
+      if isLeader(parentId) { woken[parentId] = sentAt }
     }
+  }
+
+  private func dropFailedWake(_ parentId: String) {
+    guard var queue = queues[parentId], !queue.sent.isEmpty else { return }
+    queue.sent.removeLast()
+    queues[parentId] = queue
+  }
+
+  /// A report that found the user's draft in the input line goes back to the dispatcher's queue and is tried again
+  /// shortly, without counting the failed attempt as a wake.
+  private func requeueDraft(_ parentId: String, _ reports: [ChildReport]) {
+    var queue = queues[parentId] ?? .empty
+    if !queue.sent.isEmpty { queue.sent.removeLast() }
+    for report in reports
+    where !queue.pending.contains(where: { $0.childId == report.childId && $0.event == report.event }) {
+      queue.pending.append(report)
+    }
+    let retryMs = 500.0
+    queue.lastAt = clock.now - (Double(DispatchLimits.debounceMs) - retryMs)
+    queues[parentId] = queue
+    persist()
+    schedule(parentId)
   }
 
   /// A child's finished turn needs no notification of its own when its report goes into the dispatcher (PRD F21 回报 ·

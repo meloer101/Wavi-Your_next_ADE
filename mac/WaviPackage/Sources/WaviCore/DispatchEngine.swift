@@ -115,6 +115,12 @@ public protocol DispatchStarter: AnyObject, Sendable {
   func hasUncommitted(_ path: String) async -> Bool
   /// Adds the child at once, starts its worktree and its agent; false when the workspace refused it.
   func addChild(_ child: DispatchChildStart, failed: @escaping @MainActor () async -> Void) -> Bool
+  /// Why this host cannot start or adopt a session now (the daemon without the app), or nil.
+  var unavailable: WaviResult? { get }
+}
+
+extension DispatchStarter {
+  public var unavailable: WaviResult? { nil }
 }
 
 /// Putting a message into a session (its channel, a GUI chat or typing), interrupting a turn, and the typing state.
@@ -127,6 +133,13 @@ public protocol DispatchDeliverer: AnyObject, Sendable {
   func interrupt(_ session: String, gui: Bool) async
   func guiDeliver(_ session: String, _ text: String) async -> Bool?
   func channelDeliver(_ raw: OrderedJSON) async -> DeliverResult
+  /// Whether a report that found a draft in a `send`-channel session's input line stays queued and is retried once
+  /// the line is empty (the daemon watches the screen), rather than held for the user's 送进去 (the app).
+  func retriesDraft(_ session: String) -> Bool
+}
+
+extension DispatchDeliverer {
+  public func retriesDraft(_ session: String) -> Bool { false }
 }
 
 /// What the engine asks of the user's side: focus, notifications, UI text and the status store's asks.
@@ -147,6 +160,12 @@ public protocol DispatchTaskBoard: AnyObject, Sendable {
   func update(_ id: String, _ patch: TaskPatch) async -> TaskCard?
   func claim(_ id: String) -> Bool
   func release(_ id: String)
+  /// Why the board cannot be used now (the daemon without the app), or nil.
+  func refusal() -> WaviResult?
+}
+
+extension DispatchTaskBoard {
+  public func refusal() -> WaviResult? { nil }
 }
 
 /// The commands whose work stays app-side: `wavi browser` and `wavi schedule*` (the browser and the 定时任务 service).
@@ -206,6 +225,14 @@ public final class DispatchEngine {
   @ObservationIgnored var messages: [String: String] = [:]
   /// Children that ran `wavi report` this turn: the turn's end adds nothing.
   @ObservationIgnored var reported: Set<String> = []
+  /// The time of the last hook the daemon acted on, per dispatched child: carried to the app so the journal replay
+  /// suppresses only events at or before it.
+  @ObservationIgnored var daemonHookAt: [String: Double] = [:]
+  /// Replay bounds the app merged from the daemon, per child; dropped at the end of that session's replay or on the
+  /// first live event.
+  @ObservationIgnored var daemonReplayBounds: [String: Double] = [:]
+  /// When a report started waiting behind a draft, per dispatcher, for the 60 s cap.
+  @ObservationIgnored var draftWaitingSince: [String: Double] = [:]
   /// When a delivered report last woke each leader (store.ts `woken`): the turn it starts ends quietly.
   @ObservationIgnored var woken: [String: Double] = [:]
   @ObservationIgnored var confirmTimers: [String: Task<Void, Never>] = [:]
@@ -253,13 +280,22 @@ public final class DispatchEngine {
 
   func persist() {
     queueVersion &+= 1
+    directory.saveDispatch(savedDispatchSnapshot())
+  }
+
+  /// What the engine would save: nil when nothing waits or is queued.
+  func savedDispatchSnapshot() -> SavedDispatch? {
     var savedQueues = JSRecord<ReportQueue>()
     for (id, queue) in queues.sorted(by: { $0.key < $1.key }) where queue != .empty { savedQueues[id] = queue }
     var savedHeld = JSRecord<[HeldItem]>()
     for (id, items) in held.sorted(by: { $0.key < $1.key }) where !items.isEmpty { savedHeld[id] = items }
     let saved = SavedDispatch(confirms: confirms, queues: savedQueues, held: savedHeld)
-    directory.saveDispatch(confirms.isEmpty && savedQueues.isEmpty && savedHeld.isEmpty ? nil : saved)
+    return confirms.isEmpty && savedQueues.isEmpty && savedHeld.isEmpty ? nil : saved
   }
+
+  /// Whether a report waits to go out or something waits under a session for the user: the daemon stays up for it.
+  public var hasPendingReports: Bool { queues.values.contains { !$0.pending.isEmpty } }
+  public var hasPendingHeld: Bool { held.values.contains { !$0.isEmpty } }
 
   /// A leader left the workspace (closed by any path or replaced): its `wavi tell` and wake time go.
   public func leadersGone(_ ids: Set<String>) {
@@ -321,6 +357,17 @@ public final class DispatchEngine {
       level = Array(level.dropFirst()) + next
     }
     return out
+  }
+
+  /// The daemon acted on a hook of this child at `at` (the journal entry's time, epoch ms).
+  public func recordDaemonHook(_ sessionId: String, at: Double) {
+    guard directory.session(sessionId)?.dispatchedBy != nil else { return }
+    daemonHookAt[sessionId] = max(daemonHookAt[sessionId] ?? 0, at)
+  }
+
+  /// The journal replay of this session ended: its old hooks cannot suppress a new turn any more.
+  public func endDaemonReplay(_ sessionId: String) {
+    daemonReplayBounds[sessionId] = nil
   }
 
   func state(_ id: String) -> SessionState? { status.state(id) }

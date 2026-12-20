@@ -34,10 +34,13 @@ extension DispatchEngine {
     guard let caller = place(request.sessionId) else { return .fail(.notFound, "Wavi does not know this session.") }
     switch request.command {
     case .run(let agent, let task, let title, let model, let base, let ui, let card):
+      if let refusal = starter.unavailable { return refusal }
       return await start(
         caller, request, agent: agent, task: task, title: title, model: model, base: base, ui: ui, cardSeq: card)
     case .ls(let all): return all ? await listAll(caller) : await list(caller)
-    case .adopt(let id, let task): return adopt(caller, request, id: id, task: task)
+    case .adopt(let id, let task):
+      if let refusal = starter.unavailable { return refusal }
+      return adopt(caller, request, id: id, task: task)
     case .tell(let text): return tell(caller, text)
     case .read(let id, let offset): return await read(caller, id, offset)
     case .send(let id, let text): return await send(caller, request, id, text)
@@ -658,6 +661,7 @@ extension DispatchEngine {
   }
 
   private func taskCommand(_ caller: DispatchPlace, _ command: WaviCommand) async -> WaviResult {
+    if let refusal = taskBoard.refusal() { return refusal }
     await taskBoard.open()
     let sessions = directory.sessions().map {
       TaskSessionFacts(

@@ -114,6 +114,9 @@ final class DaemonHooks {
   private let known: (String) -> Bool
   /// Relays to the attached app; false when no app is attached to this session (then the hook is journaled).
   private let relay: (HookRequest, @escaping (RelayReply) -> Void) -> Bool
+  /// The dispatch host while no app is attached: sees the hook (status, inbox, Pi messages) with the journal entry's
+  /// time and returns the hook's answer when dispatch itself answers it (`WaviMessages`); nil otherwise.
+  var onHook: ((HookRequest, OrderedJSON, Double) -> String?)?
   private var server: HookServer?
   private var timer: DispatchSourceTimer?
 
@@ -172,11 +175,17 @@ final class DaemonHooks {
     request.payload = raw.payload.map(trimHookPayload)
     let relayed = relay(request) { reply in respond(reply.status == 404 ? .unknownSession : .body(reply.body)) }
     guard !relayed else { return }
+    let at = epochMs()
+    let hosted = onHook?(request, request.payload ?? .null, at)
+    // The Pi extension polls with WaviMessages: the daemon answers it from its Pi inbox while hosting.
+    if request.event == "WaviMessages" {
+      return respond(.body(hosted ?? ""))
+    }
     // Dispatch tool calls (PRD F21) need an app to answer now; journaling one would replay it much later. The inbox is
     // a fact about the process, not a call: the app records it at the next attach.
     if request.event.hasPrefix("Wavi") && request.event != "WaviInbox" { return respond(.body("")) }
     journal.record(
-      request.sessionId, event: request.event, agent: request.agent, payload: request.payload ?? .null, at: epochMs())
+      request.sessionId, event: request.event, agent: request.agent, payload: request.payload ?? .null, at: at)
     respond(.body(""))
   }
 }

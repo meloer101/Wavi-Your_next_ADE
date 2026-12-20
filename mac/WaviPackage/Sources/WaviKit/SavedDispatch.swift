@@ -19,7 +19,7 @@ public struct SavedDispatch: Hashable, Sendable {
   static let maxList = 200
 
   /// Nil when nothing worth keeping is left (sessions gone, bad data).
-  static func sanitize(_ raw: OrderedJSON?, sessions: Set<String>) -> SavedDispatch? {
+  public static func sanitize(_ raw: OrderedJSON?, sessions: Set<String>) -> SavedDispatch? {
     guard let object = raw?.object else { return nil }
     let confirms = (object["confirms"]?.array.map { Array($0.prefix(maxRuns)) } ?? [])
       .compactMap(PendingStart.sanitize)
