@@ -49,9 +49,35 @@ private let board = GitHubBoard(gh: "ready", projects: [
 ])
 
 /// F7's switches as the Figma frame sets them.
-private let automationSwitches = [
+private let automationSwitches = MacSwitches(switches: [
   "dispatch.tools": true, "dispatch.autoApprove": false, "schedules.paused": false, "schedules.whileClosed": true,
-  "pr.writeOnOpen": true, "pr.evidence": true, "archive.afterMerge": false, "power.keepAwake": true,
+  "pr.writeOnOpen": true, "pr.evidence": true, "archive.afterMerge": false, "power.keepAwake": true, "alerts.usage": true,
+], portBase: 3000)
+
+/// F10: Claude's three windows, Codex's two, one past 90 %.
+private let usageList: RemoteSessionList = {
+  var list = sessions
+  let hour: Double = 3_600_000
+  list.usage = [
+    RemoteVendorUsage(vendor: "claude", plan: "Max", windows: [
+      .init(minutes: 300, scope: nil, percent: 38, resetsAt: now + 3 * hour),
+      .init(minutes: 10080, scope: nil, percent: 61, resetsAt: now + 50 * hour),
+      .init(minutes: 10080, scope: "Sonnet", percent: 12, resetsAt: now + 50 * hour),
+    ]),
+    RemoteVendorUsage(vendor: "codex", plan: "Plus", windows: [
+      .init(minutes: 300, scope: nil, percent: 94, resetsAt: now + hour),
+      .init(minutes: 10080, scope: nil, percent: 22, resetsAt: now + 100 * hour),
+    ]),
+  ]
+  return list
+}()
+
+/// F4, F8, F9: two exact, one estimated, one missing.
+private let agentInfos = [
+  RemoteAgentInfo(agent: "claude", installed: true, version: "2.1.347", precise: true, install: "npm install -g @anthropic-ai/claude-code"),
+  RemoteAgentInfo(agent: "codex", installed: true, version: "0.167.0", precise: true, install: "npm install -g @openai/codex"),
+  RemoteAgentInfo(agent: "gemini", installed: true, version: "0.9.0", precise: false, upgrade: "0.12.0", install: "npm install -g @google/gemini-cli"),
+  RemoteAgentInfo(agent: "kiro", installed: false, install: "curl -fsSL https://cli.kiro.dev/install | bash"),
 ]
 
 /// F5: Claude's file, Codex and Pi sharing one not written yet, Gemini's.
@@ -248,6 +274,11 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
       try await shot(Host { AutomationSettingsView(fixture: automationSwitches) }, style, named: "settings-automation-\(name)")
+      try await shot(Host { WorktreeSettingsView(fixture: automationSwitches) }, style, named: "settings-worktree-\(name)")
+      try await shot(Host { UsageSettingsView(fixture: usageList, switches: automationSwitches) }, style, named: "settings-usage-\(name)")
+      try await shot(Host { AgentsSettingsView(fixture: agentInfos) }, style, named: "settings-agents-\(name)")
+      try await shot(Host { AgentDetailView(info: agentInfos[0]) }, style, named: "settings-agent-\(name)")
+      try await shot(Host { AgentDetailView(info: agentInfos[3]) }, style, named: "settings-agent-missing-\(name)")
       try await shot(Host { InstructionsSettingsView(fixture: instructionFiles) }, style, named: "settings-instructions-\(name)")
       try await shot(Host { InstructionEditorView(file: instructionFiles[0], fixture: instructionText) }, style,
         named: "settings-instruction-edit-\(name)")

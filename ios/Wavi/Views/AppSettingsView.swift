@@ -1,7 +1,7 @@
 // 设置, the third tab (PRD F22 v1.354, Figma F1 `2650:2421`, F2 `2650:2551`, F3 `2650:2618`): the Mac and its link, then
 // 这台手机 (notifications and the Live Activity, appearance, my picture, the start tab), storage and about. Not the
-// per-session settings (the composer's setting menus). Mac 上的 Wavi is the Mac's own settings (MacPanesView.swift): 指令 and 自动化
-// so far; 智能体, 额度 and Worktree come with their pages.
+// per-session settings (the composer's setting menus). Mac 上的 Wavi is the Mac's own settings (MacPanesView.swift): 智能体,
+// 指令, 额度, 自动化 and Worktree.
 import PhotosUI
 import SwiftUI
 import UIKit
@@ -110,8 +110,11 @@ struct AppSettingsView: View {
         }
       }
       Section("Mac 上的 Wavi") {
+        NavigationLink { AgentsSettingsView() } label: { SettingsLabel("智能体", symbol: "sparkles", color: .purple) }
         NavigationLink { InstructionsSettingsView() } label: { SettingsLabel("指令", symbol: "doc.text.fill", color: .gray) }
+        NavigationLink { UsageSettingsView() } label: { SettingsLabel("额度", symbol: "chart.bar.fill", color: .green) }
         NavigationLink { AutomationSettingsView() } label: { SettingsLabel("自动化", symbol: "bolt.fill", color: .orange) }
+        NavigationLink { WorktreeSettingsView() } label: { SettingsLabel("Worktree", symbol: "folder.fill", color: .blue) }
       }
       Section {
         Button { clearing = true } label: {

@@ -219,6 +219,8 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "mac-settings": return .macSettings
   case "mac-setting": return .macSetting(key: try text(v, "key"), value: v["value"] == .bool(true))
   case "instructions": return .instructions
+  case "port-base": return .portBase(Int(try number(v, "value")))
+  case "agents": return .agents
   case "instruction-read": return .instructionRead(agent: try text(v, "agent"))
   case "instruction-write": return .instructionWrite(agent: try text(v, "agent"), text: try text(v, "text"), previous: try text(v, "previous"))
   default: throw Missing(what: "a PhoneCommand for \(type)")
@@ -328,6 +330,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "schedule-save": try expectRoundTrip(ScheduleSaved.self, data, label)
       case "mac-settings": try expectRoundTrip(MacSwitches.self, data, label)
       case "instructions": try expectRoundTrip(InstructionFileList.self, data, label)
+      case "agents": try expectRoundTrip(AgentInfoList.self, data, label)
       case "instruction-read": try expectRoundTrip(InstructionFileText.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
       }

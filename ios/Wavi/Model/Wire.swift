@@ -641,7 +641,25 @@ struct RemoteSchedule: Codable, Hashable, Sendable, Identifiable {
 // MARK: - 设置 · 自动化 and 指令 (PRD F22 v1.354, F27)
 
 /// The answer to `mac-settings`: `section.key` of the Mac's settings file → on.
-struct MacSwitches: Codable, Sendable { var switches: [String: Bool] }
+struct MacSwitches: Codable, Sendable {
+  var switches: [String: Bool]
+  /// 起始端口 (Figma F11); absent from a Mac before it.
+  var portBase: Int? = nil
+}
+
+/// One CLI of 设置 · 智能体 (Figma F4, F8, F9): `precise` when Wavi knows its state exactly, `upgrade` the version that
+/// would make it so, `install` the vendor's command.
+struct RemoteAgentInfo: Codable, Hashable, Sendable, Identifiable {
+  let agent: String
+  let installed: Bool
+  var version: String? = nil
+  var precise: Bool? = nil
+  var upgrade: String? = nil
+  let install: String
+  var id: String { agent }
+}
+
+struct AgentInfoList: Codable, Sendable { let items: [RemoteAgentInfo] }
 
 /// One user-level instruction file: `~/…`, whether it exists, the installed agents that read it.
 struct RemoteInstructionFile: Codable, Hashable, Sendable, Identifiable {
@@ -747,6 +765,10 @@ enum PhoneCommand: Sendable {
   case instructions
   case instructionRead(agent: String)
   case instructionWrite(agent: String, text: String, previous: String)
+  /// 起始端口 (Figma F11).
+  case portBase(Int)
+  /// 设置 · 智能体: `{ items: [RemoteAgentInfo] }`.
+  case agents
 
   /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
   var decision: String? {
@@ -820,6 +842,8 @@ enum PhoneCommand: Sendable {
     case .instructionRead(let agent): return ["type": .string("instruction-read"), "agent": .string(agent)]
     case .instructionWrite(let agent, let text, let previous):
       return ["type": .string("instruction-write"), "agent": .string(agent), "text": .string(text), "previous": .string(previous)]
+    case .portBase(let value): return ["type": .string("port-base"), "value": .number(Double(value))]
+    case .agents: return ["type": .string("agents")]
     }
   }
 }
