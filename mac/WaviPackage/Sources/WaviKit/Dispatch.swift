@@ -272,7 +272,7 @@ public enum DeliverResult: String, Hashable, Sendable {
 public enum Dispatch {
   /// The one line the top-level agent gets for its launch (PRD F21 注入).
   public static let systemPrompt =
-    "You are running inside Wavi. To hand a self-contained piece of work to another coding agent (Claude Code, Codex, Gemini, Grok, Pi and others), each in its own git worktree, run `wavi` in the shell; run `wavi --skill` first to learn how. Results come back to you as a message. `wavi browser` also lets you open and check the web pages you changed (run `wavi --skill`)."
+    "You are running inside Wavi. To hand a self-contained piece of work to another coding agent (Claude Code, Codex, Gemini, Grok, Pi and others), each in its own git worktree, run `wavi` in the shell; run `wavi --skill` first to learn how. Results come back to you as a message. `wavi browser` drives your own tab of the built-in browser in Wavi: after you change a web page, open it there and check it before you call the work done (run `wavi --skill`)."
 
   /// Appended to the launch's system prompt for a project's leader session (PRD F21 v1.198 · 不改代码).
   public static let leaderPrompt = [
@@ -723,7 +723,9 @@ extension Dispatch {
       guard answer == "accept" || answer == "dismiss" else {
         return .error("wavi browser dialog is accept [\"<text>\"] or dismiss.")
       }
-      guard answer == "accept", let text = o["text"] else { return .ok(.browser(.dialog(accept: answer == "accept", text: nil))) }
+      guard answer == "accept", let text = o["text"] else {
+        return .ok(.browser(.dialog(accept: answer == "accept", text: nil)))
+      }
       guard let value = text.string, !value.utf16.contains(0), value.utf16.count <= DispatchLimits.message else {
         return .error("The text is longer than \(DispatchLimits.message) characters.")
       }

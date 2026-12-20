@@ -15,6 +15,7 @@ import {
   WAVI_LEADER_PROMPT,
   WAVI_HELP,
   WAVI_SKILL,
+  WAVI_SYSTEM_PROMPT,
   childBrief,
   childEvent,
   childUi,
@@ -686,6 +687,18 @@ describe('wavi task and wavi run --task (PRD F21 v1.249)', () => {
 
   it('explains the cards in wavi --skill and --help', () => {
     expect(WAVI_SKILL).toContain('## A card from the board')
+  })
+
+  it('teaches the browser as a way of working, not only its commands (PRD v1.365)', () => {
+    const browser = WAVI_SKILL.slice(WAVI_SKILL.indexOf('## Browser'), WAVI_SKILL.indexOf('## Trust'))
+    expect(browser).toContain('When to use it:')
+    expect(browser).toContain('Not for HTTP or API calls')
+    expect(browser).toContain('The loop: open, snapshot, act, check.')
+    expect(browser).toContain("Check from the page, not from the action's answer")
+    expect(browser).toContain('Cheapest first:')
+    expect(browser).toContain('When you cannot go on:')
+    expect(browser).toContain('wavi browser handoff')
+    expect(WAVI_SYSTEM_PROMPT).toContain('after you change a web page, open it there and check it')
     expect(WAVI_HELP).toContain('wavi task add')
     expect(WAVI_HELP).toContain('--task <card>')
   })
