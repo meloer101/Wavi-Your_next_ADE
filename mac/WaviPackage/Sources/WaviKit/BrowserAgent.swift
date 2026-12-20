@@ -53,6 +53,10 @@ public enum BrowserAgent {
   }
 
   public static let noDialog = "No dialog is open on the page."
+  /// A command whose tab the user closed while it ran (or before its turn came).
+  public static let tabClosed =
+    "The user closed your browser tab while the command ran; nothing more was done. "
+    + "`wavi browser open <port|url>` opens a new one."
 
   // MARK: - PRD v1.365
 

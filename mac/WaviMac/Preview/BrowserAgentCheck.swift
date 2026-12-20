@@ -571,6 +571,14 @@
         pages.handoffs.isEmpty && hub.handoffs[id] == nil && after.contains("Agent page"), after)
       let second = await wavi(["handoff", "Sign in"])
       let askedAgain = hub.handoffs[id] == "Sign in"
+      // A message Wavi puts in the session (a child's report) is not the user's answer: the handoff stays.
+      let status = hub.terminals.hooks.status
+      status?.handle(id, .promptSubmit(prompt: "[Wavi dispatch report] a child finished"))
+      try? await Task.sleep(for: .milliseconds(300))
+      let keptOnWavi = hub.handoffs[id] == "Sign in" && pages.handoffs[tab]?.text == "Sign in"
+      check(
+        "a message Wavi puts in the session keeps the handoff: the card stays and the agent still waits",
+        status != nil && keptOnWavi, "handoffs \(pages.handoffs) hub \(hub.handoffs)")
       pages.closeTab(tree, tab)
       let reopened = await wavi(["open", "\(port)/"])
       let fresh = pages.agentTab(session: id, worktree: tree)
@@ -580,6 +588,29 @@
           && reopened.contains("URL: \(origin)/") && fresh != nil && fresh != tab,
         "\(reopened) / new tab \(String(describing: fresh)) old \(tab)")
       if let fresh { pages.selectTab(tree, fresh) }
+      _ = await wavi(["handoff", "Sign in again"])
+      status?.handle(id, .promptSubmit(prompt: "done, go on"))
+      let endedByUser = await wait(seconds: 3) { hub.handoffs[id] == nil && pages.handoffs.isEmpty }
+      check("a message the user sends in the session ends the handoff", endedByUser, "hub \(hub.handoffs)")
+
+      // The user closes the agent tab while a command waits on it: the command returns at once and says so.
+      if let fresh {
+        let closer = Task { @MainActor in
+          try? await Task.sleep(for: .milliseconds(800))
+          pages.closeTab(tree, fresh)
+        }
+        let start = ContinuousClock.now
+        let cut = await wavi(["wait", "Never here", "--timeout", "20"])
+        let spent = ContinuousClock.now - start
+        await closer.value
+        let again = await wavi(["open", "\(port)/"])
+        if let next = pages.agentTab(session: id, worktree: tree) { pages.selectTab(tree, next) }
+        check(
+          "closing the agent tab while wait runs ends the command at once with the reason; the next open works",
+          cut.contains("closed your browser tab") && cut.contains("[exit") && spent < .seconds(4)
+            && again.contains("URL: \(origin)/"),
+          "\(cut) \(spent) / \(again)")
+      }
       check(
         "the agent's message for 继续 and for a closed tab",
         DispatchHub.handoffMessage("x", continued: true).contains("clicked Continue")
@@ -702,6 +733,22 @@
           && openAgain.contains("[exit") && loadAnswer.contains("Accepted the alert.") && last(loaded) == "Alerting",
         "\(selectDialog) \(selectTime) / \(afterSelect) / \(alertOpen) / \(openAgain) / \(loadAnswer) / \(loaded)")
       _ = await wavi(["open", "\(port)/more"])
+      // The page's script thread gets busy for 3 s, then opens an alert; a snapshot sent while it is busy waits behind
+      // it and must come back when the alert opens (not at its 30 s deadline), from its own run, not refused up front.
+      _ = await wavi([
+        "eval", "setTimeout(() => { const t = Date.now(); while (Date.now() - t < 3000) {} alert('Later') }, 150); 1",
+      ])
+      try? await Task.sleep(for: .milliseconds(400))
+      let snapStart = ContinuousClock.now
+      let snapDialog = await wavi(["snapshot"])
+      let snapTime = ContinuousClock.now - snapStart
+      let snapAnswer = await wavi(["dialog", "accept"])
+      check(
+        "a dialog the page opens while a snapshot waits on its script thread returns the snapshot at once, saying so",
+        snapDialog.contains("The page opened an alert: \"Later\"") && snapDialog.contains("[exit")
+          && !snapDialog.contains("invalid_request") && snapTime > .seconds(1) && snapTime < .seconds(8)
+          && snapAnswer.contains("Accepted the alert."),
+        "\(snapDialog) \(snapTime) / \(snapAnswer)")
       check(
         "an alert the page opens returns the click and says so; other commands wait for wavi browser dialog;"
           + " accept answers a prompt with the text; eval returns at the dialog",

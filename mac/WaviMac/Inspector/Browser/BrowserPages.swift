@@ -447,6 +447,9 @@ final class BrowserPages {
   /// The tab's live page, if it has one (nothing opened again).
   func livePage(tab: UUID) -> BrowserPage? { pages[tab] }
 
+  /// Whether the tab is still open (its page may be dropped meanwhile and opened again by `agentPage`).
+  func hasTab(_ tab: UUID) -> Bool { worktreeOfTab[tab] != nil }
+
   /// The tab's page: live, else its address opened again; nil when it has none. Never shown.
   func agentPage(tab: UUID) -> BrowserPage? { pages[tab] ?? reopen(tab) }
 

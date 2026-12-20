@@ -1017,7 +1017,8 @@ final class DispatchHub {
   private func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) {
     if case .event(.stop(let message, _)) = signal, let message, !message.isEmpty { messages[id] = message }
     if case .event(.promptSubmit) = signal, tells[id] != nil { tells[id] = nil }
-    if case .event(.promptSubmit) = signal, handoffs[id] != nil {
+    // A handoff ends with the user's own message, not with one Wavi put in (a report, a tell's answer: `[Wavi…`).
+    if case .event(.promptSubmit(let prompt)) = signal, handoffs[id] != nil, !prompt.hasPrefix("[Wavi") {
       handoffs[id] = nil
       BrowserPages.shared.dropHandoffs(sessions: [id])
     }
