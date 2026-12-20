@@ -321,7 +321,7 @@ enum BrowserScripts {
     return { typed: document.execCommand('insertText', false, value) }
     """#
 
-  /// `wavi browser scroll` (PRD v1.362 ②): the element `id` into view (id < 0: none), or the page by `to`, at once
+  /// `wavi browser scroll` (PRD v1.364 ②): the element `id` into view (id < 0: none), or the page by `to`, at once
   /// (a page's smooth scrolling would still be moving when the answer goes back).
   static let scroll = #"""
     const se = document.scrollingElement || document.documentElement
@@ -337,7 +337,7 @@ enum BrowserScripts {
     return { y: Math.round(scrollY), height: Math.round(se.scrollHeight), view: innerHeight }
     """#
 
-  /// `wavi browser hover` (PRD v1.362 ①): the pointer's events at (x, y) on the element `id`, as a pointer moving onto
+  /// `wavi browser hover` (PRD v1.364 ①): the pointer's events at (x, y) on the element `id`, as a pointer moving onto
   /// it sends them (WKWebView takes no mouse moves an app makes, so CSS `:hover` does not apply).
   static let hover = #"""
     const el = window.__waviRefs && window.__waviRefs.get(id)
@@ -353,7 +353,7 @@ enum BrowserScripts {
     return { hovered: true }
     """#
 
-  /// `wavi browser select` (PRD v1.362 ③): the options of the select `id`; with `index` >= 0 it chooses that one
+  /// `wavi browser select` (PRD v1.364 ③): the options of the select `id`; with `index` >= 0 it chooses that one
   /// and fires input and change as a choice by hand does.
   static let select = #"""
     const el = window.__waviRefs && window.__waviRefs.get(id)
@@ -369,13 +369,13 @@ enum BrowserScripts {
     return { chosen: String(el.value) }
     """#
 
-  /// `wavi browser wait` (PRD v1.362 ⑤): whether the page's text holds `text`.
+  /// `wavi browser wait` (PRD v1.364 ⑤): whether the page's text holds `text`.
   static let hasText = #"""
     return String((document.body && document.body.innerText) || '').includes(text)
     """#
 
   /// What is under (x, y) of the viewport, for 标注 (annotate.ts PAGE_SCRIPT plus the border box): facts only, cut on
-  /// the native side. Null when there is no element. `up`: that many levels out (↑, PRD v1.364), short of the
+  /// the native side. Null when there is no element. `up`: that many levels out (↑, PRD v1.366), short of the
   /// document's root; `depth` says how many it went.
   static let elementAt = #"""
     let el = document.elementFromPoint(x, y)
@@ -465,7 +465,7 @@ enum PageCall {
     let ms: Int
   }
 
-  /// `stop` turned true first (the page opened a dialog, PRD v1.362 ⑥).
+  /// `stop` turned true first (the page opened a dialog, PRD v1.364 ⑥).
   struct Stopped: Error {}
 
   /// `work`'s answer, or `TimedOut` after `ms`, or `Stopped` once `stop` (checked every 100 ms) is true, whichever

@@ -8,7 +8,7 @@ import Foundation
 public enum BrowserAnnotate {
   public static let maxAnnotations = 20
   public static let maxNote = 300
-  /// ⇧ adds elements to one annotation (PRD v1.364): at most this many in all.
+  /// ⇧ adds elements to one annotation (PRD v1.366): at most this many in all.
   public static let maxElements = 10
   /// A drag smaller than this is a click, not a region.
   public static let minRegion = 6.0
@@ -82,7 +82,7 @@ public enum BrowserAnnotate {
     public var note: String
     /// What the app knew about the element; nil for a region.
     public var element: Element?
-    /// The elements ⇧ added to it after the first (PRD v1.364): one number, one note.
+    /// The elements ⇧ added to it after the first (PRD v1.366): one number, one note.
     public var others: [Element] = []
 
     public init(id: Int, kind: Kind, box: Box, note: String, element: Element?, others: [Element] = []) {
@@ -274,7 +274,7 @@ public enum BrowserAnnotate {
       lines.append("   <\(BrowserAgent.cleanPageText(component, 60))>\(source.isEmpty ? "" : " \(source)")")
     }
     componentLine(a.element)
-    // The elements ⇧ added (PRD v1.364): one line each under the first, `+` in place of the number.
+    // The elements ⇧ added (PRD v1.366): one line each under the first, `+` in place of the number.
     for other in a.others {
       let otherSize = "\(BrowserAgent.jsNumber(other.box.width))×\(BrowserAgent.jsNumber(other.box.height))"
       lines.append(

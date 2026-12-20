@@ -1,4 +1,4 @@
-// `wavi browser …` (PRD F17 / F21 v1.299, v1.362, v1.363; src/main/browser/agent.ts for the first ten): the commands an
+// `wavi browser …` (PRD F17 / F21 v1.299, v1.364, v1.365; src/main/browser/agent.ts for the first ten): the commands an
 // agent runs on its own tab of its worktree's built-in browser (the session's agent tab, opened by its first command and
 // never the tab the user looks at; the panel may be closed: the page is then parked in a window off
 // every screen for the command, BrowserPages.park). WebKit has no DevTools protocol for an app, so the page is read
@@ -148,7 +148,7 @@ final class BrowserAgentRunner {
     }
   }
 
-  /// The session's agent tab (PRD v1.363): its own, else a new one, last in the worktree's tabs. `seed`: a command
+  /// The session's agent tab (PRD v1.365): its own, else a new one, last in the worktree's tabs. `seed`: a command
   /// other than `open` starts it on the address of the tab the user looks at, which must be a page of this machine or
   /// the LAN.
   private func agentTab(_ session: String, _ worktree: String, seed: Bool) throws -> UUID {
@@ -287,7 +287,7 @@ final class BrowserAgentRunner {
   }
 
   /// A script that may run the page's own handlers (events it dispatches, text it types): nil when the page opened a
-  /// dialog meanwhile, which holds the page's script thread and so the script's answer (PRD v1.362 ⑥).
+  /// dialog meanwhile, which holds the page's script thread and so the script's answer (PRD v1.364 ⑥).
   private func act(_ page: BrowserPage, _ source: String, _ arguments: [String: Any], deadline: Double) async throws
     -> [String: Any]?
   {
@@ -351,7 +351,7 @@ final class BrowserAgentRunner {
     return .ok(withDialog(page, "Pressed \(input)."))
   }
 
-  // MARK: - scroll, select, upload, wait (PRD v1.362)
+  // MARK: - scroll, select, upload, wait (PRD v1.364)
 
   private func scroll(_ page: BrowserPage, _ target: WaviBrowserOp.ScrollTarget, deadline: Double) async throws
     -> WaviResult

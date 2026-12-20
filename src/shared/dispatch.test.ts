@@ -105,7 +105,7 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(op('eval', 'document.title', '+', '1')).toEqual(ok({ do: 'eval', js: 'document.title + 1' }))
   })
 
-  it('reads the browser subcommands of PRD v1.362', () => {
+  it('reads the browser subcommands of PRD v1.364', () => {
     const op = (...argv: string[]) => command('browser', ...argv)
     const ok = (o: unknown) => ({ ok: true, command: { name: 'browser', op: o } })
     expect(op('hover', 'e4')).toEqual(ok({ do: 'hover', ref: 'e4' }))
@@ -127,7 +127,7 @@ describe('parseWaviArgv → parseWaviCommand', () => {
     expect(parseWaviArgv(['browser', 'handoff', '-'])).toEqual({ kind: 'command-stdin', command: { name: 'browser', op: { do: 'handoff' } }, field: 'text', json: false })
   })
 
-  it('refuses a malformed v1.362 browser command', () => {
+  it('refuses a malformed v1.364 browser command', () => {
     const op = (...argv: string[]) => command('browser', ...argv)
     expect(op('hover')).toMatchObject({ ok: false })
     expect(op('scroll', 'left')).toMatchObject({ ok: false })
@@ -689,7 +689,7 @@ describe('wavi task and wavi run --task (PRD F21 v1.249)', () => {
     expect(WAVI_SKILL).toContain('## A card from the board')
   })
 
-  it('teaches the browser as a way of working, not only its commands (PRD v1.365)', () => {
+  it('teaches the browser as a way of working, not only its commands (PRD v1.367)', () => {
     const browser = WAVI_SKILL.slice(WAVI_SKILL.indexOf('## Browser'), WAVI_SKILL.indexOf('## Trust'))
     expect(browser).toContain('When to use it:')
     expect(browser).toContain('Not for HTTP or API calls')

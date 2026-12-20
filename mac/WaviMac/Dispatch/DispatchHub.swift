@@ -26,7 +26,7 @@ final class DispatchHub {
   private(set) var tells: [String: String] = [:] {
     didSet { syncAsks() }
   }
-  /// A session's `wavi browser handoff` (PRD v1.363), until the user clicks 继续, closes its tab or talks to it.
+  /// A session's `wavi browser handoff` (PRD v1.365), until the user clicks 继续, closes its tab or talks to it.
   private(set) var handoffs: [String: String] = [:] {
     didSet { syncAsks() }
   }
@@ -381,7 +381,7 @@ final class DispatchHub {
     }
   }
 
-  // MARK: wavi browser handoff (PRD v1.363)
+  // MARK: wavi browser handoff (PRD v1.365)
 
   /// The session waits for the user: its ask, and a notification when Wavi is not in front.
   func handoffBegan(_ handoff: BrowserPages.Handoff) {

@@ -2,7 +2,7 @@
 // src/main/browser/annotate.ts): the layer over the frozen screenshot of the page, and the bar that replaces the console
 // row while it is on. 元素: hover frames the element under the pointer (the page answers, BrowserScripts.elementAt), a
 // click selects it; ⇧-click adds the element to the open annotation (else the last element one), one number and one
-// note for all (PRD v1.364, Figma 166A); ↑ / ↓ while hovering move the frame out to the parent and back (166B).
+// note for all (PRD v1.366, Figma 166A); ↑ / ↓ while hovering move the frame out to the parent and back (166B).
 // 框选: drag a dashed rectangle. Each annotation gets a number; a note box (删除 · 加入 ↵) opens after
 // the click and again from the number. Frames and numbers are black and white only. 「发给 <agent>」 burns the numbers
 // into the screenshot, writes it to /private/tmp/wavi-shots/<session>/ and puts the text (WaviKit
@@ -33,7 +33,7 @@ enum BrowserAnnotateQuery {
     await levelled(view, at: point, up: 0, worktree: worktree)?.element
   }
 
-  /// The element under the point, `up` levels out (↑ while hovering, PRD v1.364), and how many levels it went.
+  /// The element under the point, `up` levels out (↑ while hovering, PRD v1.366), and how many levels it went.
   static func levelled(_ view: WKWebView, at point: CGPoint, up: Int, worktree: String) async
     -> (element: BrowserAnnotate.Element, depth: Int)?
   {
@@ -179,7 +179,7 @@ struct AnnotateLayer: View {
       }
     }
     .gesture(gesture)
-    // ↑ / ↓: the hover frame one level out or back in (PRD v1.364).
+    // ↑ / ↓: the hover frame one level out or back in (PRD v1.366).
     .focusable()
     .focusEffectDisabled()
     .focused($keys)

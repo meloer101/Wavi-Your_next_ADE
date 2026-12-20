@@ -478,7 +478,7 @@ async function execute(host: AgentHost, ctx: AgentContext, op: WaviBrowserOp): P
   }
 }
 
-/** PRD v1.362: the commands added after the Electron app was frozen. */
+/** PRD v1.364: the commands added after the Electron app was frozen. */
 const nativeOnly: WaviResult = waviFail('invalid_request', 'This command needs the native Wavi app.')
 
 /** One command at a time per worktree: a click must not run between another command's calls. */

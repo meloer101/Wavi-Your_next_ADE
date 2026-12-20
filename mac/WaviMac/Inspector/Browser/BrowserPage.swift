@@ -8,7 +8,7 @@
 // sized pop-up (a sign-in window) opens as an in-app window that keeps `window.opener` (BrowserPopup), another site in
 // the system browser. Downloads and permission requests are refused, with a notice for the first two; the page's
 // JavaScript dialogs and file chooser are sheets on the app's window while the page is on screen, and an agent answers
-// them with `wavi browser dialog` / `upload` (PRD v1.362). The page's
+// them with `wavi browser dialog` / `upload` (PRD v1.364). The page's
 // console entries, uncaught errors and requests are recorded for the console row and `wavi browser console` /
 // `network` (BrowserScripts.recorder); its right-click menu is the app's (后退 / 刷新 / 复制 / 粘贴 / 检查元素, Figma 145B), and
 // ⌘L / ⌘R / ⇧⌘R / ⌘[ / ⌘] / ⇧⌘E act on the browser while the page has the keyboard; the app's own ⌘ chords are not
@@ -39,9 +39,9 @@ final class BrowserPage: NSObject {
   private(set) var documents = 0
   /// The in-app sign-in windows this page opened.
   private(set) var popups: [BrowserPopup] = []
-  /// The JavaScript dialog the page waits on (PRD v1.362 ⑥): answered by the user's sheet or `wavi browser dialog`.
+  /// The JavaScript dialog the page waits on (PRD v1.364 ⑥): answered by the user's sheet or `wavi browser dialog`.
   private(set) var pendingDialog: PendingDialog?
-  /// Files `wavi browser upload` hands the next file chooser (PRD v1.362 ④).
+  /// Files `wavi browser upload` hands the next file chooser (PRD v1.364 ④).
   var upload: UploadRequest?
   /// Loads begun / ended (finished or failed) since the page was made, for `waitLoaded`.
   private var loadsStarted = 0

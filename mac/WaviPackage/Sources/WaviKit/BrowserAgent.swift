@@ -38,7 +38,7 @@ public enum BrowserAgent {
   /// The page-content line, then the text cut at `maxText`.
   public static func withNote(_ body: String) -> String { "\(pageNote)\n\(capText(body))" }
 
-  // MARK: - PRD v1.362 (the native app only; no TS counterpart)
+  // MARK: - PRD v1.364 (the native app only; no TS counterpart)
 
   /// A JavaScript dialog the page waits on.
   public enum DialogKind: String, Sendable { case alert, confirm, prompt }
@@ -54,7 +54,7 @@ public enum BrowserAgent {
 
   public static let noDialog = "No dialog is open on the page."
 
-  // MARK: - PRD v1.363
+  // MARK: - PRD v1.365
 
   public static let tabsFull =
     "The worktree's browser has \(BrowserRules.maxTabs) tabs open, so Wavi could not open one for you. Ask the user to close one."
