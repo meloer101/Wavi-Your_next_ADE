@@ -149,9 +149,10 @@ final class DispatchHub {
     syncAsks()
   }
 
-  /// Waits briefly for the daemon handshake to finish (it stops hosting on the hello): a failed daemon does not wait.
+  /// Waits for the daemon handshake itself (it stops hosting on the hello, before the welcome answers): a failed
+  /// daemon ends the wait too. Not a fixed timeout: both processes must never serve the same request folders.
   private func waitForDaemon() async {
-    for _ in 0..<100 {
+    while true {
       if terminals.isReady { return }
       if case .failed = terminals.phase { return }
       try? await Task.sleep(for: .milliseconds(10))
@@ -167,8 +168,13 @@ final class DispatchHub {
     let sessions = Set(store.file.sessions.map(\.id))
     guard let state = DaemonDispatchState.read(path: path, sessions: sessions) else { return }
     engine.mergeDaemonState(state)
-    // The daemon's Stop hooks were consumed while no app was attached: its last replies come back here, so the
-    // workspace's one-line previews and `wavi read` show them.
+    if let service {
+      for (session, messages) in state.piMessages {
+        service.piInbox.restore(session, messages)
+      }
+    }
+    // The daemon also kept each session's last message: its replies come back here, so the workspace's one-line
+    // previews and `wavi read` show them even before the journal replay fills them in.
     for (id, text) in state.messages where store.session(id) != nil {
       guard let reply = SessionStateMachine.replyLine(text), store.session(id)?.lastReply != reply else { continue }
       store.updateSession(id) { $0.lastReply = reply }

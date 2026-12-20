@@ -42,6 +42,15 @@ public actor WorkspaceFileStore {
     self.onError = onError
   }
 
+  /// The file read synchronously, sanitized as `load()` does, without touching any pending save or backing anything
+  /// up: the daemon's read-only view (it never writes workspace.json).
+  public nonisolated static func read(
+    path: String, now: Double = WallClock.milliseconds()
+  ) -> WorkspaceFile? {
+    guard let text = try? AtomicFile.read(path), let raw = OrderedJSON.parse(text) else { return nil }
+    return WorkspaceFile.sanitize(raw, now: now)
+  }
+
   /// The stored workspace, or nil when there is none (first run) or it cannot be used. A save still waiting for the
   /// debounce is written first, so a load right after a change gets that change back.
   public func load() -> WorkspaceFile? {

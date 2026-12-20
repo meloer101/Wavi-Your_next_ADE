@@ -133,6 +133,13 @@ public protocol DispatchDeliverer: AnyObject, Sendable {
   func interrupt(_ session: String, gui: Bool) async
   func guiDeliver(_ session: String, _ text: String) async -> Bool?
   func channelDeliver(_ raw: OrderedJSON) async -> DeliverResult
+  /// Whether a report that found a draft in a `send`-channel session's input line stays queued and is retried once
+  /// the line is empty (the daemon watches the screen), rather than held for the user's 送进去 (the app).
+  func retriesDraft(_ session: String) -> Bool
+}
+
+extension DispatchDeliverer {
+  public func retriesDraft(_ session: String) -> Bool { false }
 }
 
 /// What the engine asks of the user's side: focus, notifications, UI text and the status store's asks.
@@ -218,6 +225,11 @@ public final class DispatchEngine {
   @ObservationIgnored var messages: [String: String] = [:]
   /// Children that ran `wavi report` this turn: the turn's end adds nothing.
   @ObservationIgnored var reported: Set<String> = []
+  /// Child report events this engine handled, by `"<childId>:<event>"`, with counts: the daemon carries them to the
+  /// app so replaying the same hooks does not report a turn again.
+  @ObservationIgnored var handledReports: [String: Int] = [:]
+  /// Events the daemon already handled; each is consumed once when the app replays the journal.
+  @ObservationIgnored var daemonHandled: [String: Int] = [:]
   /// When a delivered report last woke each leader (store.ts `woken`): the turn it starts ends quietly.
   @ObservationIgnored var woken: [String: Double] = [:]
   @ObservationIgnored var confirmTimers: [String: Task<Void, Never>] = [:]
@@ -342,6 +354,17 @@ public final class DispatchEngine {
       level = Array(level.dropFirst()) + next
     }
     return out
+  }
+
+  func markHandled(_ childId: String, _ event: ChildReport.Event) {
+    handledReports["\(childId):\(event.rawValue)", default: 0] += 1
+  }
+
+  func consumeDaemonHandled(_ childId: String, _ event: ChildReport.Event) -> Bool {
+    let key = "\(childId):\(event.rawValue)"
+    guard let count = daemonHandled[key], count > 0 else { return false }
+    daemonHandled[key] = count == 1 ? nil : count - 1
+    return true
   }
 
   func state(_ id: String) -> SessionState? { status.state(id) }

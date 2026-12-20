@@ -14,7 +14,7 @@ import WaviKit
 // MARK: - Helpers
 
 private func ddWorkspaceJSON(
-  projectRoot: String, sessions: [[String: Any]], leaders: [String: String] = [:]
+  projectRoot: String, sessions: [[String: Any]], leaders: [String: String] = [:], dispatch: [String: Any]? = nil
 ) -> Data {
   var file: [String: Any] = [
     "version": 2,
@@ -25,7 +25,23 @@ private func ddWorkspaceJSON(
     "sessions": sessions,
   ]
   if !leaders.isEmpty { file["leaderSessions"] = leaders }
+  if let dispatch { file["dispatch"] = dispatch }
   return try! JSONSerialization.data(withJSONObject: file)
+}
+
+private func ddHeldText(_ text: String) -> [String: Any] {
+  [
+    "confirms": [], "queues": [:],
+    "held": [
+      "s-lead": [["kind": "message", "key": "k-1", "title": "Held", "text": text]]
+    ],
+  ]
+}
+
+private func ddDaemonState(_ profile: String) -> OrderedJSON? {
+  let path = profile + "/dispatch/daemon-state.json"
+  guard let text = try? String(contentsOfFile: path, encoding: .utf8) else { return nil }
+  return OrderedJSON.parse(text)
 }
 
 private func ddSession(
@@ -145,8 +161,8 @@ private func ddPostHook(
   return Int(line.split(separator: " ").dropFirst().first ?? "") ?? 0
 }
 
-private func ddSpawn(_ client: Client, _ id: String, _ script: String) throws {
-  try client.request(spawn(id, script))
+private func ddSpawn(_ client: Client, _ id: String, _ script: String, cols: Int = 40, rows: Int = 8) throws {
+  try client.request(spawn(id, script, cols: cols, rows: rows))
   guard try client.event({ if case .spawned = $0 { true } else { false } }) != nil else {
     throw POSIXError(.EIO)
   }
@@ -380,4 +396,319 @@ private final class DDInboxListener {
   // still waits, unless the queue keeps it up.
   usleep(1_700_000)
   #expect(daemon.process.isRunning)
+}
+
+// MARK: - Review round 1
+
+@Test func daemonRestoresWorkspaceSavedAfterDaemonStartWhenAppCloses() throws {
+  var profile = ""
+  let daemon = try RunningDaemon { dir in
+    profile = (dir as NSString).deletingLastPathComponent
+    let file = ddWorkspaceJSON(
+      projectRoot: profile,
+      sessions: [ddSession(id: "s-lead", title: "Lead")],
+      dispatch: ddHeldText("state written before the daemon started"))
+    try file.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  }
+  defer { try? FileManager.default.removeItem(atPath: ddRequestsRoot(profile)) }
+  var client: Client? = try daemon.connect()
+  _ = try welcome(client!)
+  // The app resolved its old state and saved a different one while attached.
+  usleep(80_000)
+  let newer = ddWorkspaceJSON(
+    projectRoot: profile,
+    sessions: [ddSession(id: "s-lead", title: "Lead")],
+    dispatch: ddHeldText("state saved while the app ran"))
+  try newer.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  client = nil
+  usleep(250_000)
+
+  let app = try daemon.connect()
+  _ = try welcome(app)
+  let state = try #require(ddDaemonState(profile))
+  let held = try #require(state["held"]?["s-lead"]?.array)
+  #expect(held.contains { $0["text"]?.string == "state saved while the app ran" })
+  #expect(!held.contains { $0["text"]?.string == "state written before the daemon started" })
+  withExtendedLifetime(app) {}
+}
+
+@Test func piMessagesSurviveTheAppHandOff() throws {
+  var profile = ""
+  let daemon = try RunningDaemon { dir in
+    profile = (dir as NSString).deletingLastPathComponent
+    let file = ddWorkspaceJSON(
+      projectRoot: profile,
+      sessions: [
+        ddSession(id: "p", title: "Parent"),
+        ddSession(id: "c", kind: "pi", title: "Pi child", dispatchedBy: "p", dispatchTask: "Task"),
+      ])
+    try file.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  }
+  defer { try? FileManager.default.removeItem(atPath: ddRequestsRoot(profile)) }
+  let secret = try ddSecret(profile)
+  var client: Client? = try daemon.connect()
+  _ = try welcome(client!)
+  try ddSpawn(client!, "p", "exec sleep 30")
+  try ddSpawn(client!, "c", "exec sleep 30")
+  client = nil
+  usleep(200_000)
+  // The Pi extension polls right before the message is delivered, so its inbox accepts it.
+  #expect(try ddPostHook(daemon, event: "WaviMessages", session: "c", agent: "pi") == 200)
+  let sent = try ddRequest(profile: profile, session: "p", secret: secret, command: .send(id: "c", text: "pi hello"))
+  #expect(sent.ok)
+  #expect(sent.text.contains("It is in."))
+
+  let app = try daemon.connect()
+  _ = try welcome(app)
+  let state = try #require(ddDaemonState(profile))
+  let queued = try #require(state["piMessages"]?["c"]?.array)
+  #expect(queued.contains { $0.string?.contains("pi hello") == true })
+
+  let inbox = PiInbox()
+  inbox.restore("c", queued.compactMap(\.string))
+  #expect(inbox.take("c").contains { $0.contains("pi hello") })
+  withExtendedLifetime(app) {}
+}
+
+@Test @MainActor func journalKeepsAChildsStopAndTheAppReplayQueuesNoSecondReport() async throws {
+  var profile = ""
+  let daemon = try RunningDaemon { dir in
+    profile = (dir as NSString).deletingLastPathComponent
+    let file = ddWorkspaceJSON(
+      projectRoot: profile,
+      sessions: [
+        ddSession(id: "p", title: "Parent"),
+        ddSession(id: "c", title: "Child", dispatchedBy: "p", dispatchTask: "Task"),
+      ])
+    try file.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  }
+  var client: Client? = try daemon.connect()
+  _ = try welcome(client!)
+  try ddSpawn(client!, "p", "exec sleep 30")
+  try ddSpawn(client!, "c", "exec sleep 30")
+  client = nil
+  usleep(200_000)
+  #expect(
+    try ddPostHook(daemon, event: "Stop", session: "c", body: #"{"last_assistant_message":"Child finished."}"#) == 200)
+  usleep(200_000)
+  let app = try daemon.connect()
+  _ = try welcome(app)
+  let snapshot = try #require(try attached(app, "c"))
+  #expect(snapshot.hooks?.contains { $0.event == "Stop" } == true)
+  let state = try #require(ddDaemonState(profile))
+  #expect(state["handledReports"]?["c:done"]?.number == 1)
+
+  // The app merges the daemon's state and replays the same Stop: the daemon's report is the only one.
+  let workspace = """
+    {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/tmp/acme"}],\
+    "worktrees":[{"id":"w1","projectId":"p1","branch":"main","path":"/tmp/acme","isMain":true}],\
+    "sessions":[{"id":"p","worktreeId":"w1","kind":"claude","title":"Parent","startedAt":1,"lastActivityAt":2},\
+    {"id":"c","worktreeId":"w1","kind":"claude","title":"Child","startedAt":1,"lastActivityAt":2,"dispatchedBy":"p"}]}
+    """
+  let daemonEngine = DDHarness(workspace)
+  daemonEngine.status.states["c"] = SessionState(
+    kind: .agent(.claude), now: 1_000, options: .init(status: .running, phase: .ready))
+  let before = try #require(daemonEngine.status.states["c"])
+  let after = SessionStateMachine.reduce(
+    before, .event(.stop(message: "Child finished.", workflows: nil)), now: 2_000, lang: .en)
+  _ = daemonEngine.engine.changed("c", before, after, .event(.stop(message: "Child finished.", workflows: nil)))
+  #expect(await daemonEngine.waitUntil { daemonEngine.deliverer.channelCalls.count == 1 })
+  let daemonState = daemonEngine.engine.daemonState()
+  #expect(daemonState.handledReports["c:done"] == 1)
+
+  let appEngine = DDHarness(workspace)
+  appEngine.status.states["c"] = SessionState(
+    kind: .agent(.claude), now: 3_000, options: .init(status: .running, phase: .ready))
+  appEngine.engine.mergeDaemonState(daemonState)
+  let replayBefore = try #require(appEngine.status.states["c"])
+  let replayAfter = SessionStateMachine.reduce(
+    replayBefore, .event(.stop(message: "Child finished.", workflows: nil)), now: 4_000, lang: .en)
+  _ = appEngine.engine.changed(
+    "c", replayBefore, replayAfter, .event(.stop(message: "Child finished.", workflows: nil)))
+  try? await Task.sleep(for: .milliseconds(80))
+  #expect(appEngine.deliverer.channelCalls.isEmpty)
+  #expect(appEngine.engine.reportQueue("p").pending.isEmpty)
+  withExtendedLifetime(app) {}
+}
+
+@Test func daemonDoesNotTypeAReportOverAUsersDraft() throws {
+  var profile = ""
+  let daemon = try RunningDaemon { dir in
+    profile = (dir as NSString).deletingLastPathComponent
+    let file = ddWorkspaceJSON(
+      projectRoot: profile,
+      sessions: [
+        ddSession(id: "p", kind: "gemini", title: "Parent"),
+        ddSession(id: "c", kind: "claude", title: "Child", dispatchedBy: "p", dispatchTask: "Task"),
+      ])
+    try file.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  }
+  let received = profile + "/received.txt"
+  let clear = profile + "/clear-draft"
+  let cleared = profile + "/cleared"
+  var client: Client? = try daemon.connect()
+  _ = try welcome(client!)
+  try ddSpawn(
+    client!, "p",
+    "printf '❯ I was typing this\\n'; while [ ! -f '\(clear)' ]; do sleep 0.1; done; "
+      + "printf '\\033[2J\\033[H❯ \\n'; touch '\(cleared)'; cat > '\(received)'", cols: 80, rows: 24)
+  try ddSpawn(client!, "c", "exec sleep 30")
+  client = nil
+  usleep(200_000)
+  #expect(
+    try ddPostHook(daemon, event: "Stop", session: "c", body: #"{"last_assistant_message":"Child finished."}"#) == 200)
+  let queued = ddWait(8) {
+    guard let state = ddDaemonState(profile),
+      let pending = state["queues"]?["p"]?["pending"]?.array
+    else { return false }
+    return pending.contains { $0["childId"]?.string == "c" && $0["message"]?.string == "Child finished." }
+      && state["held"]?["p"] == nil
+  }
+  #expect(queued)
+  // Past the 3 s debounce the draft still stops the typing: the report stays queued, nothing reached the terminal.
+  usleep(3_500_000)
+  #expect(!((try? String(contentsOfFile: received, encoding: .utf8)) ?? "").contains("Child finished"))
+  let state = try #require(ddDaemonState(profile))
+  #expect(state["queues"]?["p"]?["pending"]?.array?.isEmpty == false)
+  #expect(state["held"]?["p"] == nil)
+
+  // Once the line is empty, the queued report goes in.
+  try Data().write(to: URL(fileURLWithPath: clear))
+  #expect(ddWait(3) { FileManager.default.fileExists(atPath: cleared) })
+  let delivered = ddWait(8) {
+    ((try? String(contentsOfFile: received, encoding: .utf8)) ?? "").contains("Child finished")
+  }
+  #expect(delivered)
+
+  #expect(daemonInputLineHasText("reply\n❯ I was typing this"))
+  #expect(daemonInputLineHasText("❯ hello"))
+  #expect(!daemonInputLineHasText("reply\n❯ \n  ? for shortcuts"))
+  #expect(!daemonInputLineHasText("› Ask Codex to do anything"))
+}
+
+// MARK: - Minimal engine harness for the app-replay check
+
+@MainActor
+private final class DDClock: DispatchClock {
+  var current: Double = 1_000
+  var now: Double { current }
+  func sleep(milliseconds: Int) async {
+    current += Double(milliseconds)
+    await Task.yield()
+  }
+}
+
+@MainActor
+private final class DDDirectory: DispatchDirectory {
+  let file: WorkspaceFile?
+  var saved: SavedDispatch?
+  init(_ json: String) { file = WorkspaceFile.sanitize(OrderedJSON.parse(json), now: 1_000) }
+  func session(_ id: String) -> PersistedSession? { file?.sessions.first { $0.id == id } }
+  func worktree(of id: String) -> PersistedWorktree? {
+    session(id).flatMap { session in file?.worktrees.first { $0.id == session.worktreeId } }
+  }
+  func sessions() -> [PersistedSession] { file?.sessions ?? [] }
+  func projects() -> [Project] { file?.projects ?? [] }
+  func worktrees() -> [PersistedWorktree] { file?.worktrees ?? [] }
+  func leader(of project: String) -> String? { file?.leaderSessions[project] }
+  func adoptSession(_ child: String, under parent: String, task: String) {}
+  func savedDispatch() -> SavedDispatch? { saved }
+  func saveDispatch(_ saved: SavedDispatch?) { self.saved = saved }
+}
+
+@MainActor
+private final class DDStatus: DispatchStatusSource {
+  var states: [String: SessionState] = [:]
+  var reopened: [String] = []
+  func state(_ id: String) -> SessionState? { states[id] }
+  func reopenFinish(_ id: String) { reopened.append(id) }
+}
+
+@MainActor
+private final class DDStarter: DispatchStarter {
+  let gitRunner = GitRunner(lang: .en)
+  func installedAgents() -> Set<CliAgent> { [.claude] }
+  func isInstalled(_ binary: String) -> Bool { false }
+  func newSessionInfo(root: String) async -> NewSessionInfo? { nil }
+  func hasUncommitted(_ path: String) async -> Bool { false }
+  func addChild(_ child: DispatchChildStart, failed: @escaping @MainActor () async -> Void) -> Bool { false }
+}
+
+@MainActor
+private final class DDDeliverer: DispatchDeliverer {
+  var channelResult: DeliverResult = .delivered
+  var channelCalls: [OrderedJSON] = []
+  func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) { (nil, false) }
+  func lastSubmitIn(_ session: String) -> Double? { nil }
+  func submit(_ session: String, _ text: String, user: Bool) async -> String? { nil }
+  func interrupt(_ session: String, gui: Bool) async {}
+  func guiDeliver(_ session: String, _ text: String) async -> Bool? { nil }
+  func channelDeliver(_ raw: OrderedJSON) async -> DeliverResult {
+    channelCalls.append(raw)
+    return channelResult
+  }
+}
+
+@MainActor
+private final class DDApprover: DispatchApprover {
+  var isFocused: Bool { false }
+  func notify(title: String, body: String, tag: String) {}
+  func text(_ key: DispatchUiText) -> String {
+    switch key {
+    case .handoffTitle(let title): return title
+    case .handoffButton: return "Browser"
+    case .confirmTitle(let session, let head): return "\\(session) \\(head)"
+    case .confirmBody: return "Confirm"
+    case .resultTitle: return "Result"
+    case .fromLeader(let title): return title
+    case .tellTitle(let title): return title
+    }
+  }
+  func asksChanged() {}
+}
+
+@MainActor
+private final class DDTaskBoard: DispatchTaskBoard {
+  func open() async {}
+  func list() async -> [TaskCard] { [] }
+  func add(_ draft: TaskDraft) async -> TaskCard? { nil }
+  func update(_ id: String, _ patch: TaskPatch) async -> TaskCard? { nil }
+  func claim(_ id: String) -> Bool { false }
+  func release(_ id: String) {}
+}
+
+@MainActor
+private final class DDAppCommands: DispatchAppCommands {
+  func browser(_ op: WaviBrowserOp, session: String, worktree: String, deadline: Double) async -> WaviResult {
+    .ok("")
+  }
+  func schedule(
+    _ caller: DispatchPlace, _ request: DispatchRequest, text: String, when: WaviWhen, title: String?, agent: CliAgent?
+  ) async -> WaviResult { .ok("") }
+  func schedules(_ caller: DispatchPlace) async -> WaviResult { .ok("") }
+  func unschedule(_ caller: DispatchPlace, id: String) async -> WaviResult { .ok("") }
+}
+
+@MainActor
+private struct DDHarness {
+  let directory: DDDirectory
+  let status = DDStatus()
+  let deliverer = DDDeliverer()
+  let engine: DispatchEngine
+
+  init(_ workspace: String) {
+    directory = DDDirectory(workspace)
+    engine = DispatchEngine(
+      directory: directory, status: status, starter: DDStarter(), deliverer: deliverer, approver: DDApprover(),
+      taskBoard: DDTaskBoard(), appCommands: DDAppCommands(), clock: DDClock(), lang: { .en }, toolsOn: { true },
+      autoApprove: { false })
+  }
+
+  func waitUntil(_ condition: @escaping @MainActor () -> Bool) async -> Bool {
+    for _ in 0..<200 {
+      if condition() { return true }
+      try? await Task.sleep(for: .milliseconds(5))
+    }
+    return condition()
+  }
 }

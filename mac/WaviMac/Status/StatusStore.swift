@@ -112,6 +112,8 @@ final class StatusStore {
   @ObservationIgnored private var saved: [String: SavedSessionStatus] = [:]
   /// `session-status.json`; nil while nothing is kept (the checks' own stores, the preview).
   @ObservationIgnored private var statusFile: String?
+  /// The file's modification time and size when it was last read: the daemon may have written it before our hand-off.
+  @ObservationIgnored private var statusStamp: StatusFileStamp?
   @ObservationIgnored private var saveDue = false
   /// Changes are written this many seconds later, together.
   static let saveDelay = 1.0
@@ -220,6 +222,7 @@ final class StatusStore {
     // Its agent kept running through the relaunch: as it was then (a terminal the daemon saw end is 已退出 anyway).
     var restored = false
     if case .launch = signal, saved.removeValue(forKey: id) != nil { scheduleSave() }
+    if case .reattached = signal { reloadSavedIfChanged() }
     if case .reattached(let exited) = signal, let keep = saved.removeValue(forKey: id) {
       if !exited { next = keep.restore(into: next, now: now()) }
       restored = true
@@ -278,15 +281,43 @@ final class StatusStore {
   func keep(in path: String) {
     guard statusFile == nil else { return }
     statusFile = path
-    if let data = FileManager.default.contents(atPath: path),
-      let kept = try? JSONDecoder().decode([String: SavedSessionStatus].self, from: data)
-    {
-      saved = kept
-    }
+    readSavedFile()
     // ⌘Q within the save delay: written before the app goes.
     _ = NotificationCenter.default.addObserver(
       forName: NSApplication.willTerminateNotification, object: nil, queue: .main
     ) { [weak self] _ in MainActor.assumeIsolated { self?.saveNow() } }
+  }
+
+  private struct StatusFileStamp: Equatable {
+    var modified: Date?
+    var size: Int?
+  }
+
+  private func fileStamp(_ path: String) -> StatusFileStamp {
+    let attrs = try? FileManager.default.attributesOfItem(atPath: path)
+    return StatusFileStamp(
+      modified: attrs?[.modificationDate] as? Date, size: attrs?[.size] as? Int)
+  }
+
+  private func readSavedFile() {
+    guard let statusFile else { return }
+    let stamp = fileStamp(statusFile)
+    statusStamp = stamp
+    if let data = FileManager.default.contents(atPath: statusFile),
+      let kept = try? JSONDecoder().decode([String: SavedSessionStatus].self, from: data)
+    {
+      saved = kept
+    } else if !FileManager.default.fileExists(atPath: statusFile) {
+      saved = [:]
+    }
+  }
+
+  /// The daemon writes `session-status.json` while no app is attached, possibly after the window came up but before
+  /// the hand-off answered; read it again when it changed, before restoring a reattached agent or saving over it.
+  private func reloadSavedIfChanged() {
+    guard let statusFile else { return }
+    guard fileStamp(statusFile) != statusStamp else { return }
+    readSavedFile()
   }
 
   private func scheduleSave() {
@@ -300,6 +331,7 @@ final class StatusStore {
   func saveNow() {
     saveDue = false
     guard let statusFile else { return }
+    reloadSavedIfChanged()
     let now = now()
     var out: [String: SavedSessionStatus] = [:]
     for (id, state) in states {

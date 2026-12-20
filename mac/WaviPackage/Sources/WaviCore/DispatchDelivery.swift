@@ -124,4 +124,24 @@ public final class PiInbox: Sendable {
       return messages
     }
   }
+
+  /// Messages put and not yet taken, by session: the daemon carries them across an app hand-off.
+  public func pending() -> [String: [String]] {
+    waiting.withLock { waiting in
+      var out: [String: [String]] = [:]
+      for (id, entry) in waiting where !entry.messages.isEmpty { out[id] = entry.messages }
+      return out
+    }
+  }
+
+  /// Puts messages a daemon held into the app's inbox, to be taken on the extension's next poll.
+  public func restore(_ sessionId: String, _ messages: [String]) {
+    guard !messages.isEmpty else { return }
+    let at = now()
+    waiting.withLock { waiting in
+      var entry = waiting[sessionId] ?? (messages: [], askedAt: at)
+      entry.messages.append(contentsOf: messages)
+      waiting[sessionId] = entry
+    }
+  }
 }

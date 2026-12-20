@@ -117,8 +117,6 @@ final class DaemonHooks {
   /// The dispatch host while no app is attached: sees the hook (status, inbox, Pi messages) and returns the hook's
   /// answer when dispatch itself answers it (`WaviMessages`); nil otherwise.
   var onHook: ((HookRequest, OrderedJSON) -> String?)?
-  /// Whether to keep the hook in the journal for the app's next attach (false for hooks dispatch consumed while hosting).
-  var shouldJournal: (String) -> Bool = { _ in true }
   private var server: HookServer?
   private var timer: DispatchSourceTimer?
 
@@ -185,11 +183,8 @@ final class DaemonHooks {
     // Dispatch tool calls (PRD F21) need an app to answer now; journaling one would replay it much later. The inbox is
     // a fact about the process, not a call: the app records it at the next attach.
     if request.event.hasPrefix("Wavi") && request.event != "WaviInbox" { return respond(.body("")) }
-    if shouldJournal(request.sessionId) {
-      journal.record(
-        request.sessionId, event: request.event, agent: request.agent, payload: request.payload ?? .null,
-        at: epochMs())
-    }
+    journal.record(
+      request.sessionId, event: request.event, agent: request.agent, payload: request.payload ?? .null, at: epochMs())
     respond(.body(""))
   }
 }

@@ -46,6 +46,10 @@ final class DaemonDispatchHost {
   private let statePath: String
   private let statusPath: String
   private let settingsPath: String
+  /// Held items keep the daemon up for a day after the newest one; then they stay saved for the app.
+  private static let heldGraceMs: Double = 24 * 60 * 60 * 1000
+  private var heldSince: Double?
+  private var lastHeld: [String: [HeldItem]] = [:]
 
   init(userData: String, io: DaemonDispatchIO) {
     self.userData = userData
@@ -57,24 +61,19 @@ final class DaemonDispatchHost {
       path: userData + "/workspace.json", statePath: statePath, onPersist: {})
   }
 
-  /// Reads workspace.json when it changed: before the daemon starts listening, and after the app closes.
-  func refreshWorkspace() async {
-    await directory.reloadIfChanged()
-    if hosting {
-      status?.seedCurrent(directory.sessions())
-      onActivity()
-    }
-  }
-
-  /// Starts hosting with the workspace the directory holds, synchronously: a hook or `wavi` request that arrives right
-  /// after the app disconnects must find dispatch already up.
+  /// Starts hosting synchronously: reads workspace.json fresh (the app saves it before quitting), restores from it
+  /// unless daemon-state.json is newer, and is ready for a hook or `wavi` request right after the app disconnects.
   func startImmediately() {
     guard !hosting else { return }
+    directory.reload()
     let sessions = directory.sessions()
     let sessionIds = Set(sessions.map(\.id))
-    let state = DaemonDispatchState.read(path: statePath, sessions: sessionIds)
-    directory.restoredSaved = state?.saved ?? directory.workspace?.dispatch
-    directory.extras = { ([:], [:]) }
+    let workspaceMs = DaemonDispatchDirectory.modificationMs(directory.path)
+    let stateMs = DaemonDispatchDirectory.modificationMs(statePath)
+    let useDaemonState = stateMs != nil && (workspaceMs == nil || stateMs! > workspaceMs!)
+    let restored = useDaemonState ? DaemonDispatchState.read(path: statePath, sessions: sessionIds) : nil
+    directory.restoredSaved = useDaemonState ? restored?.saved : directory.workspace?.dispatch
+    directory.makeState = { DaemonDispatchState(saved: $0) }
     directory.onPersist = { [weak self] in self?.onActivity() }
 
     let status = DaemonDispatchStatus(
@@ -114,8 +113,13 @@ final class DaemonDispatchHost {
     status.onChange = { [weak engine] id, previous, next, signal in
       _ = engine?.changed(id, previous, next, signal)
     }
-    directory.extras = { [weak engine] in
-      (tells: engine?.tells ?? [:], handoffs: engine?.handoffs ?? [:])
+    directory.makeState = { [weak self, weak engine, weak service] saved in
+      self?.noteHeld()
+      var state = engine?.daemonState() ?? DaemonDispatchState(saved: saved)
+      state.saved = saved
+      state.piMessages = service?.piInbox.pending() ?? [:]
+      state.heldSince = engine?.hasPendingHeld == true ? self?.heldSince : nil
+      return state
     }
 
     self.status = status
@@ -123,8 +127,17 @@ final class DaemonDispatchHost {
     self.engine = engine
     hosting = true
     engine.restore()
-    if let state {
-      engine.restoreExtras(tells: state.tells, handoffs: state.handoffs, messages: state.messages)
+    if let restored {
+      engine.restoreExtras(
+        tells: restored.tells, handoffs: restored.handoffs, messages: restored.messages,
+        reportedChildren: restored.reportedChildren)
+    }
+    lastHeld = engine.held
+    if engine.hasPendingHeld {
+      let sourceMs = useDaemonState ? stateMs : workspaceMs
+      heldSince = restored?.heldSince ?? sourceMs ?? WallClock.milliseconds()
+    } else {
+      heldSince = nil
     }
     do {
       try service.start()
@@ -139,8 +152,11 @@ final class DaemonDispatchHost {
   func stop() {
     guard hosting else { return }
     hosting = false
+    noteHeld()
     if let engine {
-      let state = engine.daemonState()
+      var state = engine.daemonState()
+      state.piMessages = service?.piInbox.pending() ?? [:]
+      state.heldSince = engine.hasPendingHeld ? heldSince : nil
       do {
         try state.write(to: statePath)
       } catch {
@@ -155,15 +171,31 @@ final class DaemonDispatchHost {
     service = nil
     engine = nil
     status = nil
+    lastHeld = [:]
+    heldSince = nil
     directory.restoredSaved = nil
-    directory.extras = { ([:], [:]) }
+    directory.makeState = { DaemonDispatchState(saved: $0) }
     directory.onPersist = {}
     onActivity()
   }
 
-  /// The daemon's idle exit waits while a report is queued or held for the user.
+  /// The daemon's idle exit waits while a report is queued, or while held items are less than a day old; after that
+  /// the items stay persisted for the app and the daemon may exit.
   var keepsDaemonUp: Bool {
-    hosting && (engine?.hasPendingReports == true || engine?.hasPendingHeld == true)
+    guard hosting else { return false }
+    if engine?.hasPendingReports == true { return true }
+    guard engine?.hasPendingHeld == true else { return false }
+    noteHeld()
+    guard let heldSince else { return true }
+    return WallClock.milliseconds() - heldSince < Self.heldGraceMs
+  }
+
+  private func noteHeld() {
+    guard let engine else { return }
+    let current = engine.held
+    guard current != lastHeld else { return }
+    lastHeld = current
+    heldSince = current.isEmpty ? nil : WallClock.milliseconds()
   }
 
   // MARK: - Requests
@@ -174,7 +206,7 @@ final class DaemonDispatchHost {
     guard let service else { return }
     let result: WaviResult
     if let engine {
-      await directory.reloadIfChanged()
+      directory.reloadIfChanged()
       result = await engine.answer(request)
     } else {
       result = .fail(.waviUnavailable, "Wavi is closed: the Wavi app took over dispatch.")
@@ -185,17 +217,11 @@ final class DaemonDispatchHost {
 
   // MARK: - Hooks and process exits
 
-  /// Whether a hook of this session is left out of the app's journal: dispatch consumed it while hosting (the
-  /// session's status and last message travel in session-status.json and daemon-state.json instead), and replaying
-  /// its Stop would report the same finished turn a second time.
-  func skipsJournal(_ sessionId: String) -> Bool {
-    hosting && directory.session(sessionId)?.dispatchedBy != nil
-  }
-
   /// A hook the daemon got while no app streams the session. Returns the hook's answer when dispatch itself answers
   /// it (the Pi extension's `WaviMessages`); nil to let the daemon journal it and answer empty.
   func handleHook(_ request: HookRequest, payload: OrderedJSON) -> String? {
     guard hosting, let service else { return nil }
+    directory.reloadIfChanged()
     if request.event == "WaviInbox" {
       _ = service.hookEvent(request.event, agent: request.agent, sessionId: request.sessionId, payload: payload)
       return ""
@@ -257,37 +283,36 @@ final class DaemonDispatchDirectory: DispatchDirectory {
     var size: Int64
   }
 
-  private let path: String
+  let path: String
   private let statePath: String
-  private let store: WorkspaceFileStore
   private var file: WorkspaceFile?
   private var stamp: Stamp?
   private var loaded = false
   var restoredSaved: SavedDispatch?
-  var extras: () -> (tells: [String: String], handoffs: [String: String]) = { ([:], [:]) }
+  /// Builds the full daemon state from the saved dispatch the engine just persisted (messages, Pi inbox, handled keys).
+  var makeState: (SavedDispatch?) -> DaemonDispatchState = { DaemonDispatchState(saved: $0) }
   var onPersist: () -> Void = {}
 
   init(path: String, statePath: String, onPersist: @escaping () -> Void) {
     self.path = path
     self.statePath = statePath
-    store = WorkspaceFileStore(
-      path: path,
-      log: { message, error in
-        log("dispatch: workspace.json: \(message)\(error.map { " (\($0))" } ?? "")")
-      })
     self.onPersist = onPersist
   }
 
   var workspace: WorkspaceFile? { file }
 
+  /// Reads workspace.json synchronously.
+  func reload() {
+    file = WorkspaceFileStore.read(path: path)
+    stamp = Self.stamp(of: path)
+    loaded = true
+  }
+
   /// Reads workspace.json when its modification time or size changed.
-  func reloadIfChanged() async {
+  func reloadIfChanged() {
     let current = Self.stamp(of: path)
     guard !loaded || current != stamp else { return }
-    let next = await store.load()
-    file = next
-    stamp = current
-    loaded = true
+    reload()
   }
 
   private static func stamp(of path: String) -> Stamp? {
@@ -296,6 +321,11 @@ final class DaemonDispatchDirectory: DispatchDirectory {
     return Stamp(
       modifiedSec: Int64(info.st_mtimespec.tv_sec), modifiedNsec: Int64(info.st_mtimespec.tv_nsec),
       size: Int64(info.st_size))
+  }
+
+  static func modificationMs(_ path: String) -> Double? {
+    guard let stamp = stamp(of: path) else { return nil }
+    return Double(stamp.modifiedSec) * 1000 + Double(stamp.modifiedNsec) / 1_000_000
   }
 
   func session(_ id: String) -> PersistedSession? { file?.sessions.first { $0.id == id } }
@@ -314,8 +344,7 @@ final class DaemonDispatchDirectory: DispatchDirectory {
   func savedDispatch() -> SavedDispatch? { restoredSaved }
   func saveDispatch(_ saved: SavedDispatch?) {
     restoredSaved = saved
-    let extra = extras()
-    let state = DaemonDispatchState(saved: saved, tells: extra.tells, handoffs: extra.handoffs)
+    let state = makeState(saved)
     do {
       try state.write(to: statePath)
     } catch {
@@ -499,7 +528,9 @@ final class DaemonDispatchDeliverer: DispatchDeliverer {
     self.lang = lang
   }
 
-  func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) { (nil, false) }
+  func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) {
+    (nil, daemonInputLineHasText(io.screen(session)))
+  }
   func lastSubmitIn(_ session: String) -> Double? { nil }
 
   private func sendIO(_ session: String) -> SendIO {
@@ -538,6 +569,7 @@ final class DaemonDispatchDeliverer: DispatchDeliverer {
 
   func guiDeliver(_ session: String, _ text: String) async -> Bool? { nil }
   func channelDeliver(_ raw: OrderedJSON) async -> DeliverResult { await channel(raw) }
+  func retriesDraft(_ session: String) -> Bool { true }
 }
 
 @MainActor
@@ -597,4 +629,20 @@ final class DaemonClock: DispatchClock {
   func sleep(milliseconds: Int) async {
     try? await Task.sleep(for: .milliseconds(milliseconds))
   }
+}
+
+/// A conservative check for text the user left on an agent's input line: the last prompt line (`❯`, `›` or `>`) with
+/// anything after it besides Codex's empty placeholder. No prompt line on screen is not a draft (a plain shell or a
+/// terminal that shows no prompt).
+func daemonInputLineHasText(_ screen: String) -> Bool {
+  let markers: Set<Unicode.Scalar> = ["❯", "›", ">"]
+  for rawLine in screen.components(separatedBy: "\n").reversed() {
+    let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let first = line.unicodeScalars.first, markers.contains(first) else { continue }
+    let rest = String(line.unicodeScalars.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+    if rest.isEmpty { return false }
+    if rest == "Ask Codex to do anything" { return false }
+    return true
+  }
+  return false
 }

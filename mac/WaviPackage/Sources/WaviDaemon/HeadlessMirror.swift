@@ -97,11 +97,12 @@ final class HeadlessMirror {
     terminal.resize(cols: cols, rows: rows)
   }
 
-  /// The screen as of everything written so far, and that stream position.
-  func capture() -> (seq: Int, screen: HostScreen) {
+  /// The screen as of everything written so far, and that stream position. `visibleOnly` leaves out scrollback:
+  /// what the send loop's echo wait and draft check need, without serializing 2000 rows per read.
+  func capture(visibleOnly: Bool = false) -> (seq: Int, screen: HostScreen) {
     guard let terminal else { return (position, HostScreen(data: "", cols: 0, rows: 0, modes: "")) }
     var data = ""
-    for scrollback in screenScrollbackSteps {
+    for scrollback in visibleOnly ? [0] : screenScrollbackSteps {
       data = terminal.serialize(scrollback: scrollback)
       if data.utf16.count <= screenMaxChars { break }
     }

@@ -22,7 +22,12 @@ extension DispatchEngine {
       let event = Dispatch.childEvent(prev: Self.view(previous), next: Self.view(next))
     else { return handoffEnded }
     // Its turn ended after it reported itself: the report said it all.
-    if reported.remove(id) != nil, event == .done { return handoffEnded }
+    if reported.remove(id) != nil, event == .done {
+      markHandled(id, .done)
+      return handoffEnded
+    }
+    // The daemon already reported this turn while no app was attached; the journal replay adds nothing.
+    if consumeDaemonHandled(id, event) { return handoffEnded }
     queueReport(session, event)
     return handoffEnded
   }
@@ -35,6 +40,7 @@ extension DispatchEngine {
   /// Queues a report about `child` for its dispatcher: its own (`report`, with its text) or one of Wavi's.
   func queueReport(_ child: PersistedSession, _ event: ChildReport.Event, own: String? = nil) {
     guard let parentId = child.dispatchedBy, let agent = child.kind.agent else { return }
+    markHandled(child.id, event)
     let queue = queues[parentId] ?? .empty
     // The child's own report says more than Wavi could: a settle right after it does not replace it.
     if event != .report, queue.pending.contains(where: { $0.childId == child.id && $0.event == .report }) { return }
@@ -114,10 +120,32 @@ extension DispatchEngine {
     // Taken before the report goes in: the turn it wakes can start before deliverTo returns.
     let sentAt = clock.now
     if await deliverTo(parentId, text) != .delivered {
-      addHeld(parentId, full.map { .report($0) })
+      if deliverer.retriesDraft(parentId), deliverer.typing(in: parentId).draft,
+        directory.session(parentId) != nil, !gone(parentId), state(parentId)?.phase == .ready
+      {
+        requeueDraft(parentId, full)
+      } else {
+        addHeld(parentId, full.map { .report($0) })
+      }
     } else if isLeader(parentId) {
       woken[parentId] = sentAt
     }
+  }
+
+  /// A report that found the user's draft in the input line goes back to the dispatcher's queue and is tried again
+  /// shortly, without counting the failed attempt as a wake.
+  private func requeueDraft(_ parentId: String, _ reports: [ChildReport]) {
+    var queue = queues[parentId] ?? .empty
+    if !queue.sent.isEmpty { queue.sent.removeLast() }
+    for report in reports
+    where !queue.pending.contains(where: { $0.childId == report.childId && $0.event == report.event }) {
+      queue.pending.append(report)
+    }
+    let retryMs = 500.0
+    queue.lastAt = clock.now - (Double(DispatchLimits.debounceMs) - retryMs)
+    queues[parentId] = queue
+    persist()
+    schedule(parentId)
   }
 
   /// A child's finished turn needs no notification of its own when its report goes into the dispatcher (PRD F21 回报 ·

@@ -113,7 +113,6 @@ final class Daemon {
         live: { [unowned self] id in host.livePty(id) }))
     dispatchHost.onActivity = { [unowned self] in idle.update() }
     hooks.onHook = { [unowned self] request, payload in dispatchHost?.handleHook(request, payload: payload) }
-    hooks.shouldJournal = { [unowned self] id in !(dispatchHost?.skipsJournal(id) ?? false) }
   }
 
   /// The executable's hash, as the TS daemon hashes its script. Read in chunks: the universal binary is ~10 MB, which a
@@ -137,9 +136,8 @@ final class Daemon {
 
   // MARK: - Start
 
-  func start() async throws {
+  func start() throws {
     installSignals()
-    await dispatchHost.refreshWorkspace()
     do {
       try listen()
     } catch let error as POSIXError where error.code == .EADDRINUSE {
@@ -326,10 +324,6 @@ final class Daemon {
     snapshots.writeNow(attached, wait: systemShutdownInProgress())
     // No app: the daemon hosts dispatch again. Started now, synchronously, so a hook or request right after finds it.
     dispatchHost?.startImmediately()
-    Task { [weak self] in
-      await self?.dispatchHost?.refreshWorkspace()
-      self?.idle.update()
-    }
     log("app disconnected; sessions keep running: \(host.liveCount)")
     idle.update()
   }

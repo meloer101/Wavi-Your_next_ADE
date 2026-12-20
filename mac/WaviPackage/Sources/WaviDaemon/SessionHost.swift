@@ -121,10 +121,15 @@ final class SessionHost {
   /// The session's screen as its mirror has it (scrollback + screen, no modes); nil without one.
   func screen(_ id: String) -> HostScreen? { sessions[id].flatMap(capture)?.screen }
 
-  /// The session's visible screen text with escape sequences stripped (dispatch's send echo wait).
+  /// The session's visible screen text with escape sequences stripped (dispatch's send echo wait and draft check),
+  /// without the scrollback.
   func screenText(_ id: String) -> String {
-    guard let screen = screen(id) else { return "" }
-    return plainTerminalText(screen.data)
+    guard let session = sessions[id] else { return "" }
+    if let mirror = session.mirror {
+      return plainTerminalText(mirror.capture(visibleOnly: true).screen.data)
+    }
+    if let last = session.last { return plainTerminalText(last.screen.data) }
+    return ""
   }
 
   /// Types text into a live PTY (dispatch typing); false when the session has no live PTY.
