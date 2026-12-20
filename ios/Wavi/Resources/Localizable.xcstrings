@@ -6940,6 +6940,22 @@
           }
         }
       }
+    },
+    "这个定时任务在 Mac 上已经删除了" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This scheduled task was deleted on the Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个定时任务在 Mac 上已经删除了"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

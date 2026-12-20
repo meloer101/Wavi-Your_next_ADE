@@ -859,7 +859,10 @@ public actor RemoteService {
       return .ok(.object(JSONObject([("items", .array(items))])))
     case .scheduleSave(let id, let draft):
       guard let service = deps.schedules else { return fail(.scheduleNotSaved) }
-      if let id, !(await service.list().contains { $0.id == id }) { return fail(.noSchedule) }
+      let current = await service.list()
+      if let id, !current.contains(where: { $0.id == id }) { return fail(.noSchedule) }
+      // The file keeps ScheduleLimits.maxSchedules; one more would be dropped when it is read again.
+      if id == nil, current.count >= ScheduleLimits.maxSchedules { return fail(.scheduleNotSaved) }
       // The phone's sheet has no 到某天为止 switch: an edit keeps what the draft says, as the Mac's sheet does.
       let saved =
         if let id { try await service.update(id, draft.json, replacingUntil: true) } else {

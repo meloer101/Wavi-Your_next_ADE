@@ -14,6 +14,8 @@ struct SchedulesBoard: View {
   @State private var failure: String?
   @State private var editing: RemoteSchedule?
   @State private var actError: String?
+  /// The newest `schedules` request: an older answer that comes back later is dropped.
+  @State private var asked = 0
 
   private var connected: Bool { fixture?.connected ?? model.isOpen }
   private var list: RemoteSessionList { fixture?.sessions ?? model.sessions }
@@ -158,7 +160,10 @@ struct SchedulesBoard: View {
 
   /// `schedules`.
   private func load() async {
+    asked += 1
+    let mine = asked
     let result = await model.call(.schedules)
+    guard mine == asked else { return }
     if let data = result.decode(ScheduleList.self) {
       items = data.items
       failure = nil
@@ -172,6 +177,9 @@ struct SchedulesBoard: View {
     guard fixture == nil else { return }
     actError = nil
     if act == "remove" { items?.removeAll { $0.id == item.id } }
+    if act == "on" || act == "off", let index = items?.firstIndex(where: { $0.id == item.id }) {
+      items?[index].enabled = act == "on"
+    }
     Task {
       let result = await model.call(.scheduleAct(schedule: item.id, act: act))
       if let error = result.error { actError = error }
@@ -180,6 +188,11 @@ struct SchedulesBoard: View {
   }
 
   private func saved(_ item: RemoteSchedule) {
+    // The list never loaded: ask for all of it rather than show the one task.
+    guard items != nil else {
+      Task { await load() }
+      return
+    }
     if let index = items?.firstIndex(where: { $0.id == item.id }) {
       items?[index] = item
     } else {
@@ -358,10 +371,13 @@ struct ScheduleEditor: View {
   private var receivers: [RemoteSession] { list.sessions.filter { $0.agent != "shell" } }
 
   /// What 保存 sends; nil while a field is missing.
-  private var draft: ScheduleDraft? {
+  private var draft: ScheduleDraft? { draft(keeping: editing) }
+
+  /// `base`: the task as the Mac has it now — what the sheet does not show is kept from it.
+  private func draft(keeping base: RemoteSchedule?) -> ScheduleDraft? {
     let title = name.trimmingCharacters(in: .whitespaces)
     guard !title.isEmpty, !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, let timing = when.timing() else { return nil }
-    let old = editing?.action
+    let old = base?.action
     var action: ScheduleAction
     if send {
       guard let session else { return nil }
@@ -379,8 +395,8 @@ struct ScheduleEditor: View {
         permission: sameAgent ? old?.permission : nil, precheck: sameProject ? old?.precheck : nil)
     }
     return ScheduleDraft(
-      name: String(title.prefix(60)), enabled: editing?.enabled ?? true, action: action, prompt: prompt, timing: timing,
-      missed: editing?.missed ?? "catch-up", until: when.repeats == .once ? nil : editing?.until)
+      name: String(title.prefix(60)), enabled: base?.enabled ?? true, action: action, prompt: prompt, timing: timing,
+      missed: base?.missed ?? "catch-up", until: when.repeats == .once ? nil : base?.until)
   }
 
   private func loadInfo() async {
@@ -390,6 +406,8 @@ struct ScheduleEditor: View {
       info = given
     } else {
       let result = await model.call(.newSessionInfo(project: project))
+      // Another project was picked meanwhile: its own request answers.
+      guard project == self.project, !Task.isCancelled else { return }
       guard let loaded = result.decode(NewSessionView.Info.self) else {
         error = result.error ?? String(localized: "没有读到这个项目")
         return
@@ -414,9 +432,29 @@ struct ScheduleEditor: View {
   }
 
   private func save() async {
-    guard let draft, fixture == nil else { return }
+    guard draft != nil, fixture == nil else { return }
     busy = true
     error = nil
+    // An edit starts from the task as the Mac has it now: switched off or paused there meanwhile, it stays so.
+    var base = editing
+    if let editing {
+      let listed = await model.call(.schedules)
+      guard let list = listed.decode(ScheduleList.self) else {
+        busy = false
+        error = listed.error ?? String(localized: "Mac 没有回应")
+        return
+      }
+      guard let fresh = list.items.first(where: { $0.id == editing.id }) else {
+        busy = false
+        error = String(localized: "这个定时任务在 Mac 上已经删除了")
+        return
+      }
+      base = fresh
+    }
+    guard let draft = draft(keeping: base) else {
+      busy = false
+      return
+    }
     let result = await model.call(.scheduleSave(schedule: editing?.id, draft: draft))
     busy = false
     guard let saved = result.decode(ScheduleSaved.self) else {

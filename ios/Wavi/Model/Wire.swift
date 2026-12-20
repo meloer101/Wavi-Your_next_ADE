@@ -623,7 +623,7 @@ struct RemoteScheduleRun: Codable, Hashable, Sendable {
 struct RemoteSchedule: Codable, Hashable, Sendable, Identifiable {
   let id: String
   let name: String
-  let enabled: Bool
+  var enabled: Bool
   let action: ScheduleAction
   let prompt: String
   let timing: ScheduleTiming

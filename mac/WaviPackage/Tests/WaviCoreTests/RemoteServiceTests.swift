@@ -423,6 +423,13 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
 
   #expect(try await ask(service, .scheduleAct(schedule: "task1", act: .remove)) == .ok(nil))
   #expect(await schedules.list().isEmpty)
+
   #expect(
     try await ask(service, .scheduleAct(schedule: "task1", act: .on)) == .failed("That scheduled task does not exist"))
+  // The file keeps 100: the 101st is refused rather than dropped on the next read.
+  for _ in 0..<ScheduleLimits.maxSchedules { _ = try await schedules.create(draft.json) }
+  #expect(
+    try await ask(service, .scheduleSave(schedule: nil, draft: draft))
+      == .failed("The scheduled task could not be saved"))
+  #expect(await schedules.list().count == ScheduleLimits.maxSchedules)
 }
