@@ -363,7 +363,7 @@
       check(
         "a child card the board refuses is told to the caller, with no card made",
         heard && cardOf(refusedChild) == nil
-          && DispatchHub.noSubCard("s-1").hasPrefix("[Wavi] Wavi could not add a card"),
+          && DispatchEngine.noSubCard("s-1").hasPrefix("[Wavi] Wavi could not add a card"),
         "told \(told), card \(cardOf(refusedChild)?.title ?? "none")")
       if let refusedChild { store.remove([refusedChild]) }
       if let leader { store.remove([leader]) }

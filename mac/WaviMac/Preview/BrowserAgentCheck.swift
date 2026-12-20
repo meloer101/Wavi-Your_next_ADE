@@ -613,8 +613,8 @@
       }
       check(
         "the agent's message for 继续 and for a closed tab",
-        DispatchHub.handoffMessage("x", continued: true).contains("clicked Continue")
-          && DispatchHub.handoffMessage("x", continued: false).contains("closed your browser tab"), "")
+        DispatchEngine.handoffMessage("x", continued: true).contains("clicked Continue")
+          && DispatchEngine.handoffMessage("x", continued: false).contains("closed your browser tab"), "")
     }
 
     /// PRD v1.364: hover, scroll, select, upload, wait, dialog, screenshot --full, appearance and device, on /more.
