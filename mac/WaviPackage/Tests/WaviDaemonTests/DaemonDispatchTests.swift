@@ -769,7 +769,7 @@ private final class DDDeliverer: DispatchDeliverer {
   var draft = false
   var retryDraft = false
   func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) { (nil, draft) }
-  func retriesDraft(_ session: String) -> Bool { retryDraft }
+  var retriesDraft: Bool { retryDraft }
   func lastSubmitIn(_ session: String) -> Double? { nil }
   func submit(_ session: String, _ text: String, user: Bool) async -> String? { nil }
   func interrupt(_ session: String, gui: Bool) async {}

@@ -135,11 +135,11 @@ public protocol DispatchDeliverer: AnyObject, Sendable {
   func channelDeliver(_ raw: OrderedJSON) async -> DeliverResult
   /// Whether a report that found a draft in a `send`-channel session's input line stays queued and is retried once
   /// the line is empty (the daemon watches the screen), rather than held for the user's 送进去 (the app).
-  func retriesDraft(_ session: String) -> Bool
+  var retriesDraft: Bool { get }
 }
 
 extension DispatchDeliverer {
-  public func retriesDraft(_ session: String) -> Bool { false }
+  public var retriesDraft: Bool { false }
 }
 
 /// What the engine asks of the user's side: focus, notifications, UI text and the status store's asks.

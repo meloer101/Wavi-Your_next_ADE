@@ -282,7 +282,7 @@ final class DaemonDispatchHost {
 /// workspace.json as src/main/workspace-file-store.ts keeps it, read-only for the daemon.
 @MainActor
 final class DaemonDispatchDirectory: DispatchDirectory {
-  private struct Stamp: Equatable {
+  private struct Stamp: Hashable {
     var modifiedSec: Int64
     var modifiedNsec: Int64
     var size: Int64
@@ -577,7 +577,7 @@ final class DaemonDispatchDeliverer: DispatchDeliverer {
 
   func guiDeliver(_ session: String, _ text: String) async -> Bool? { nil }
   func channelDeliver(_ raw: OrderedJSON) async -> DeliverResult { await channel(raw) }
-  func retriesDraft(_ session: String) -> Bool { true }
+  var retriesDraft: Bool { true }
 }
 
 @MainActor
