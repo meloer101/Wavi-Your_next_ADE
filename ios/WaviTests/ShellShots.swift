@@ -72,6 +72,27 @@ private let usageList: RemoteSessionList = {
   return list
 }()
 
+/// F12 / F13: terminal-reborn claims with Claude (two today), wavi-site with Codex, acme-web off, notes not on GitHub.
+private let issueProjects = [
+  RemoteProject(id: "p1", name: "terminal-reborn"), RemoteProject(id: "p2", name: "wavi-site"),
+  RemoteProject(id: "p3", name: "acme-web"), RemoteProject(id: "p4", name: "notes"),
+]
+
+private let issueRules = RemoteIssueRules(
+  settings: IssueWatchBounds(intervalMinutes: 5, concurrent: 2, daily: 10),
+  agents: [.init(agent: "claude", gui: true, cli: true), .init(agent: "codex", gui: true, cli: true), .init(agent: "gemini", gui: true, cli: false)],
+  projects: [
+    RemoteIssueProject(project: "p1", draft: IssueWatchDraft(enabled: true, mode: "members", label: "wavi", agent: "claude", ui: "gui", accept: "npm test"),
+      github: "ok", repo: "meloer101/terminal-reborn", today: 2, full: false,
+      permissions: [.init(value: "ask", label: "询问"), .init(value: "auto", label: "自动")]),
+    RemoteIssueProject(project: "p2", draft: IssueWatchDraft(enabled: true, mode: "all", label: "wavi", agent: "codex", ui: "cli"),
+      github: "ok", repo: "meloer101/wavi-site", today: 0, full: false, permissions: [.init(label: "默认")]),
+    RemoteIssueProject(project: "p3", draft: IssueWatchDraft(enabled: false, mode: "members", label: "wavi", agent: "claude", ui: "cli"),
+      github: "unknown", today: 0, full: false, permissions: [.init(label: "默认")]),
+    RemoteIssueProject(project: "p4", draft: IssueWatchDraft(enabled: false, mode: "members", label: "wavi", agent: "claude", ui: "cli"),
+      github: "not-github", today: 0, full: false, permissions: [.init(label: "默认")]),
+  ])
+
 /// F4, F8, F9: two exact, one estimated, one missing.
 private let agentInfos = [
   RemoteAgentInfo(agent: "claude", installed: true, version: "2.1.347", precise: true, install: "npm install -g @anthropic-ai/claude-code"),
@@ -273,7 +294,10 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
       try await shot(Host { SearchView(query: "auth", board: board, archived: archived) }, style, named: "search-\(name)")
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
-      try await shot(Host { AutomationSettingsView(fixture: automationSwitches) }, style, named: "settings-automation-\(name)")
+      try await shot(Host { AutomationSettingsView(fixture: automationSwitches, watching: 2) }, style, named: "settings-automation-\(name)")
+      try await shot(Host { IssueRulesView(fixture: issueRules, projects: issueProjects) }, style, named: "settings-issue-rules-\(name)")
+      try await shot(Host { IssueProjectView(rules: IssueRulesModel(fixture: issueRules), project: "p1", name: "terminal-reborn") }, style,
+        named: "settings-issue-project-\(name)")
       try await shot(Host { WorktreeSettingsView(fixture: automationSwitches) }, style, named: "settings-worktree-\(name)")
       try await shot(Host { UsageSettingsView(fixture: usageList, switches: automationSwitches) }, style, named: "settings-usage-\(name)")
       try await shot(Host { AgentsSettingsView(fixture: agentInfos) }, style, named: "settings-agents-\(name)")

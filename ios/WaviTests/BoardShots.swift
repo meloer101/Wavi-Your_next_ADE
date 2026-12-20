@@ -200,7 +200,10 @@ private let schedules: [RemoteSchedule] = {
 }()
 
 private let fixture = BoardFixture(sessions: sessions, board: board, detail: issueDetail, start: start, info: info, models: models,
-  schedules: schedules)
+  schedules: schedules, issueRules: RemoteIssueRules(
+    settings: IssueWatchBounds(intervalMinutes: 5, concurrent: 2, daily: 10), agents: [.init(agent: "claude", gui: true, cli: true)],
+    projects: [RemoteIssueProject(project: "p2", draft: IssueWatchDraft(enabled: true, mode: "members", label: "wavi", agent: "claude", ui: "gui"),
+      github: "ok", today: 2, full: false, permissions: [])]))
 
 /// The app's tab bar around a board screen (what RootView draws once the phone is paired).
 private struct ShotsTabs<Content: View>: View {

@@ -22,6 +22,7 @@ struct BoardFixture {
   var info: NewSessionView.Info?
   var models: NewSessionView.AgentModels?
   var schedules: [RemoteSchedule]?
+  var issueRules: RemoteIssueRules?
 }
 
 struct BoardView: View {
@@ -38,6 +39,8 @@ struct BoardView: View {
   @State private var request = BoardRequest()
   @State private var creating = false
   @State private var creatingSchedule = false
+  /// 自动领取 issue's row (Figma E3): how many projects claim and today's claims; nil until the Mac answers.
+  @State private var claims: IssueClaims?
 
   var body: some View {
     GeometryReader { proxy in
@@ -138,7 +141,10 @@ struct BoardView: View {
       GHProblem(missing: board.gh == "missing") { Task { await load(force: true) } }
     } else if let board, board.gh == "ready" || board.projects != nil {
       let sections = boardSections(board, projects: list.projects, sessions: list.sessions, scope: scope)
-      GitHubList(sections: sections, scope: $scope, now: Date().timeIntervalSince1970 * 1000, loading: request.loading) { await load(force: true) }
+      GitHubList(sections: sections, scope: $scope, now: Date().timeIntervalSince1970 * 1000, loading: request.loading, claims: claims) {
+        await load(force: true)
+      }
+      .onAppear { Task { await loadClaims() } }
     } else {
       ScrollView {
         Spinner(color: .textSecondary).frame(maxWidth: .infinity).padding(.top, 80).accessibilityLabel("正在读取 GitHub")
@@ -150,6 +156,16 @@ struct BoardView: View {
   /// `github-board`, 45 s: the Mac may be asking gh for every project (its own answer is cached for a minute unless
   /// `force`, which pull-to-refresh and 重新检查 send). The scope is read once, before the wait: an answer for a scope that
   /// is no longer on screen (全部 then 请我审阅, quickly) is dropped, and it does not clear the spinner either.
+  /// 领取规则's summary for the row above the list; an older Mac answers nothing and the row is not drawn.
+  private func loadClaims() async {
+    if let given = fixture?.issueRules {
+      claims = IssueClaims(given)
+      return
+    }
+    guard connected, fixture == nil else { return }
+    claims = await model.call(.issueRules).decode(RemoteIssueRules.self).map(IssueClaims.init)
+  }
+
   private func load(force: Bool = false) async {
     let asking = scope.rawValue
     request.begin(asking)
@@ -375,11 +391,23 @@ struct GHProblem: View {
 
 /// The scope tabs and the projects' issues and PRs (Figma 103D): text tabs 全部 / 指派给我 / 我创建的 / 请我审阅, then each
 /// project with its Issue and PR rows. Pull to refresh asks the Mac again past its cache.
+/// 自动领取 issue on 看板 · GitHub (Figma E3): projects that claim, and today's claims across them.
+struct IssueClaims: Equatable {
+  let watching: Int
+  let today: Int
+
+  init(_ rules: RemoteIssueRules) {
+    watching = rules.projects.filter(\.draft.enabled).count
+    today = rules.projects.filter(\.draft.enabled).reduce(0) { $0 + $1.today }
+  }
+}
+
 struct GitHubList: View {
   let sections: [BoardSection]
   @Binding var scope: BoardScope
   let now: Double
   var loading = false
+  var claims: IssueClaims?
   let refresh: () async -> Void
 
   var body: some View {
@@ -404,6 +432,7 @@ struct GitHubList: View {
         }
         .padding(.horizontal, Metric.margin)
         .padding(.bottom, 4)
+        if let claims { claimRow(claims) }
         ForEach(sections) { section in
           project(section)
         }
@@ -452,6 +481,27 @@ struct GitHubList: View {
     }
     .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Metric.radiusGroup))
     .padding(.horizontal, Metric.margin)
+  }
+
+  /// E3's top row: ✦ 自动领取 issue, today's claims (关 while no project claims), opening 领取规则.
+  private func claimRow(_ claims: IssueClaims) -> some View {
+    NavigationLink { IssueRulesView() } label: {
+      HStack(spacing: 12) {
+        Icon("sparkles", size: 18).foregroundStyle(Color.textPrimary)
+        Text("自动领取 issue").font(.ui(.body)).foregroundStyle(Color.textPrimary)
+        Spacer(minLength: 8)
+        Text(claims.watching == 0 ? String(localized: "关") : String(localized: "今天领了 \(claims.today) 个"))
+          .font(.ui(.body)).foregroundStyle(Color.textSecondary)
+        Icon("chevron.right", size: 13).foregroundStyle(Color.textHint)
+      }
+      .padding(.horizontal, Metric.margin)
+      .frame(minHeight: 52)
+      .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Metric.radiusGroup))
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .padding(.horizontal, Metric.margin)
+    .padding(.top, 8)
   }
 
   private func note(_ text: String, danger: Bool) -> some View {

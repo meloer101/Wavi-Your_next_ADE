@@ -661,6 +661,59 @@ struct RemoteAgentInfo: Codable, Hashable, Sendable, Identifiable {
 
 struct AgentInfoList: Codable, Sendable { let items: [RemoteAgentInfo] }
 
+// MARK: - 领取规则 (PRD F26, src/shared/issue-watch.ts)
+
+/// What a project's issue watch is set to, as the Mac's settings row sends it. `mode`: members / all; `ui`: gui / cli.
+struct IssueWatchDraft: Codable, Hashable, Sendable {
+  var enabled: Bool
+  var mode: String
+  var label: String
+  var agent: String
+  var ui: String
+  var model: String? = nil
+  var permission: String? = nil
+  var accept: String? = nil
+}
+
+/// 检查间隔 (minutes), 每个项目同时处理, 每个项目每天最多领.
+struct IssueWatchBounds: Codable, Hashable, Sendable {
+  var intervalMinutes: Int
+  var concurrent: Int
+  var daily: Int
+}
+
+/// One project of 领取规则: `github` is unknown / ok / not-github / error; `permissions` what its agent offers in its 界面
+/// (no `value`: 默认).
+struct RemoteIssueProject: Codable, Hashable, Sendable, Identifiable {
+  struct Choice: Codable, Hashable, Sendable {
+    var value: String? = nil
+    let label: String
+  }
+  let project: String
+  var draft: IssueWatchDraft
+  let github: String
+  var repo: String? = nil
+  var error: String? = nil
+  let today: Int
+  let full: Bool
+  let permissions: [Choice]
+  var id: String { project }
+}
+
+/// The answer to `issue-rules`: the bounds, the installed agents with the 界面 each can be watched in, every project.
+struct RemoteIssueRules: Codable, Sendable {
+  struct Agent: Codable, Hashable, Sendable {
+    let agent: String
+    let gui: Bool
+    let cli: Bool
+  }
+  var settings: IssueWatchBounds
+  let agents: [Agent]
+  var projects: [RemoteIssueProject]
+}
+
+struct IssueProjectSaved: Codable, Sendable { let item: RemoteIssueProject }
+
 /// One user-level instruction file: `~/…`, whether it exists, the installed agents that read it.
 struct RemoteInstructionFile: Codable, Hashable, Sendable, Identifiable {
   let path: String
@@ -769,6 +822,10 @@ enum PhoneCommand: Sendable {
   case portBase(Int)
   /// 设置 · 智能体: `{ items: [RemoteAgentInfo] }`.
   case agents
+  /// 领取规则 (Figma F12 / F13): RemoteIssueRules; one project's rules (answers `{ item }`); the bounds.
+  case issueRules
+  case issueProject(project: String, draft: IssueWatchDraft)
+  case issueSettings(IssueWatchBounds)
 
   /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
   var decision: String? {
@@ -844,6 +901,9 @@ enum PhoneCommand: Sendable {
       return ["type": .string("instruction-write"), "agent": .string(agent), "text": .string(text), "previous": .string(previous)]
     case .portBase(let value): return ["type": .string("port-base"), "value": .number(Double(value))]
     case .agents: return ["type": .string("agents")]
+    case .issueRules: return ["type": .string("issue-rules")]
+    case .issueProject(let project, let draft): return ["type": .string("issue-project"), "project": .string(project), "draft": .from(draft)]
+    case .issueSettings(let bounds): return ["type": .string("issue-settings"), "settings": .from(bounds)]
     }
   }
 }

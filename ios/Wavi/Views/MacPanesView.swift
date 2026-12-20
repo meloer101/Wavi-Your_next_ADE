@@ -74,8 +74,13 @@ final class MacSwitchesModel {
 struct AutomationSettingsView: View {
   @Environment(AppModel.self) private var model
   @State private var mac: MacSwitchesModel
+  /// How many projects claim issues (领取规则's row); nil until the Mac answers.
+  @State private var watching: Int?
 
-  init(fixture: MacSwitches? = nil) { _mac = State(initialValue: MacSwitchesModel(fixture: fixture)) }
+  init(fixture: MacSwitches? = nil, watching: Int? = nil) {
+    _mac = State(initialValue: MacSwitchesModel(fixture: fixture))
+    _watching = State(initialValue: watching)
+  }
 
   var body: some View {
     Form {
@@ -94,6 +99,11 @@ struct AutomationSettingsView: View {
           row("附检查结果", "pr.evidence")
           row("合并后自动归档", "archive.afterMerge")
         }
+        Section("GitHub issue") {
+          NavigationLink { IssueRulesView() } label: {
+            LabeledContent("领取规则", value: watching.map { String(localized: "\($0) 个项目在领") } ?? "")
+          }
+        }
         Section("电源") {
           row("运行时阻止 Mac 睡眠", "power.keepAwake")
         }
@@ -105,6 +115,11 @@ struct AutomationSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .task { await mac.load(model) }
+    // Again when 领取规则 closes: a project may have been switched there.
+    .onAppear {
+      guard mac.live else { return }
+      Task { watching = await model.call(.issueRules).decode(RemoteIssueRules.self)?.projects.filter(\.draft.enabled).count }
+    }
   }
 
   @ViewBuilder private func row(_ title: LocalizedStringKey, _ key: String) -> some View {
