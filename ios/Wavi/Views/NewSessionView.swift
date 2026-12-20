@@ -261,8 +261,10 @@ struct NewSessionView: View {
       next = info
     } else {
       let result = await model.call(.newSessionInfo(project: project))
+      // Another project was picked meanwhile: its own request answers.
+      guard project == self.project else { return }
       guard let loaded = result.decode(Info.self) else {
-        loadError = result.error ?? String(localized: "没有读到这个项目")
+        loadError = failureText(result.error, String(localized: "没有读到这个项目"))
         return
       }
       next = loaded
@@ -286,10 +288,9 @@ struct NewSessionView: View {
     if let models = fixture?.models {
       next = models
     } else {
-      let result = await model.call(.agentModels(agent: asked))
+      let answer = await model.agentModels(asked)
       guard asked == agent else { return }
-      // Not read: the agent starts with its default, so the row says so.
-      next = result.decode(AgentModels.self) ?? AgentModels(gui: true, models: [], current: nil)
+      next = answer
     }
     models = next
     pickedModel = next.current
@@ -374,5 +375,14 @@ struct FormRowLabel: View {
 
   var body: some View {
     Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(Color.textPrimary) }
+  }
+}
+
+extension AppModel {
+  /// The agent's models, 思考程度 and 模式 as the Mac lists them (新建会话, 定时任务, 领取规则). Not read: the agent starts
+  /// with its default, so the rows say only 默认.
+  func agentModels(_ agent: String) async -> NewSessionView.AgentModels {
+    await call(.agentModels(agent: agent)).decode(NewSessionView.AgentModels.self)
+      ?? NewSessionView.AgentModels(gui: true, models: [], current: nil)
   }
 }

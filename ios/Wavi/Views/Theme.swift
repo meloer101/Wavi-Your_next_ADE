@@ -51,7 +51,6 @@ extension Color {
   // Status and diff: `Wavi · iOS` status/*, diff/*, surface/waiting-tint
   static let statusWorking = Color(uiColor: .systemBlue)
   static let statusAttention = Color(uiColor: .systemPink)
-  static let statusAttentionBg = tint(.systemPink, 0.10, 0.16)
   static let statusDone = Color(uiColor: .systemGreen)
   static let statusError = Color(uiColor: .systemRed)
   static let statusIdle = Color(uiColor: .tertiaryLabel)

@@ -205,7 +205,7 @@ struct FilesView: View {
       entries = data.entries
       failure = nil
     } else {
-      failure = isInvalidRequest(result.error ?? "") ? String(localized: "Mac 上的 Wavi 要更新") : result.error ?? String(localized: "没有读到这个文件夹")
+      failure = failureText(result.error, String(localized: "没有读到这个文件夹"))
     }
   }
 }

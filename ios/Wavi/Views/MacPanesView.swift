@@ -36,7 +36,7 @@ final class MacSwitchesModel {
       portBase = data.portBase
       failure = nil
     } else {
-      failure = isInvalidRequest(result.error ?? "") ? String(localized: "Mac 上的 Wavi 要更新") : result.error ?? String(localized: "没有读到设置")
+      failure = failureText(result.error, String(localized: "没有读到设置"))
     }
   }
 
@@ -114,7 +114,8 @@ struct AutomationSettingsView: View {
     .navigationTitle("自动化")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
-    .task { await mac.load(model) }
+    // Again once the link is back: a page opened offline shows the Mac's values when it can.
+    .task(id: model.isOpen) { await mac.load(model) }
     // Again when 领取规则 closes: a project may have been switched there.
     .onAppear {
       guard mac.live else { return }
@@ -150,6 +151,7 @@ struct WorktreeSettingsView: View {
                 .multilineTextAlignment(.trailing)
                 .focused($editing)
                 .onSubmit(storePort)
+                .disabled(!model.isOpen && mac.live)
             }
           }
         }
@@ -168,7 +170,8 @@ struct WorktreeSettingsView: View {
     }
     .onChange(of: editing) { _, now in if !now { storePort() } }
     .onChange(of: mac.portBase, initial: true) { _, value in if !editing { port = value.map(String.init) ?? "" } }
-    .task { await mac.load(model) }
+    // Again once the link is back: a page opened offline shows the Mac's values when it can.
+    .task(id: model.isOpen) { await mac.load(model) }
   }
 
   private func storePort() {
@@ -215,7 +218,8 @@ struct UsageSettingsView: View {
     .navigationTitle("额度")
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
-    .task { await mac.load(model) }
+    // Again once the link is back: a page opened offline shows the Mac's values when it can.
+    .task(id: model.isOpen) { await mac.load(model) }
   }
 
   private func windowRow(_ vendor: String, _ window: RemoteVendorUsage.Window, now: Double) -> some View {
@@ -269,7 +273,7 @@ struct AgentsSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .refreshable { await load() }
-    .task {
+    .task(id: model.isOpen) {
       if let fixture {
         items = fixture
         return
@@ -295,7 +299,7 @@ struct AgentsSettingsView: View {
       items = data.items
       failure = nil
     } else {
-      failure = isInvalidRequest(result.error ?? "") ? String(localized: "Mac 上的 Wavi 要更新") : result.error ?? String(localized: "没有读到智能体")
+      failure = failureText(result.error, String(localized: "没有读到智能体"))
     }
   }
 }
@@ -369,7 +373,7 @@ struct InstructionsSettingsView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .refreshable { await load() }
-    .task {
+    .task(id: model.isOpen) {
       if let fixture {
         files = fixture
         return
@@ -398,7 +402,7 @@ struct InstructionsSettingsView: View {
       files = data.items
       failure = nil
     } else {
-      failure = isInvalidRequest(result.error ?? "") ? String(localized: "Mac 上的 Wavi 要更新") : result.error ?? String(localized: "没有读到指令")
+      failure = failureText(result.error, String(localized: "没有读到指令"))
     }
   }
 }
@@ -458,12 +462,14 @@ struct InstructionEditorView: View {
         }
       }
     }
-    .task {
+    .task(id: model.isOpen) {
       if let fixture {
         read = fixture
         text = fixture.text
         return
       }
+      // Read once: coming back online must not put the file back over an edit.
+      guard read == nil else { return }
       await load()
     }
   }
@@ -474,7 +480,7 @@ struct InstructionEditorView: View {
     failure = nil
     let result = await model.call(.instructionRead(agent: agent))
     guard let data = result.decode(InstructionFileText.self) else {
-      failure = result.error ?? String(localized: "没有读到这个文件")
+      failure = failureText(result.error, String(localized: "没有读到这个文件"))
       return
     }
     read = data

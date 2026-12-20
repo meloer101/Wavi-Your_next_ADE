@@ -46,7 +46,7 @@ struct FileView: View {
         return
       }
       let result = await model.call(.file(session: session, path: path))
-      if let data = result.decode(RemoteFilePreview.self) { preview = data } else { error = result.error ?? String(localized: "没有读到文件") }
+      if let data = result.decode(RemoteFilePreview.self) { preview = data } else { error = failureText(result.error, String(localized: "没有读到文件")) }
     }
   }
 }

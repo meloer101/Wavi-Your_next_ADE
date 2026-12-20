@@ -233,7 +233,7 @@ struct CommandsSheet: View {
     .task {
       guard items == nil else { return }
       let result = await model.call(.commands(session: session))
-      if let list = result.decode(CommandList.self) { items = list.items } else { failure = result.error ?? String(localized: "没有读到命令") }
+      if let list = result.decode(CommandList.self) { items = list.items } else { failure = failureText(result.error, String(localized: "没有读到命令")) }
     }
   }
 

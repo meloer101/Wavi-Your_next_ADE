@@ -245,12 +245,12 @@ private let projects = [RemoteProject(id: "p1", name: "acme-web"), RemoteProject
 
   // Item 7: only the server's invalid-request text means an old Mac.
   @Test func onlyTheInvalidRequestTextMeansAnOldMac() {
-    #expect(detailFailure("无效的请求") == String(localized: "Mac 上的 Wavi 要更新"))
-    #expect(detailFailure("Invalid request") == String(localized: "Mac 上的 Wavi 要更新"))
-    #expect(detailFailure(nil) == String(localized: "没有读到"))
-    #expect(detailFailure("") == String(localized: "没有读到"))
-    #expect(detailFailure(nil) != String(localized: "Mac 上的 Wavi 要更新"))
-    #expect(detailFailure("gh 没有登录") == "gh 没有登录")
+    #expect(failureText("无效的请求", String(localized: "没有读到")) == String(localized: "Mac 上的 Wavi 要更新"))
+    #expect(failureText("Invalid request", String(localized: "没有读到")) == String(localized: "Mac 上的 Wavi 要更新"))
+    #expect(failureText(nil, String(localized: "没有读到")) == String(localized: "没有读到"))
+    #expect(failureText("", String(localized: "没有读到")) == String(localized: "没有读到"))
+    #expect(failureText(nil, String(localized: "没有读到")) != String(localized: "Mac 上的 Wavi 要更新"))
+    #expect(failureText("gh 没有登录", String(localized: "没有读到")) == "gh 没有登录")
   }
 }
 

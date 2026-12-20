@@ -35,7 +35,7 @@ struct SchedulesBoard: View {
     if !connected && items == nil {
       EmptyState(title: String(localized: "连上 Mac 后才能看定时任务"), action: String(localized: "重试")) { model.wake() }
     } else if let failure, items == nil {
-      EmptyState(title: isInvalidRequest(failure) ? String(localized: "Mac 上的 Wavi 要更新") : failure, action: String(localized: "重试")) {
+      EmptyState(title: failureText(failure, failure), action: String(localized: "重试")) {
         Task { await load() }
       }
     } else if let items, items.isEmpty {
@@ -168,7 +168,7 @@ struct SchedulesBoard: View {
       items = data.items
       failure = nil
     } else {
-      failure = result.error ?? String(localized: "没有读到定时任务")
+      failure = failureText(result.error, String(localized: "没有读到定时任务"))
     }
   }
 
@@ -409,7 +409,7 @@ struct ScheduleEditor: View {
       // Another project was picked meanwhile: its own request answers.
       guard project == self.project, !Task.isCancelled else { return }
       guard let loaded = result.decode(NewSessionView.Info.self) else {
-        error = result.error ?? String(localized: "没有读到这个项目")
+        error = failureText(result.error, String(localized: "没有读到这个项目"))
         return
       }
       info = loaded
@@ -425,9 +425,9 @@ struct ScheduleEditor: View {
     if let given = fixture?.models {
       models = given
     } else {
-      let result = await model.call(.agentModels(agent: asked))
+      let answer = await model.agentModels(asked)
       guard asked == agent else { return }
-      models = result.decode(NewSessionView.AgentModels.self) ?? NewSessionView.AgentModels(gui: true, models: [], current: nil)
+      models = answer
     }
   }
 
@@ -441,7 +441,7 @@ struct ScheduleEditor: View {
       let listed = await model.call(.schedules)
       guard let list = listed.decode(ScheduleList.self) else {
         busy = false
-        error = listed.error ?? String(localized: "Mac 没有回应")
+        error = failureText(listed.error, String(localized: "Mac 没有回应"))
         return
       }
       guard let fresh = list.items.first(where: { $0.id == editing.id }) else {
@@ -458,7 +458,7 @@ struct ScheduleEditor: View {
     let result = await model.call(.scheduleSave(schedule: editing?.id, draft: draft))
     busy = false
     guard let saved = result.decode(ScheduleSaved.self) else {
-      error = result.error ?? String(localized: "Mac 没有回应")
+      error = failureText(result.error, String(localized: "Mac 没有回应"))
       return
     }
     done(saved.item)

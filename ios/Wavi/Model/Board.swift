@@ -356,9 +356,9 @@ func isInvalidRequest(_ error: String) -> Bool {
   error == "无效的请求" || error == "Invalid request"
 }
 
-/// The line for an `ok:false` answer: the old-Mac line only for the server's invalid-request text, the Mac's own words
-/// otherwise, and a plain failure when it said nothing.
-func detailFailure(_ message: String?) -> String {
-  guard let message, !message.isEmpty else { return String(localized: "没有读到") }
+/// What a failed ask says: a Mac too old to know the command asks for an update, else the Mac's own reason, else
+/// `fallback` (no reason at all, or an answer that did not decode).
+func failureText(_ message: String?, _ fallback: String) -> String {
+  guard let message, !message.isEmpty else { return fallback }
   return isInvalidRequest(message) ? String(localized: "Mac 上的 Wavi 要更新") : message
 }

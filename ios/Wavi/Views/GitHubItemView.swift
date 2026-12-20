@@ -85,7 +85,7 @@ struct GitHubItemView: View {
           if !detail.comments.isEmpty { comments(detail, now: now) }
           if let handoffFailure {
             // A Mac older than 看板 answers 无效的请求: the phone says its Wavi needs an update (src/main/remote/server.ts).
-            Notice(tone: .danger, message: isInvalidRequest(handoffFailure) ? String(localized: "Mac 上的 Wavi 要更新") : handoffFailure)
+            Notice(tone: .danger, message: failureText(handoffFailure, handoffFailure))
           }
         }
         .padding(.horizontal, Metric.margin)
@@ -144,9 +144,10 @@ struct GitHubItemView: View {
       failure = nil
     } else if let answer = result.decode(BoardDetailResult.self), !answer.ok {
       // Only the server's own invalid-request text means an old Mac; no message is a plain failure.
-      failure = detailFailure(answer.message)
-    } else if let error = result.error {
-      failure = isInvalidRequest(error) ? String(localized: "Mac 上的 Wavi 要更新") : error
+      failure = failureText(answer.message, String(localized: "没有读到"))
+    } else {
+      // Any other answer (none that decodes) is a failure too, not a spinner for ever.
+      failure = failureText(result.error, String(localized: "没有读到"))
     }
   }
 

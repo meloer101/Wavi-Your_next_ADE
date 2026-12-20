@@ -25,7 +25,7 @@ final class IssueRulesModel {
       rules = data
       failure = nil
     } else {
-      failure = isInvalidRequest(result.error ?? "") ? String(localized: "Mac 上的 Wavi 要更新") : result.error ?? String(localized: "没有读到领取规则")
+      failure = failureText(result.error, String(localized: "没有读到领取规则"))
     }
   }
 
@@ -39,8 +39,9 @@ final class IssueRulesModel {
       if let saved = result.decode(IssueProjectSaved.self), let at = rules?.projects.firstIndex(where: { $0.project == project }) {
         rules?.projects[at] = saved.item
       } else {
-        failure = result.error ?? String(localized: "设置没能保存")
+        // The Mac's values first, then why: `load` clears the failure it does not have.
         await load(model)
+        failure = failureText(result.error, String(localized: "设置没能保存"))
       }
     }
   }
@@ -51,8 +52,8 @@ final class IssueRulesModel {
     Task {
       let result = await model.call(.issueSettings(bounds))
       if let error = result.error {
-        failure = error
         await load(model)
+        failure = error
       }
     }
   }
@@ -93,6 +94,7 @@ struct IssueRulesView: View {
             ForEach(options(Self.dailies, data.settings.daily), id: \.self) { Text("\($0) 个").tag($0) }
           }
         }
+        .disabled(!model.isOpen)
       } else if rules.failure == nil {
         Spinner(color: .textSecondary).frame(maxWidth: .infinity).listRowBackground(Color.clear).accessibilityLabel("正在读取领取规则")
       }
@@ -101,7 +103,7 @@ struct IssueRulesView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
     .refreshable { await rules.load(model) }
-    .task { await rules.load(model) }
+    .task(id: model.isOpen) { await rules.load(model) }
   }
 
   private func name(_ id: String) -> String {
@@ -178,6 +180,7 @@ struct IssueProjectView: View {
         if item.draft.enabled { rows(item) }
       }
     }
+    .disabled(!model.isOpen)
     .navigationTitle(name)
     .navigationBarTitleDisplayMode(.inline)
     .toolbarVisibility(.hidden, for: .tabBar)
@@ -284,8 +287,8 @@ struct IssueProjectView: View {
   private func loadModels() async {
     guard let agent = item?.draft.agent, model.isOpen else { return }
     models = nil
-    let result = await model.call(.agentModels(agent: agent))
+    let answer = await model.agentModels(agent)
     guard agent == item?.draft.agent else { return }
-    models = result.decode(NewSessionView.AgentModels.self)
+    models = answer
   }
 }

@@ -274,8 +274,11 @@ struct FileDiffView: View {
         rows = unifiedRows(fixture)
         return
       }
+      let asked = index
       let result = await model.call(.diff(session: session, path: file.path, scope: file.scope, oldPath: file.oldPath, untracked: file.untracked))
-      if let data = result.decode(Text_.self) { rows = unifiedRows(data.text ?? "") } else { error = result.error ?? String(localized: "没有读到改动") }
+      // Stepped to another file meanwhile: its own request answers.
+      guard asked == index else { return }
+      if let data = result.decode(Text_.self) { rows = unifiedRows(data.text ?? "") } else { error = failureText(result.error, String(localized: "没有读到改动")) }
     }
   }
 }

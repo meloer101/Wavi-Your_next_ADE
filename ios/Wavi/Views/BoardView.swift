@@ -177,7 +177,7 @@ struct BoardView: View {
       failure = nil
     } else {
       // No message either (an answer that was not a board): say it failed rather than spin for ever.
-      failure = result.error ?? String(localized: "没有读到 GitHub")
+      failure = failureText(result.error, String(localized: "没有读到 GitHub"))
     }
   }
 }
