@@ -12,8 +12,9 @@ extension DispatchEngine {
     _ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal, at: Double? = nil,
     replayed: Bool = false
   ) -> Bool {
-    // A live event settles any bound from the daemon's journal replay.
-    if !replayed { daemonReplayBounds[id] = nil }
+    // A live hook settles any bound from the daemon's journal replay; the app's own signals (.reattached, .launch,
+    // .ptyExit) come before the replay and must leave it.
+    if !replayed, case .event = signal { daemonReplayBounds[id] = nil }
     if case .event(.stop(let message, _)) = signal, let message, !message.isEmpty { messages[id] = message }
     if case .event(.promptSubmit) = signal, tells[id] != nil { tells[id] = nil }
     // A handoff ends with the user's own message, not with one Wavi put in (a report, a tell's answer: `[Wavi…`).

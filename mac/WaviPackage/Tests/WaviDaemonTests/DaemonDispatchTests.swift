@@ -533,6 +533,28 @@ private final class DDInboxListener {
   withExtendedLifetime(app) {}
 }
 
+@Test @MainActor func theAppsReattachSignalKeepsTheReplayBound() async throws {
+  let workspace = """
+    {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/tmp/acme"}],\
+    "worktrees":[{"id":"w1","projectId":"p1","branch":"main","path":"/tmp/acme","isMain":true}],\
+    "sessions":[{"id":"p","worktreeId":"w1","kind":"claude","title":"Parent","startedAt":1,"lastActivityAt":2},\
+    {"id":"c","worktreeId":"w1","kind":"claude","title":"Child","startedAt":1,"lastActivityAt":2,"dispatchedBy":"p"}]}
+    """
+  let h = DDHarness(workspace)
+  h.engine.mergeDaemonState(DaemonDispatchState(saved: nil, hookAt: ["c": 2_000]))
+  let running = SessionState(kind: .agent(.claude), now: 1_000, options: .init(status: .running, phase: .ready))
+  // The app's .reattached comes before the journal replay (no saved status for the child): it must keep the bound.
+  let reattached = SessionStateMachine.reduce(running, .reattached(exited: false), now: 3_000, lang: .en)
+  h.engine.changed("c", running, reattached, .reattached(exited: false), at: nil, replayed: false)
+  let stopped = SessionStateMachine.reduce(
+    reattached, .event(.stop(message: "Child finished.", workflows: nil)), now: 3_100, lang: .en)
+  h.engine.changed(
+    "c", reattached, stopped, .event(.stop(message: "Child finished.", workflows: nil)), at: 2_000, replayed: true)
+  try? await Task.sleep(for: .milliseconds(80))
+  #expect(h.deliverer.channelCalls.isEmpty)
+  #expect(h.engine.reportQueue("p").pending.isEmpty)
+}
+
 @Test @MainActor func appReportsTheNextRealTurnAfterADaemonHandledStop() async throws {
   let workspace = """
     {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/tmp/acme"}],\
@@ -685,6 +707,11 @@ private final class DDInboxListener {
   #expect(!daemonInputLineIsDraft(rows: ["│ > "], cursor: (x: 4, y: 0)))
   #expect(daemonInputLineIsDraft(rows: ["│ > hello"], cursor: (x: 9, y: 0)))
   #expect(!daemonInputLineIsDraft(rows: ["reply", "❯ ", "  ? for shortcuts"], cursor: (x: 2, y: 1)))
+  // A draft of several lines, the cursor on a continuation line.
+  #expect(daemonInputLineIsDraft(rows: ["❯ first line", "  second"], cursor: (x: 8, y: 1)))
+  #expect(daemonInputLineIsDraft(rows: ["╭────╮", "│ > a │", "│   b │", "╰────╯"], cursor: (x: 5, y: 2)))
+  // A rule between the prompt and the cursor: not the input.
+  #expect(!daemonInputLineIsDraft(rows: ["❯ old", "────", "  ? for shortcuts"], cursor: (x: 2, y: 2)))
 }
 
 // MARK: - Minimal engine harness for the app-replay check

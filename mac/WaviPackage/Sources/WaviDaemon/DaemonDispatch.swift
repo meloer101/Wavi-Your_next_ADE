@@ -645,8 +645,23 @@ func daemonInputLineIsDraft(rows: [String], cursor: (x: Int, y: Int)?) -> Bool {
   guard let cursor else {
     return daemonInputLineHasTextFallback(rows.joined(separator: "\n"))
   }
-  guard cursor.y >= 0, cursor.y < rows.count, let marker = promptMarkerColumn(rows[cursor.y]) else { return false }
-  return cursor.x > marker + 2
+  guard cursor.y >= 0, cursor.y < rows.count else { return false }
+  if let marker = promptMarkerColumn(rows[cursor.y]) { return cursor.x > marker + 2 }
+  // A draft of several lines: the cursor is on a continuation line under the prompt line, with no box edge or rule
+  // between them.
+  var y = cursor.y - 1
+  while y >= 0, cursor.y - y <= 8 {
+    if isInputRule(rows[y]) { return false }
+    if promptMarkerColumn(rows[y]) != nil { return true }
+    y -= 1
+  }
+  return false
+}
+
+/// A box edge or a rule around an agent's input (`╭──╮`, `╰──╯`, `────`).
+private func isInputRule(_ row: String) -> Bool {
+  let trimmed = row.trimmingCharacters(in: .whitespaces)
+  return !trimmed.isEmpty && trimmed.unicodeScalars.allSatisfy { "─━╭╮╰╯-".unicodeScalars.contains($0) }
 }
 
 /// The cell column of an input prompt's marker on `row`, recognizing `❯`, `›`, `>` and the boxed `│ >` prompt; nil
