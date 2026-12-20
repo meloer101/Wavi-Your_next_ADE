@@ -316,7 +316,10 @@ final class BrowserAgentRunner {
       ).value
     } catch is PageCall.Stopped {
       try closedTab(page)
-      guard let dialog = page.pendingDialog else { throw PageCall.TimedOut(ms: left(deadline)) }
+      // The dialog that stopped it was answered before this ran: nothing of the script's answer came back.
+      guard let dialog = page.pendingDialog else {
+        throw Refusal("A dialog opened and closed while the command ran; nothing came back. Run it again.")
+      }
       throw Refusal(BrowserAgent.dialogOpen(dialog.kind, dialog.message), .failed)
     }
   }
@@ -480,9 +483,10 @@ final class BrowserAgentRunner {
       if kind == .url {
         found = live.webView.url?.absoluteString.contains(value) ?? false
       } else if !live.webView.isLoading {
+        let pages = pages
         let raw = try? await PageCall.script(
           live.webView, BrowserScripts.hasText, ["text": value], world: BrowserScripts.world,
-          ms: max(0, min(1000, left(deadline)))
+          ms: max(0, min(1000, left(deadline))), stop: { live.pendingDialog != nil || !pages.hasTab(live.tab) }
         ).value
         found = (raw as? Bool).map { kind == .text ? $0 : !$0 }
       }
@@ -733,7 +737,7 @@ final class BrowserAgentRunner {
     switch outcome {
     case .value(let shown): return .ok(BrowserAgent.withNote(shown))
     case .threw(let threw): return .fail(.failed, BrowserAgent.withNote("The script threw: \(threw)"))
-    case .blocked: return await evaluateDirectly(view, js, ms: max(0, limit - 200))
+    case .blocked: return await evaluateDirectly(page, js, ms: max(0, limit - 200))
     case .late:
       let seconds = Int((Double(limit) / 1000).rounded())
       return .fail(.failed, "The script did not finish in \(seconds) s; Wavi stopped waiting for it.")
@@ -742,12 +746,18 @@ final class BrowserAgentRunner {
 
   /// The page's Content-Security-Policy refuses `eval` (nothing ran): the script as WebKit runs an app's script, its
   /// completion value without awaiting it.
-  private func evaluateDirectly(_ view: WKWebView, _ js: String, ms: Int) async -> WaviResult {
+  private func evaluateDirectly(_ page: BrowserPage, _ js: String, ms: Int) async -> WaviResult {
+    let view = page.webView
+    let pages = pages
     do {
-      let shown = try await PageCall.bounded(ms) {
+      let stop: @MainActor @Sendable () -> Bool = { page.pendingDialog != nil || !pages.hasTab(page.tab) }
+      let shown = try await PageCall.bounded(ms, stop: stop) {
         Self.show(try await view.evaluateJavaScript(js, in: nil, contentWorld: .page))
       }
       return .ok(BrowserAgent.withNote(shown))
+    } catch is PageCall.Stopped {
+      if !pages.hasTab(page.tab) { return .fail(.notFound, BrowserAgent.tabClosed) }
+      return .fail(.failed, withDialog(page, "The script is waiting on the dialog; its answer is dropped."))
     } catch let late as PageCall.TimedOut {
       return .fail(.failed, Self.stuck(late.ms))
     } catch {
