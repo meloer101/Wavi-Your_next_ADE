@@ -261,6 +261,17 @@ public enum PhoneCommand: Hashable, Sendable {
   case restore(worktree: String)
   /// The session's / 命令 (Figma C4).
   case commands(session: String)
+  /// 看板 · 任务 (PRD F24, Figma E6): the scheduled tasks.
+  case schedules
+  /// 新建 / 编辑定时任务 (Figma E7): a new task without `schedule`, else that task's edit.
+  case scheduleSave(schedule: String?, draft: ScheduleDraft)
+  /// A task's switch, 立即运行 or 删除.
+  case scheduleAct(schedule: String, act: ScheduleAct)
+}
+
+/// What `schedule-act` does to a task.
+public enum ScheduleAct: String, Hashable, Sendable {
+  case on, off, run, remove
 }
 
 public struct PhoneRequest: Hashable, Sendable {
@@ -340,6 +351,11 @@ public struct PhoneRequest: Hashable, Sendable {
     case .archived: return of("archived")
     case .restore(let worktree): return of("restore", [("worktree", .string(worktree))])
     case .commands(let session): return of("commands", [("session", .string(session))])
+    case .schedules: return of("schedules")
+    case .scheduleSave(let schedule, let draft):
+      return of("schedule-save", [("schedule", str(schedule)), ("draft", draft.json)])
+    case .scheduleAct(let schedule, let act):
+      return of("schedule-act", [("schedule", .string(schedule)), ("act", .string(act.rawValue))])
     }
   }
 }
@@ -605,6 +621,17 @@ extension Remote {
     case "archived": return .archived
     case "restore": return RemoteCheck.id(v["worktree"]).map { .restore(worktree: $0) }
     case "commands": return session.map { .commands(session: $0) }
+    case "schedules": return .schedules
+    case "schedule-save":
+      let schedule: Opt<String> =
+        v["schedule"] == nil ? .absent : RemoteCheck.id(v["schedule"]).map(Opt.value) ?? .invalid
+      guard let draft = ScheduleDraft.parse(v["draft"]), !schedule.isInvalid else { return nil }
+      return .scheduleSave(schedule: schedule.value, draft: draft)
+    case "schedule-act":
+      guard let schedule = RemoteCheck.id(v["schedule"]),
+        let act = v["act"]?.string.flatMap(ScheduleAct.init(rawValue:))
+      else { return nil }
+      return .scheduleAct(schedule: schedule, act: act)
     default: return nil
     }
   }

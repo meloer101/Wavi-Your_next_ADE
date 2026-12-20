@@ -377,3 +377,52 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   let addresses = RemoteHost.networkInterfaces()
   #expect(addresses.contains { $0.address == "127.0.0.1" && $0.ipv4 && $0.isInternal })
 }
+
+@Test func scheduledTasksAreListedSavedAndActedOnFromThePhone() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let schedules = ScheduleService(
+    path: fakes.dir + "/schedules.json", projectRoot: { _ in nil }, fire: { _ in false }, changed: { _ in },
+    paused: { false }, agentsMayCreate: { false }, lang: { .en }, now: { 1_766_000_000_000 },
+    newId: { "task1" })
+  var deps = fakes.deps
+  deps.schedules = schedules
+  let service = RemoteService(deps)
+  var draft = ScheduleDraft(
+    name: "Nightly e2e", enabled: true,
+    action: .new(.init(projectId: "p1", base: "main", agent: .codex, ui: .cli, autoArchive: true)),
+    prompt: "run e2e", timing: .daily(time: "23:00"), until: "2027-01-31", missed: .catchUp)
+
+  guard case .ok(let created) = try await ask(service, .scheduleSave(schedule: nil, draft: draft)),
+    let item = created?.object?["item"]?.object
+  else {
+    Issue.record("not saved")
+    return
+  }
+  #expect(item["id"] == .string("task1") && item["until"] == .string("2027-01-31"))
+  #expect(item["next"]?.number != nil && item["runs"] == .array([]))
+
+  // An edit without `until` clears the end date; an unknown task is refused, not created.
+  draft.until = nil
+  draft.name = "Nightly e2e (Codex)"
+  #expect(
+    try await ask(service, .scheduleSave(schedule: "nope", draft: draft))
+      == .failed("That scheduled task does not exist"))
+  _ = try await ask(service, .scheduleSave(schedule: "task1", draft: draft))
+  #expect(await schedules.list().map(\.name) == ["Nightly e2e (Codex)"])
+  #expect(await schedules.list().first?.until == nil)
+
+  #expect(try await ask(service, .scheduleAct(schedule: "task1", act: .off)) == .ok(nil))
+  guard case .ok(let listed) = try await ask(service, .schedules),
+    let first = listed?.object?["items"]?.array?.first?.object
+  else {
+    Issue.record("no list")
+    return
+  }
+  #expect(first["enabled"] == .bool(false) && first["next"] == nil)
+
+  #expect(try await ask(service, .scheduleAct(schedule: "task1", act: .remove)) == .ok(nil))
+  #expect(await schedules.list().isEmpty)
+  #expect(
+    try await ask(service, .scheduleAct(schedule: "task1", act: .on)) == .failed("That scheduled task does not exist"))
+}

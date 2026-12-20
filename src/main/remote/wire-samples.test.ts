@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemotePrompt, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -46,6 +46,8 @@ interface Results {
   archived: { items: RemoteArchived[] }
   restore: { session: string | null }
   commands: { items: RemoteCommand[] }
+  schedules: { items: RemoteSchedule[] }
+  'schedule-save': { item: RemoteSchedule }
 }
 
 const PHOTO = Buffer.from('not really a jpeg').toString('base64')
@@ -102,7 +104,14 @@ const commands: Commands = {
   'show-on-mac': { type: 'show-on-mac', session: 's1' },
   archived: { type: 'archived' },
   restore: { type: 'restore', worktree: 'w1' },
-  commands: { type: 'commands', session: 's1' }
+  commands: { type: 'commands', session: 's1' },
+  schedules: { type: 'schedules' },
+  'schedule-save': {
+    type: 'schedule-save',
+    schedule: 'a1b2',
+    draft: { name: '每日依赖检查', enabled: true, action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'claude', ui: 'gui', model: 'sonnet', autoArchive: true }, prompt: '检查依赖', timing: { kind: 'weekdays', time: '09:00' }, missed: 'catch-up' }
+  },
+  'schedule-act': { type: 'schedule-act', schedule: 'a1b2', act: 'off' }
 }
 
 const session: RemoteSession = {
@@ -399,7 +408,41 @@ const results: Results = {
     ]
   },
   restore: { session: 's9' },
-  commands: { items: [{ name: 'review', description: 'Review a pull request', hint: '<pr>', skill: false }, { name: 'pdf', description: 'Read and fill PDFs', skill: true }] }
+  commands: { items: [{ name: 'review', description: 'Review a pull request', hint: '<pr>', skill: false }, { name: 'pdf', description: 'Read and fill PDFs', skill: true }] },
+  // 看板 · 任务 (Figma E6): one that runs on, with a run that opened a session and one that failed; one paused by hand.
+  schedules: {
+    items: [
+      {
+        id: 'a1b2',
+        name: '每日依赖检查',
+        enabled: true,
+        action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'claude', ui: 'gui', model: 'sonnet', autoArchive: true, precheck: 'npm outdated' },
+        prompt: '检查依赖有没有新版本',
+        timing: { kind: 'weekdays', time: '09:00' },
+        missed: 'catch-up',
+        next: 1_766_106_000_000,
+        runs: [
+          { planned: 1_766_019_600_000, at: 1_766_019_602_000, outcome: 'opened', text: '升级了 2 个依赖', sessionId: 's1' },
+          { planned: 1_765_933_200_000, at: 1_765_933_201_000, outcome: 'failed', text: '失败：前置检查没过' }
+        ]
+      },
+      {
+        id: 'c3d4',
+        name: '周报草稿',
+        enabled: false,
+        action: { kind: 'send', sessionId: 's1' },
+        prompt: '写本周周报',
+        timing: { kind: 'weekly', days: [5], time: '17:00' },
+        until: '2027-01-31',
+        missed: 'skip',
+        paused: true,
+        runs: []
+      }
+    ]
+  },
+  'schedule-save': {
+    item: { id: 'e5f6', name: '每晚跑一遍 e2e', enabled: true, action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'codex', ui: 'cli', autoArchive: true }, prompt: '跑 e2e', timing: { kind: 'daily', time: '23:00' }, missed: 'catch-up', next: 1_766_070_000_000, runs: [] }
+  }
 }
 
 /** What the phone's Swift text rules (ios/Wavi/Views/ContextSheet.swift `tokenText`, `windowLabel`) must produce: the desktop's own, in Chinese. */

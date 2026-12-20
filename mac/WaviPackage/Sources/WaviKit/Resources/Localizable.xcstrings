@@ -8246,6 +8246,38 @@
           }
         }
       }
+    },
+    "定时任务不存在" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That scheduled task does not exist"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定时任务不存在"
+          }
+        }
+      }
+    },
+    "定时任务没能保存" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The scheduled task could not be saved"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "定时任务没能保存"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

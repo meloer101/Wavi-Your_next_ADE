@@ -115,7 +115,7 @@ final class Automation {
       let real = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
       return shared.folders.withLock { $0.contains(path) || $0.contains(real) }
     }
-    scheduleService = ScheduleService(
+    let schedules = ScheduleService(
       path: NodePath.join(profile, "schedules.json"), projectRoot: { roots($0) },
       // Handed to the window once it is ready; until then the run waits (tried again each tick).
       fire: { [link] fire in
@@ -125,6 +125,7 @@ final class Automation {
       }, changed: { events.yield(.schedules($0)) },
       paused: { shared.settings.withLock { $0.schedules.paused } },
       agentsMayCreate: { shared.settings.withLock { $0.schedules.agents } }, lang: { AppLang.lang })
+    scheduleService = schedules
     let runner = GitRunner(lang: lang)
     let board = GitHubBoardService(gh: gh, runner: runner, lang: lang, isProjectRoot: isProjectRoot)
     self.board = board
@@ -194,7 +195,7 @@ final class Automation {
             guard let window = await link.window else { return nil }
             return await window.handle(command)
           }, status: { events.yield(.remote($0)) }), agents: agents,
-        reads: reads, listenHost: listenHost))
+        reads: reads, listenHost: listenHost, schedules: schedules))
   }
 
   // MARK: - Lifetime

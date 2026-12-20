@@ -159,6 +159,7 @@ public enum RemoteWindowCommand: Hashable, Sendable {
 /// The phone request handler's answers that are not data.
 public enum RemoteHandlerText: Hashable, Sendable {
   case noWindow, slow, noSession, photoNotSaved, handled, answered, terminalOnly, noOption, noProject, notRepo, noBase
+  case noSchedule, scheduleNotSaved
 
   public func text(_ lang: Lang) -> String {
     switch self {
@@ -173,6 +174,8 @@ public enum RemoteHandlerText: Hashable, Sendable {
     case .noProject: localized("项目不存在", lang)
     case .notRepo: localized("不是 git 仓库", lang)
     case .noBase: localized("没有可对比的基线分支", lang)
+    case .noSchedule: localized("定时任务不存在", lang)
+    case .scheduleNotSaved: localized("定时任务没能保存", lang)
     }
   }
 }
@@ -261,5 +264,31 @@ extension Remote {
       devices: devices.map {
         RemoteDeviceRow(id: $0.id, name: $0.name, lastSeenAt: $0.lastSeenAt, online: online.contains($0.id))
       })
+  }
+}
+
+// MARK: - 看板 · 任务 (PRD F24, Figma E6)
+
+extension Schedule {
+  /// Runs of a task the phone gets: 看板 · 任务's 最近运行 lists the newest across tasks.
+  public static let remoteRuns = 5
+
+  /// The task as the phone gets it (`RemoteSchedule` of src/shared/remote.ts): its sheet's fields, whether it paused
+  /// itself after failures, `next` (ms; absent when it will not run again) and its newest runs in the Mac's words.
+  public func remoteJSON(next: Double?, lang: Lang) -> OrderedJSON {
+    let draft = ScheduleDraft(
+      name: name, enabled: enabled, action: action, prompt: prompt, timing: timing, until: until, missed: missed)
+    guard case .object(var object) = draft.json else { return draft.json }
+    object["id"] = .string(id)
+    if pausedByFailures { object["paused"] = .bool(true) }
+    if let next { object["next"] = .number(next) }
+    object["runs"] = .array(
+      runs.prefix(Self.remoteRuns).map { run in
+        .fields([
+          ("planned", .number(run.planned)), ("at", .number(run.at)), ("outcome", .string(run.outcome.rawValue)),
+          ("text", .string(ScheduleLabels.run(run, lang: lang))), ("sessionId", run.sessionId.map { .string($0) }),
+        ])
+      })
+    return .object(object)
   }
 }

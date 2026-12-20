@@ -201,6 +201,8 @@ public struct RemoteServiceDeps: Sendable {
   public var watchFile: FeedHub.WatchFile?
   /// Turns a phone's HEIC photo into a JPEG.
   public var toJpeg: RemotePhotos.ToJpeg
+  /// 定时任务 (PRD F24): the app's own; nil answers 看板 · 任务 with no tasks and refuses changes.
+  public var schedules: ScheduleService?
 
   public init(
     userData: String, attachmentsDir: String, version: String,
@@ -208,7 +210,8 @@ public struct RemoteServiceDeps: Sendable {
     host: RemoteHost = .mac, windows: RemoteWindows, agents: RemoteAgents, reads: RemoteReads,
     now: @escaping @Sendable () -> Double = WallClock.milliseconds,
     log: @escaping @Sendable (String) -> Void = { print("[remote] \($0)") }, listenHost: String = "0.0.0.0",
-    watchFile: FeedHub.WatchFile? = nil, toJpeg: @escaping RemotePhotos.ToJpeg = RemotePhotos.sips
+    watchFile: FeedHub.WatchFile? = nil, toJpeg: @escaping RemotePhotos.ToJpeg = RemotePhotos.sips,
+    schedules: ScheduleService? = nil
   ) {
     self.userData = userData
     self.attachmentsDir = attachmentsDir
@@ -224,6 +227,7 @@ public struct RemoteServiceDeps: Sendable {
     self.listenHost = listenHost
     self.watchFile = watchFile
     self.toJpeg = toJpeg
+    self.schedules = schedules
   }
 }
 
@@ -845,6 +849,36 @@ public actor RemoteService {
     // / 命令 (Figma C4): the session's own window holds its agent's list.
     case .commands(let session):
       return known(session) ? await askWindow(.ownerOrMain(session), .commands(session: session)) : fail(.noSession)
+
+    // 看板 · 任务 (PRD F24, Figma E6 / E7): the Mac's ScheduleService, checked there as the Mac's own sheet is.
+    case .schedules:
+      let list = await deps.schedules?.list() ?? []
+      let now = deps.now()
+      let lang = deps.lang()
+      let items = list.map { $0.remoteJSON(next: ScheduleTime.nextRun($0, now: now, zone: .current), lang: lang) }
+      return .ok(.object(JSONObject([("items", .array(items))])))
+    case .scheduleSave(let id, let draft):
+      guard let service = deps.schedules else { return fail(.scheduleNotSaved) }
+      if let id, !(await service.list().contains { $0.id == id }) { return fail(.noSchedule) }
+      // The phone's sheet has no 到某天为止 switch: an edit keeps what the draft says, as the Mac's sheet does.
+      let saved =
+        if let id { try await service.update(id, draft.json, replacingUntil: true) } else {
+          try await service.create(draft.json)
+        }
+      guard let saved else { return fail(.scheduleNotSaved) }
+      let next = ScheduleTime.nextRun(saved, now: deps.now(), zone: .current)
+      return .ok(.object(JSONObject([("item", saved.remoteJSON(next: next, lang: deps.lang()))])))
+    case .scheduleAct(let id, let act):
+      guard let service = deps.schedules, await service.list().contains(where: { $0.id == id }) else {
+        return fail(.noSchedule)
+      }
+      switch act {
+      case .on: try await service.setEnabled(id, true)
+      case .off: try await service.setEnabled(id, false)
+      case .run: try await service.runNow(id)
+      case .remove: try await service.remove(id)
+      }
+      return .ok(nil)
     }
   }
 }

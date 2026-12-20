@@ -447,6 +447,9 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
     case 'archived':
     case 'restore':
     case 'commands':
+    case 'schedules':
+    case 'schedule-save':
+    case 'schedule-act':
       return remoteFail(pickLang(M).nativeOnly)
   }
 }

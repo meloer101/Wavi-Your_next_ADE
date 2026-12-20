@@ -6,6 +6,7 @@ import type { PendingPrompt } from './agent-events'
 import { parseGitHubLink, type BoardScope, type GitHubItemKind } from './github-board'
 import { GUI_MODEL_ID, GUI_PERMISSIONS, type GuiPermission } from './gui-chat'
 import { isStartAt } from './new-session'
+import { parseDraft, type RunOutcome, type ScheduleDraft } from './schedule'
 import { isSettingKind, parseSessionSettings, settingValue, type SessionSettings, type SettingKind } from './session-settings'
 import type { ChatItem } from './transcript-chat'
 import type { CheckKind, KindStatus } from './turn-checks'
@@ -408,6 +409,36 @@ export type PhoneCommand =
   | { type: 'restore'; worktree: string }
   /** The session's / 命令 (Figma C4): what its agent reported, `{ items: RemoteCommand[] }`; empty for a terminal session. */
   | { type: 'commands'; session: string }
+  /** 看板 · 任务 (PRD F24, Figma E6): the Mac's scheduled tasks, `{ items: RemoteSchedule[] }` in its own order. */
+  | { type: 'schedules' }
+  /**
+   * 新建 / 编辑定时任务 (Figma E7): `draft` as the Mac's own sheet sends it (schedule.ts `parseDraft`), a new task without
+   * `schedule`, else that task's edit (a draft without `until` clears its end date). Answers `{ item: RemoteSchedule }`.
+   */
+  | { type: 'schedule-save'; schedule?: string; draft: ScheduleDraft }
+  /** A task's switch, 立即运行 or 删除. */
+  | { type: 'schedule-act'; schedule: string; act: ScheduleAct }
+
+export type ScheduleAct = 'on' | 'off' | 'run' | 'remove'
+
+/**
+ * One scheduled task for the phone: what its sheet edits, whether it paused itself after failures, when it runs next
+ * (ms, absent when it will not run again) and its newest runs, each with the Mac's own words for how it went.
+ */
+export interface RemoteSchedule extends ScheduleDraft {
+  id: string
+  paused?: boolean
+  next?: number
+  runs: RemoteScheduleRun[]
+}
+
+export interface RemoteScheduleRun {
+  planned: number
+  at: number
+  outcome: RunOutcome
+  text: string
+  sessionId?: string
+}
 
 /** One / 命令 entry: a command or a skill, as the Mac composer's / menu lists it. */
 export interface RemoteCommand {
@@ -646,6 +677,15 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       return isId(v.worktree) ? { id, type: 'restore', worktree: v.worktree } : null
     case 'commands':
       return isId(v.session) ? { id, type: 'commands', session: v.session } : null
+    case 'schedules':
+      return { id, type: 'schedules' }
+    case 'schedule-save': {
+      const draft = parseDraft(v.draft)
+      if (!draft || (v.schedule !== undefined && !isId(v.schedule))) return null
+      return { id, type: 'schedule-save', ...(v.schedule !== undefined ? { schedule: v.schedule } : {}), draft }
+    }
+    case 'schedule-act':
+      return isId(v.schedule) && (v.act === 'on' || v.act === 'off' || v.act === 'run' || v.act === 'remove') ? { id, type: 'schedule-act', schedule: v.schedule, act: v.act } : null
     default:
       return null
   }

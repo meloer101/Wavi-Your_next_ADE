@@ -167,6 +167,37 @@
     "commands": {
       "type": "commands",
       "session": "s1"
+    },
+    "schedules": {
+      "type": "schedules"
+    },
+    "schedule-save": {
+      "type": "schedule-save",
+      "schedule": "a1b2",
+      "draft": {
+        "name": "每日依赖检查",
+        "enabled": true,
+        "action": {
+          "kind": "new",
+          "projectId": "proj1",
+          "base": "main",
+          "agent": "claude",
+          "ui": "gui",
+          "model": "sonnet",
+          "autoArchive": true
+        },
+        "prompt": "检查依赖",
+        "timing": {
+          "kind": "weekdays",
+          "time": "09:00"
+        },
+        "missed": "catch-up"
+      }
+    },
+    "schedule-act": {
+      "type": "schedule-act",
+      "schedule": "a1b2",
+      "act": "off"
     }
   },
   "shipActions": {
@@ -1473,6 +1504,91 @@
           "skill": true
         }
       ]
+    },
+    "schedules": {
+      "items": [
+        {
+          "id": "a1b2",
+          "name": "每日依赖检查",
+          "enabled": true,
+          "action": {
+            "kind": "new",
+            "projectId": "proj1",
+            "base": "main",
+            "agent": "claude",
+            "ui": "gui",
+            "model": "sonnet",
+            "autoArchive": true,
+            "precheck": "npm outdated"
+          },
+          "prompt": "检查依赖有没有新版本",
+          "timing": {
+            "kind": "weekdays",
+            "time": "09:00"
+          },
+          "missed": "catch-up",
+          "next": 1766106000000,
+          "runs": [
+            {
+              "planned": 1766019600000,
+              "at": 1766019602000,
+              "outcome": "opened",
+              "text": "升级了 2 个依赖",
+              "sessionId": "s1"
+            },
+            {
+              "planned": 1765933200000,
+              "at": 1765933201000,
+              "outcome": "failed",
+              "text": "失败：前置检查没过"
+            }
+          ]
+        },
+        {
+          "id": "c3d4",
+          "name": "周报草稿",
+          "enabled": false,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写本周周报",
+          "timing": {
+            "kind": "weekly",
+            "days": [
+              5
+            ],
+            "time": "17:00"
+          },
+          "until": "2027-01-31",
+          "missed": "skip",
+          "paused": true,
+          "runs": []
+        }
+      ]
+    },
+    "schedule-save": {
+      "item": {
+        "id": "e5f6",
+        "name": "每晚跑一遍 e2e",
+        "enabled": true,
+        "action": {
+          "kind": "new",
+          "projectId": "proj1",
+          "base": "main",
+          "agent": "codex",
+          "ui": "cli",
+          "autoArchive": true
+        },
+        "prompt": "跑 e2e",
+        "timing": {
+          "kind": "daily",
+          "time": "23:00"
+        },
+        "missed": "catch-up",
+        "next": 1766070000000,
+        "runs": []
+      }
     }
   },
   "vectors": {
