@@ -21,7 +21,8 @@
 
 ## 方案 A 分期（每期一个分支，单独验收）
 - **P1 抽引擎（行为不变）**：`DispatchHub` 里不碰界面的部分（请求处理、限额、汇报队列与定时 flush、投递选择、tell/handoff/held 状态、持久化）挪成 WaviCore 的 `DispatchEngine`，依赖用协议注入：会话目录、状态来源、启动器、投递器、确认器。app 用现有的 store 实现这些协议。验收：所有 Dispatch*/BrowserAgent/Automation 检查和包测试原样通过。
-- **P2 daemon 托管**：WaviDaemon 加依赖 WaviCore（改 Package.swift 注释、`mac/check.sh` 层规则、CLAUDE.md、ROADMAP）。daemon 从它已收到的 hook 用 WaviKit 状态机算状态；派发状态存 `<userData>/dispatch/state.json`（只由 daemon 写）；它新建的会话写进 `dispatch/sessions.jsonl`，app 连上时并入 workspace.json（workspace.json 仍只由 app 写）。投递：Claude 收件箱、Codex queue、终端打字都能在 daemon 做。
+- **P2a daemon 接手（不开新会话）**：WaviDaemon 加依赖 WaviCore（改 Package.swift 注释、`mac/check.sh` 层规则、CLAUDE.md）。没有 app 连着时 daemon 托管 `DispatchEngine`：答 `ls / read / send / report / stop / tell`，子会话结束时把汇报投给派活方（Claude 收件箱、Codex queue、终端打字、Pi 的 `WaviMessages`）。状态用 WaviKit 状态机从它记下的 hook 和进程退出算（没有标题、OSC、屏幕，比 app 粗）。`run / adopt / task / browser / schedule` 回「需要打开 Wavi」。workspace.json 只由 app 写：daemon 托管期间的派发状态写 `dispatch/daemon-state.json`，app 连上时并入后删掉。
+- **P2b daemon 开会话**：启动链（`AgentHooks.prepare`、`PlainLaunch`、`WorkspaceStore.prepare`、`GuiLaunchPrep`）挪进 WaviCore；daemon 托管时 `wavi run` 能开 CLI 子会话（建 worktree、起终端），新会话写 `dispatch/sessions.jsonl`，app 连上时并入 workspace.json。GUI 子会话仍要 app。
 - **P3 app 变客户端**：确认卡、held、tell、handoff 的界面读 daemon 推来的派发状态，点按钮发回 daemon；app 里的 `DispatchHub` 只剩界面。
 
 ## app 关着时不能做的（照现状排队，不报错）
