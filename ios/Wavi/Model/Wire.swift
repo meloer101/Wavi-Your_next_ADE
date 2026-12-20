@@ -638,6 +638,28 @@ struct RemoteSchedule: Codable, Hashable, Sendable, Identifiable {
   }
 }
 
+// MARK: - 设置 · 自动化 and 指令 (PRD F22 v1.354, F27)
+
+/// The answer to `mac-settings`: `section.key` of the Mac's settings file → on.
+struct MacSwitches: Codable, Sendable { var switches: [String: Bool] }
+
+/// One user-level instruction file: `~/…`, whether it exists, the installed agents that read it.
+struct RemoteInstructionFile: Codable, Hashable, Sendable, Identifiable {
+  let path: String
+  let exists: Bool
+  let agents: [String]
+  var id: String { path }
+}
+
+struct InstructionFileList: Codable, Sendable { let items: [RemoteInstructionFile] }
+
+/// The answer to `instruction-read`.
+struct InstructionFileText: Codable, Hashable, Sendable {
+  let path: String
+  let exists: Bool
+  let text: String
+}
+
 /// The answers to `schedules` and `schedule-save`.
 struct ScheduleList: Codable, Sendable { let items: [RemoteSchedule] }
 struct ScheduleSaved: Codable, Sendable { let item: RemoteSchedule }
@@ -718,6 +740,13 @@ enum PhoneCommand: Sendable {
   case scheduleSave(schedule: String?, draft: ScheduleDraft)
   /// on / off / run (立即运行) / remove.
   case scheduleAct(schedule: String, act: String)
+  /// 设置 · 自动化 (Figma F7): `{ switches }`; one switch set by its `section.key`.
+  case macSettings
+  case macSetting(key: String, value: Bool)
+  /// 设置 · 指令 (Figma F5 / F6): the files, one read, one written while it still holds `previous`.
+  case instructions
+  case instructionRead(agent: String)
+  case instructionWrite(agent: String, text: String, previous: String)
 
   /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
   var decision: String? {
@@ -785,6 +814,12 @@ enum PhoneCommand: Sendable {
       if let id { f["schedule"] = .string(id) }
       return f
     case .scheduleAct(let id, let act): return ["type": .string("schedule-act"), "schedule": .string(id), "act": .string(act)]
+    case .macSettings: return ["type": .string("mac-settings")]
+    case .macSetting(let key, let value): return ["type": .string("mac-setting"), "key": .string(key), "value": .bool(value)]
+    case .instructions: return ["type": .string("instructions")]
+    case .instructionRead(let agent): return ["type": .string("instruction-read"), "agent": .string(agent)]
+    case .instructionWrite(let agent, let text, let previous):
+      return ["type": .string("instruction-write"), "agent": .string(agent), "text": .string(text), "previous": .string(previous)]
     }
   }
 }

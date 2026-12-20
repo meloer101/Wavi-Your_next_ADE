@@ -48,6 +48,31 @@ private let board = GitHubBoard(gh: "ready", projects: [
     prs: nil, message: nil))
 ])
 
+/// F7's switches as the Figma frame sets them.
+private let automationSwitches = [
+  "dispatch.tools": true, "dispatch.autoApprove": false, "schedules.paused": false, "schedules.whileClosed": true,
+  "pr.writeOnOpen": true, "pr.evidence": true, "archive.afterMerge": false, "power.keepAwake": true,
+]
+
+/// F5: Claude's file, Codex and Pi sharing one not written yet, Gemini's.
+private let instructionFiles = [
+  RemoteInstructionFile(path: "~/.claude/CLAUDE.md", exists: true, agents: ["claude"]),
+  RemoteInstructionFile(path: "~/.codex/AGENTS.md", exists: false, agents: ["codex", "pi"]),
+  RemoteInstructionFile(path: "~/.gemini/GEMINI.md", exists: true, agents: ["gemini"]),
+]
+
+private let instructionText = InstructionFileText(path: "~/.claude/CLAUDE.md", exists: true, text: """
+  # 与我协作的全局约定
+
+  ## 沟通方式
+  - 默认使用中文回复。我明确要求时才改用英文。
+  - 代码、标识符、代码注释、commit message 沿用所在项目的既有语言和风格。
+  - 不使用比喻、类比、拟人等修辞，除非我要求用它们来讲解。
+
+  ## 汇报结果
+  - 状态只用这 10 个词：已完成、部分完成、未开始、进行中、已验证、未验证、失败、跳过、阻塞、未确认。
+  """)
+
 private struct Host<Content: View>: View {
   @ViewBuilder let content: Content
   var body: some View { NavigationStack { content } }
@@ -222,6 +247,10 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
       try await shot(Host { SearchView(query: "auth", board: board, archived: archived) }, style, named: "search-\(name)")
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
+      try await shot(Host { AutomationSettingsView(fixture: automationSwitches) }, style, named: "settings-automation-\(name)")
+      try await shot(Host { InstructionsSettingsView(fixture: instructionFiles) }, style, named: "settings-instructions-\(name)")
+      try await shot(Host { InstructionEditorView(file: instructionFiles[0], fixture: instructionText) }, style,
+        named: "settings-instruction-edit-\(name)")
       try await shot(PairView(offer: .constant(nil)), style, named: "pair-\(name)")
       try await shot(PairView(offer: .constant(nil), startTyping: true), style, named: "pair-code-\(name)")
     }

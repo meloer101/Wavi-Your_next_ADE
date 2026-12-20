@@ -216,6 +216,11 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "schedules": return .schedules
   case "schedule-save": return .scheduleSave(schedule: v["schedule"]?.string, draft: try decoded(v["draft"], ScheduleDraft.self, "draft"))
   case "schedule-act": return .scheduleAct(schedule: try text(v, "schedule"), act: try text(v, "act"))
+  case "mac-settings": return .macSettings
+  case "mac-setting": return .macSetting(key: try text(v, "key"), value: v["value"] == .bool(true))
+  case "instructions": return .instructions
+  case "instruction-read": return .instructionRead(agent: try text(v, "agent"))
+  case "instruction-write": return .instructionWrite(agent: try text(v, "agent"), text: try text(v, "text"), previous: try text(v, "previous"))
   default: throw Missing(what: "a PhoneCommand for \(type)")
   }
 }
@@ -321,6 +326,9 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "commands": try expectRoundTrip(CommandList.self, data, label)
       case "schedules": try expectRoundTrip(ScheduleList.self, data, label)
       case "schedule-save": try expectRoundTrip(ScheduleSaved.self, data, label)
+      case "mac-settings": try expectRoundTrip(MacSwitches.self, data, label)
+      case "instructions": try expectRoundTrip(InstructionFileList.self, data, label)
+      case "instruction-read": try expectRoundTrip(InstructionFileText.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
       }
     }
