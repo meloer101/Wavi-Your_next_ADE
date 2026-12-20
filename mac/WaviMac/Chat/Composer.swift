@@ -288,7 +288,9 @@ struct ModelMenu: View {
     .buttonStyle(.stateChip)
     .fixedSize()
     .help(Text("模型"))
-    .popover(isPresented: $open, arrowEdge: .top) { ModelPanel(session: session) }
+    .background(alignment: .leading) {
+      PickerAnchor().popover(isPresented: $open, arrowEdge: .top) { ModelPanel(session: session) }
+    }
   }
 }
 
@@ -309,8 +311,10 @@ private struct EffortMenu: View {
     .buttonStyle(.stateChip)
     .fixedSize()
     .help(Text("推理强度"))
-    .popover(isPresented: $open, arrowEdge: .top) {
-      EffortPanel(levels: session.efforts, picked: session.picks.effort) { session.choose(effort: $0) }
+    .background(alignment: .leading) {
+      PickerAnchor().popover(isPresented: $open, arrowEdge: .top) {
+        EffortPanel(levels: session.efforts, picked: session.picks.effort) { session.choose(effort: $0) }
+      }
     }
   }
 }
@@ -434,6 +438,15 @@ struct WelcomeLine: View {
       menu.add(choice.name) { session.switchProject(choice) }.state = choice.projectId == session.projectId ? .on : .off
     }
     return menu
+  }
+}
+
+/// Where a chip's popover points: its icon, which stays put while the text after it changes with the pick (anchored
+/// on the whole chip, the open popover slid sideways at each pick).
+private struct PickerAnchor: View {
+  var body: some View {
+    // The chip's 8 of padding, the icon's 16 and as much again: its centre is the icon's.
+    Color.clear.frame(width: 32)
   }
 }
 

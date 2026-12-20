@@ -84,6 +84,8 @@ private struct EffortSlider: View {
           .fill(under ? AnyShapeStyle(.white.opacity(0.55)) : AnyShapeStyle(offDot))
           .frame(width: 4, height: 4)
           .scaleEffect(hovered == level && level != live ? 1.8 : 1)
+          // Only the dot springs with the pointer: on the whole track it took the knob along, which lagged behind it.
+          .animation(spring, value: hovered)
           .position(x: Self.edge + span * CGFloat(level) / CGFloat(last), y: Self.trackHeight / 2)
       }
       Capsule()
@@ -107,7 +109,10 @@ private struct EffortSlider: View {
     .gesture(
       DragGesture(minimumDistance: 0)
         .onChanged { value in
-          if !pressed { withAnimation(spring) { pressed = true } }
+          if !pressed {
+            hovered = nil
+            withAnimation(spring) { pressed = true }
+          }
           // A press that has not moved is a click: it jumps on release.
           guard drag != nil || abs(value.translation.width) > 3 else { return }
           let before = live
@@ -126,11 +131,11 @@ private struct EffortSlider: View {
     )
     .onContinuousHover { phase in
       switch phase {
-      case .active(let point): hovered = nearest(Self.clamp((point.x - Self.edge) / span))
+      // While held, the knob shows where it goes.
+      case .active(let point): hovered = pressed ? nil : nearest(Self.clamp((point.x - Self.edge) / span))
       case .ended: hovered = nil
       }
     }
-    .animation(spring, value: hovered)
   }
 
   private func names(width: CGFloat) -> some View {
