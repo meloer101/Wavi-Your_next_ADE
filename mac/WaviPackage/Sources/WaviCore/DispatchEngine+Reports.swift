@@ -8,7 +8,12 @@ extension DispatchEngine {
 
   /// Returns whether a browser handoff of this session ended (so the app drops its card).
   @discardableResult
-  public func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) -> Bool {
+  public func changed(
+    _ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal, at: Double? = nil,
+    replayed: Bool = false
+  ) -> Bool {
+    // A live event settles any bound from the daemon's journal replay.
+    if !replayed { daemonReplayBounds[id] = nil }
     if case .event(.stop(let message, _)) = signal, let message, !message.isEmpty { messages[id] = message }
     if case .event(.promptSubmit) = signal, tells[id] != nil { tells[id] = nil }
     // A handoff ends with the user's own message, not with one Wavi put in (a report, a tell's answer: `[Wavi…`).
@@ -22,12 +27,9 @@ extension DispatchEngine {
       let event = Dispatch.childEvent(prev: Self.view(previous), next: Self.view(next))
     else { return handoffEnded }
     // Its turn ended after it reported itself: the report said it all.
-    if reported.remove(id) != nil, event == .done {
-      markHandled(id, .done)
-      return handoffEnded
-    }
-    // The daemon already reported this turn while no app was attached; the journal replay adds nothing.
-    if consumeDaemonHandled(id, event) { return handoffEnded }
+    if reported.remove(id) != nil, event == .done { return handoffEnded }
+    // A replayed journal event at or before the daemon's last hook of this child was already reported there.
+    if replayed, let bound = daemonReplayBounds[id], let at, at <= bound { return handoffEnded }
     queueReport(session, event)
     return handoffEnded
   }
@@ -40,7 +42,6 @@ extension DispatchEngine {
   /// Queues a report about `child` for its dispatcher: its own (`report`, with its text) or one of Wavi's.
   func queueReport(_ child: PersistedSession, _ event: ChildReport.Event, own: String? = nil) {
     guard let parentId = child.dispatchedBy, let agent = child.kind.agent else { return }
-    markHandled(child.id, event)
     let queue = queues[parentId] ?? .empty
     // The child's own report says more than Wavi could: a settle right after it does not replace it.
     if event != .report, queue.pending.contains(where: { $0.childId == child.id && $0.event == .report }) { return }
@@ -77,6 +78,7 @@ extension DispatchEngine {
       persist()
       Task { [weak self] in await self?.flush(parentId, batch) }
     case .held(let queue):
+      draftWaitingSince[parentId] = nil
       addHeld(parentId, queue.pending.map { .report($0) })
       var cleared = queue
       cleared.pending = []
@@ -123,13 +125,29 @@ extension DispatchEngine {
       if deliverer.retriesDraft(parentId), deliverer.typing(in: parentId).draft,
         directory.session(parentId) != nil, !gone(parentId), state(parentId)?.phase == .ready
       {
-        requeueDraft(parentId, full)
+        let since = draftWaitingSince[parentId] ?? sentAt
+        draftWaitingSince[parentId] = since
+        if sentAt - since >= 60_000 {
+          draftWaitingSince[parentId] = nil
+          dropFailedWake(parentId)
+          addHeld(parentId, full.map { .report($0) })
+        } else {
+          requeueDraft(parentId, full)
+        }
       } else {
+        draftWaitingSince[parentId] = nil
         addHeld(parentId, full.map { .report($0) })
       }
-    } else if isLeader(parentId) {
-      woken[parentId] = sentAt
+    } else {
+      draftWaitingSince[parentId] = nil
+      if isLeader(parentId) { woken[parentId] = sentAt }
     }
+  }
+
+  private func dropFailedWake(_ parentId: String) {
+    guard var queue = queues[parentId], !queue.sent.isEmpty else { return }
+    queue.sent.removeLast()
+    queues[parentId] = queue
   }
 
   /// A report that found the user's draft in the input line goes back to the dispatcher's queue and is tried again

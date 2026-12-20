@@ -134,14 +134,14 @@ public final class PiInbox: Sendable {
     }
   }
 
-  /// Puts messages a daemon held into the app's inbox, to be taken on the extension's next poll.
+  /// Puts messages a daemon held into the app's inbox ahead of anything already queued for that session, keeping
+  /// their order, to be taken on the extension's next poll.
   public func restore(_ sessionId: String, _ messages: [String]) {
     guard !messages.isEmpty else { return }
     let at = now()
     waiting.withLock { waiting in
-      var entry = waiting[sessionId] ?? (messages: [], askedAt: at)
-      entry.messages.append(contentsOf: messages)
-      waiting[sessionId] = entry
+      let existing = waiting[sessionId]?.messages ?? []
+      waiting[sessionId] = (messages: messages + existing, askedAt: at)
     }
   }
 }

@@ -1,6 +1,6 @@
 // Dispatch state handed between the daemon and the app while the daemon hosts dispatch with no app attached (PRD
 // §6.21, docs/prd/2026-12-20-design-dispatch-in-daemon.md P2a): `SavedDispatch` plus the tells, browser handoffs,
-// last messages, pending Pi messages and handled report events that live in the engine's state, in
+// last messages, pending Pi messages and hook times that live in the engine's state, in
 // `<userData>/dispatch/daemon-state.json` (0600, atomic). The app merges it into its restored engine (and Pi inbox)
 // when it starts and deletes the file; the daemon never writes workspace.json.
 import Foundation
@@ -14,8 +14,8 @@ public struct DaemonDispatchState: Hashable, Sendable {
   public var messages: [String: String]
   /// Messages put into Pi sessions' inboxes and not yet fetched by their extension.
   public var piMessages: [String: [String]]
-  /// Report events the daemon already handled, by `"<childId>:<event>"`, with how many times.
-  public var handledReports: [String: Int]
+  /// Each dispatched child's last hook the daemon acted on (the journal entry's `at`, epoch ms).
+  public var hookAt: [String: Double]
   /// Children that ran `wavi report` and whose turn end still adds nothing (the engine's `reported`).
   public var reportedChildren: [String]
   /// Epoch ms of the newest held item, carried across a daemon restart for the idle-exit cap.
@@ -23,7 +23,7 @@ public struct DaemonDispatchState: Hashable, Sendable {
 
   public init(
     saved: SavedDispatch?, tells: [String: String] = [:], handoffs: [String: String] = [:],
-    messages: [String: String] = [:], piMessages: [String: [String]] = [:], handledReports: [String: Int] = [:],
+    messages: [String: String] = [:], piMessages: [String: [String]] = [:], hookAt: [String: Double] = [:],
     reportedChildren: [String] = [], heldSince: Double? = nil
   ) {
     self.saved = saved
@@ -31,7 +31,7 @@ public struct DaemonDispatchState: Hashable, Sendable {
     self.handoffs = handoffs
     self.messages = messages
     self.piMessages = piMessages
-    self.handledReports = handledReports
+    self.hookAt = hookAt
     self.reportedChildren = reportedChildren
     self.heldSince = heldSince
   }
@@ -56,10 +56,10 @@ public struct DaemonDispatchState: Hashable, Sendable {
         JSONObject(
           piMessages.sorted { $0.key < $1.key }.map { ($0.key, .array($0.value.map { .string($0) })) }))
     }
-    if !handledReports.isEmpty {
-      object["handledReports"] = .object(
+    if !hookAt.isEmpty {
+      object["hookAt"] = .object(
         JSONObject(
-          handledReports.sorted { $0.key < $1.key }.map { ($0.key, .number(Double($0.value))) }))
+          hookAt.sorted { $0.key < $1.key }.map { ($0.key, .number($0.value)) }))
     }
     if !reportedChildren.isEmpty {
       object["reportedChildren"] = .array(reportedChildren.map { .string($0) })
@@ -81,8 +81,8 @@ public struct DaemonDispatchState: Hashable, Sendable {
       tells: stringMap(raw["tells"]),
       handoffs: stringMap(raw["handoffs"]),
       messages: stringMap(raw["messages"]),
-      piMessages: listMap(raw["piMessages"]),
-      handledReports: countMap(raw["handledReports"]),
+      piMessages: listMap(raw["piMessages"], sessions: sessions),
+      hookAt: timeMap(raw["hookAt"], sessions: sessions),
       reportedChildren: stringList(raw["reportedChildren"]),
       heldSince: raw["heldSince"]?.number.flatMap { $0.isFinite && $0 > 0 ? $0 : nil })
   }
@@ -98,10 +98,10 @@ public struct DaemonDispatchState: Hashable, Sendable {
     return out
   }
 
-  private static func listMap(_ raw: OrderedJSON?) -> [String: [String]] {
+  private static func listMap(_ raw: OrderedJSON?, sessions: Set<String>) -> [String: [String]] {
     guard let object = raw?.object else { return [:] }
     var out: [String: [String]] = [:]
-    for (id, value) in object.entries {
+    for (id, value) in object.entries where sessions.contains(id) {
       guard let items = value.array else { continue }
       let texts = items.prefix(200).compactMap { item -> String? in
         guard let text = item.string, !text.isEmpty, text.utf16.count <= 100_000 else { return nil }
@@ -117,13 +117,11 @@ public struct DaemonDispatchState: Hashable, Sendable {
     return Array(items.prefix(500).compactMap { $0.string })
   }
 
-  private static func countMap(_ raw: OrderedJSON?) -> [String: Int] {
+  private static func timeMap(_ raw: OrderedJSON?, sessions: Set<String>) -> [String: Double] {
     guard let object = raw?.object else { return [:] }
-    var out: [String: Int] = [:]
-    for (id, value) in object.entries {
-      if let n = value.number, n >= 1, n <= 10_000, let count = Int(exactly: n.rounded(.down)) {
-        out[id] = count
-      }
+    var out: [String: Double] = [:]
+    for (id, value) in object.entries where sessions.contains(id) {
+      if let n = value.number, n.isFinite, n > 0 { out[id] = n }
     }
     return out
   }
@@ -144,18 +142,21 @@ extension DispatchEngine {
   public func daemonState() -> DaemonDispatchState {
     DaemonDispatchState(
       saved: savedDispatchSnapshot(), tells: tells, handoffs: handoffs, messages: messages,
-      handledReports: handledReports, reportedChildren: reported.sorted())
+      hookAt: daemonHookAt, reportedChildren: reported.sorted())
   }
 
-  /// Puts back a daemon's tells, browser handoffs, last messages and reported children beside the `SavedDispatch`
-  /// `restore()` loaded.
+  /// Puts back a daemon's tells, browser handoffs, last messages, hook times and reported children beside the
+  /// `SavedDispatch` `restore()` loaded.
   public func restoreExtras(
     tells: [String: String], handoffs: [String: String], messages: [String: String] = [:],
-    reportedChildren: [String] = []
+    hookAt: [String: Double] = [:], reportedChildren: [String] = []
   ) {
     self.tells = tells.filter { directory.session($0.key) != nil }
     self.handoffs = handoffs.filter { directory.session($0.key) != nil }
     for (id, text) in messages where directory.session(id) != nil { self.messages[id] = text }
+    for (id, at) in hookAt where directory.session(id)?.dispatchedBy != nil {
+      daemonHookAt[id] = max(daemonHookAt[id] ?? 0, at)
+    }
     for id in reportedChildren where directory.session(id) != nil { reported.insert(id) }
   }
 
@@ -207,8 +208,8 @@ extension DispatchEngine {
     for (id, text) in state.messages where directory.session(id) != nil && messages[id] != text {
       messages[id] = text
     }
-    for (key, count) in state.handledReports where count > 0 {
-      daemonHandled[key, default: 0] += count
+    for (id, at) in state.hookAt where directory.session(id)?.dispatchedBy != nil {
+      daemonReplayBounds[id] = max(daemonReplayBounds[id] ?? 0, at)
     }
     for id in state.reportedChildren where directory.session(id) != nil {
       reported.insert(id)

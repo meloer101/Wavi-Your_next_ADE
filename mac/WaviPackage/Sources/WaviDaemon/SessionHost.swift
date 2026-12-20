@@ -132,6 +132,17 @@ final class SessionHost {
     return ""
   }
 
+  /// The session's visible screen as plain rows (no scrollback, soft wraps not joined), for the draft check.
+  func screenRows(_ id: String) -> [String] {
+    guard let session = sessions[id], let mirror = session.mirror else { return [] }
+    return plainTerminalText(mirror.visibleRows()).components(separatedBy: "\n").map { line in
+      line.hasSuffix("\r") ? String(line.dropLast()) : line
+    }
+  }
+
+  /// The cursor's cell position on the session's visible screen, nil without a live mirror.
+  func cursorPosition(_ id: String) -> (x: Int, y: Int)? { sessions[id]?.mirror?.cursor() }
+
   /// Types text into a live PTY (dispatch typing); false when the session has no live PTY.
   func writeText(_ id: String, _ data: String) -> Bool {
     guard let session = live(id) else { return false }

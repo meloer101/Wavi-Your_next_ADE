@@ -496,7 +496,7 @@ private final class DDInboxListener {
   let snapshot = try #require(try attached(app, "c"))
   #expect(snapshot.hooks?.contains { $0.event == "Stop" } == true)
   let state = try #require(ddDaemonState(profile))
-  #expect(state["handledReports"]?["c:done"]?.number == 1)
+  #expect(state["hookAt"]?["c"]?.number ?? 0 > 1_700_000_000_000)
 
   // The app merges the daemon's state and replays the same Stop: the daemon's report is the only one.
   let workspace = """
@@ -513,22 +513,120 @@ private final class DDInboxListener {
     before, .event(.stop(message: "Child finished.", workflows: nil)), now: 2_000, lang: .en)
   _ = daemonEngine.engine.changed("c", before, after, .event(.stop(message: "Child finished.", workflows: nil)))
   #expect(await daemonEngine.waitUntil { daemonEngine.deliverer.channelCalls.count == 1 })
+  daemonEngine.engine.recordDaemonHook("c", at: 2_000)
   let daemonState = daemonEngine.engine.daemonState()
-  #expect(daemonState.handledReports["c:done"] == 1)
+  #expect(daemonState.hookAt["c"] == 2_000)
 
   let appEngine = DDHarness(workspace)
   appEngine.status.states["c"] = SessionState(
-    kind: .agent(.claude), now: 3_000, options: .init(status: .running, phase: .ready))
+    kind: .agent(.claude), now: 1_000, options: .init(status: .running, phase: .ready))
   appEngine.engine.mergeDaemonState(daemonState)
   let replayBefore = try #require(appEngine.status.states["c"])
   let replayAfter = SessionStateMachine.reduce(
     replayBefore, .event(.stop(message: "Child finished.", workflows: nil)), now: 4_000, lang: .en)
   _ = appEngine.engine.changed(
-    "c", replayBefore, replayAfter, .event(.stop(message: "Child finished.", workflows: nil)))
+    "c", replayBefore, replayAfter, .event(.stop(message: "Child finished.", workflows: nil)), at: 2_000,
+    replayed: true)
   try? await Task.sleep(for: .milliseconds(80))
   #expect(appEngine.deliverer.channelCalls.isEmpty)
   #expect(appEngine.engine.reportQueue("p").pending.isEmpty)
   withExtendedLifetime(app) {}
+}
+
+@Test @MainActor func appReportsTheNextRealTurnAfterADaemonHandledStop() async throws {
+  let workspace = """
+    {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/tmp/acme"}],\
+    "worktrees":[{"id":"w1","projectId":"p1","branch":"main","path":"/tmp/acme","isMain":true}],\
+    "sessions":[{"id":"p","worktreeId":"w1","kind":"claude","title":"Parent","startedAt":1,"lastActivityAt":2},\
+    {"id":"c","worktreeId":"w1","kind":"claude","title":"Child","startedAt":1,"lastActivityAt":2,"dispatchedBy":"p"}]}
+    """
+  let h = DDHarness(workspace)
+  h.engine.mergeDaemonState(DaemonDispatchState(saved: nil, hookAt: ["c": 2_000]))
+  // Restored from the daemon-written session-status: the handled Stop is already reflected, nothing is replayed.
+  let restored = SessionState(
+    kind: .agent(.claude), now: 2_000,
+    options: .init(status: .doneUnread, phase: .ready, finishedAt: 2_000))
+  h.status.states["c"] = restored
+  let prompt = SessionStateMachine.reduce(
+    restored, .event(.promptSubmit(prompt: "next turn")), now: 3_000, lang: .en)
+  h.status.states["c"] = prompt
+  h.engine.changed("c", restored, prompt, .event(.promptSubmit(prompt: "next turn")), at: 3_000, replayed: false)
+  let stop = SessionStateMachine.reduce(
+    prompt, .event(.stop(message: "Next turn done.", workflows: nil)), now: 4_000, lang: .en)
+  h.status.states["c"] = stop
+  h.engine.changed(
+    "c", prompt, stop, .event(.stop(message: "Next turn done.", workflows: nil)), at: 4_000, replayed: false)
+  #expect(await h.waitUntil { h.deliverer.channelCalls.count == 1 })
+  #expect(h.deliverer.channelCalls.first?["text"]?.string?.contains("Next turn done.") == true)
+}
+
+@Test func piMessagesAreFilteredAndRestoredAhead() {
+  let raw = OrderedJSON.parse(#"{"piMessages":{"live":["from daemon"],"gone":["x"]}}"#)!
+  let state = DaemonDispatchState.parse(raw, sessions: ["live"])
+  #expect(state?.piMessages == ["live": ["from daemon"]])
+  let inbox = PiInbox()
+  inbox.restore("live", ["already queued"])
+  inbox.restore("live", state?.piMessages["live"] ?? [])
+  #expect(inbox.take("live") == ["from daemon", "already queued"])
+}
+
+@Test func daemonDeliversOverAPlaceholderWhenTheCursorIsAtTheStart() throws {
+  var profile = ""
+  let daemon = try RunningDaemon { dir in
+    profile = (dir as NSString).deletingLastPathComponent
+    let file = ddWorkspaceJSON(
+      projectRoot: profile,
+      sessions: [
+        ddSession(id: "p", kind: "gemini", title: "Parent"),
+        ddSession(id: "c", kind: "claude", title: "Child", dispatchedBy: "p", dispatchTask: "Task"),
+      ])
+    try file.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  }
+  let received = profile + "/received.txt"
+  var client: Client? = try daemon.connect()
+  _ = try welcome(client!)
+  try ddSpawn(
+    client!, "p",
+    "printf '❯ Try \"fix the bug\"'; printf '\\033[1;3H'; cat > '\(received)'", cols: 80, rows: 24)
+  try ddSpawn(client!, "c", "exec sleep 30")
+  client = nil
+  usleep(200_000)
+  #expect(
+    try ddPostHook(daemon, event: "Stop", session: "c", body: #"{"last_assistant_message":"Placeholder delivered."}"#)
+      == 200)
+  let delivered = ddWait(10) {
+    ((try? String(contentsOfFile: received, encoding: .utf8)) ?? "").contains("Placeholder delivered")
+  }
+  #expect(delivered)
+}
+
+@Test @MainActor func aDraftForSixtySecondsMovesTheReportToHeld() async throws {
+  let workspace = """
+    {"version":2,"projects":[{"id":"p1","name":"acme","rootPath":"/tmp/acme"}],\
+    "worktrees":[{"id":"w1","projectId":"p1","branch":"main","path":"/tmp/acme","isMain":true}],\
+    "sessions":[{"id":"p","worktreeId":"w1","kind":"gemini","title":"Parent","startedAt":1,"lastActivityAt":2},\
+    {"id":"c","worktreeId":"w1","kind":"claude","title":"Child","startedAt":1,"lastActivityAt":2,"dispatchedBy":"p"}]}
+    """
+  let h = DDHarness(workspace)
+  h.deliverer.draft = true
+  h.deliverer.retryDraft = true
+  h.status.states["p"] = SessionState(
+    kind: .agent(.gemini), now: 1_000, options: .init(status: .idle, phase: .ready))
+  h.status.states["c"] = SessionState(
+    kind: .agent(.claude), now: 1_000, options: .init(status: .running, phase: .ready))
+  let before = try #require(h.status.states["c"])
+  let after = SessionStateMachine.reduce(
+    before, .event(.stop(message: "Child finished.", workflows: nil)), now: 2_000, lang: .en)
+  h.status.states["c"] = after
+  _ = h.engine.changed("c", before, after, .event(.stop(message: "Child finished.", workflows: nil)))
+  #expect(await h.waitUntil { h.engine.held["p"]?.isEmpty == false })
+  #expect(h.engine.reportQueue("p").pending.isEmpty)
+  #expect(h.engine.hasPendingHeld)
+  if case .report(let report)? = h.engine.held["p"]?.first {
+    #expect(report.message == "Child finished.")
+  } else {
+    Issue.record("expected a held report, got \(String(describing: h.engine.held["p"]))")
+  }
 }
 
 @Test func daemonDoesNotTypeAReportOverAUsersDraft() throws {
@@ -550,8 +648,8 @@ private final class DDInboxListener {
   _ = try welcome(client!)
   try ddSpawn(
     client!, "p",
-    "printf '❯ I was typing this\\n'; while [ ! -f '\(clear)' ]; do sleep 0.1; done; "
-      + "printf '\\033[2J\\033[H❯ \\n'; touch '\(cleared)'; cat > '\(received)'", cols: 80, rows: 24)
+    "printf '❯ I was typing this'; while [ ! -f '\(clear)' ]; do sleep 0.1; done; "
+      + "printf '\\033[2J\\033[H❯ '; touch '\(cleared)'; cat > '\(received)'", cols: 80, rows: 24)
   try ddSpawn(client!, "c", "exec sleep 30")
   client = nil
   usleep(200_000)
@@ -580,10 +678,13 @@ private final class DDInboxListener {
   }
   #expect(delivered)
 
-  #expect(daemonInputLineHasText("reply\n❯ I was typing this"))
-  #expect(daemonInputLineHasText("❯ hello"))
-  #expect(!daemonInputLineHasText("reply\n❯ \n  ? for shortcuts"))
-  #expect(!daemonInputLineHasText("› Ask Codex to do anything"))
+  #expect(daemonInputLineIsDraft(rows: ["❯ hello"], cursor: (x: 7, y: 0)))
+  #expect(!daemonInputLineIsDraft(rows: ["❯ "], cursor: (x: 2, y: 0)))
+  #expect(!daemonInputLineIsDraft(rows: [#"❯ Try "fix the bug""#], cursor: (x: 2, y: 0)))
+  #expect(!daemonInputLineIsDraft(rows: ["› Ask Codex to do anything"], cursor: (x: 2, y: 0)))
+  #expect(!daemonInputLineIsDraft(rows: ["│ > "], cursor: (x: 4, y: 0)))
+  #expect(daemonInputLineIsDraft(rows: ["│ > hello"], cursor: (x: 9, y: 0)))
+  #expect(!daemonInputLineIsDraft(rows: ["reply", "❯ ", "  ? for shortcuts"], cursor: (x: 2, y: 1)))
 }
 
 // MARK: - Minimal engine harness for the app-replay check
@@ -638,7 +739,10 @@ private final class DDStarter: DispatchStarter {
 private final class DDDeliverer: DispatchDeliverer {
   var channelResult: DeliverResult = .delivered
   var channelCalls: [OrderedJSON] = []
-  func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) { (nil, false) }
+  var draft = false
+  var retryDraft = false
+  func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) { (nil, draft) }
+  func retriesDraft(_ session: String) -> Bool { retryDraft }
   func lastSubmitIn(_ session: String) -> Double? { nil }
   func submit(_ session: String, _ text: String, user: Bool) async -> String? { nil }
   func interrupt(_ session: String, gui: Bool) async {}

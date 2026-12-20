@@ -53,6 +53,18 @@ final class GhosttyVtTerminal: HeadlessTerminal {
     return String(decoding: UnsafeBufferPointer(start: ptr, count: title.len), as: UTF8.self)
   }
 
+  var cursor: (x: Int, y: Int)? {
+    var x: UInt16 = 0
+    var y: UInt16 = 0
+    guard ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_X, &x) == GHOSTTY_SUCCESS,
+      ghostty_terminal_get(handle, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &y) == GHOSTTY_SUCCESS
+    else { return nil }
+    return (Int(x), Int(y))
+  }
+
+  /// The active screen's rows, one per line, soft wraps not joined.
+  func visibleRows() -> String { format(scrollback: 0, unwrapRows: false) }
+
   func modes() -> MirrorModes {
     var modes = MirrorModes()
     modes.applicationCursor = mode(1)
@@ -110,14 +122,14 @@ final class GhosttyVtTerminal: HeadlessTerminal {
 
   /// The active screen as VT: text and styles, soft-wrapped rows joined (so the replaying terminal wraps them itself),
   /// the last `scrollback` rows of history, and the cursor position.
-  private func format(scrollback: Int) -> String {
+  private func format(scrollback: Int, unwrapRows: Bool = true) -> String {
     var formatter: GhosttyFormatter?
     guard ghostty_formatter_terminal_new(nil, &formatter, handle) == GHOSTTY_SUCCESS else { return "" }
     defer { ghostty_formatter_free(formatter) }
     var emit = GHOSTTY_FORMATTER_FORMAT_VT
     var extras = GhosttyFormatterExtras(GHOSTTY_FORMATTER_EXTRA_CURSOR)
     var trim = false
-    var unwrap = true
+    var unwrap = unwrapRows
     ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EMIT, &emit)
     ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_EXTRAS, &extras)
     ghostty_formatter_set(formatter, GHOSTTY_FORMATTER_OPT_TRIM, &trim)

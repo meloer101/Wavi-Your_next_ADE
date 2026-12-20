@@ -40,6 +40,10 @@ protocol HeadlessTerminal: AnyObject {
   func modes() -> MirrorModes
   /// The last OSC 0/2 title; empty when none was set.
   var title: String { get }
+  /// The active screen's rows, one per line, soft wraps not joined.
+  func visibleRows() -> String
+  /// Cursor position within the active screen (0-indexed cells), nil when unknown.
+  var cursor: (x: Int, y: Int)? { get }
 }
 
 /// Escape sequences that switch the modes back on in a fresh terminal (the screen itself, including an active alternate
@@ -115,6 +119,12 @@ final class HeadlessMirror {
         title: title.isEmpty ? nil : title)
     )
   }
+
+  /// The active screen's rows, one per line, without scrollback.
+  func visibleRows() -> String { terminal?.visibleRows() ?? "" }
+
+  /// The cursor's (column, row) on the active screen, 0-indexed cells; nil when unknown.
+  func cursor() -> (x: Int, y: Int)? { terminal?.cursor }
 
   func dispose() { terminal = nil }
 }

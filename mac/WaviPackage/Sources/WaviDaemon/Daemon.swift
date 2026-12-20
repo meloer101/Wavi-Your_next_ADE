@@ -109,10 +109,14 @@ final class Daemon {
       userData: (dir as NSString).deletingLastPathComponent,
       io: DaemonDispatchIO(
         screen: { [unowned self] id in host.screenText(id) },
+        rows: { [unowned self] id in host.screenRows(id) },
+        cursor: { [unowned self] id in host.cursorPosition(id) },
         write: { [unowned self] id, data in host.writeText(id, data) },
         live: { [unowned self] id in host.livePty(id) }))
     dispatchHost.onActivity = { [unowned self] in idle.update() }
-    hooks.onHook = { [unowned self] request, payload in dispatchHost?.handleHook(request, payload: payload) }
+    hooks.onHook = { [unowned self] request, payload, at in
+      dispatchHost?.handleHook(request, payload: payload, at: at)
+    }
   }
 
   /// The executable's hash, as the TS daemon hashes its script. Read in chunks: the universal binary is ~10 MB, which a

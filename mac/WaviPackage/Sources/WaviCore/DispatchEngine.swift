@@ -225,11 +225,14 @@ public final class DispatchEngine {
   @ObservationIgnored var messages: [String: String] = [:]
   /// Children that ran `wavi report` this turn: the turn's end adds nothing.
   @ObservationIgnored var reported: Set<String> = []
-  /// Child report events this engine handled, by `"<childId>:<event>"`, with counts: the daemon carries them to the
-  /// app so replaying the same hooks does not report a turn again.
-  @ObservationIgnored var handledReports: [String: Int] = [:]
-  /// Events the daemon already handled; each is consumed once when the app replays the journal.
-  @ObservationIgnored var daemonHandled: [String: Int] = [:]
+  /// The time of the last hook the daemon acted on, per dispatched child: carried to the app so the journal replay
+  /// suppresses only events at or before it.
+  @ObservationIgnored var daemonHookAt: [String: Double] = [:]
+  /// Replay bounds the app merged from the daemon, per child; dropped at the end of that session's replay or on the
+  /// first live event.
+  @ObservationIgnored var daemonReplayBounds: [String: Double] = [:]
+  /// When a report started waiting behind a draft, per dispatcher, for the 60 s cap.
+  @ObservationIgnored var draftWaitingSince: [String: Double] = [:]
   /// When a delivered report last woke each leader (store.ts `woken`): the turn it starts ends quietly.
   @ObservationIgnored var woken: [String: Double] = [:]
   @ObservationIgnored var confirmTimers: [String: Task<Void, Never>] = [:]
@@ -356,15 +359,15 @@ public final class DispatchEngine {
     return out
   }
 
-  func markHandled(_ childId: String, _ event: ChildReport.Event) {
-    handledReports["\(childId):\(event.rawValue)", default: 0] += 1
+  /// The daemon acted on a hook of this child at `at` (the journal entry's time, epoch ms).
+  public func recordDaemonHook(_ sessionId: String, at: Double) {
+    guard directory.session(sessionId)?.dispatchedBy != nil else { return }
+    daemonHookAt[sessionId] = max(daemonHookAt[sessionId] ?? 0, at)
   }
 
-  func consumeDaemonHandled(_ childId: String, _ event: ChildReport.Event) -> Bool {
-    let key = "\(childId):\(event.rawValue)"
-    guard let count = daemonHandled[key], count > 0 else { return false }
-    daemonHandled[key] = count == 1 ? nil : count - 1
-    return true
+  /// The journal replay of this session ended: its old hooks cannot suppress a new turn any more.
+  public func endDaemonReplay(_ sessionId: String) {
+    daemonReplayBounds[sessionId] = nil
   }
 
   func state(_ id: String) -> SessionState? { status.state(id) }

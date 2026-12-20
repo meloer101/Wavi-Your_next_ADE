@@ -15,6 +15,10 @@ enum DaemonDispatchOwner: Hashable, Sendable { case daemon }
 struct DaemonDispatchIO {
   /// The session's visible text (escape sequences stripped).
   var screen: (String) -> String = { _ in "" }
+  /// The session's visible screen rows (no scrollback, soft wraps not joined).
+  var rows: (String) -> [String] = { _ in [] }
+  /// The cursor's cell position on the visible screen, nil when unknown.
+  var cursor: (String) -> (x: Int, y: Int)? = { _ in nil }
   /// Types bytes into the session's PTY; false when it is not running.
   var write: (String, String) -> Bool = { _, _ in false }
   /// Whether the session's PTY process runs now.
@@ -129,7 +133,7 @@ final class DaemonDispatchHost {
     engine.restore()
     if let restored {
       engine.restoreExtras(
-        tells: restored.tells, handoffs: restored.handoffs, messages: restored.messages,
+        tells: restored.tells, handoffs: restored.handoffs, messages: restored.messages, hookAt: restored.hookAt,
         reportedChildren: restored.reportedChildren)
     }
     lastHeld = engine.held
@@ -219,9 +223,10 @@ final class DaemonDispatchHost {
 
   /// A hook the daemon got while no app streams the session. Returns the hook's answer when dispatch itself answers
   /// it (the Pi extension's `WaviMessages`); nil to let the daemon journal it and answer empty.
-  func handleHook(_ request: HookRequest, payload: OrderedJSON) -> String? {
+  func handleHook(_ request: HookRequest, payload: OrderedJSON, at: Double) -> String? {
     guard hosting, let service else { return nil }
     directory.reloadIfChanged()
+    engine?.recordDaemonHook(request.sessionId, at: at)
     if request.event == "WaviInbox" {
       _ = service.hookEvent(request.event, agent: request.agent, sessionId: request.sessionId, payload: payload)
       return ""
@@ -232,7 +237,7 @@ final class DaemonDispatchHost {
     if request.event.hasPrefix("Wavi") { return "" }
     guard let status else { return nil }
     status.handleHook(
-      sessionId: request.sessionId, agent: request.agent, event: request.event, payload: payload, at: epochMs())
+      sessionId: request.sessionId, agent: request.agent, event: request.event, payload: payload, at: at)
     onActivity()
     return nil
   }
@@ -529,7 +534,10 @@ final class DaemonDispatchDeliverer: DispatchDeliverer {
   }
 
   func typing(in session: String) -> (lastKeyAt: Double?, draft: Bool) {
-    (nil, daemonInputLineHasText(io.screen(session)))
+    let rows = io.rows(session)
+    let cursor = io.cursor(session)
+    if rows.isEmpty { return (nil, daemonInputLineHasTextFallback(io.screen(session))) }
+    return (nil, daemonInputLineIsDraft(rows: rows, cursor: cursor))
   }
   func lastSubmitIn(_ session: String) -> Double? { nil }
 
@@ -631,17 +639,51 @@ final class DaemonClock: DispatchClock {
   }
 }
 
-/// A conservative check for text the user left on an agent's input line: the last prompt line (`❯`, `›` or `>`) with
-/// anything after it besides Codex's empty placeholder. No prompt line on screen is not a draft (a plain shell or a
-/// terminal that shows no prompt).
-func daemonInputLineHasText(_ screen: String) -> Bool {
-  let markers: Set<Unicode.Scalar> = ["❯", "›", ">"]
+/// Whether the cursor sits on the prompt line past the marker plus its following space: text the user typed is a
+/// draft, while an empty prompt or a dim placeholder (which leaves the cursor right after the marker) is not.
+func daemonInputLineIsDraft(rows: [String], cursor: (x: Int, y: Int)?) -> Bool {
+  guard let cursor else {
+    return daemonInputLineHasTextFallback(rows.joined(separator: "\n"))
+  }
+  guard cursor.y >= 0, cursor.y < rows.count, let marker = promptMarkerColumn(rows[cursor.y]) else { return false }
+  return cursor.x > marker + 2
+}
+
+/// The cell column of an input prompt's marker on `row`, recognizing `❯`, `›`, `>` and the boxed `│ >` prompt; nil
+/// when the row is not a prompt line.
+private func promptMarkerColumn(_ row: String) -> Int? {
+  let scalars = Array(row.unicodeScalars)
+  var i = 0
+  var column = 0
+  while i < scalars.count, scalars[i] == " " {
+    i += 1
+    column += 1
+  }
+  if i < scalars.count, scalars[i] == "│" || scalars[i] == "|" {
+    i += 1
+    column += 1
+    while i < scalars.count, scalars[i] == " " {
+      i += 1
+      column += 1
+    }
+  }
+  guard i < scalars.count else { return nil }
+  let marker = scalars[i]
+  guard marker == "❯" || marker == "›" || marker == ">" else { return nil }
+  return column
+}
+
+/// Fallback when the mirror has no cursor API: the last prompt row with text after the marker, ignoring Codex's
+/// placeholder and Claude's suggestion.
+func daemonInputLineHasTextFallback(_ screen: String) -> Bool {
   for rawLine in screen.components(separatedBy: "\n").reversed() {
     let line = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard let first = line.unicodeScalars.first, markers.contains(first) else { continue }
-    let rest = String(line.unicodeScalars.dropFirst()).trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let marker = promptMarkerColumn(line) else { continue }
+    let scalars = Array(line.unicodeScalars)
+    let rest = String(String.UnicodeScalarView(scalars[min(scalars.count, marker + 1)...]))
+      .trimmingCharacters(in: .whitespacesAndNewlines)
     if rest.isEmpty { return false }
-    if rest == "Ask Codex to do anything" { return false }
+    if rest == "Ask Codex to do anything" || rest.hasPrefix("Try \"") { return false }
     return true
   }
   return false

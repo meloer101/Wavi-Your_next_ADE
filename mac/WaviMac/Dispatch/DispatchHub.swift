@@ -137,9 +137,10 @@ final class DispatchHub {
     engine.restore()
     mergeDaemonState()
     for _ in 0..<100 where terminals.hooks.status == nil { try? await Task.sleep(for: .milliseconds(100)) }
-    terminals.hooks.status?.onChange = { [weak self] id, previous, next, signal in
-      self?.changed(id, previous, next, signal)
+    terminals.hooks.status?.onChangeWithHook = { [weak self] id, previous, next, signal, at, replayed in
+      self?.changed(id, previous, next, signal, at: at, replayed: replayed)
     }
+    terminals.hooks.status?.onHookReplayEnd = { [weak self] id in self?.engine.endDaemonReplay(id) }
     // PRD F21 回报: a dispatched session's finished turn that goes to its dispatcher as a report is read already;
     // PRD F21 v1.198: so is a leader's turn that a report woke, unless the user spoke there since (status/bridge.ts).
     terminals.hooks.status?.finishReported = { [weak self] id, next in
@@ -270,8 +271,10 @@ final class DispatchHub {
 
   // MARK: - Reports (reports.ts)
 
-  private func changed(_ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal) {
-    if engine.changed(id, previous, next, signal) {
+  private func changed(
+    _ id: String, _ previous: SessionState, _ next: SessionState, _ signal: Signal, at: Double?, replayed: Bool
+  ) {
+    if engine.changed(id, previous, next, signal, at: at, replayed: replayed) {
       BrowserPages.shared.dropHandoffs(sessions: [id])
     }
   }

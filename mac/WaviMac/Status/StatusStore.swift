@@ -105,6 +105,10 @@ final class StatusStore {
   @ObservationIgnored private var quieted: Set<String> = []
   /// Every change of a session's state, with the signal that made it: dispatch's reports (DispatchHub, PRD F21).
   @ObservationIgnored var onChange: ((String, SessionState, SessionState, Signal) -> Void)?
+  /// Like `onChange`, with the hook's time and whether it came from the journal replay (DispatchHub's bounds).
+  @ObservationIgnored var onChangeWithHook: ((String, SessionState, SessionState, Signal, Double?, Bool) -> Void)?
+  /// The journal replay of a reattached session ended.
+  @ObservationIgnored var onHookReplayEnd: ((String) -> Void)?
   /// More listeners of the same changes (自动化's runners), told after `onChange`.
   @ObservationIgnored private var listeners: [(_ id: String, _ previous: SessionState, _ next: SessionState) -> Void] =
     []
@@ -114,6 +118,8 @@ final class StatusStore {
   @ObservationIgnored private var statusFile: String?
   /// The file's modification time and size when it was last read: the daemon may have written it before our hand-off.
   @ObservationIgnored private var statusStamp: StatusFileStamp?
+  /// Ids removed from `saved` this run: a re-read of a stale file must not bring them back.
+  @ObservationIgnored private var removedSaved: Set<String> = []
   @ObservationIgnored private var saveDue = false
   /// Changes are written this many seconds later, together.
   static let saveDelay = 1.0
@@ -155,6 +161,7 @@ final class StatusStore {
 
   /// The session closed: it no longer counts anywhere.
   func forget(_ id: String) {
+    removedSaved.insert(id)
     if saved.removeValue(forKey: id) != nil || states[id] != nil { scheduleSave() }
     asks[id] = nil
     states[id] = nil
@@ -167,17 +174,20 @@ final class StatusStore {
     updateBadge()
   }
 
-  func handle(_ id: String, _ event: AgentEvent) {
+  func handle(_ id: String, _ event: AgentEvent, at: Double? = nil, replayed: Bool = false) {
     switch event {
     case .agentTitle, .promptSubmit: onTitle?(id, event)
     default: break
     }
     facts.take(id, event)
-    apply(id, .event(event))
+    apply(id, .event(event), at: at, replayed: replayed)
   }
 
   /// What the session's terminal did (launched, reattached, exited).
   func signal(_ id: String, _ signal: Signal) { apply(id, signal) }
+
+  /// The journal replay of a session's missed hooks ended.
+  func endHookReplay(_ id: String) { onHookReplayEnd?(id) }
 
   /// The sessions tracked now.
   var trackedIds: Dictionary<String, SessionState>.Keys { states.keys }
@@ -216,14 +226,18 @@ final class StatusStore {
     }
   }
 
-  private func apply(_ id: String, _ signal: Signal) {
+  private func apply(_ id: String, _ signal: Signal, at hookAt: Double? = nil, replayed: Bool = false) {
     guard let previous = states[id] else { return }
     var next = SessionStateMachine.reduce(previous, signal, now: now(), lang: lang)
     // Its agent kept running through the relaunch: as it was then (a terminal the daemon saw end is 已退出 anyway).
     var restored = false
-    if case .launch = signal, saved.removeValue(forKey: id) != nil { scheduleSave() }
+    if case .launch = signal {
+      removedSaved.insert(id)
+      if saved.removeValue(forKey: id) != nil { scheduleSave() }
+    }
     if case .reattached = signal { reloadSavedIfChanged() }
     if case .reattached(let exited) = signal, let keep = saved.removeValue(forKey: id) {
+      removedSaved.insert(id)
       if !exited { next = keep.restore(into: next, now: now()) }
       restored = true
       scheduleSave()
@@ -242,6 +256,7 @@ final class StatusStore {
     // What was put back happened in the run that saw it: no dispatcher report or runner hears of it again.
     if !restored {
       onChange?(id, previous, next, signal)
+      onChangeWithHook?(id, previous, next, signal, hookAt, replayed)
       for listener in listeners { listener(id, previous, next) }
     }
     publish(id, next)
@@ -281,7 +296,7 @@ final class StatusStore {
   func keep(in path: String) {
     guard statusFile == nil else { return }
     statusFile = path
-    readSavedFile()
+    readSavedFile(merge: false)
     // ⌘Q within the save delay: written before the app goes.
     _ = NotificationCenter.default.addObserver(
       forName: NSApplication.willTerminateNotification, object: nil, queue: .main
@@ -299,16 +314,32 @@ final class StatusStore {
       modified: attrs?[.modificationDate] as? Date, size: attrs?[.size] as? Int)
   }
 
-  private func readSavedFile() {
+  private func readSavedFile(merge: Bool) {
     guard let statusFile else { return }
     let stamp = fileStamp(statusFile)
     statusStamp = stamp
-    if let data = FileManager.default.contents(atPath: statusFile),
-      let kept = try? JSONDecoder().decode([String: SavedSessionStatus].self, from: data)
-    {
-      saved = kept
+    let kept: [String: SavedSessionStatus]?
+    if let data = FileManager.default.contents(atPath: statusFile) {
+      kept = try? JSONDecoder().decode([String: SavedSessionStatus].self, from: data)
     } else if !FileManager.default.fileExists(atPath: statusFile) {
-      saved = [:]
+      kept = [:]
+    } else {
+      kept = nil
+    }
+    guard let kept else { return }
+    if !merge {
+      saved = kept
+      removedSaved.removeAll()
+      return
+    }
+    // Merge what the daemon wrote: never replace our entries (a removed one must not come back), and only refresh a
+    // saved entry whose session has not started or reattached yet.
+    for (id, status) in kept where !removedSaved.contains(id) {
+      if saved[id] == nil {
+        saved[id] = status
+      } else if states[id]?.phase == .notStarted {
+        saved[id] = status
+      }
     }
   }
 
@@ -317,7 +348,7 @@ final class StatusStore {
   private func reloadSavedIfChanged() {
     guard let statusFile else { return }
     guard fileStamp(statusFile) != statusStamp else { return }
-    readSavedFile()
+    readSavedFile(merge: true)
   }
 
   private func scheduleSave() {
@@ -346,6 +377,9 @@ final class StatusStore {
       encoder.outputFormatting = .sortedKeys
       // Tool commands, paths and error text: this user's only.
       try AtomicFile.writePrivate(String(decoding: try encoder.encode(out), as: UTF8.self), to: statusFile)
+      // Our own write is not a change to read back; the file now matches `out`.
+      statusStamp = fileStamp(statusFile)
+      removedSaved.removeAll()
     } catch {
       print("[status] could not write \(statusFile):", error)
     }

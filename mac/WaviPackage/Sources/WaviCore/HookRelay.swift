@@ -100,6 +100,20 @@ public struct AgentEventEnvelope: Hashable, Sendable {
   public var sessionId: String
   public var agent: HookAgent
   public var event: AgentEvent
+  /// The hook's time (a replayed journal entry's `at`, else the relay's clock).
+  public var at: Double?
+  /// True while replaying the daemon's journal on reattach.
+  public var replayed: Bool
+
+  public init(
+    sessionId: String, agent: HookAgent, event: AgentEvent, at: Double? = nil, replayed: Bool = false
+  ) {
+    self.sessionId = sessionId
+    self.agent = agent
+    self.event = event
+    self.at = at
+    self.replayed = replayed
+  }
 }
 
 /// What the relay tells the app (bridge.ts `BridgeEmitter`).
@@ -127,6 +141,8 @@ public final class HookRelay {
   public var onSignal: ((HookSignal) -> Void)?
   /// Dispatch hooks (PRD F21); answered empty while unset.
   public var onDispatch: ((RelayedHook, @escaping HookReply) -> Void)?
+  /// The journal replay of a reattached session ended (its events were all emitted).
+  public var onReplayEnd: ((String) -> Void)?
   /// Whether to hold this session's PermissionRequest for an answer from the app. The desktop answers in the TUI
   /// (PRD F3); Electron holds Claude's while a paired phone is connected and never a GUI session's (PRD F22, F23).
   public var holdPermissions: (HookAgent, String) -> Bool = { _, _ in false }
@@ -237,8 +253,10 @@ public final class HookRelay {
 
   private func emit(_ signal: HookSignal) { onSignal?(signal) }
 
-  private func emit(_ sessionId: String, _ agent: HookAgent, _ event: AgentEvent) {
-    emit(.event(AgentEventEnvelope(sessionId: sessionId, agent: agent, event: event)))
+  private func emit(
+    _ sessionId: String, _ agent: HookAgent, _ event: AgentEvent, at: Double? = nil, replayed: Bool = false
+  ) {
+    emit(.event(AgentEventEnvelope(sessionId: sessionId, agent: agent, event: event, at: at, replayed: replayed)))
   }
 
   private func holds(_ agent: HookAgent, _ sessionId: String) -> Bool {
@@ -284,6 +302,7 @@ public final class HookRelay {
       }
       handle(hook) { _, _ in }
     }
+    onReplayEnd?(sessionId)
   }
 
   /// The session's terminal ended (exit, kill, daemon gone): release every hold and withdraw its prompts.
@@ -491,6 +510,7 @@ public final class HookRelay {
     workflows.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload)
     agents[sessionId] = agent
     let at = hook.receivedAt ?? now()
+    let replayed = hook.receivedAt != nil
     teams.observe(sessionId, agent: agent, event: hook.event, payload: hook.payload, at: at, lang: lang)
     if hook.event == Self.agentExitEvent {
       // Sent by the shim after an agent started by hand ended (Codex has no SessionEnd of its own).
@@ -513,7 +533,7 @@ public final class HookRelay {
       if case .context(let context) = event {
         setContext(sessionId, agent, context)
       } else {
-        emit(sessionId, agent, event)
+        emit(sessionId, agent, event, at: at, replayed: replayed)
       }
     }
     setSettings(sessionId, agent, HookNormalize.agentSettings(agent, hook.event, hook.payload))
