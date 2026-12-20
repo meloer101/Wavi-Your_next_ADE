@@ -186,6 +186,10 @@ struct AnnotateLayer: View {
     .onKeyPress(.upArrow) { step(1) }
     .onKeyPress(.downArrow) { step(-1) }
     .onAppear { keys = true }
+    .onChange(of: tool) { _, _ in
+      hover = nil
+      level = 0
+    }
     .onChange(of: openId) { _, open in if open == nil { keys = true } }
     #if DEBUG
       .onAppear { if let id = BrowserAgentCheck.openNote { openId = id } }
@@ -204,7 +208,8 @@ struct AnnotateLayer: View {
         defer { drag = nil }
         // ⇧ in 元素: one more element for the open annotation, else for the last element one.
         if tool == .element, NSEvent.modifierFlags.contains(.shift),
-          let target = openId ?? list.last(where: { $0.kind == .element })?.id
+          let target = list.first(where: { $0.id == openId && $0.kind == .element })?.id
+            ?? list.last(where: { $0.kind == .element })?.id
         {
           Task { @MainActor in
             guard let found = await picked(at: value.location) else { return }
@@ -241,9 +246,10 @@ struct AnnotateLayer: View {
     hover = nil
   }
 
-  /// The element a click takes: the hover frame's (at its level) when the click is in it, else the one under the point.
+  /// The element a click takes: the hover frame's (at its level) when the click is in it and no newer question is out,
+  /// else the one under the point.
   private func picked(at location: CGPoint) async -> BrowserAnnotate.Element? {
-    if let hover, BrowserAnnotate.contains(hover.box, location.x, location.y) { return hover }
+    if !asking, let hover, BrowserAnnotate.contains(hover.box, location.x, location.y) { return hover }
     guard let webView else { return nil }
     return await BrowserAnnotateQuery.element(webView, at: location, worktree: worktree)
   }
@@ -282,12 +288,13 @@ struct AnnotateLayer: View {
       var next: CGPoint? = point
       while let current = next {
         var found: BrowserAnnotate.Element?
+        let asked = level
         if let webView,
-          let levelled = await BrowserAnnotateQuery.levelled(webView, at: current, up: level, worktree: worktree)
+          let levelled = await BrowserAnnotateQuery.levelled(webView, at: current, up: asked, worktree: worktree)
         {
           found = levelled.element
-          // At the root ↑ goes no further: the level is what the page could give.
-          if levelled.depth < level { level = levelled.depth }
+          // At the root ↑ goes no further: the level is what the page could give (unless ↑ / ↓ moved it meanwhile).
+          if levelled.depth < asked && level == asked { level = levelled.depth }
         }
         hover = found
         next = waiting

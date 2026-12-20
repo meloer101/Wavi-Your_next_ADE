@@ -199,12 +199,12 @@ public enum BrowserAnnotate {
     return x >= 0 && y >= 0 && x <= page.width && y <= page.height ? (x, y) : nil
   }
 
-  /// The number's dot: 8 px up and left of the frame's corner, kept inside the page.
   /// Whether (x, y) is inside the box, edges included.
   public static func contains(_ box: Box, _ x: Double, _ y: Double) -> Bool {
     x >= box.x && x <= box.x + box.width && y >= box.y && y <= box.y + box.height
   }
 
+  /// The number's dot: 8 px up and left of the frame's corner, kept inside the page.
   public static func dotPosition(_ box: Box) -> (left: Double, top: Double) {
     (Swift.max(0, box.x - 8), Swift.max(0, box.y - 8))
   }
