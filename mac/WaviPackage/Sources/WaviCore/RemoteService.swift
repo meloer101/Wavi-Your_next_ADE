@@ -243,12 +243,16 @@ public struct RemoteAppSettings: Sendable {
   public var read: @Sendable () async -> AppSettings
   /// `{ section: { key: value } }`, as the settings window writes it.
   public var update: @Sendable (OrderedJSON) async -> Void
+  /// The installed CLIs' versions, as 设置 · 智能体 reads them.
+  public var versions: @Sendable ([CliAgent]) async -> [CliAgent: String]
 
   public init(
-    read: @escaping @Sendable () async -> AppSettings, update: @escaping @Sendable (OrderedJSON) async -> Void
+    read: @escaping @Sendable () async -> AppSettings, update: @escaping @Sendable (OrderedJSON) async -> Void,
+    versions: @escaping @Sendable ([CliAgent]) async -> [CliAgent: String] = { _ in [:] }
   ) {
     self.read = read
     self.update = update
+    self.versions = versions
   }
 }
 
@@ -907,11 +911,39 @@ public actor RemoteService {
     case .macSettings:
       guard let settings = await deps.appSettings?.read() else { return fail(.settingNotSaved) }
       let switches = MacSwitch.allCases.map { ($0.rawValue, OrderedJSON.bool($0.value(settings))) }
-      return .ok(.object(JSONObject([("switches", .object(JSONObject(switches)))])))
+      return .ok(
+        .object(
+          JSONObject([
+            ("switches", .object(JSONObject(switches))), ("portBase", .number(settings.portBase)),
+          ])))
     case .macSetting(let key, let value):
       guard let side = deps.appSettings else { return fail(.settingNotSaved) }
       await side.update(key.patch(value))
       return .ok(nil)
+
+    case .portBase(let value):
+      guard let side = deps.appSettings else { return fail(.settingNotSaved) }
+      await side.update(.object(JSONObject([("ports", .object(JSONObject([("base", .number(Double(value)))])))])))
+      return .ok(nil)
+
+    // 设置 · 智能体 (PRD F4, Figma F4, F8, F9): what the Mac's pane shows, missing CLIs with their install command.
+    case .agents:
+      let installed = await deps.reads.agents().agents
+      let found = CliAgent.allCases.filter { installed[$0] == true }
+      let versions = await deps.appSettings?.versions(found) ?? [:]
+      let items = CliAgent.allCases.map { agent -> OrderedJSON in
+        let version = versions[agent]
+        let on = installed[agent] == true
+        var fields: [(String, OrderedJSON)] = [("agent", .string(agent.rawValue)), ("installed", .bool(on))]
+        if let version { fields.append(("version", .string(version))) }
+        if on {
+          fields.append(("precise", .bool(AgentVersions.accuracy(agent, version) == .precise)))
+          if let upgrade = AgentVersions.upgradeFor(agent, version) { fields.append(("upgrade", .string(upgrade))) }
+        }
+        fields.append(("install", .string(agent.spec.install)))
+        return .object(JSONObject(fields))
+      }
+      return .ok(.object(JSONObject([("items", .array(items))])))
 
     // 设置 · 指令 (PRD F27, Figma F5 / F6): the files the Mac's pane edits, under an owner of the phone's own.
     case .instructions:

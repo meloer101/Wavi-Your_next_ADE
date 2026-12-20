@@ -455,6 +455,8 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
     case 'instructions':
     case 'instruction-read':
     case 'instruction-write':
+    case 'port-base':
+    case 'agents':
       return remoteFail(pickLang(M).nativeOnly)
   }
 }

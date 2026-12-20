@@ -456,9 +456,23 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   }
   #expect(switches["power.keepAwake"] == .bool(true) && switches["archive.afterMerge"] == .bool(false))
   #expect(switches.keys.count == MacSwitch.allCases.count)
+  #expect(listed?.object?["portBase"] == .number(AppSettings.sanitize(nil).portBase))
+  #expect(try await ask(service, .portBase(value: 4100)) == .ok(nil))
+  #expect(
+    patches.withLock { $0.last } == .object(JSONObject([("ports", .object(JSONObject([("base", .number(4100))])))])))
+  guard case .ok(let agents) = try await ask(service, .agents), let rows = agents?.object?["items"]?.array else {
+    Issue.record("no agents")
+    return
+  }
+  // The fakes have Codex and Claude installed, Pi not; every CLI has its install command.
+  let codex = rows.first { $0.object?["agent"] == .string("codex") }?.object
+  let pi = rows.first { $0.object?["agent"] == .string("pi") }?.object
+  #expect(rows.count == CliAgent.allCases.count && codex?["installed"] == .bool(true) && codex?["precise"] != nil)
+  #expect(pi?["installed"] == .bool(false) && pi?["precise"] == nil && pi?["install"]?.string?.isEmpty == false)
   #expect(try await ask(service, .macSetting(key: .schedulesPaused, value: true)) == .ok(nil))
   #expect(
-    patches.withLock { $0 } == [.object(JSONObject([("schedules", .object(JSONObject([("paused", .bool(true))])))]))])
+    patches.withLock { $0.last } == .object(JSONObject([("schedules", .object(JSONObject([("paused", .bool(true))])))]))
+  )
 
   guard case .ok(let files) = try await ask(service, .instructions),
     let first = files?.object?["items"]?.array?.first?.object

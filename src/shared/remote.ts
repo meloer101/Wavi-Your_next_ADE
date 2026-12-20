@@ -420,9 +420,16 @@ export type PhoneCommand =
   | { type: 'schedule-save'; schedule?: string; draft: ScheduleDraft }
   /** A task's switch, 立即运行 or 删除. */
   | { type: 'schedule-act'; schedule: string; act: ScheduleAct }
-  /** 设置 · 自动化 (PRD F22 v1.354, Figma F7): the Mac's switches the phone shows, `{ switches: Record<MacSwitch, boolean> }`. */
+  /**
+   * 设置 · 自动化, 额度, Worktree (PRD F22 v1.354, Figma F7, F10, F11): the Mac's switches the phone shows and where new
+   * port blocks start, `{ switches: Record<MacSwitch, boolean>; portBase: number }`.
+   */
   | { type: 'mac-settings' }
   | { type: 'mac-setting'; key: MacSwitch; value: boolean }
+  /** 起始端口 (Figma F11): the Mac clamps it to 1024–65000 as its own field does. */
+  | { type: 'port-base'; value: number }
+  /** 设置 · 智能体 (PRD F4, Figma F4, F8, F9): every CLI Wavi runs, `{ items: RemoteAgentInfo[] }`. */
+  | { type: 'agents' }
   /** 设置 · 指令 (PRD F27, Figma F5): one row per user-level instruction file, `{ items: RemoteInstructionFile[] }`. */
   | { type: 'instructions' }
   /** The agent's file as it is on disk: `{ path, exists, text }`. */
@@ -435,7 +442,21 @@ export type PhoneCommand =
 
 /** A Mac setting the phone can switch: `section.key` of the settings file. */
 export type MacSwitch = (typeof MAC_SWITCHES)[number]
-export const MAC_SWITCHES = ['dispatch.tools', 'dispatch.autoApprove', 'schedules.paused', 'schedules.whileClosed', 'pr.writeOnOpen', 'pr.evidence', 'archive.afterMerge', 'power.keepAwake'] as const
+export const MAC_SWITCHES = ['dispatch.tools', 'dispatch.autoApprove', 'schedules.paused', 'schedules.whileClosed', 'pr.writeOnOpen', 'pr.evidence', 'archive.afterMerge', 'power.keepAwake', 'alerts.usage'] as const
+
+/**
+ * One CLI for 设置 · 智能体: installed or not; an installed one's version, whether Wavi knows its state exactly
+ * (`precise`: hooks or the terminal's status protocol) and the version to upgrade to for that; the vendor's install
+ * command.
+ */
+export interface RemoteAgentInfo {
+  agent: CliAgent
+  installed: boolean
+  version?: string
+  precise?: boolean
+  upgrade?: string
+  install: string
+}
 
 /** One user-level instruction file: its path as shown (`~/…`), whether it exists, the installed agents that read it. */
 export interface RemoteInstructionFile {
@@ -713,6 +734,10 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       return { id, type: 'mac-settings' }
     case 'instructions':
       return { id, type: 'instructions' }
+    case 'agents':
+      return { id, type: 'agents' }
+    case 'port-base':
+      return typeof v.value === 'number' && Number.isInteger(v.value) && v.value >= 1 && v.value <= 65535 ? { id, type: 'port-base', value: v.value } : null
     case 'mac-setting':
       return (MAC_SWITCHES as readonly unknown[]).includes(v.key) && typeof v.value === 'boolean' ? { id, type: 'mac-setting', key: v.key as MacSwitch, value: v.value } : null
     case 'instruction-read':

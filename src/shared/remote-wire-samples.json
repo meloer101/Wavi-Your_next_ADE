@@ -210,6 +210,13 @@
     "instructions": {
       "type": "instructions"
     },
+    "port-base": {
+      "type": "port-base",
+      "value": 4100
+    },
+    "agents": {
+      "type": "agents"
+    },
     "instruction-read": {
       "type": "instruction-read",
       "agent": "claude"
@@ -1597,8 +1604,34 @@
         "pr.writeOnOpen": true,
         "pr.evidence": true,
         "archive.afterMerge": false,
-        "power.keepAwake": true
-      }
+        "power.keepAwake": true,
+        "alerts.usage": true
+      },
+      "portBase": 3000
+    },
+    "agents": {
+      "items": [
+        {
+          "agent": "claude",
+          "installed": true,
+          "version": "2.1.347",
+          "precise": true,
+          "install": "npm install -g @anthropic-ai/claude-code"
+        },
+        {
+          "agent": "gemini",
+          "installed": true,
+          "version": "0.9.0",
+          "precise": false,
+          "upgrade": "0.12.0",
+          "install": "npm install -g @google/gemini-cli"
+        },
+        {
+          "agent": "kiro",
+          "installed": false,
+          "install": "curl -fsSL https://cli.kiro.dev/install | bash"
+        }
+      ]
     },
     "instructions": {
       "items": [

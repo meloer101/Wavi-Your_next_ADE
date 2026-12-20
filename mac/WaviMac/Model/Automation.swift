@@ -197,7 +197,8 @@ final class Automation {
           }, status: { events.yield(.remote($0)) }), agents: agents,
         reads: reads, listenHost: listenHost, schedules: schedules,
         appSettings: RemoteAppSettings(
-          read: { shared.settings.withLock { $0 } }, update: { await SettingsFile.shared.update($0) }),
+          read: { shared.settings.withLock { $0 } }, update: { await SettingsFile.shared.update($0) },
+          versions: { await AgentVersionProbe.versions(of: $0) }),
         instructions: InstructionsService.shared))
   }
 

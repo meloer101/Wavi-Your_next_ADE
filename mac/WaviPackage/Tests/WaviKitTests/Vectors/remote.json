@@ -1981,6 +1981,66 @@
     },
     {
       "input": {
+        "id": 15,
+        "type": "agents"
+      },
+      "out": {
+        "id": 15,
+        "type": "agents"
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": 4100
+      },
+      "out": {
+        "id": 15,
+        "type": "port-base",
+        "value": 4100
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": 41.5
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": 70000
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": "4100"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "mac-setting",
+        "key": "alerts.usage",
+        "value": false
+      },
+      "out": {
+        "id": 15,
+        "type": "mac-setting",
+        "key": "alerts.usage",
+        "value": false
+      }
+    },
+    {
+      "input": {
         "id": 14,
         "type": "instruction-read",
         "agent": "codex"

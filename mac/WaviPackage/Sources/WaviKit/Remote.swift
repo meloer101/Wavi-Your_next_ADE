@@ -277,6 +277,10 @@ public enum PhoneCommand: Hashable, Sendable {
   case instructions
   case instructionRead(agent: CliAgent)
   case instructionWrite(agent: CliAgent, text: String, previous: String)
+  /// 起始端口 (Figma F11); the settings store clamps it.
+  case portBase(value: Int)
+  /// 设置 · 智能体 (Figma F4, F8, F9).
+  case agents
 }
 
 /// A Mac setting the phone can switch (`MAC_SWITCHES`): `section.key` of the settings file.
@@ -289,6 +293,7 @@ public enum MacSwitch: String, CaseIterable, Hashable, Sendable {
   case prEvidence = "pr.evidence"
   case archiveAfterMerge = "archive.afterMerge"
   case keepAwake = "power.keepAwake"
+  case usageAlerts = "alerts.usage"
 
   /// Where it lives in the settings file: `{ section: { key: value } }` is the patch that sets it.
   public var section: String { String(rawValue.prefix { $0 != "." }) }
@@ -304,6 +309,7 @@ public enum MacSwitch: String, CaseIterable, Hashable, Sendable {
     case .prEvidence: settings.pr.evidence
     case .archiveAfterMerge: settings.archiveAfterMerge
     case .keepAwake: settings.keepAwake
+    case .usageAlerts: settings.usageAlerts
     }
   }
 
@@ -408,6 +414,8 @@ public struct PhoneRequest: Hashable, Sendable {
       return of(
         "instruction-write",
         [("agent", .string(agent.rawValue)), ("text", .string(text)), ("previous", .string(previous))])
+    case .portBase(let value): return of("port-base", [("value", .number(Double(value)))])
+    case .agents: return of("agents")
     }
   }
 }
@@ -699,6 +707,10 @@ extension Remote {
         let previous = RemoteCheck.text(v["previous"], Limits.instructionChars)
       else { return nil }
       return .instructionWrite(agent: agent, text: text, previous: previous)
+    case "agents": return .agents
+    case "port-base":
+      guard let n = v["value"]?.number, JSCheck.isInteger(n), n >= 1, n <= 65535 else { return nil }
+      return .portBase(value: Int(n))
     default: return nil
     }
   }

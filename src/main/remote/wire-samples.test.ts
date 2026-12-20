@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type RemoteAgentInfo, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -48,7 +48,8 @@ interface Results {
   commands: { items: RemoteCommand[] }
   schedules: { items: RemoteSchedule[] }
   'schedule-save': { item: RemoteSchedule }
-  'mac-settings': { switches: Record<MacSwitch, boolean> }
+  'mac-settings': { switches: Record<MacSwitch, boolean>; portBase: number }
+  agents: { items: RemoteAgentInfo[] }
   instructions: { items: RemoteInstructionFile[] }
   'instruction-read': { path: string; exists: boolean; text: string }
 }
@@ -118,6 +119,8 @@ const commands: Commands = {
   'mac-settings': { type: 'mac-settings' },
   'mac-setting': { type: 'mac-setting', key: 'schedules.paused', value: true },
   instructions: { type: 'instructions' },
+  'port-base': { type: 'port-base', value: 4100 },
+  agents: { type: 'agents' },
   'instruction-read': { type: 'instruction-read', agent: 'claude' },
   'instruction-write': { type: 'instruction-write', agent: 'claude', text: '# 与我协作的全局约定\n- 中文回复\n', previous: '# 与我协作的全局约定\n' }
 }
@@ -449,7 +452,16 @@ const results: Results = {
     ]
   },
   'mac-settings': {
-    switches: { 'dispatch.tools': true, 'dispatch.autoApprove': false, 'schedules.paused': false, 'schedules.whileClosed': true, 'pr.writeOnOpen': true, 'pr.evidence': true, 'archive.afterMerge': false, 'power.keepAwake': true }
+    switches: { 'dispatch.tools': true, 'dispatch.autoApprove': false, 'schedules.paused': false, 'schedules.whileClosed': true, 'pr.writeOnOpen': true, 'pr.evidence': true, 'archive.afterMerge': false, 'power.keepAwake': true, 'alerts.usage': true },
+    portBase: 3000
+  },
+  // 设置 · 智能体 (Figma F4, F8, F9): one exact, one estimated that an upgrade makes exact, one missing.
+  agents: {
+    items: [
+      { agent: 'claude', installed: true, version: '2.1.347', precise: true, install: 'npm install -g @anthropic-ai/claude-code' },
+      { agent: 'gemini', installed: true, version: '0.9.0', precise: false, upgrade: '0.12.0', install: 'npm install -g @google/gemini-cli' },
+      { agent: 'kiro', installed: false, install: 'curl -fsSL https://cli.kiro.dev/install | bash' }
+    ]
   },
   // 设置 · 指令 (Figma F5): Claude's file exists; Codex and Pi read the same AGENTS.md, not written yet.
   instructions: {
