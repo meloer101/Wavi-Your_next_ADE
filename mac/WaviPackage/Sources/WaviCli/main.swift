@@ -106,5 +106,7 @@ if unlink(request) != 0 {
   if let result = readAnswer(response) { finish(result, json: json) }
 }
 finish(
-  .fail(.waviUnavailable, "Wavi is not answering right now (the app may be closed or busy). Try again later, or ask the user."),
+  .fail(
+    .waviUnavailable,
+    "Wavi is not answering right now (the app may be closed or busy). Try again later, or ask the user."),
   json: json)
