@@ -5,8 +5,8 @@
 // on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to `<cwd>/.fake-argv`.
 // It checks: the page opens on 列表; the list's new-task row takes the keyboard and ⏎ writes a 待办 card (first line
 // the title, the rest the body, with the type and priority picked) into `<profile>/tasks.json`, starting no session;
-// the card is on 画布, which offers no way to make one (N and ⇥ make nothing; 贴一张, 在这里贴一张 and 加子任务 are
-// gone from the string catalog); 派给主理人… starts the card's leader as
+// the card is on 画布, which offers no way to make one (N and ⇥ make nothing; 贴一张 and 在这里贴一张 are gone from the
+// string catalog); 派给主理人… starts the card's leader as
 // a new worktree session bound to the card while the board stays, bound before its worktree is made, with the
 // remembered effort on its argv; a leader whose bind fails is not started and leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the
 // leader message on its command line, and Esc closes it; a card in a folder that is not a git repository is not
@@ -25,6 +25,11 @@
     }
 
     static func scheduleIfRequested(_ store: WorkspaceStore, _ defaults: UserDefaults = .standard) {
+      // 任务 · 列表's 交给 agent…, keys and the menu bar panel (PRD v1.371) on the same profile.
+      if let path = defaults.string(forKey: "WaviTaskListCheck") {
+        TaskListCheck.run(store, defaults, out: path)
+        return
+      }
       guard let path = defaults.string(forKey: "WaviTaskBoardCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
@@ -150,12 +155,13 @@
       check("the card written in the list is on 画布", onCanvas, "cards \(tasks.layout(.note).cards.map(\.id))")
       // SwiftUI builds no accessibility tree inside the app without an assistive client, so the menus' and the
       // toolbar's words are checked in the string catalog: a word no view uses any more is gone from it.
-      let catalog = ["贴一张", "在这里贴一张", "加子任务"].filter {
+      // 加子任务 is 列表's row menu again since P2 (a new-task row under the card); the canvas still has none.
+      let catalog = ["贴一张", "在这里贴一张"].filter {
         Bundle.main.localizedString(forKey: $0, value: "∅", table: nil) != "∅"
       }
       let kept = Bundle.main.localizedString(forKey: "适应窗口", value: "∅", table: nil) != "∅"
       check(
-        "画布 has no 贴一张, and its menus no 在这里贴一张 or 加子任务 (gone from the app)", overview.taskMode == .canvas && catalog.isEmpty && kept,
+        "画布 has no 贴一张, and its menus no 在这里贴一张 (gone from the app)", overview.taskMode == .canvas && catalog.isEmpty && kept,
         "still in the catalog \(catalog), catalog read \(kept)")
       let countBefore = tasks.tasks.count
       await key(45, "n")
@@ -179,7 +185,9 @@
         let bound = await tasks.list().contains { $0.sessionId == id }
         stages.append("\(stage == .bind ? "bind" : "bound") card \(bound) folder \(made) record \(!path.isEmpty)")
       }
-      if let first { await tasks.dispatchLeader(first, agent: .claude, options: .remembered(.claude, models: []), store: store) }
+      let remembered = TaskAgentPick()
+      remembered.start([.claude])
+      if let first { await tasks.dispatchLeader(first, agent: .claude, options: remembered.options, store: store) }
       let bound = await wait(seconds: 30) { card(first?.id)?.sessionId != nil }
       let sessionId = card(first?.id)?.sessionId
       let session = sessionId.flatMap(store.session)
@@ -219,8 +227,14 @@
       // 派给主理人…: a model its menu no longer lists is 默认 (Redispatch.tsx through `optionsOf`).
       let models = UserDefaults.standard.object(forKey: LeaderModels.key)
       UserDefaults.standard.set(["claude": "opus"], forKey: LeaderModels.key)
-      let again = LeaderOptions.remembered(.claude, models: ["opus", "sonnet"])
-      let stale = LeaderOptions.remembered(.claude, models: ["sonnet"])
+      func picked(_ listed: [String]) async -> LeaderOptions {
+        let pick = TaskAgentPick()
+        pick.start([.claude])
+        await pick.load(.claude) { _ in listed.map { GuiConfigValue(value: $0, label: $0) } }
+        return pick.options
+      }
+      let again = await picked(["opus", "sonnet"])
+      let stale = await picked(["sonnet"])
       UserDefaults.standard.set(models, forKey: LeaderModels.key)
       check(
         "派给主理人… starts the agent with its remembered model and effort; a model its menu no longer lists is 默认",

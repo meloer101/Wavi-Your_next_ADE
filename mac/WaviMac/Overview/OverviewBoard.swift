@@ -5,7 +5,7 @@
 // bar, / goes to the filter, ⏎ there enters the card it leaves selected, Esc closes the overlay, then the batch, then
 // goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskListPage or TaskCanvas
 // (列表 | 画布 in the toolbar; their keys are taken here, since the board holds the keyboard: ⇧1, ⌫, ⏎, Esc, Space held
-// to pan).
+// to pan; in 列表 ↑ / ↓ move along the rows and ⌘⏎ is the selected card's 交给 agent…).
 import AppKit
 import SwiftUI
 import WaviKit
@@ -151,6 +151,10 @@ struct OverviewBoard: View {
       if !focused { boardFocused = true }
       watchDown(focused)
     }
+    // The menu bar panel's row opens its card: the 任务 page first, which then opens it.
+    .onChange(of: model.tasks.openRequest, initial: true) { _, id in
+      if id != nil { model.page = .tasks }
+    }
     .onAppear {
       if store.isPreview { status.facts.fillPreview() }
       #if DEBUG
@@ -218,6 +222,9 @@ struct OverviewBoard: View {
   }
 
   private func handle(_ press: KeyPress, order: [String]) -> KeyPress.Result {
+    if model.page == .tasks, model.taskMode == .list, press.key == .return, press.modifiers == .command {
+      return handOffSelected()
+    }
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     if model.page == .tasks { return handleTasks(press) }
     switch press.key {
@@ -262,7 +269,10 @@ struct OverviewBoard: View {
     let canvas = model.taskMode == .canvas
     switch press.key {
     case .escape:
-      if model.overlay != nil {
+      if tasks.handOff != nil || tasks.redispatch != nil {
+        tasks.handOff = nil
+        tasks.redispatch = nil
+      } else if model.overlay != nil {
         model.overlay = nil
       } else if !tasks.selected.isEmpty {
         tasks.selected = []
@@ -274,7 +284,9 @@ struct OverviewBoard: View {
       guard canvas else { return .ignored }
       tasks.fit()
     case .return:
-      if let id = model.overlay {
+      if tasks.handOff != nil || tasks.redispatch != nil {
+        confirmPick()
+      } else if let id = model.overlay {
         enter(id)
       } else if let only {
         openCard(only)
@@ -284,9 +296,45 @@ struct OverviewBoard: View {
     case .space:
       guard canvas else { return .ignored }
       tasks.spacePans = true
+    case .upArrow, .downArrow:
+      guard !canvas, let next = TaskList.step(tasks.listOrder, from: only, by: press.key == .upArrow ? -1 : 1)
+      else { return .ignored }
+      tasks.selected = [next]
     default:
       return .ignored
     }
+    return .handled
+  }
+
+  /// ⏎ while a card's agent picker is open and the board has the keyboard (the popover holds no control that takes it):
+  /// its 交给 agent / 派发.
+  private func confirmPick() {
+    let tasks = model.tasks
+    let worker = tasks.handOff != nil
+    guard let id = tasks.handOff ?? tasks.redispatch, let card = tasks.tasks.first(where: { $0.id == id }),
+      let agent = tasks.agentPick.agent
+    else { return }
+    tasks.agentPick.remember()
+    let options = tasks.agentPick.options
+    tasks.handOff = nil
+    tasks.redispatch = nil
+    Task {
+      if worker {
+        await tasks.handOff(card, agent: agent, options: options, store: store)
+      } else {
+        await tasks.dispatchLeader(card, agent: agent, options: options, store: store)
+      }
+    }
+  }
+
+  /// ⌘⏎ in 列表: the selected card's 交给 agent…, when it waits.
+  private func handOffSelected() -> KeyPress.Result {
+    let tasks = model.tasks
+    guard !Self.typing, tasks.selected.count == 1, let id = tasks.selected.first,
+      let card = tasks.cards(cardSession).first(where: { $0.id == id }), tasks.canHandOff(card), !leaders.isEmpty
+    else { return .ignored }
+    tasks.detail = nil
+    tasks.handOff = id
     return .handled
   }
 
@@ -451,17 +499,17 @@ struct OverviewBoard: View {
     let dispatch: (TaskCard, CliAgent, LeaderOptions) -> Void = { [store] card, agent, picked in
       Task { await tasks.dispatchLeader(card, agent: agent, options: picked, store: store) }
     }
-    let models = { [guis, preview = store.isPreview] (agent: CliAgent) async -> [GuiConfigValue] in
-      if preview { return TaskBoardPreview.models(agent) }
-      guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
-      return catalog.models
+    let handOff: (TaskCard, CliAgent, LeaderOptions) -> Void = { [store] card, agent, picked in
+      Task { await tasks.handOff(card, agent: agent, options: picked, store: store) }
     }
+    let models = TaskBoardModel.models(store, guis)
     return Group {
       switch model.taskMode {
       case .list:
         TaskListPage(
           model: tasks, cards: cards, leaders: leaders, open: openCard, enterSession: enter, stopSession: stop,
-          dispatch: dispatch, focusBoard: { boardFocused = true }, models: models, detailInfo: detailInfo)
+          dispatch: dispatch, handOff: handOff, focusBoard: { boardFocused = true }, models: models,
+          detailInfo: detailInfo)
       case .canvas:
         TaskCanvas(
           model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
@@ -475,6 +523,15 @@ struct OverviewBoard: View {
       tasks.tall = Set(cards.filter(Self.failsLong).map(\.id))
     }
     .onChange(of: projects.map { "\($0.id)\t\($0.name)" }, initial: true) { tasks.projects = projects }
+    // The menu bar panel's row: the card in 列表, opened.
+    .onChange(of: tasks.openRequest, initial: true) { _, id in
+      guard let id else { return }
+      tasks.openRequest = nil
+      model.taskMode = .list
+      tasks.selected = [id]
+      openCard(id)
+      boardFocused = true
+    }
     .onChange(of: model.filter, initial: true) { _, filter in
       let trimmed = filter.trimmingCharacters(in: .whitespaces)
       tasks.matching =
@@ -495,10 +552,8 @@ struct OverviewBoard: View {
     return failed && text.count > 22
   }
 
-  /// The CLIs that can lead a card (the preview offers the two it draws).
-  private var leaders: [CliAgent] {
-    store.isPreview ? [.claude, .codex] : TaskBoardModel.leaders(store.agents)
-  }
+  /// The CLIs that can take a card (the preview offers the two it draws).
+  private var leaders: [CliAgent] { TaskBoardModel.agents(store) }
 
   /// A card's detail: its session's model and branch, and the session that pasted it (the preview's are drawn).
   private func detailInfo(_ card: TaskCard) -> TaskDetailInfo {
@@ -509,14 +564,8 @@ struct OverviewBoard: View {
       dispatcher: card.createdBy == "user" ? nil : store.session(card.createdBy)?.title)
   }
 
-  /// What a card shows of its bound session: its live status and line (the preview's are drawn).
   private func cardSession(_ id: String) -> CardSession? {
-    if store.isPreview { return TaskBoardPreview.session(id) }
-    guard let session = store.session(id) else { return nil }
-    let live = status.live(id)
-    return CardSession(
-      status: status.state(id)?.status ?? .idle, agent: AgentMarkKind(session.kind), action: live.action,
-      since: live.since)
+    TaskBoardModel.cardSession(id, store: store, status: status)
   }
 
   /// ↵, a double-click, 打开: a card whose session is still on the board opens that session over the board

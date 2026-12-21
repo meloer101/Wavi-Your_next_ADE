@@ -1,6 +1,7 @@
 // What the 任务 board does with its cards and its viewport (src/renderer/tasks/TaskBoard.tsx, actions.ts, selection.ts,
 // dispatch/task-deliver.ts): the layout as drawn, fit and zoom, selecting, dragging, the menus' actions and starting a
-// card's leader through the app's new-session path. The rules are WaviKit's.
+// card's leader (派给主理人…) or its worker (交给 agent…, PRD v1.371) through the app's new-session path. The rules are
+// WaviKit's.
 import AppKit
 import Foundation
 import WaviCore
@@ -132,6 +133,11 @@ extension TaskBoardModel {
     card.task.parentId == nil && card.session == nil && card.state == .idle && !dispatching.contains(card.id)
   }
 
+  /// 交给 agent…: a card that waits (a sub-card too), with no agent on its way.
+  func canHandOff(_ card: TaskCardState) -> Bool {
+    card.session == nil && card.state == .idle && !dispatching.contains(card.id)
+  }
+
   /// 取消任务 / 恢复任务.
   func setManual(_ ids: [String], _ manual: TaskManual) async {
     for id in ids { await update(id, TaskPatch(manual: manual)) }
@@ -150,10 +156,21 @@ extension TaskBoardModel {
     agents.listed.filter { Dispatch.canLeadCard(.agent($0)) && AgentLaunch.promptOnCommandLine($0) }
   }
 
-  /// Starts the card's leader: a new worktree session of `agent` with the card as its first message, bound to the
-  /// card. A failure is said on the card (its note) and in 「动态」; a success clears an earlier failure's note.
+  /// Who a card's session is: its leader splits and dispatches it (the `[Wavi task board]` message), its worker does
+  /// it (the card as the task).
+  enum CardRole { case leader, worker }
+
+  /// 交给 agent… (PRD v1.371): the card's worker, bound to the card the same way as its leader.
+  func handOff(_ card: TaskCard, agent: CliAgent, options: LeaderOptions = LeaderOptions(), store: WorkspaceStore) async {
+    await dispatchLeader(card, agent: agent, options: options, role: .worker, store: store)
+  }
+
+  /// Starts the card's leader (or, as `role` says, its worker): a new worktree session of `agent` with the card as its
+  /// first message, bound to the card. A failure is said on the card (its note) and in 「动态」; a success clears an
+  /// earlier failure's note.
   func dispatchLeader(
-    _ card: TaskCard, agent: CliAgent, options: LeaderOptions = LeaderOptions(), store: WorkspaceStore
+    _ card: TaskCard, agent: CliAgent, options: LeaderOptions = LeaderOptions(), role: CardRole = .leader,
+    store: WorkspaceStore
   ) async {
     // One claim shared with `wavi run --task` (DispatchHub), then the card as it is now: that may have bound a session.
     guard dispatching.insert(card.id).inserted else { return }
@@ -162,7 +179,7 @@ extension TaskBoardModel {
       card.sessionId.map({ store.session($0) == nil }) ?? true
     else { return }
     let lang: Lang = AppLang.lang
-    if let reason = await startLeader(card, agent: agent, options: options, store: store) {
+    if let reason = await startLeader(card, agent: agent, options: options, role: role, store: store) {
       noteEvents([TaskActivity.Event(at: now(), kind: .notDispatched, seq: card.seq, title: card.title, reason: reason)]
       )
       await update(card.id, TaskPatch(note: .set(reason.note(lang))))
@@ -172,9 +189,9 @@ extension TaskBoardModel {
   }
 
   /// nil when the leader started.
-  private func startLeader(_ card: TaskCard, agent: CliAgent, options: LeaderOptions, store: WorkspaceStore) async
-    -> LeaderFailure?
-  {
+  private func startLeader(
+    _ card: TaskCard, agent: CliAgent, options: LeaderOptions, role: CardRole, store: WorkspaceStore
+  ) async -> LeaderFailure? {
     guard Dispatch.canLeadCard(.agent(agent)) else { return .failed }
     if isPreview {
       // The preview binds the first drawn session instead of starting one.
@@ -191,11 +208,16 @@ extension TaskBoardModel {
       path: "\(git.worktreesDir)/\(folder)", branch: branch, base: base, folder: folder,
       prepare: git.includeCount > 0 || git.hasSetup)
     var launch = AgentLaunchOptions()
-    // The model and effort picked in the box (PRD F9 v1.275, Figma 146F); nil passes none (默认).
+    // The model and effort picked (PRD F9 v1.275, v1.371); nil passes none (默认).
     launch.model = options.model
     launch.effort = options.effort
-    launch.initialPrompt = TaskCardText.leaderMessage(
-      seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
+    launch.initialPrompt =
+      switch role {
+      case .leader:
+        TaskCardText.leaderMessage(seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
+      case .worker:
+        TaskCardText.workerMessage(seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
+      }
     // Claude asks before it reads outside its worktree unless the card's attachment folder is named.
     if agent == .claude, let first = card.attachments?.first {
       launch.addDir = (first as NSString).deletingLastPathComponent
@@ -221,7 +243,37 @@ extension TaskBoardModel {
     return nil
   }
 
+  /// What a card shows of its bound session: its live status and line (the preview's are drawn).
+  static func cardSession(_ id: String, store: WorkspaceStore, status: StatusStore) -> CardSession? {
+    if store.isPreview { return TaskBoardPreview.session(id) }
+    guard let session = store.session(id) else { return nil }
+    let live = status.live(id)
+    return CardSession(
+      status: status.state(id)?.status ?? .idle, agent: AgentMarkKind(session.kind), action: live.action,
+      since: live.since)
+  }
+
+  /// The CLIs a card can be handed to (the preview offers the two it draws).
+  static func agents(_ store: WorkspaceStore) -> [CliAgent] {
+    store.isPreview ? [.claude, .codex] : leaders(store.agents)
+  }
+
+  /// An agent's models as its CLI lists them (the preview's are drawn).
+  static func models(_ store: WorkspaceStore, _ guis: GuiSessions) -> (CliAgent) async -> [GuiConfigValue] {
+    { [guis, preview = store.isPreview] agent in
+      #if DEBUG
+        if let listed = modelsOverride { return listed(agent) }
+      #endif
+      if preview { return TaskBoardPreview.models(agent) }
+      guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
+      return catalog.models
+    }
+  }
+
   #if DEBUG
+    /// TaskListCheck: the models each agent lists, in place of asking its CLI.
+    static var modelsOverride: ((CliAgent) -> [GuiConfigValue])?
+
     enum LeaderStage { case bind, bound }
 
     /// TaskBoardCheck: told the leader's session just before it is bound to its card and just after.

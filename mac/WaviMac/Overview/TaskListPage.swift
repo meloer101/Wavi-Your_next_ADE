@@ -2,8 +2,11 @@
 // `2728:61730`): the only place a task is written. On top the new-task row (the first line is the title, the rest the
 // body; 项目 · 类型 · 优先级 menus; ⏎ saves the card as 待办 and starts nothing, ⇧⏎ a new line, Esc clears); below, the
 // cards WaviKit's TaskList picks, by project, in the order they are taken, the 待办 ones numbered; done and canceled in
-// one folded group at the bottom. Rows have no lines between them; the row under the pointer is a fill block, and no
-// control here has a stroke. A click opens the card (its session over the board, else its detail), as the canvas does.
+// one folded group at the bottom. Rows have no lines between them; the row under the pointer is a fill block with
+// 交给 agent… on it (a card that waits), and no control here has a stroke. A click selects a row, a double-click or ⏎
+// opens the card (its session over the board, else its detail), as the canvas does; ↑ / ↓ and ⌘⏎ are the board's
+// (OverviewBoard). The row menu: 打开 · 交给 agent… · 派给主理人… · 编辑 · 加子任务 (a new-task row under the card, one
+// level) · 取消 · 删除.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -28,6 +31,57 @@ enum TaskListStyle {
   static let fill = BoardTileStyle.fill
   static let rowHeight: CGFloat = 36
   static let margin: CGFloat = 16
+  /// Every control in a row and in the menu bar panel's card (Figma 167B / 167D, the author 2026-12-21).
+  static let control: CGFloat = 24
+}
+
+/// A pill (Figma 167B / 167D): its value and a chevron on a fill block, no stroke; its menu below it.
+struct TaskPill<Items: View>: View {
+  let label: Text
+  var icon: Image?
+  var height: CGFloat = 20
+  @ViewBuilder let items: () -> Items
+
+  var body: some View {
+    Menu {
+      items()
+    } label: {
+      HStack(spacing: 4) {
+        if let icon { icon.font(.system(size: 11)).foregroundStyle(.secondary) }
+        label.font(.system(size: 12, weight: .medium)).lineLimit(1)
+        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
+      }
+      .padding(.leading, 8)
+      .padding(.trailing, 6)
+      .frame(height: height)
+      .background(TaskListStyle.fill, in: .capsule)
+      .contentShape(.capsule)
+    }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
+    .menuIndicator(.hidden)
+    .fixedSize()
+  }
+}
+
+/// A button as a fill block, 24 high (Figma 167B's 交给 agent…, 167D's 交给 agent… and 保存): grey, or the accent with
+/// white words for the card's main action; no stroke.
+struct TaskFillButtonStyle: ButtonStyle {
+  var prominent = false
+  @Environment(\.isEnabled) private var enabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.system(size: 12, weight: .medium))
+      .lineLimit(1)
+      .foregroundStyle(prominent ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+      .padding(.horizontal, 10)
+      .frame(height: TaskListStyle.control)
+      .background(prominent ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(TaskListStyle.fill), in: .capsule)
+      .contentShape(.capsule)
+      .opacity(!enabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
+      .fixedSize()
+  }
 }
 
 struct TaskListPage: View {
@@ -39,43 +93,53 @@ struct TaskListPage: View {
   let enterSession: (String) -> Void
   let stopSession: (String) -> Void
   let dispatch: (TaskCard, CliAgent, LeaderOptions) -> Void
+  /// 交给 agent…: the card's worker (PRD v1.371).
+  let handOff: (TaskCard, CliAgent, LeaderOptions) -> Void
   let focusBoard: () -> Void
   var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
   var detailInfo: (TaskCard) -> TaskDetailInfo = { _ in TaskDetailInfo() }
 
   @State private var closedOpen = false
-  @State private var hovered: String?
 
   var body: some View {
     let byId = Dictionary(cards.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     let board = TaskList.board(
       model.tasks, projects: model.projects.map(\.id), state: { byId[$0.id]?.state ?? .idle },
       hasSession: { byId[$0.id]?.session != nil }, matching: model.matching)
-    ScrollView {
-      VStack(alignment: .leading, spacing: 2) {
-        TaskNewRow(model: model)
-        ForEach(board.groups) { group in
-          header(name: projectName(group.projectId), count: group.count)
-          ForEach(group.rows) { row in rowView(row, byId: byId) }
-        }
-        if board.closedCount > 0 {
-          closedHeader(board.closedCount)
-          if closedOpen {
-            ForEach(board.closed) { row in rowView(row, byId: byId) }
+    let shown = board.groups.flatMap(\.rows) + (closedOpen ? board.closed : [])
+    let blockEnds = Self.blockEnds(shown)
+    ScrollViewReader { scroller in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 2) {
+          TaskNewRow(model: model, draft: $model.newTask)
+          ForEach(board.groups) { group in
+            header(name: projectName(group.projectId), count: group.count)
+            ForEach(group.rows) { row in rows(row, blockEnds: blockEnds, byId: byId) }
+          }
+          if board.closedCount > 0 {
+            closedHeader(board.closedCount)
+            if closedOpen {
+              ForEach(board.closed) { row in rows(row, blockEnds: blockEnds, byId: byId) }
+            }
+          }
+          if let problem = model.problem {
+            Text(verbatim: problem)
+              .font(.system(size: 12))
+              .foregroundStyle(Color(nsColor: .systemRed))
+              .padding(.horizontal, 8)
+              .padding(.top, 8)
           }
         }
-        if let problem = model.problem {
-          Text(verbatim: problem)
-            .font(.system(size: 12))
-            .foregroundStyle(Color(nsColor: .systemRed))
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-        }
+        .padding(.horizontal, TaskListStyle.margin)
+        .padding(.top, 4)
+        .padding(.bottom, 24)
       }
-      .padding(.horizontal, TaskListStyle.margin)
-      .padding(.top, 4)
-      .padding(.bottom, 24)
+      .onChange(of: model.selected) { _, selected in
+        guard selected.count == 1, let id = selected.first else { return }
+        scroller.scrollTo(id)
+      }
     }
+    .onChange(of: shown.map(\.id), initial: true) { _, ids in model.listOrder = ids }
     .scrollIndicators(.automatic)
     .background(Color(nsColor: .sessionColumn))
     .overlay(alignment: .bottom) {
@@ -136,15 +200,42 @@ struct TaskListPage: View {
     .accessibilityValue(closedOpen ? Text("展开") : Text("收起"))
   }
 
+  /// The last row of each listed card's block (the card, then its sub-cards), by the listed card: 加子任务's row goes
+  /// after it.
+  private static func blockEnds(_ rows: [TaskList.Row]) -> [String: String] {
+    var ends: [String: String] = [:]
+    var root: String?
+    for row in rows {
+      if row.indent == 0 { root = row.id }
+      if let root { ends[root] = row.id }
+    }
+    return ends
+  }
+
+  /// A row, and 加子任务's new-task row when it is open under this row's card.
+  @ViewBuilder
+  private func rows(_ row: TaskList.Row, blockEnds: [String: String], byId: [String: TaskCardState]) -> some View {
+    rowView(row, byId: byId).id(row.id)
+    if let parent = model.subParent, blockEnds[parent] == row.id {
+      TaskNewRow(model: model, draft: $model.newSubtask, parent: parent)
+    }
+  }
+
   private func rowView(_ row: TaskList.Row, byId: [String: TaskCardState]) -> some View {
     let id = row.id
     let card = byId[id]
+    let hovered = model.hovered == id
     return TaskListRow(
-      row: row, session: card?.session, hovered: hovered == id, selected: model.selected.contains(id)
+      row: row, session: card?.session, hovered: hovered, selected: model.selected.contains(id),
+      handOff: hovered && card.map(model.canHandOff) == true && !leaders.isEmpty
+        ? {
+          model.select(id, additive: false)
+          model.handOff = id
+        } : nil
     )
     .contentShape(.rect(cornerRadius: 6))
     .onHover { inside in
-      if inside { hovered = id } else if hovered == id { hovered = nil }
+      if inside { model.hovered = id } else if model.hovered == id { model.hovered = nil }
     }
     .onTapGesture(count: 2) { open(id) }
     .simultaneousGesture(
@@ -153,7 +244,7 @@ struct TaskListPage: View {
         focusBoard()
       }
     )
-    .contextMenu { if let card { menu(card) } }
+    .contextMenu { if let card { menu(card, row: row) } }
     .popover(
       isPresented: Binding(
         get: { model.detail == id }, set: { if !$0, model.detail == id { model.detail = nil } }),
@@ -176,21 +267,43 @@ struct TaskListPage: View {
       arrowEdge: .bottom
     ) {
       if let card {
-        TaskRedispatch(card: card.task, leaders: leaders) { agent in
+        TaskAgentPicker(
+          title: Text("把 #\(Int(card.task.seq)) 派给主理人"), action: Text("派发"), choice: model.agentPick, agents: leaders,
+          models: models
+        ) { agent, options in
           model.redispatch = nil
-          Task {
-            let listed = LeaderPicks.models(agent, probed: await models(agent)).map(\.value)
-            dispatch(card.task, agent, .remembered(agent, models: listed))
-          }
+          dispatch(card.task, agent, options)
+        }
+      }
+    }
+    .popover(
+      isPresented: Binding(
+        get: { model.handOff == id }, set: { if !$0, model.handOff == id { model.handOff = nil } }),
+      arrowEdge: .bottom
+    ) {
+      if let card {
+        TaskAgentPicker(
+          title: Text("把 #\(Int(card.task.seq)) 交给 agent"), action: Text("交给 agent"), choice: model.agentPick,
+          agents: leaders, models: models
+        ) { agent, options in
+          model.handOff = nil
+          handOff(card.task, agent, options)
+          focusBoard()
         }
       }
     }
   }
 
   @ViewBuilder
-  private func menu(_ card: TaskCardState) -> some View {
+  private func menu(_ card: TaskCardState, row: TaskList.Row) -> some View {
     let id = card.id
     Button("打开") { open(id) }
+    if model.canHandOff(card) && !leaders.isEmpty {
+      Button("交给 agent…") {
+        model.selected = [id]
+        model.handOff = id
+      }
+    }
     if model.canRedispatch(card) && !leaders.isEmpty {
       Button("派给主理人…") {
         model.selected = [id]
@@ -200,6 +313,13 @@ struct TaskListPage: View {
     Button("编辑") {
       model.detailEditsTitle = true
       model.detail = id
+    }
+    // One level: only a listed card takes sub-cards here.
+    if row.indent == 0 && card.task.parentId == nil {
+      Button("加子任务") {
+        model.newSubtask.text = ""
+        model.subParent = id
+      }
     }
     Divider()
     let canceled = card.task.manual == .canceled
@@ -229,12 +349,14 @@ struct TaskListPage: View {
   }
 }
 
-/// One row of 167B: order (待办 only) · priority · #seq · type · title … status glyph and words.
+/// One row of 167B: order (待办 only) · priority · #seq · type · title … 交给 agent… (under the pointer, a card that
+/// waits) · status glyph and words.
 private struct TaskListRow: View {
   let row: TaskList.Row
   let session: CardSession?
   let hovered: Bool
   let selected: Bool
+  var handOff: (() -> Void)?
 
   var body: some View {
     let task = row.task
@@ -254,6 +376,10 @@ private struct TaskListRow: View {
         .lineLimit(1)
         .layoutPriority(1)
       Spacer(minLength: 12)
+      if let handOff {
+        Button("交给 agent…", action: handOff)
+          .buttonStyle(TaskFillButtonStyle())
+      }
       HStack(spacing: 6) {
         StatusGlyph(status: row.state.glyph)
         Text(verbatim: statusText)
@@ -272,7 +398,7 @@ private struct TaskListRow: View {
           .fill(selected ? BoardTileStyle.activeFill : TaskListStyle.fill)
       }
     }
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
     .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
   }
 
@@ -352,91 +478,58 @@ struct TaskKindGlyph: View {
 }
 
 /// 167B's first row: + · the text · 项目 · 类型 · 优先级. ⏎ saves the card as 待办 (no agent starts), ⇧⏎ a new line,
-/// Esc clears. The project is remembered on this Mac; type and priority stay for the next card.
+/// Esc clears. The project is remembered on this Mac; type and priority stay for the next card. With a `parent` it is
+/// 加子任务's row under that card: no project (the parent's), ⏎ saves a sub-card and the row stays for the next one, Esc
+/// closes it.
 private struct TaskNewRow: View {
   @Bindable var model: TaskBoardModel
+  @Binding var draft: TaskNewDraft
+  var parent: String?
   @State private var busy = false
 
-  /// The project the last task went to, remembered on this Mac (the canvas box's key before PRD v1.371).
-  static let projectKey = "taskBoard.project"
   static let fieldId = "taskList.new"
+  static let subFieldId = "taskList.sub"
 
-  private var text: String { model.newTask.text }
-  private var project: String { model.newTask.project }
+  private var text: String { draft.text }
+  private var project: String {
+    parent.flatMap { id in model.tasks.first { $0.id == id }?.projectId } ?? draft.project
+  }
 
   var body: some View {
     HStack(alignment: text.contains("\n") ? .top : .center, spacing: 8) {
-      Image(systemName: "plus")
+      Image(systemName: parent == nil ? "plus" : "arrow.turn.down.right")
         .font(.system(size: 12))
         .foregroundStyle(.secondary)
         .frame(height: 16)
       TaskComposeField(
-        text: $model.newTask.text, placeholder: String(ui: "新任务"), send: save, cancel: clear,
-        identifier: TaskNewRow.fieldId
+        text: $draft.text, placeholder: parent == nil ? String(ui: "新任务") : String(ui: "新子任务"), send: save,
+        cancel: clear, identifier: parent == nil ? TaskNewRow.fieldId : TaskNewRow.subFieldId
       )
       .frame(height: text.contains("\n") ? 64 : 16)
-      if model.projects.count > 0 {
-        pill(model.projects.first { $0.id == project }.map { Text(verbatim: $0.name) } ?? Text("项目")) {
+      if parent == nil && model.projects.count > 0 {
+        TaskPill(label: model.projects.first { $0.id == project }.map { Text(verbatim: $0.name) } ?? Text("项目")) {
           ForEach(model.projects, id: \.id) { item in
-            Toggle(isOn: Binding(get: { project == item.id }, set: { _ in model.newTask.project = item.id })) {
+            Toggle(isOn: Binding(get: { project == item.id }, set: { _ in draft.project = item.id })) {
               Text(verbatim: item.name)
             }
           }
         }
         .accessibilityLabel(Text("项目"))
       }
-      pill(Text(TaskKindGlyph.title(model.newTask.kind))) {
-        ForEach(TaskKind.allCases, id: \.self) { value in
-          Toggle(isOn: Binding(get: { model.newTask.kind == value }, set: { _ in model.newTask.kind = value })) {
-            Text(TaskKindGlyph.title(value))
-          }
-        }
-      }
-      .accessibilityLabel(Text("类型"))
-      pill(Text(TaskPriorityGlyph.title(model.newTask.priority))) {
-        ForEach([nil] + TaskPriority.allCases.map(Optional.some), id: \.self) { value in
-          Toggle(
-            isOn: Binding(get: { model.newTask.priority == value }, set: { _ in model.newTask.priority = value })
-          ) {
-            Text(TaskPriorityGlyph.title(value))
-          }
-        }
-      }
-      .accessibilityLabel(Text("优先级"))
+      TaskKindPill(kind: $draft.kind)
+      TaskPriorityPill(priority: $draft.priority)
     }
-    .padding(.leading, 10)
+    .padding(.leading, parent == nil ? 10 : 34)
     .padding(.trailing, 8)
     .padding(.vertical, text.contains("\n") ? 10 : 0)
-    .frame(minHeight: 40)
-    .background(TaskListStyle.fill, in: .rect(cornerRadius: 10, style: .continuous))
+    .frame(minHeight: parent == nil ? 40 : TaskListStyle.rowHeight)
+    .background(TaskListStyle.fill, in: .rect(cornerRadius: parent == nil ? 10 : 6, style: .continuous))
     .onChange(of: model.projects.map(\.id), initial: true) { _, ids in
-      guard !ids.contains(project) else { return }
-      let remembered = UserDefaults.standard.string(forKey: Self.projectKey)
-      model.newTask.project = remembered.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first ?? ""
+      guard parent == nil, !ids.contains(draft.project) else { return }
+      draft.project = TaskNewDraft.rememberedProject(ids)
     }
     .accessibilityElement(children: .contain)
-    .accessibilityLabel(Text("新任务"))
-  }
-
-  /// A pill: its value and a chevron on a fill block, the menu below it.
-  private func pill<Items: View>(_ label: Text, @ViewBuilder items: () -> Items) -> some View {
-    Menu {
-      items()
-    } label: {
-      HStack(spacing: 4) {
-        label.font(.system(size: 12))
-        Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
-      }
-      .padding(.leading, 8)
-      .padding(.trailing, 6)
-      .padding(.vertical, 3)
-      .background(TaskListStyle.fill, in: .capsule)
-      .contentShape(.capsule)
-    }
-    .menuStyle(.button)
-    .buttonStyle(.plain)
-    .menuIndicator(.hidden)
-    .fixedSize()
+    .accessibilityLabel(parent == nil ? Text("新任务") : Text("新子任务"))
   }
 
   private func save() {
@@ -447,20 +540,57 @@ private struct TaskNewRow: View {
     }
     busy = true
     let draft = TaskDraft(
-      projectId: project, title: split.title, body: split.body.isEmpty ? nil : split.body, kind: model.newTask.kind,
-      priority: model.newTask.priority)
-    let project = project
+      projectId: project, title: split.title, parentId: parent, body: split.body.isEmpty ? nil : split.body,
+      kind: self.draft.kind, priority: self.draft.priority)
+    let (project, parent) = (project, parent)
     Task {
       defer { busy = false }
       guard let made = await model.create(draft) else { return }
-      UserDefaults.standard.set(project, forKey: Self.projectKey)
-      model.selected = [made.id]
-      model.newTask.text = ""
+      if parent == nil {
+        UserDefaults.standard.set(project, forKey: TaskNewDraft.projectKey)
+        model.selected = [made.id]
+      }
+      self.draft.text = ""
     }
   }
 
   private func clear() {
-    model.newTask.text = ""
+    draft.text = ""
     model.problem = nil
+    if parent != nil { model.subParent = nil }
+  }
+}
+
+/// 类型's pill.
+struct TaskKindPill: View {
+  @Binding var kind: TaskKind
+  var height: CGFloat = 20
+
+  var body: some View {
+    TaskPill(label: Text(TaskKindGlyph.title(kind)), height: height) {
+      ForEach(TaskKind.allCases, id: \.self) { value in
+        Toggle(isOn: Binding(get: { kind == value }, set: { _ in kind = value })) {
+          Text(TaskKindGlyph.title(value))
+        }
+      }
+    }
+    .accessibilityLabel(Text("类型"))
+  }
+}
+
+/// 优先级's pill.
+struct TaskPriorityPill: View {
+  @Binding var priority: TaskPriority?
+  var height: CGFloat = 20
+
+  var body: some View {
+    TaskPill(label: Text(TaskPriorityGlyph.title(priority)), height: height) {
+      ForEach([nil] + TaskPriority.allCases.map(Optional.some), id: \.self) { value in
+        Toggle(isOn: Binding(get: { priority == value }, set: { _ in priority = value })) {
+          Text(TaskPriorityGlyph.title(value))
+        }
+      }
+    }
+    .accessibilityLabel(Text("优先级"))
   }
 }

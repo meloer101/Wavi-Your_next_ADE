@@ -186,4 +186,51 @@ private func read(_ fields: String) -> TaskCard? {
     #expect(board(tasks, matching: ["a1"]).groups.flatMap(\.rows).map(\.id) == ["a", "a1"])
     #expect(board(tasks, matching: []).groups.isEmpty)
   }
+
+  @Test func panelListsOneProjectsLiveCardsThenItsTodo() {
+    let tasks = [
+      task("todo", seq: 1, priority: .high),
+      task("todoChild", seq: 2, parent: "todo"),
+      task("running", seq: 3, session: "run"),
+      task("finished", seq: 4, session: "done"),
+      task("failed", seq: 5, session: "err"),
+      task("todoNone", seq: 6),
+      task("other", seq: 7, project: "p2"),
+      task("closed", seq: 8, manual: .done),
+    ]
+    let result = board(tasks, ["run": .running, "done": .doneUnread, "err": .error])
+    let panel = TaskList.panel(result, project: "p1")
+    #expect(panel.active.map(\.id) == ["running", "failed"])
+    #expect(panel.todo.map(\.id) == ["todo", "todoNone"])
+    #expect(panel.rows.map(\.id) == ["running", "failed", "todo", "todoNone"])
+    #expect(TaskList.panel(result, project: "gone").rows.isEmpty)
+  }
+
+  @Test func stepMovesAndHoldsAtTheEnds() {
+    let ids = ["a", "b", "c"]
+    #expect(TaskList.step(ids, from: "a", by: 1) == "b")
+    #expect(TaskList.step(ids, from: "c", by: 1) == "c")
+    #expect(TaskList.step(ids, from: "a", by: -1) == "a")
+    #expect(TaskList.step(ids, from: nil, by: 1) == "a")
+    #expect(TaskList.step(ids, from: "gone", by: -1) == "c")
+    #expect(TaskList.step([], from: "a", by: 1) == nil)
+  }
+}
+
+@Suite struct TaskWorkerMessageTests {
+  @Test func theCardIsTheTask() {
+    let out = TaskCardText.workerMessage(
+      seq: 55, title: "刷新 token 偶发 401", body: "  只在 Safari 上\n", attachments: ["/a/log.txt", "/a/shot.png"])
+    #expect(
+      out
+        == "刷新 token 偶发 401\n\n只在 Safari 上\n\nAttached files:\n/a/log.txt\n/a/shot.png\n\nThis is card #55 on the Wavi task board."
+    )
+    #expect(!out.contains("[Wavi task board]") && !out.contains("leader"))
+  }
+
+  @Test func noBodyNoFiles() {
+    #expect(
+      TaskCardText.workerMessage(seq: 3, title: "T", body: "", attachments: [])
+        == "T\n\nThis is card #3 on the Wavi task board.")
+  }
 }

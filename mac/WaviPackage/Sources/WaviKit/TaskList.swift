@@ -124,4 +124,26 @@ public enum TaskList {
     }
     return Board(groups: groups, closed: closed.flatMap { rows($0, order: nil) })
   }
+
+  /// The menu bar panel's 任务 (Figma 167D): one project's listed cards whose session runs, needs you or failed, then
+  /// its 待办 in the order they are taken; finished cards and sub-cards are left to the main window's list.
+  public struct Panel: Hashable, Sendable {
+    public var active: [Row]
+    public var todo: [Row]
+    public var rows: [Row] { active + todo }
+  }
+
+  public static func panel(_ board: Board, project: String) -> Panel {
+    let rows = board.groups.first { $0.projectId == project }?.rows.filter { $0.indent == 0 } ?? []
+    return Panel(
+      active: rows.filter { [.working, .attention, .error].contains($0.state) }, todo: rows.filter { $0.order != nil })
+  }
+
+  /// ↑ / ↓ in the list: the row `delta` away from `current`, held at the ends; with nothing selected (or the selected
+  /// card no longer shown) ↓ takes the first row and ↑ the last.
+  public static func step(_ ids: [String], from current: String?, by delta: Int) -> String? {
+    guard !ids.isEmpty else { return nil }
+    guard let current, let at = ids.firstIndex(of: current) else { return delta < 0 ? ids.last : ids.first }
+    return ids[min(max(at + delta, 0), ids.count - 1)]
+  }
 }

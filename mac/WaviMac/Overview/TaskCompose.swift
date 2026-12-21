@@ -1,34 +1,149 @@
 // The 任务 board's boxes (not drawn in 139; the Electron board's behaviour with system controls): the text field the
-// list's new-task row writes in (TaskComposeField: ⏎ sends, ⇧⏎ a new line, Esc clears); the card's detail (Detail.tsx,
-// 114B: title and body edited in place, its children, 停止 and 进入会话); and 派给主理人… (Redispatch.tsx) with the
-// model and effort remembered per agent.
+// list's new-task row and the menu bar panel write in (TaskComposeField: ⏎ sends, ⌘⏎ sends and hands the card on, ⇧⏎
+// a new line, Esc clears); the card's detail (Detail.tsx, 114B: title and body edited in place, its children, 停止 and
+// 进入会话); and the agent picker of 交给 agent… and 派给主理人… (Redispatch.tsx, PRD v1.371) with the model and effort
+// remembered per agent.
 import AppKit
 import SwiftUI
 import WaviKit
 
-/// The model (and, under `effortsKey`, the effort) picked per agent for a card's leader, remembered on this Mac
-/// (picks.ts `leaderPicks.models` / `.efforts`); absent means 默认.
+/// The model (and, under `effortsKey`, the effort) picked per agent for a card's agent, remembered on this Mac
+/// (picks.ts `leaderPicks.models` / `.efforts`); absent means 默认. 交给 agent… and 派给主理人… share them.
 enum LeaderModels {
   static let key = "taskBoard.leaderModels"
   static let effortsKey = "taskBoard.leaderEfforts"
+  /// The agent picked last, which the next picker opens on.
+  static let agentKey = "taskBoard.leader"
 
   static func saved(_ key: String = key) -> [String: String] {
     (UserDefaults.standard.dictionary(forKey: key) as? [String: String]) ?? [:]
   }
+
+  static func save(_ picks: [String: String], _ key: String = key) { UserDefaults.standard.set(picks, forKey: key) }
 }
 
-/// What a card's leader starts with beyond its agent; nil passes none (默认).
+/// What a card's agent starts with beyond its agent; nil passes none (默认).
 struct LeaderOptions: Equatable {
   var model: String?
   var effort: String?
+}
 
-  /// The model and effort remembered for `agent`, each only while its menu still lists it (LeaderPickers.tsx
-  /// `optionsOf`); `models` are the model values the agent's menu lists.
-  static func remembered(_ agent: CliAgent, models: [String]) -> LeaderOptions {
-    LeaderOptions(
-      model: LeaderPicks.usedPick(LeaderModels.saved()[agent.rawValue], offered: models),
-      effort: LeaderPicks.usedPick(
-        LeaderModels.saved(LeaderModels.effortsKey)[agent.rawValue], offered: LeaderPicks.efforts(agent)))
+/// The picker's choice: the agent, its model and its effort. It opens on the agent picked last with that agent's
+/// remembered model and effort, each only while its menu still lists it (LeaderPickers.tsx `optionsOf`); confirming
+/// writes them back (`remember`), so the next picker opens on them.
+@MainActor
+@Observable
+final class TaskAgentPick {
+  private(set) var agent: CliAgent?
+  /// The model picked, as remembered (shown as 默认 while the agent's menu does not list it).
+  var model: String?
+  var effort: String?
+  /// Each agent's models under 默认, once asked.
+  private(set) var listed: [CliAgent: [GuiConfigValue]] = [:]
+
+  func start(_ agents: [CliAgent]) {
+    let last = UserDefaults.standard.string(forKey: LeaderModels.agentKey)
+    choose(agents.first { $0.rawValue == last } ?? agents.first)
+  }
+
+  func choose(_ agent: CliAgent?) {
+    self.agent = agent
+    guard let agent else { return }
+    model = LeaderModels.saved()[agent.rawValue]
+    effort = LeaderPicks.usedPick(
+      LeaderModels.saved(LeaderModels.effortsKey)[agent.rawValue], offered: LeaderPicks.efforts(agent))
+  }
+
+  /// Asks the agent's models once (a CLI without a model flag has none).
+  func load(_ agent: CliAgent, models: (CliAgent) async -> [GuiConfigValue]) async {
+    guard agent.spec.modelFlag != nil, listed[agent] == nil else { return }
+    listed[agent] = LeaderPicks.models(agent, probed: await models(agent))
+  }
+
+  /// The model the menu shows: the remembered one while it is listed, else 默认.
+  var shownModel: String? {
+    agent.flatMap { LeaderPicks.usedPick(model, offered: (listed[$0] ?? []).map(\.value)) }
+  }
+
+  /// What is passed on the command line.
+  var options: LeaderOptions {
+    guard let agent else { return LeaderOptions() }
+    return LeaderOptions(model: shownModel, effort: LeaderPicks.usedPick(effort, offered: LeaderPicks.efforts(agent)))
+  }
+
+  /// The picks become the ones the next picker opens on.
+  func remember() {
+    guard let agent else { return }
+    var models = LeaderModels.saved()
+    models[agent.rawValue] = shownModel ?? (listed[agent] == nil ? model : nil)
+    LeaderModels.save(models)
+    var efforts = LeaderModels.saved(LeaderModels.effortsKey)
+    efforts[agent.rawValue] = options.effort
+    LeaderModels.save(efforts, LeaderModels.effortsKey)
+    UserDefaults.standard.set(agent.rawValue, forKey: LeaderModels.agentKey)
+  }
+}
+
+/// The picker's pills (Figma 167D's pill: a fill block, no stroke): the agent, its model, and its effort where the CLI
+/// takes one.
+struct TaskAgentPills: View {
+  @Bindable var pick: TaskAgentPick
+  let agents: [CliAgent]
+  var height: CGFloat = 24
+
+  var body: some View {
+    HStack(spacing: 6) {
+      TaskPill(
+        label: pick.agent.map { Text(verbatim: $0.spec.label) } ?? Text("Agent"),
+        icon: pick.agent.map { Image(nsImage: PopUpImage.agent($0).image ?? NSImage()) }, height: height
+      ) {
+        ForEach(agents, id: \.self) { agent in
+          Toggle(isOn: Binding(get: { pick.agent == agent }, set: { _ in pick.choose(agent) })) {
+            Label {
+              Text(verbatim: agent.spec.label)
+            } icon: {
+              Image(nsImage: PopUpImage.agent(agent).image ?? NSImage())
+            }
+          }
+        }
+      }
+      .accessibilityLabel(Text("Agent"))
+      if let agent = pick.agent, agent.spec.modelFlag != nil {
+        let listed = pick.listed[agent] ?? []
+        let shown = pick.shownModel
+        TaskPill(
+          label: Text(verbatim: listed.first { $0.value == shown }?.label ?? String(ui: "默认")), height: height
+        ) {
+          Toggle(isOn: Binding(get: { shown == nil }, set: { _ in pick.model = nil })) { Text("默认") }
+          ForEach(listed, id: \.value) { option in
+            Toggle(isOn: Binding(get: { shown == option.value }, set: { _ in pick.model = option.value })) {
+              Text(verbatim: option.label)
+            }
+          }
+        }
+        .accessibilityLabel(Text("模型"))
+      }
+      if let agent = pick.agent, !LeaderPicks.efforts(agent).isEmpty {
+        let used = pick.options.effort
+        TaskPill(
+          label: used.map { Text(Self.effortTitle($0)) } ?? Text("默认"), icon: Image(systemName: "gauge.with.needle"),
+          height: height
+        ) {
+          Toggle(isOn: Binding(get: { used == nil }, set: { _ in pick.effort = nil })) { Text("默认") }
+          ForEach(LeaderPicks.efforts(agent), id: \.self) { value in
+            Toggle(isOn: Binding(get: { used == value }, set: { _ in pick.effort = value })) {
+              Text(Self.effortTitle(value))
+            }
+          }
+        }
+        .accessibilityLabel(Text("推理强度"))
+      }
+    }
+  }
+
+  /// A level's words (LeaderPickers.tsx `effortText`): Pi's `off` is 关.
+  static func effortTitle(_ value: String) -> LocalizedStringResource {
+    value == "off" ? "关" : Effort.title(value)
   }
 }
 
@@ -113,6 +228,8 @@ struct TaskComposeField: NSViewRepresentable {
   var attach: ([AttachmentState]) -> Void = { _ in }
   /// The text view's identifier, for the checks.
   let identifier: String
+  /// ⌘⏎ (the menu bar panel: save, then hand the card to an agent); nil: ⌘⏎ is ⏎.
+  var commandSend: (() -> Void)?
 
   func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -152,7 +269,17 @@ struct TaskComposeField: NSViewRepresentable {
 
   /// Esc is "stop" for a composer that is busy: here it always drops the box.
   private var actions: ComposerActions {
-    ComposerActions(send: send, busy: { true }, stop: cancel, attach: attach)
+    ComposerActions(
+      send: { [send, commandSend] in
+        if let commandSend, Self.commandHeld { commandSend() } else { send() }
+      }, busy: { true }, stop: cancel, attach: attach)
+  }
+
+  /// The ⏎ being handled was typed with ⌘ (the composer's text view sends on ⏎ and ⌘⏎ alike).
+  @MainActor
+  private static var commandHeld: Bool {
+    guard let event = NSApp.currentEvent, event.type == .keyDown else { return false }
+    return event.modifierFlags.contains(.command)
   }
 
   func updateNSView(_ scroll: NSScrollView, context: Context) {
@@ -411,37 +538,41 @@ struct TaskDetail: View {
   }
 }
 
-/// 派给主理人… (Redispatch.tsx): which CLI leads this card.
-struct TaskRedispatch: View {
-  let card: TaskCard
-  let leaders: [CliAgent]
-  let dispatch: (CliAgent) -> Void
-  @State private var agent: CliAgent?
+/// 交给 agent… and 派给主理人… (Redispatch.tsx, PRD v1.371): which CLI takes this card, with its model and effort; ⏎
+/// confirms (the board takes ⏎ when the popover does not have the keyboard: `TaskBoardModel.confirmPick`). The picks
+/// are remembered per agent for the next card.
+struct TaskAgentPicker: View {
+  let title: Text
+  let action: Text
+  @Bindable var choice: TaskAgentPick
+  let agents: [CliAgent]
+  var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
+  let pick: (CliAgent, LeaderOptions) -> Void
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("把 #\(Int(card.seq)) 派给主理人").font(.system(size: 13, weight: .semibold))
-      if leaders.isEmpty {
+      title.font(.system(size: 13, weight: .semibold))
+      if agents.isEmpty {
         Text("没找到装了的 CLI").foregroundStyle(.secondary)
       } else {
-        Picker(selection: $agent) {
-          ForEach(leaders, id: \.self) { Text(verbatim: $0.spec.label).tag(Optional($0)) }
+        TaskAgentPills(pick: choice, agents: agents)
+        Button {
+          guard let agent = choice.agent else { return }
+          choice.remember()
+          pick(agent, choice.options)
         } label: {
-          Text("主理人")
+          action
         }
-        .labelsHidden()
-        HStack {
-          Spacer()
-          Button("派发") {
-            if let agent = agent ?? leaders.first { dispatch(agent) }
-          }
-          .keyboardShortcut(.defaultAction)
-        }
+        .buttonStyle(TaskFillButtonStyle(prominent: true))
+        .keyboardShortcut(.defaultAction)
       }
     }
     .padding(16)
-    .frame(width: 280)
-    .onAppear { agent = leaders.first }
+    .frame(minWidth: 260, alignment: .leading)
+    .onAppear { choice.start(agents) }
+    .task(id: choice.agent) {
+      if let agent = choice.agent { await choice.load(agent, models: models) }
+    }
   }
 }
 

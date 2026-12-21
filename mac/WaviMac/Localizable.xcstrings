@@ -19552,6 +19552,132 @@
           }
         }
       }
+    },
+    "交给 agent…" : {
+      "comment" : "task list row / menu bar panel: hand the card to a worker agent (opens the agent picker)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand to Agent…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交给 agent…"
+          }
+        }
+      }
+    },
+    "把 #%lld 交给 agent" : {
+      "comment" : "task list: agent picker title; card number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand #%lld to an agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 #%lld 交给 agent"
+          }
+        }
+      }
+    },
+    "加子任务" : {
+      "comment" : "task list row menu: a new-task row under this card",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Sub-task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加子任务"
+          }
+        }
+      }
+    },
+    "新子任务" : {
+      "comment" : "task list: placeholder of the new sub-task row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New sub-task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新子任务"
+          }
+        }
+      }
+    },
+    "Agent" : {
+      "comment" : "task agent picker: the agent pill when none is picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        }
+      }
+    },
+    "关" : {
+      "comment" : "task agent picker: Pi's effort level \"off\"",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关"
+          }
+        }
+      }
+    },
+    "%lld 进行中 · %lld 待办" : {
+      "comment" : "menu bar task panel: how many cards run and wait",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld running · %lld to do"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 进行中 · %lld 待办"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

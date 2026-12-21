@@ -230,13 +230,12 @@ struct TaskCanvas: View {
         get: { model.redispatch == id }, set: { if !$0, model.redispatch == id { model.redispatch = nil } }),
       arrowEdge: .bottom
     ) {
-      TaskRedispatch(card: card.task, leaders: leaders) { agent in
+      TaskAgentPicker(
+        title: Text("把 #\(Int(card.task.seq)) 派给主理人"), action: Text("派发"), choice: model.agentPick, agents: leaders,
+          models: models
+      ) { agent, options in
         model.redispatch = nil
-        // With the model and effort remembered for that agent, as the new-card box starts it (Redispatch.tsx).
-        Task {
-          let listed = LeaderPicks.models(agent, probed: await models(agent)).map(\.value)
-          dispatch(card.task, agent, .remembered(agent, models: listed))
-        }
+        dispatch(card.task, agent, options)
       }
     }
     .frame(width: rect.width, height: rect.height)

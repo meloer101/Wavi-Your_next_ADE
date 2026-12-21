@@ -133,6 +133,10 @@ struct WaviMacApp: App {
     Task { await automation.run(store, terminals) }
     Task { await gitButtons.autoArchiver?.follow() }
     SessionCardsWatch.start(store)
+    // The menu bar's 任务 (PRD v1.371): jot a task from any app.
+    if !store.isPreview {
+      DispatchQueue.main.async { TaskMenuBar.install(store: store, guis: guis) }
+    }
     ports.follow(store, terminals)
     delegate.terminals = terminals
     delegate.store = store
