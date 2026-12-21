@@ -357,7 +357,8 @@ private struct TaskNewRow: View {
   @Bindable var model: TaskBoardModel
   @State private var busy = false
 
-  static let projectKey = TaskComposeBox.projectKey
+  /// The project the last task went to, remembered on this Mac (the canvas box's key before PRD v1.371).
+  static let projectKey = "taskBoard.project"
   static let fieldId = "taskList.new"
 
   private var text: String { model.newTask.text }

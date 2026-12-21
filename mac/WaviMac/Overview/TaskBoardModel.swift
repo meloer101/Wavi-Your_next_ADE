@@ -41,16 +41,6 @@ struct TaskNoteCue: Equatable {
   let count: Int
 }
 
-/// The new-card box: where it opens and what it adds to (PRD F9 v1.250 / v1.252).
-struct TaskComposeState: Equatable {
-  /// Screen point of the box's centre in the canvas.
-  var at: CGPoint
-  /// 加子任务: the card the new one goes under (no leader row then).
-  var parentId: String?
-  /// Where a root card lands, in note coordinates; nil lets the automatic layout place it.
-  var pos: TaskPos?
-}
-
 /// 任务 · 列表's new-task row (Figma 167B): what is typed and picked, kept while the app runs.
 struct TaskNewDraft: Equatable {
   var text = ""
@@ -79,7 +69,6 @@ final class TaskBoardModel {
   }
   /// Cards held by a drag in progress, in note coordinates (`PosOverrides`).
   var overrides: [String: TaskPos] = [:]
-  var compose: TaskComposeState?
   var newTask = TaskNewDraft()
   /// The card whose detail is open, and whether its title opens in editing (编辑 ⌘E).
   var detail: String?

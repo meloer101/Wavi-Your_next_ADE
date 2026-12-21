@@ -5,8 +5,8 @@
 // on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to `<cwd>/.fake-argv`.
 // It checks: the page opens on 列表; the list's new-task row takes the keyboard and ⏎ writes a 待办 card (first line
 // the title, the rest the body, with the type and priority picked) into `<profile>/tasks.json`, starting no session;
-// the card is on 画布, which offers no way to make one (N and ⇥ make nothing, 在这里贴一张 and 加子任务 are gone from
-// the string catalog; the toolbar without 贴一张 is seen in the 画布 snapshot); 派给主理人… starts the card's leader as
+// the card is on 画布, which offers no way to make one (N and ⇥ make nothing; 贴一张, 在这里贴一张 and 加子任务 are
+// gone from the string catalog); 派给主理人… starts the card's leader as
 // a new worktree session bound to the card while the board stays, bound before its worktree is made, with the
 // remembered effort on its argv; a leader whose bind fails is not started and leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the
 // leader message on its command line, and Esc closes it; a card in a folder that is not a git repository is not
@@ -149,14 +149,13 @@
       let onCanvas = await wait(seconds: 3) { tasks.layout(.note).cards.contains { $0.id == first?.id } }
       check("the card written in the list is on 画布", onCanvas, "cards \(tasks.layout(.note).cards.map(\.id))")
       // SwiftUI builds no accessibility tree inside the app without an assistive client, so the menus' and the
-      // toolbar's words are checked in the string catalog: a word no view uses any more is gone from it. (贴一张 stays
-      // while TaskComposeBox, still drawn by GitBoardsCheck's 146F frame, labels itself with it.)
-      let catalog = ["在这里贴一张", "加子任务"].filter {
+      // toolbar's words are checked in the string catalog: a word no view uses any more is gone from it.
+      let catalog = ["贴一张", "在这里贴一张", "加子任务"].filter {
         Bundle.main.localizedString(forKey: $0, value: "∅", table: nil) != "∅"
       }
       let kept = Bundle.main.localizedString(forKey: "适应窗口", value: "∅", table: nil) != "∅"
       check(
-        "画布's menus have no 在这里贴一张 or 加子任务 (gone from the app)", overview.taskMode == .canvas && catalog.isEmpty && kept,
+        "画布 has no 贴一张, and its menus no 在这里贴一张 or 加子任务 (gone from the app)", overview.taskMode == .canvas && catalog.isEmpty && kept,
         "still in the catalog \(catalog), catalog read \(kept)")
       let countBefore = tasks.tasks.count
       await key(45, "n")

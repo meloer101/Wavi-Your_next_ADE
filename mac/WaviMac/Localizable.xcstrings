@@ -626,24 +626,6 @@
         }
       }
     },
-    "%@ 的模型" : {
-      "comment" : "Task board new-card box: the leader menu's model column",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ models"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的模型"
-          }
-        }
-      }
-    },
     "%@ 要你确认" : {
       "comment" : "A permission prompt's title when the agent names no tool.",
       "localizations" : {
@@ -4352,24 +4334,6 @@
         }
       }
     },
-    "先添加一个项目，再贴卡片" : {
-      "comment" : "Task board: the new-card box with no project",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a project first, then paste a card"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先添加一个项目，再贴卡片"
-          }
-        }
-      }
-    },
     "先让它跑起来，再让它跑对，最后让它跑快" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -4535,23 +4499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部直接领"
-          }
-        }
-      }
-    },
-    "关" : {
-      "comment" : "Reasoning effort off (Pi's thinking off).",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Off"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关"
           }
         }
       }
@@ -11615,24 +11562,6 @@
         }
       }
     },
-    "暂不派发" : {
-      "comment" : "task board new-card box: no leader for now",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do not dispatch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂不派发"
-          }
-        }
-      }
-    },
     "更多" : {
       "comment" : "toolbar menu with terminal and simulator",
       "localizations" : {
@@ -16411,42 +16340,6 @@
         }
       }
     },
-    "贴一张" : {
-      "comment" : "task board toolbar: open the new-card box",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Note"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "贴一张"
-          }
-        }
-      }
-    },
-    "贴上" : {
-      "comment" : "task board new-card box: make the card",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "贴上"
-          }
-        }
-      }
-    },
     "贴出" : {
       "comment" : "Task card detail: a recent event",
       "extractionState" : "manual",
@@ -18508,23 +18401,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认"
-          }
-        }
-      }
-    },
-    "默认推理强度" : {
-      "comment" : "The task board's new-card box: the effort button while no level is picked.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default effort"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认推理强度"
           }
         }
       }
