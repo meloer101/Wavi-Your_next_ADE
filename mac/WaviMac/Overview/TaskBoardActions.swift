@@ -246,7 +246,9 @@ extension TaskBoardModel {
     if typed {
       // An agent that cannot take the card on its command line gets it typed in once its TUI is up (the phone's
       // new-session path, SessionInput.deliver); it starts in the background even when no pane shows it yet.
-      guard let terminals = TerminalFileInput.terminals, let guis = TaskMenuBar.shared?.state.guis else { return nil }
+      guard let terminals = TerminalFileInput.terminals, let guis = TaskMenuBar.shared?.state.guis else {
+        return .notDelivered
+      }
       let driver = SessionDriver(store: store, terminals: terminals, guis: guis)
       let input = SessionInput(store: store, terminals: terminals, guis: guis)
       Task { await driver.startEagerly(id, gui: false) }
