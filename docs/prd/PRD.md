@@ -1,6 +1,6 @@
 # Wavi PRD
 
-> 版本 v1.370 · 2026-12-20 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](../ROADMAP.md)。
+> 版本 v1.371 · 2026-12-21 · 本文写**产品最终会长什么样**：目标、功能、设计和技术架构。做到哪了见 [ROADMAP](../ROADMAP.md)。
 > 维护规则：产品决定一变就改这里，并在“变更记录”里加一行；实测得到的技术结论压缩后写进 §6。一个功能、一个 bug 修复或一次设计要单独写清楚时，在本文件夹里另写一份 `YYYY-MM-DD-<feature|fix|design>-<主题>.md`，并在变更记录那一行里链接它（2026-12-20 起）。
 > 设计稿：[Figma](https://www.figma.com/design/x6HGsLiMTk7fWDoKI5YkKh/coding-terminal)
 
@@ -8,6 +8,7 @@
 
 | 版本 | 日期 | 变更 |
 |---|---|---|
+| v1.371 | 2026-12-21 | **原生版后台进程无损升级**（§6.21、§6.8；作者 2026-12-21「先做无损升级」；设计 [2026-12-21-design-daemon-live-upgrade.md](2026-12-21-design-daemon-live-upgrade.md)）：app 发现后台进程（WaviDaemon）不是自带的那一版时，让它原地换成新版：终端和 agent 不断、进程号不变、屏幕按最近输出重建；换不过去就继续用旧的。现在跑着的旧后台进程还不会这一招，要手动重启一次，之后的升级都无损。 |
 | v1.370 | 2026-12-20 | **原生版的派发挪进常驻后台进程，关掉 Wavi 也照常派发**（F21、§6.21；作者 2026-12-20「像 herdr 那样关掉之后还能运行好像更好」；设计 [2026-12-20-design-dispatch-in-daemon.md](2026-12-20-design-dispatch-in-daemon.md)）：派发引擎由 `WaviDaemon` 一直托管，app 是它的客户端。app 关着时 `wavi run / send / ls / read / stop / report / tell` 照常；顶层会话的 `wavi run` 等你打开 Wavi 后确认，`--ui gui` 子会话和 `wavi browser` 需要 app，会隐藏拉起 app。同日起 PRD 改为文件夹 `docs/prd/`。 |
 | v1.369 | 2026-12-20 | **原生版的 `wavi` 改成 app 自带的原生命令**（F21 接口、§6.21，改「Wavi 自己的可执行文件以 `ELECTRON_RUN_AS_NODE=1` 跑 `out/main/wavi-cli.js`」；作者 2026-12-20：派活要「我们自己肯定要能用……我把这个应用给别人用的时候，别人肯定也得能用」）：原生版去找编译它的源码目录里的 `out/main/wavi-cli.js`，再用登录 shell 的 Node 跑，所以从 2026-12-17 的测试版（在缓存目录编译，那里没有 `out/`）起派活一直是关的，给别人的 app 也一样。现在 `wavi` 是 app 里的 `Contents/MacOS/WaviCli`（Swift，只依赖 WaviKit），`<userData>/bin/wavi` 直接 exec 它：不要 Node，不要源码目录；参数、输出、请求文件和 token 不变，按 `src/shared/dispatch.ts` 的向量逐条对过。Electron 版不变 |
 | v1.368 | 2026-12-20 | **原生版 GUI 输入框去掉 context 圆环**（F23、§6.21，修改 v1.323 ⑥ 和 §6.21 界面段的「context 圆环和停止 / 发送」；作者 2026-12-20 嫌发送按钮旁的小圆圈「没用」，要求删掉）：输入框那一行最右只剩停止 / 发送。会话的 context 仍在工具栏的用量表里：没有额度窗口时表面写 context，点开总列出这个会话的 context（Figma 139J）。手机和 Electron 版不变。 |
