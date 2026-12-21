@@ -137,7 +137,8 @@
           + "field after \(tasks.newTask.text.debugDescription)")
       try? await Task.sleep(for: .seconds(2))
       check(
-        "saving from the list starts no session", card(first?.id)?.sessionId == nil
+        "saving from the list starts no session",
+        card(first?.id)?.sessionId == nil
           && store.file.sessions.count == sessionsBefore,
         "session \(card(first?.id)?.sessionId ?? "none"), sessions \(sessionsBefore) → \(store.file.sessions.count)")
       let board = TaskList.board(
@@ -145,7 +146,8 @@
       check(
         "the list shows it under its project as 待办 number 1",
         board.groups.first?.projectId == "p1" && board.groups.first?.rows.first?.id == first?.id
-          && board.groups.first?.rows.first?.order == 1, "\(board.groups.map { "\($0.projectId) \($0.rows.map(\.order))" })")
+          && board.groups.first?.rows.first?.order == 1,
+        "\(board.groups.map { "\($0.projectId) \($0.rows.map(\.order))" })")
 
       // (3) 画布: the card is there, and nothing on it makes a card.
       overview.taskMode = .canvas
@@ -161,7 +163,8 @@
       }
       let kept = Bundle.main.localizedString(forKey: "适应窗口", value: "∅", table: nil) != "∅"
       check(
-        "画布 has no 贴一张, and its menus no 在这里贴一张 (gone from the app)", overview.taskMode == .canvas && catalog.isEmpty && kept,
+        "画布 has no 贴一张, and its menus no 在这里贴一张 (gone from the app)",
+        overview.taskMode == .canvas && catalog.isEmpty && kept,
         "still in the catalog \(catalog), catalog read \(kept)")
       let countBefore = tasks.tasks.count
       await key(45, "n")
@@ -169,7 +172,8 @@
       await key(48, "\t")
       try? await Task.sleep(for: .seconds(1))
       check(
-        "N and ⇥ on 画布 make no card and open no field", tasks.tasks.count == countBefore
+        "N and ⇥ on 画布 make no card and open no field",
+        tasks.tasks.count == countBefore
           && !(window.firstResponder is NSTextView),
         "cards \(countBefore) → \(tasks.tasks.count), responder \(responder())")
 
