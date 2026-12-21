@@ -579,7 +579,6 @@ public struct WorkspaceFile: Hashable, Sendable {
   public var customRowOrder: Bool {
     projects.contains { project in
       let slots = worktrees.indices.filter { worktrees[$0].projectId == project.id }
-      guard let first = slots.first else { return false }
       return slots.dropFirst().contains { worktrees[$0].isMain }
     }
   }
