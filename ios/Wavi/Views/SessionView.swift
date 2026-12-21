@@ -240,7 +240,7 @@ private struct UserRow: View {
   }
 }
 
-/// Your words (and how many pictures went with them) in the bubble. `filled` off: the words without the fill (a copy
+/// Your words (and how many pictures, and which files, went with them) in the bubble. `filled` off: the words without the fill (a copy
 /// taking off from the composer, Figma 98′A). `onWords`: where the words are on screen, as they move.
 private struct UserBubble: View {
   let item: ChatItem
@@ -252,6 +252,9 @@ private struct UserBubble: View {
     let words = VStack(alignment: .leading, spacing: 4) {
       if let text = item.text, !text.isEmpty { UserText(text: text, key: "\(session)/\(item.id)") }
       if let images = item.images, images > 0 { Text("\(images) 张图片").font(.ui(.footnote)).foregroundStyle(Color.textSecondary) }
+      ForEach(item.attached ?? [], id: \.self) { name in
+        Label(name, systemImage: "doc").font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
+      }
     }
     Group {
       if let onWords {

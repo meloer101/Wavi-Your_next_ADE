@@ -179,25 +179,20 @@ func rowTime(_ session: RemoteSession, now: Double) -> String {
 
 enum DiffRow: Equatable, Sendable {
   case hunk(String)
-  case line(sign: Character, old: Int?, new: Int?, code: String)
+  /// `sign` is +, - or a space (Figma D2 draws no line numbers: the hunk header says where it is).
+  case line(sign: Character, code: String)
 }
 
-/// Hunks (Edit / Write `structuredPatch`) → numbered rows, as 45D draws them.
+/// Hunks (Edit / Write `structuredPatch`) → rows, as 45D draws them.
 func hunkRows(_ hunks: [DiffHunk]) -> [DiffRow] {
   var rows: [DiffRow] = []
   for hunk in hunks {
     let oldCount = hunk.lines.filter { !$0.hasPrefix("+") }.count
     let newCount = hunk.lines.filter { !$0.hasPrefix("-") }.count
     rows.append(.hunk("@@ -\(hunk.oldStart),\(oldCount) +\(hunk.newStart),\(newCount) @@"))
-    var o = hunk.oldStart
-    var n = hunk.newStart
     for line in hunk.lines {
-      let code = String(line.dropFirst())
-      switch line.first {
-      case "+": rows.append(.line(sign: "+", old: nil, new: n, code: code)); n += 1
-      case "-": rows.append(.line(sign: "-", old: o, new: nil, code: code)); o += 1
-      default: rows.append(.line(sign: " ", old: o, new: n, code: code)); o += 1; n += 1
-      }
+      let sign: Character = line.first == "+" || line.first == "-" ? line.first! : " "
+      rows.append(.line(sign: sign, code: String(line.dropFirst())))
     }
   }
   return rows
@@ -206,23 +201,15 @@ func hunkRows(_ hunks: [DiffHunk]) -> [DiffRow] {
 /// `git diff` text (a file of Git · 变更) → the same rows; header lines before the first hunk are dropped.
 func unifiedRows(_ text: String) -> [DiffRow] {
   var rows: [DiffRow] = []
-  var o = 0
-  var n = 0
   var inHunk = false
-  let head = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/
   for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
-    if let m = line.wholeMatch(of: head) {
-      o = Int(m.1) ?? 0
-      n = Int(m.2) ?? 0
+    if line.hasPrefix("@@ ") {
       inHunk = true
       rows.append(.hunk(line))
       continue
     }
     if !inHunk || line.hasPrefix("\\") { continue }
-    let code = String(line.dropFirst())
-    if line.hasPrefix("+") { rows.append(.line(sign: "+", old: nil, new: n, code: code)); n += 1 }
-    else if line.hasPrefix("-") { rows.append(.line(sign: "-", old: o, new: nil, code: code)); o += 1 }
-    else if line.hasPrefix(" ") { rows.append(.line(sign: " ", old: o, new: n, code: code)); o += 1; n += 1 }
+    if let sign = line.first, sign == "+" || sign == "-" || sign == " " { rows.append(.line(sign: sign, code: String(line.dropFirst()))) }
   }
   return rows
 }
@@ -296,6 +283,19 @@ func permissionTitle(_ tool: String) -> String {
   case "WebFetch": return String(localized: "访问网页")
   case "WebSearch": return String(localized: "搜索网页")
   default: return String(localized: "使用 \(tool)")
+  }
+}
+
+/// The permission sheet's title (Figma C8): `Claude 要运行一条命令`, the agent's house named; the verb alone without one.
+func permissionAsk(_ tool: String, agent: String?) -> String {
+  guard let agent, !agent.isEmpty else { return permissionTitle(tool) }
+  let who = vendorName(agent)
+  switch tool {
+  case "Bash": return String(localized: "\(who) 要运行一条命令")
+  case "Edit", "MultiEdit", "Write", "NotebookEdit": return String(localized: "\(who) 要修改文件")
+  case "WebFetch": return String(localized: "\(who) 要访问网页")
+  case "WebSearch": return String(localized: "\(who) 要搜索网页")
+  default: return String(localized: "\(who) 要使用 \(tool)")
   }
 }
 

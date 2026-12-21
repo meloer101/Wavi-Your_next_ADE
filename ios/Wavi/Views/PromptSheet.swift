@@ -177,7 +177,7 @@ struct PermissionAsk: View {
     FittedSheet {
       VStack(alignment: .leading, spacing: 12) {
         Head(label: String(localized: "等你确认"), since: prompt.createdAt, close: close)
-        Text(permissionTitle(prompt.tool ?? "")).font(.ui(.title2)).foregroundStyle(Color.textPrimary)
+        Text(permissionAsk(prompt.tool ?? "", agent: model.session(prompt.sessionId)?.agent)).font(.ui(.title2)).foregroundStyle(Color.textPrimary)
         Text(permissionSubject(input, summary: prompt.summary ?? "")).font(.mono()).foregroundStyle(Color.textPrimary).lineLimit(8)
           .frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 12)

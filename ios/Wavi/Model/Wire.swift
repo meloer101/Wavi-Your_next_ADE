@@ -289,6 +289,8 @@ struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   let at: Double
   var text: String? = nil
   var images: Int? = nil
+  /// The phone's own, never sent by the Mac: the files (not photos) a message still being sent carries, by name.
+  var attached: [String]? = nil
   var ms: Double? = nil
   var name: String? = nil
   var arg: String? = nil

@@ -214,7 +214,9 @@ struct Composer: View {
     error = nil
     // On screen and out of the field at once; the Mac may take a while (it starts an agent that has not started).
     let (sentText, sentPhotos) = (text, photos)
-    let pending = model.willSend(session, text: sentText, photos: sentPhotos.count, from: sentText.isEmpty ? nil : firstLine)
+    // A picture counts as one; a file (no picture of it) is listed by its name.
+    let pending = model.willSend(session, text: sentText, photos: sentPhotos.filter { $0.image != nil }.count,
+      files: sentPhotos.filter { $0.image == nil }.map(\.photo.name), from: sentText.isEmpty ? nil : firstLine)
     text = ""
     photos = []
     if !reduceMotion {
