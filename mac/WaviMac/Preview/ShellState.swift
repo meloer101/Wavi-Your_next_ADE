@@ -128,6 +128,8 @@ struct SessionRowState: Identifiable, Equatable, Sendable {
   /// the sidebar draws the member its worktree shows (`WorkspaceStore.shownRow`), so a switch reruns that row only
   /// (ROADMAP P14). Nil and empty in `shell`, whose rows are the shown tabs already, and in the preview.
   var worktreeId: String?
+  /// The project the worktree belongs to (PRD v1.378): pinned rows are listed outside their project's group.
+  var projectId: String?
   var members: [SessionRowState] = []
   // What SessionTabs works out as it draws (sidebar/model.ts `withChildrenNested`): the nesting, the title drawn, the
   // members' fold row and the lines under the row.
@@ -234,6 +236,8 @@ struct ShellState: Equatable {
   var board: [BoardTileState]
   /// Sessions whose members are drawn under them (workspace.json `expandedGroups`, PRD v1.243).
   var expandedGroups: Set<String> = []
+  /// Pinned worktree rows, in pinned order (PRD v1.378): drawn above the projects, not in their project's group.
+  var pinned: [SessionRowState] = []
 
   /// The worktree a session (sidebar row or tab) belongs to; the first one when none lists it, no tabs when there is
   /// none.
@@ -253,11 +257,16 @@ struct ShellState: Equatable {
   /// A sidebar model with each row as its worktree shows it (`shown`: the worktree's saved tab), what `shell` is.
   func showing(_ shown: (String) -> String?) -> ShellState {
     var state = self
-    state.groups = groups.map { group in
-      ProjectGroupState(
-        id: group.id, name: group.name, folder: group.folder,
-        rows: group.rows.map { $0.member($0.worktreeId.flatMap(shown)) })
+    func shownRow(_ row: SessionRowState) -> SessionRowState {
+      var out = row.member(row.worktreeId.flatMap(shown))
+      out.worktreeId = row.worktreeId
+      out.projectId = row.projectId
+      return out
     }
+    state.groups = groups.map { group in
+      ProjectGroupState(id: group.id, name: group.name, folder: group.folder, rows: group.rows.map(shownRow))
+    }
+    state.pinned = pinned.map(shownRow)
     return state
   }
 }

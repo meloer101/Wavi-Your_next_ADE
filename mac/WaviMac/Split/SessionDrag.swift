@@ -105,3 +105,131 @@ private struct NewWindowHint: View {
       .shadow(color: .black.opacity(0.16), radius: 9, y: 6)
   }
 }
+
+// MARK: - Sidebar reordering (PRD v1.378)
+
+/// A sidebar row as the reorder drag sees it: the row's stable id, its worktree, and the group it is drawn in.
+struct SidebarDragRowInfo: Equatable {
+  let rowId: String
+  let worktreeId: String
+  let group: SidebarDragGroup
+}
+
+enum SidebarDragGroup: Hashable {
+  case pinned
+  case project(String)
+}
+
+/// Where a sidebar row dragged in the list would land, and the 2 pt line the sidebar draws there (Figma 170D).
+struct SidebarDrop: Equatable {
+  let group: SidebarDragGroup
+  /// The row's final index in that group's rows (0 first).
+  let index: Int
+  /// The line, in the window's SwiftUI global space.
+  let lineX: CGFloat
+  let lineY: CGFloat
+  let lineWidth: CGFloat
+}
+
+/// The sidebar's row drag callbacks, one object kept while the sidebar is drawn (like `TabActions`): a row tells the
+/// sidebar its frame, its drag moves and its release without the whole list reading the drag state.
+@MainActor
+final class SidebarDragActions {
+  var placed: (String, CGRect) -> Void = { _, _ in }
+  var dragged: (String, String, CGPoint) -> Void = { _, _, _ in }
+  var dropped: (String, String, CGPoint) -> Void = { _, _, _ in }
+}
+
+/// The drag line's state; only the overlay below the list reads `landing`, so a drag move does not run the list.
+@MainActor
+@Observable
+final class SidebarDragModel {
+  var landing: SidebarDrop?
+  @ObservationIgnored var frames: [String: CGRect] = [:]
+  @ObservationIgnored var rows: [SidebarDragRowInfo] = []
+}
+
+/// A sidebar row dragged with the pointer: over the sidebar list it reorders within the row's project or the pinned
+/// group (or crosses between them, 170E); elsewhere it keeps the pane drag (`PaneLayout.dragMoved` / `dragEnded`).
+extension View {
+  func sidebarRowDrag(_ id: String, rowId: String, actions: SidebarDragActions, layout: PaneLayout?) -> some View {
+    modifier(SidebarRowDrag(id: id, rowId: rowId, actions: actions, layout: layout))
+  }
+}
+
+private struct SidebarRowDrag: ViewModifier {
+  let id: String
+  let rowId: String
+  let actions: SidebarDragActions
+  let layout: PaneLayout?
+
+  func body(content: Content) -> some View {
+    content
+      .opacity(layout?.drag?.id == id ? 0.4 : 1)
+      .onGeometryChange(for: CGRect.self) {
+        $0.frame(in: .global)
+      } action: { frame in
+        actions.placed(rowId, frame)
+      }
+      .simultaneousGesture(
+        DragGesture(minimumDistance: 4, coordinateSpace: .global)
+          .onChanged { value in actions.dragged(id, rowId, value.location) }
+          .onEnded { value in actions.dropped(id, rowId, value.location) }
+      )
+  }
+}
+
+enum SidebarDrag {
+  /// The drop for a row dragged to `location`, nil outside a group's rows, over a group the row may not enter (another
+  /// project), or with no row frames yet. Within the row's own group `index` is its final place after the move; into
+  /// the pinned group or across it is the insertion index among the target's rows.
+  static func drop(
+    rowId: String, at location: CGPoint, rows: [SidebarDragRowInfo], frames: [String: CGRect],
+    projectOf: (String) -> String?
+  ) -> SidebarDrop? {
+    guard let dragged = rows.first(where: { $0.rowId == rowId }) else { return nil }
+    var order: [SidebarDragGroup] = []
+    var items: [SidebarDragGroup: [(SidebarDragRowInfo, CGRect)]] = [:]
+    for row in rows {
+      guard let frame = frames[row.rowId], frame.width > 0, frame.height > 0 else { continue }
+      if items[row.group] == nil { order.append(row.group) }
+      items[row.group, default: []].append((row, frame))
+    }
+    // The row's own group, plus the pinned group for a project row, or its project for a pinned row (170E).
+    var allowed: Set<SidebarDragGroup> = [dragged.group]
+    switch dragged.group {
+    case .pinned:
+      if let project = projectOf(dragged.worktreeId) { allowed.insert(.project(project)) }
+    case .project:
+      allowed.insert(.pinned)
+    }
+    for group in order {
+      guard let groupRows = items[group], let first = groupRows.first?.1, let last = groupRows.last?.1 else { continue }
+      let left = groupRows.map(\.1.minX).min() ?? first.minX
+      let right = groupRows.map(\.1.maxX).max() ?? first.maxX
+      guard location.x >= left - 8, location.x <= right + 8,
+        location.y >= first.minY - 2, location.y <= last.maxY + 2
+      else { continue }
+      guard allowed.contains(group) else { return nil }
+      let slot = groupRows.firstIndex { $0.1.midY > location.y } ?? groupRows.count
+      let index: Int
+      if group == dragged.group, let from = groupRows.firstIndex(where: { $0.0.rowId == rowId }) {
+        index = slot > from ? slot - 1 : slot
+      } else {
+        index = slot
+      }
+      let y: CGFloat
+      if slot == 0 {
+        y = first.minY
+      } else if slot == groupRows.count {
+        y = last.maxY
+      } else {
+        y = (groupRows[slot - 1].1.maxY + groupRows[slot].1.minY) / 2
+      }
+      let lineX = left + 10
+      let lineWidth = max(0, right - 10 - lineX)
+      return SidebarDrop(group: group, index: index, lineX: lineX, lineY: y, lineWidth: lineWidth)
+    }
+    return nil
+  }
+}

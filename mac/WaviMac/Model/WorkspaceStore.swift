@@ -433,7 +433,8 @@ final class WorkspaceStore {
       uis[project.id] = .string(ui.rawValue)
       json["newSessionUi"] = .object(uis)
     }
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now, migrateMain: false),
+      next.sessions.contains(where: { $0.id == id })
     else { return nil }
     if make != nil { held.insert(id) }
     if let launch { launchOptions[id] = launch }
@@ -464,7 +465,8 @@ final class WorkspaceStore {
     var tabs = json["worktreeTabs"]?.object ?? JSONObject()
     tabs[worktreeId] = .string(id)
     json["worktreeTabs"] = .object(tabs)
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now, migrateMain: false),
+      next.sessions.contains(where: { $0.id == id })
     else { return nil }
     set(next)
     if let session = session(id) { track(session) }
@@ -532,8 +534,10 @@ final class WorkspaceStore {
     guard !isPreview, file.sessions.contains(where: { ids.contains($0.id) }) else { return }
     var next = file
     next.sessions.removeAll { ids.contains($0.id) }
+    // A worktree whose last session closed disappears from the sidebar, so its pin goes with it (PRD v1.378).
+    next.pinnedWorktrees.removeAll { id in !next.sessions.contains { $0.worktreeId == id } }
     // The sanitizer drops what pointed at them: tabs, panels, drafts, leaders, dispatch links.
-    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now(), migrateMain: false) else { return }
     for id in ids {
       requests[id] = nil
       held.remove(id)
@@ -553,7 +557,7 @@ final class WorkspaceStore {
     let sessions = Set(next.sessions.filter { gone.contains($0.worktreeId) }.map(\.id))
     next.sessions.removeAll { sessions.contains($0.id) }
     next.worktrees.removeAll { gone.contains($0.id) }
-    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now(), migrateMain: false) else { return }
     for id in sessions {
       requests[id] = nil
       held.remove(id)
@@ -582,6 +586,15 @@ final class WorkspaceStore {
     next.sidebarGroupByStatus = groupByStatus
     next.collapsedProjectIds = file.projects.map(\.id).filter(collapsed.contains)
     next.collapsedStatusGroups = WaviKit.SessionStatus.allCases.filter { collapsed.contains("status:" + $0.rawValue) }
+    next.pinnedCollapsed = collapsed.contains(SidebarSection.pinnedId)
+    set(next)
+  }
+
+  /// Folds or unfolds the pinned group (PRD v1.378); the sidebar's grouping saves it with `noteSidebar`.
+  func setPinnedCollapsed(_ collapsed: Bool) {
+    guard !isPreview, file.pinnedCollapsed != collapsed else { return }
+    var next = file
+    next.pinnedCollapsed = collapsed
     set(next)
   }
 
@@ -608,10 +621,9 @@ final class WorkspaceStore {
 
   /// The sidebar's saved grouping and folds, as section ids.
   var savedSidebar: (groupByStatus: Bool, collapsed: Set<String>) {
-    (
-      file.sidebarGroupByStatus,
-      Set(file.collapsedProjectIds + file.collapsedStatusGroups.map { "status:" + $0.rawValue })
-    )
+    var collapsed = Set(file.collapsedProjectIds + file.collapsedStatusGroups.map { "status:" + $0.rawValue })
+    if file.pinnedCollapsed { collapsed.insert(SidebarSection.pinnedId) }
+    return (file.sidebarGroupByStatus, collapsed)
   }
 
   /// Every session of a project, in list order.
@@ -630,7 +642,7 @@ final class WorkspaceStore {
     next.projects.removeAll { $0.id == id }
     next.worktrees.removeAll { worktrees.contains($0.id) }
     next.sessions.removeAll { sessions.contains($0.id) }
-    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now(), migrateMain: false) else { return }
     for session in sessions {
       requests[session] = nil
       held.remove(session)
@@ -692,7 +704,9 @@ final class WorkspaceStore {
     if let active = file.sessions.first(where: { $0.id == file.activeSessionId }), hidden.contains(active.worktreeId) {
       json["activeSessionId"] = file.sessions.first { !hidden.contains($0.worktreeId) }.map { .string($0.id) } ?? .null
     }
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now()) else { return file.activeSessionId }
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now(), migrateMain: false) else {
+      return file.activeSessionId
+    }
     for session in file.sessions where marked.contains(session.worktreeId) {
       requests[session.id] = nil
       held.remove(session.id)
@@ -760,7 +774,8 @@ final class WorkspaceStore {
           ("path", .string(path)), ("isMain", .bool(true)),
         ])
       ])
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now()), next.projects.contains(where: { $0.id == id })
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now(), migrateMain: false),
+      next.projects.contains(where: { $0.id == id })
     else { return nil }
     set(next)
     return id
@@ -905,6 +920,68 @@ final class WorkspaceStore {
     set(next)
   }
 
+  /// Whether a worktree row is in the pinned group (PRD v1.378).
+  func isPinned(_ worktreeId: String) -> Bool { file.pinnedWorktrees.contains(worktreeId) }
+
+  /// A sidebar row dragged to `index` among its project's rows, 0 first and `count - 1` last after the move
+  /// (PRD v1.378): the worktree's place in `worktrees` is the row order. A pinned or archived row is left alone.
+  func moveWorktree(_ id: String, to index: Int) {
+    guard !isPreview, let next = Self.movingWorktree(file, id: id, to: index), next != file else { return }
+    set(next)
+  }
+
+  /// Pins a worktree row (PRD v1.378): at the end of the pinned group, or at `index` among its rows (the final place
+  /// after the move when it is pinned already, as a drag within the pinned group passes it).
+  func pinWorktree(_ id: String, at index: Int? = nil) {
+    guard !isPreview, let worktree = file.worktrees.first(where: { $0.id == id }), worktree.archived == nil else {
+      return
+    }
+    var next = file
+    if let from = next.pinnedWorktrees.firstIndex(of: id) {
+      guard let index else { return }
+      let moved = next.pinnedWorktrees.remove(at: from)
+      next.pinnedWorktrees.insert(moved, at: min(max(index, 0), next.pinnedWorktrees.count))
+    } else {
+      let slot = min(max(index ?? next.pinnedWorktrees.count, 0), next.pinnedWorktrees.count)
+      next.pinnedWorktrees.insert(id, at: slot)
+    }
+    guard next != file else { return }
+    set(next)
+  }
+
+  /// Unpins a worktree row (PRD v1.378): it returns to its project's group, at `index` among that project's rows if
+  /// given (the final place after the move), else in the place it has in `worktrees`.
+  func unpinWorktree(_ id: String, at index: Int? = nil) {
+    guard !isPreview, let from = file.pinnedWorktrees.firstIndex(of: id) else { return }
+    var next = file
+    next.pinnedWorktrees.remove(at: from)
+    if let index, let moved = Self.movingWorktree(next, id: id, to: index) { next = moved }
+    guard next != file else { return }
+    set(next)
+  }
+
+  /// `file` with a worktree moved within its project's row slots (`index` a final index among those rows), nil when it
+  /// cannot move or stays in place.
+  private static func movingWorktree(_ file: WorkspaceFile, id: String, to index: Int) -> WorkspaceFile? {
+    guard let worktree = file.worktrees.first(where: { $0.id == id }), !file.pinnedWorktrees.contains(id),
+      worktree.archived == nil
+    else { return nil }
+    let withSessions = Set(file.sessions.map(\.worktreeId))
+    let slots = file.worktrees.indices.filter { i in
+      let w = file.worktrees[i]
+      return w.projectId == worktree.projectId && w.archived == nil && !file.pinnedWorktrees.contains(w.id)
+        && withSessions.contains(w.id)
+    }
+    guard let from = slots.firstIndex(where: { file.worktrees[$0].id == id }) else { return nil }
+    var order = slots.map { file.worktrees[$0] }
+    let moved = order.remove(at: from)
+    order.insert(moved, at: min(max(index, 0), order.count))
+    guard order.map(\.id) != slots.map({ file.worktrees[$0].id }) else { return nil }
+    var next = file
+    for (slot, item) in zip(slots, order) { next.worktrees[slot] = item }
+    return next
+  }
+
   /// The sessions running or waiting for the user (lifecycle.ts `countActive`): what 退出并结束所有会话 would interrupt.
   func activeSessionCount() -> Int {
     file.sessions.filter { session in
@@ -946,7 +1023,8 @@ final class WorkspaceStore {
       ("lastActivityAt", .number(now)),
     ]
     json["sessions"] = .array((json["sessions"]?.array ?? []) + [Self.object(session + fields)])
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now), next.sessions.contains(where: { $0.id == id })
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now, migrateMain: false),
+      next.sessions.contains(where: { $0.id == id })
     else { return nil }
     held.insert(id)
     launchOptions[id] = launch
@@ -1006,10 +1084,11 @@ final class WorkspaceStore {
     if model != sidebar {
       sidebar = model
       // A worktree gone from the sidebar leaves its shown tab behind.
-      let worktrees = Set(model.groups.flatMap(\.rows).compactMap(\.worktreeId))
+      let rows = model.pinned + model.groups.flatMap(\.rows)
+      let worktrees = Set(rows.compactMap(\.worktreeId))
       shownTabs = shownTabs.filter { worktrees.contains($0.key) }
     }
-    for row in model.groups.flatMap(\.rows) {
+    for row in model.pinned + model.groups.flatMap(\.rows) {
       guard let worktree = row.worktreeId, let tab = shownTabs[worktree] else { continue }
       let shown = row.member(next.worktreeTabs[worktree]).id
       if tab.id != shown { tab.id = shown }
@@ -1080,16 +1159,19 @@ final class WorkspaceStore {
   }
 
   /// The sidebar model of a workspace: per project, a row for each worktree with sessions (its first session, every
-  /// session a member), main checkout first; archived worktrees are left out. `showing` the saved tabs gives `shell`.
+  /// session a member), in the file's `worktrees` order; pinned worktrees are left out of their project and listed in
+  /// `pinned` in pinned order; archived worktrees are left out. `showing` the saved tabs gives `shell`.
   /// Live status comes from the StatusStore.
   static func sidebar(from file: WorkspaceFile) -> ShellState {
     var groups: [ProjectGroupState] = []
     var worktreeStates: [WorktreeState] = []
     var board: [BoardTileState] = []
+    let pinned = Set(file.pinnedWorktrees)
+    var pinnedRows: [SessionRowState] = []
     for project in file.projects {
       let worktrees = file.worktrees.filter { $0.projectId == project.id && $0.archived == nil }
       var rows: [SessionRowState] = []
-      for worktree in worktrees.filter(\.isMain) + worktrees.filter({ !$0.isMain }) {
+      for worktree in worktrees {
         let sessions = file.sessions.filter { $0.worktreeId == worktree.id }
         guard !sessions.isEmpty else { continue }
         var dispatchers: [String: String] = [:]
@@ -1104,8 +1186,9 @@ final class WorkspaceStore {
         }
         var row = members[0]
         row.worktreeId = worktree.id
+        row.projectId = project.id
         row.members = members
-        rows.append(row)
+        if pinned.contains(worktree.id) { pinnedRows.append(row) } else { rows.append(row) }
         worktreeStates.append(
           WorktreeState(
             tabs: sessions.map { SessionTabState(id: $0.id, title: $0.title, status: .idle) }))
@@ -1118,8 +1201,10 @@ final class WorkspaceStore {
       }
       groups.append(ProjectGroupState(id: project.id, name: project.name, folder: project.rootPath, rows: rows))
     }
+    let orderedPinned = file.pinnedWorktrees.compactMap { id in pinnedRows.first { $0.worktreeId == id } }
     return ShellState(
-      groups: groups, worktrees: worktreeStates, board: board, expandedGroups: Set(file.expandedGroups))
+      groups: groups, worktrees: worktreeStates, board: board, expandedGroups: Set(file.expandedGroups),
+      pinned: orderedPinned)
   }
 }
 
