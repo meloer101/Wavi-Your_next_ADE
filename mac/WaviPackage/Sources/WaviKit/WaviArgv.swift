@@ -137,7 +137,8 @@ public enum WaviArgv: Hashable, Sendable {
           ("note", str(flag("note"))), ("done", on("done")), ("cancel", on("cancel")),
         ]), json: json)
     case "ls":
-      return .command(object([("name", .string("task-ls")), ("all", on("all"))]), json: json)
+      return .command(
+        object([("name", .string("task-ls")), ("all", on("all")), ("todo", on("todo"))]), json: json)
     case "show":
       return .command(object([("name", .string("task-show")), ("seq", str(args.first))]), json: json)
     default:
@@ -241,7 +242,7 @@ public enum WaviArgv: Hashable, Sendable {
   ]
   /// Flags without a value.
   private static let switchNames: [String: [String]] = [
-    "ls": ["all"], "task ls": ["all"], "task update": ["done", "cancel"], "browser": ["gone", "full", "landscape"],
+    "ls": ["all"], "task ls": ["all", "todo"], "task update": ["done", "cancel"], "browser": ["gone", "full", "landscape"],
   ]
   /// The browser's switches are switches only after `wavi browser`; elsewhere `--full` stays a flag (with a value).
   private static let browserSwitches = Set(switchNames["browser"] ?? [])
@@ -281,7 +282,7 @@ public enum WaviArgv: Hashable, Sendable {
 
       wavi task add "<title>" [--parent <card>] [--body "<text>"]   (cards on the task board)
       wavi task update <card> [--title "<title>"] [--note "<one sentence>"] [--done] [--cancel]
-      wavi task ls [--all]               (--all: leader only, the whole project)
+      wavi task ls [--all | --todo]      (--all: leader only, the whole project; --todo: its to-do cards, in order)
       wavi task show <card>
 
       wavi browser open <port|url> | reload | snapshot | click <ref> | type <ref> "<text>" | press <key> | screenshot [--full] | console | network | eval "<js>"
@@ -318,6 +319,7 @@ public enum WaviArgv: Hashable, Sendable {
     - `wavi task add "<title>" [--parent <card>] [--body "<text>"]` pastes a sub-card and returns its number. Without `--parent` it goes under your own card; only a leader may add a card without one. Pass `-` as `--body` to read the text from stdin.
     - `wavi run <agent> "<task>" --task <card>` starts a session bound to that card; the user is not asked again, the card is the approval. The usual limits apply.
     - `wavi task update <card> [--note "<one sentence>"] [--title "<title>"] [--done] [--cancel]` changes your own card or one below it. `--done` says your part is finished; the board shows the real state of each session, so there is no progress to report. `wavi task ls` lists your card and the ones below it (titles and states; a leader sees the whole project, `--all` is its explicit spelling), `wavi task show <card>` prints one card in full.
+    - `wavi task ls --todo` lists the project's to-do cards (cards the user wrote that no session has started) in the order to take them, most urgent first. Any session of the project may `wavi task show` them and start one with `wavi run <agent> "<task>" --task <card>`, which binds it to the new session.
     - A session at the last level cannot add cards: do the work yourself.
 
     ## Writing a task

@@ -101,9 +101,21 @@ private func parseWaviArgv(_ vector: DispatchVectors.Argv) {
   #expect(json.stringify() == JSONValue.expand(vector.out))
 }
 
+/// The TS texts, with the native-only `wavi task ls --todo` (PRD v1.371 ④) the frozen TS does not have.
 @Test func waviTexts() {
-  #expect(WaviArgv.helpText == vectors.waviHelp)
-  #expect(WaviArgv.skillText == vectors.waviSkill)
+  let help = vectors.waviHelp.replacingOccurrences(
+    of: "  wavi task ls [--all]               (--all: leader only, the whole project)",
+    with:
+      "  wavi task ls [--all | --todo]      (--all: leader only, the whole project; --todo: its to-do cards, in order)")
+  let showLine = "`wavi task show <card>` prints one card in full.\n"
+  let skill = vectors.waviSkill.replacingOccurrences(
+    of: showLine,
+    with: showLine
+      + "- `wavi task ls --todo` lists the project's to-do cards (cards the user wrote that no session has started) in the order to take them, most urgent first. Any session of the project may `wavi task show` them and start one with `wavi run <agent> \"<task>\" --task <card>`, which binds it to the new session.\n"
+  )
+  #expect(help != vectors.waviHelp && skill != vectors.waviSkill)
+  #expect(WaviArgv.helpText == help)
+  #expect(WaviArgv.skillText == skill)
 }
 
 @Test func withStdin() {
