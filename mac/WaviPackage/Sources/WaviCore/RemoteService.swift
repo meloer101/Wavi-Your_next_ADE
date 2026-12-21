@@ -1043,7 +1043,9 @@ public actor RemoteService {
           .object(
             JSONObject([("path", .string(file.path)), ("exists", .bool(file.exists)), ("text", .string(file.text))])))
       } catch {
-        return .failed("\(error)")
+        // Not the error's own words: they carry the Mac's paths.
+        deps.log("instruction file not read: \(error)")
+        return fail(.fileUnreadable)
       }
     case .instructionWrite(let agent, let text, let previous):
       guard let service = deps.instructions else { return fail(.fileNotSaved) }
@@ -1054,7 +1056,8 @@ public actor RemoteService {
         guard let result else { return fail(.instructionChanged) }
         return result == .failed ? fail(.fileNotSaved) : .ok(nil)
       } catch {
-        return .failed("\(error)")
+        deps.log("instruction file not written: \(error)")
+        return fail(.fileNotSaved)
       }
     }
   }
