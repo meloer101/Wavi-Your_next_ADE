@@ -514,6 +514,7 @@ extension ShellState {
     let trees = worktrees.filter { $0.tabs.contains { rows.contains($0.id) } }
     let sessions = Set(trees.flatMap { $0.tabs.map(\.id) })
     return ShellState(
-      groups: kept, worktrees: trees, board: board.filter { sessions.contains($0.id) }, expandedGroups: expandedGroups)
+      groups: kept, worktrees: trees, board: board.filter { sessions.contains($0.id) }, expandedGroups: expandedGroups,
+      pinned: pinned.filter { $0.projectId == id })
   }
 }

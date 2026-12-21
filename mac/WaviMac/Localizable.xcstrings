@@ -2380,6 +2380,23 @@
         }
       }
     },
+    "sidebar.pinned" : {
+      "comment" : "Sidebar pinned group header (PRD v1.378)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "置顶"
+          }
+        }
+      }
+    },
     "worktree.operation.merge" : {
       "comment" : "Worktree view (Figma 138K) / merge sheet: an operation in progress, inside 'X is in the middle of a …'",
       "localizations" : {
@@ -5874,6 +5891,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "取消置顶" : {
+      "comment" : "Sidebar row context menu and 会话 menu: unpin (PRD v1.378)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消置顶"
           }
         }
       }
@@ -17678,6 +17712,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rename"
+          }
+        }
+      }
+    },
+    "置顶" : {
+      "comment" : "Sidebar pinned group and row context menu (PRD v1.378)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "置顶"
           }
         }
       }

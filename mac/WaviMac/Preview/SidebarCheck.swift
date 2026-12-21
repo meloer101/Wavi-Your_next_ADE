@@ -3,12 +3,15 @@
 // - branches follow HEAD (a new project's main record, then `git checkout -b` in it), the rows carry worktree and branch;
 // - a tab dragged to another place reorders the worktree's sessions; + asks for an agent in the 界面 its segment chose;
 // - 按状态分组 and a folded status group are saved in the workspace and leave ⌘1–⌘9's rows;
+// - 置顶 moves a row to the pinned group and out of its project, ⌘1–⌘9 starts with pinned rows, dragging reorders and
+//   saves `worktrees`, pinning / unpinning at a drop index, closing the last session of a pinned worktree drops it;
 // - 移除项目 drops the project with its sessions; 在右侧分屏 on a tab puts it right of the shown session.
-// `-WaviSidebarShots <dir>`: the sidebar drawn off screen by project (with the preview's PR tags, 141I) and by status
-// (141H), in both appearances.
+// `-WaviSidebarShots <dir>`: the sidebar drawn off screen by project (with the preview's PR tags, 141I), by status
+// (141H), and with the pinned group (170A), in both appearances.
 #if DEBUG
   import AppKit
   import SwiftUI
+  import WaviCore
   import WaviKit
 
   extension PaneLayout {
@@ -204,6 +207,182 @@
         "back to 项目 is saved too", !store.file.sidebarGroupByStatus && store.file.collapsedStatusGroups.isEmpty,
         "\(store.file.sidebarGroupByStatus)")
 
+      // Pinning and reordering rows (PRD v1.378).
+      let mainWt = store.worktree(of: ids[0])?.id
+      let featWt = store.worktree(of: other)?.id
+      if let mainWt, let featWt {
+        store.pinWorktree(featWt)
+        let projectRows = store.sidebar.groups.first { $0.id == project }?.rows.map(\.worktreeId) ?? []
+        let pinnedRows = store.sidebar.pinned.map(\.worktreeId)
+        let firstPinned: [String] = {
+          guard let first = sessions.sections(store.shell.groups, pinned: store.shell.pinned).first,
+            case .pinned = first.kind
+          else { return [] }
+          return first.rows.map(\.id)
+        }()
+        check(
+          "pin moves the row into the pinned section and out of its project",
+          pinnedRows == [featWt] && !projectRows.contains(featWt) && projectRows == [mainWt]
+            && firstPinned == [other],
+          "pinned \(pinnedRows), project \(projectRows), section \(firstPinned)")
+        store.pinWorktree(mainWt, before: featWt)
+        let mainRow = store.shell.pinned.first { $0.worktreeId == mainWt }?.id
+        let visible = sessions.visible
+        let nth = TabRules.nth(1, visible: visible)
+        check(
+          "⌘1–9 and the arrow order start with the pinned rows",
+          store.file.pinnedWorktrees == [mainWt, featWt] && mainRow != nil
+            && Array(visible.prefix(2)) == [mainRow ?? "", other] && nth == mainRow
+            && sessions.sections(store.shell.groups, pinned: store.shell.pinned).first?.id
+              == SidebarSection.pinnedId,
+          "pinned \(store.file.pinnedWorktrees), visible \(visible), ⌘1 \(nth ?? "none")")
+        // Back into the projects, then move a row inside its project and check what was saved.
+        store.unpinWorktree(featWt)
+        store.unpinWorktree(mainWt)
+        store.moveWorktree(featWt, before: mainWt)
+        let order = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
+        let rows = store.sidebar.groups.first { $0.id == project }?.rows.map(\.worktreeId) ?? []
+        await store.flush()
+        let savedPath = (AppProfile.dir as NSString).appendingPathComponent(WorkspaceImport.workspaceName)
+        let disk = (try? String(contentsOfFile: savedPath, encoding: .utf8)) ?? ""
+        let savedObject = (try? JSONSerialization.jsonObject(with: Data(disk.utf8))) as? [String: Any]
+        let savedOrder = (savedObject?["worktrees"] as? [[String: Any]] ?? [])
+          .filter { $0["projectId"] as? String == project }
+          .compactMap { $0["id"] as? String }
+        check(
+          "dragging a row changes its project's worktrees order and saves it",
+          order == [featWt, mainWt] && rows == [featWt, mainWt] && savedOrder == [featWt, mainWt],
+          "order \(order), rows \(rows), saved \(savedOrder)")
+        // Pin at an index and unpin at an index (what a drop passes).
+        store.pinWorktree(mainWt)
+        let appended = store.file.pinnedWorktrees
+        store.pinWorktree(featWt, before: mainWt)
+        let inserted = store.file.pinnedWorktrees
+        store.unpinWorktree(mainWt)
+        store.unpinWorktree(featWt, before: nil)
+        let unpinnedOrder = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
+        check(
+          "pin before an anchor and unpin to the end put the row where the drop anchor says",
+          appended == [mainWt] && inserted == [featWt, mainWt] && store.file.pinnedWorktrees.isEmpty
+            && unpinnedOrder == [mainWt, featWt],
+          "appended \(appended), inserted \(inserted), pinned \(store.file.pinnedWorktrees), "
+            + "order \(unpinnedOrder)")
+        // Dragging the main row below another keeps its order when the workspace is loaded from disk again.
+        store.moveWorktree(mainWt, before: nil)
+        let movedMain = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
+        await store.flush()
+        let reloaded = await WorkspaceFileStore(path: savedPath).load()
+        let reloadedOrder = reloaded?.worktrees.filter { $0.projectId == project }.map(\.id) ?? []
+        check(
+          "dragging the main row below another keeps its order when the workspace loads from disk",
+          movedMain == [featWt, mainWt] && reloadedOrder == [featWt, mainWt],
+          "moved \(movedMain), reloaded \(reloadedOrder)")
+        // The drop slots from row frames: into pinned, within the project, back out, and nowhere over nothing.
+        let dragRows = [
+          SidebarDragRowInfo(rowId: "p", worktreeId: mainWt, group: .pinned),
+          SidebarDragRowInfo(rowId: "a", worktreeId: mainWt, group: .project(project)),
+          SidebarDragRowInfo(rowId: "b", worktreeId: featWt, group: .project(project)),
+        ]
+        let frames: [String: CGRect] = [
+          "p": CGRect(x: 0, y: 40, width: 240, height: 40),
+          "a": CGRect(x: 0, y: 100, width: 240, height: 40),
+          "b": CGRect(x: 0, y: 142, width: 240, height: 40),
+        ]
+        let projectOf: (String) -> String? = { $0 == mainWt || $0 == featWt ? project : nil }
+        let intoPinned = SidebarDrag.drop(
+          rowId: "a", at: CGPoint(x: 100, y: 50), rows: dragRows, frames: frames, projectOf: projectOf)
+        let within = SidebarDrag.drop(
+          rowId: "a", at: CGPoint(x: 100, y: 170), rows: dragRows, frames: frames, projectOf: projectOf)
+        let unpin = SidebarDrag.drop(
+          rowId: "p", at: CGPoint(x: 100, y: 144), rows: dragRows, frames: frames, projectOf: projectOf)
+        let nowhere = SidebarDrag.drop(
+          rowId: "a", at: CGPoint(x: 100, y: 300), rows: dragRows, frames: frames, projectOf: projectOf)
+        check(
+          "the drag line lands in the drawn slot: into pinned, within the project, unpinned and nowhere else",
+          intoPinned?.group == .pinned && intoPinned?.anchor == mainWt && within?.group == .project(project)
+            && within?.anchor == nil && unpin?.group == .project(project) && unpin?.anchor == featWt
+            && nowhere == nil,
+          "pinned \(String(describing: intoPinned)), within \(String(describing: within)), "
+            + "unpin \(String(describing: unpin)), other \(String(describing: nowhere))")
+        // A dispatched child worktree nests under its parent row; only depth-0 rows reorder, and the end-of-group
+        // line sits under the parent's nested children.
+        git(repo, ["worktree", "add", "-q", "-b", "child", base + "/child"])
+        let childSession = store.create(
+          NewSessionRequest(
+            project: project, plan: .existing(path: base + "/child", branch: "child"), agent: .shell, ui: nil,
+            task: nil))
+        if let childSession, let childWt = store.worktree(of: childSession)?.id {
+          store.updateSession(childSession) {
+            $0.dispatchedBy = other
+            $0.dispatchTask = "child"
+          }
+          store.expandGroups([other])
+          store.moveWorktree(mainWt, before: featWt)
+          let nested =
+            sessions.sections(store.sidebar.groups, pinned: store.sidebar.pinned)
+            .first { $0.id == project }?.rows ?? []
+          let dragInfo = nested.compactMap { row -> SidebarDragRowInfo? in
+            guard let wt = row.worktreeId else { return nil }
+            return SidebarDragRowInfo(rowId: row.id, worktreeId: wt, group: .project(project), depth: row.depth)
+          }
+          var nestedFrames: [String: CGRect] = [:]
+          var y: CGFloat = 100
+          for row in nested {
+            nestedFrames[row.id] = CGRect(x: 0, y: y, width: 240, height: 40)
+            y += 42
+          }
+          let mainRow = nested.first { $0.worktreeId == mainWt }
+          let childRow = nested.first { $0.worktreeId == childWt }
+          let projectOfNested: (String) -> String? = { _ in project }
+          let childDrag = childRow.flatMap { child in
+            SidebarDrag.drop(
+              rowId: child.id, at: CGPoint(x: 100, y: 130), rows: dragInfo, frames: nestedFrames,
+              projectOf: projectOfNested)
+          }
+          check(
+            "a dispatched child worktree nests under its parent and a nested row cannot drag to reorder",
+            childRow?.depth == 1 && mainRow?.depth == 0 && nested.map(\.worktreeId) == [mainWt, featWt, childWt]
+              && childDrag == nil,
+            "rows \(nested.map { "\($0.worktreeId ?? "nil"):\($0.depth)" }), "
+              + "child drag \(String(describing: childDrag))"
+          )
+          let belowParent = mainRow.flatMap { row in
+            SidebarDrag.drop(
+              rowId: row.id, at: CGPoint(x: 100, y: 210), rows: dragInfo, frames: nestedFrames,
+              projectOf: projectOfNested)
+          }
+          if let belowParent { store.moveWorktree(mainWt, before: belowParent.anchor) }
+          let nestedOrder = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
+          let afterRows =
+            sessions.sections(store.sidebar.groups, pinned: store.sidebar.pinned)
+            .first { $0.id == project }?.rows ?? []
+          check(
+            "dragging a row below the parent's block lands it after the parent's nested children",
+            belowParent?.anchor == nil && belowParent?.lineY == 224 && nestedOrder == [featWt, childWt, mainWt]
+              && afterRows.map(\.worktreeId) == [featWt, childWt, mainWt]
+              && afterRows.map(\.depth) == [0, 1, 0],
+            "drop \(String(describing: belowParent)), file \(nestedOrder), rows "
+              + "\(afterRows.map { "\($0.worktreeId ?? "nil"):\($0.depth)" })")
+        } else {
+          check("a dispatched child worktree nests under its parent", false, "no child session")
+        }
+        // Closing the last session of a pinned worktree drops its pin.
+        store.pinWorktree(featWt)
+        let wasPinned = store.isPinned(featWt)
+        store.remove([other])
+        let gone =
+          !store.isPinned(featWt) && !store.file.pinnedWorktrees.contains(featWt)
+          && !store.sidebar.pinned.contains { $0.worktreeId == featWt }
+        check(
+          "closing the last session of a pinned worktree drops the pin", wasPinned && gone,
+          "wasPinned \(wasPinned), pins \(store.file.pinnedWorktrees), "
+            + "rows \(store.sidebar.pinned.map(\.worktreeId))")
+      } else {
+        check(
+          "pinning and reordering rows", false,
+          "main \(String(describing: mainWt)), feat \(String(describing: featWt))")
+      }
+
       // Picking (pickSessions).
       let rows = ["a", "b", "c", "d"]
       let own = Sidebar.pick("b", range: false, rows: rows, picked: [], anchor: nil, current: "b")
@@ -253,17 +432,32 @@
       let store = WorkspaceStore(preview: shell)
       let status = StatusStore.preview(shell)
       services.showPreview(PreviewData.prStatuses)
-      for byStatus in [false, true] {
-        let tabs = SessionTabs(state: { shell }, status: status)
-        tabs.groupByStatus = byStatus
-        let name = byStatus ? "141H-status" : "141I-project"
+      // 170A: two rows pinned above the projects, out of acme-web's group (PRD v1.378).
+      var pinnedShell = shell
+      if let group = shell.groups.first {
+        pinnedShell.pinned = Array(group.rows.prefix(2))
+        pinnedShell.groups[0] = ProjectGroupState(
+          id: group.id, name: group.name, folder: group.folder, rows: Array(group.rows.dropFirst(2)))
+      }
+      let variants: [(name: String, state: ShellState, byStatus: Bool)] = [
+        ("141I-project", shell, false),
+        ("141H-status", shell, true),
+        ("170A-pinned", pinnedShell, false),
+        ("170A-pinned-status", pinnedShell, true),
+      ]
+      for variant in variants {
+        let tabs = SessionTabs(state: { variant.state }, status: status)
+        tabs.groupByStatus = variant.byStatus
         for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
           let size = NSSize(width: 264, height: 884)
-          let view = Sidebar(groups: shell.groups, columns: .constant(.all), openProject: {})
-            .environment(PaneLayout.selecting(.session("cookie")))
-            .frame(width: size.width, height: size.height)
-            .environment(Overlays()).environment(tabs).environment(status).environment(store)
-            .environment(gitButtons).environment(automation).environment(services)
+          let view = Sidebar(
+            groups: variant.state.groups, columns: .constant(.all), openProject: {},
+            pinned: variant.state.pinned
+          )
+          .environment(PaneLayout.selecting(.session("cookie")))
+          .frame(width: size.width, height: size.height)
+          .environment(Overlays()).environment(tabs).environment(status).environment(store)
+          .environment(gitButtons).environment(automation).environment(services)
           let host = NSHostingView(rootView: view)
           let window = NSWindow(
             contentRect: NSRect(origin: NSPoint(x: -4000, y: -4000), size: size), styleMask: [.borderless],
@@ -277,7 +471,7 @@
           guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
           host.cacheDisplay(in: host.bounds, to: rep)
           try? rep.representation(using: .png, properties: [:])?.write(
-            to: URL(fileURLWithPath: (dir as NSString).appendingPathComponent("\(name)-\(suffix).png")))
+            to: URL(fileURLWithPath: (dir as NSString).appendingPathComponent("\(variant.name)-\(suffix).png")))
           window.close()
         }
       }

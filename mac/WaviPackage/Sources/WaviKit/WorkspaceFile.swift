@@ -317,6 +317,10 @@ public struct WorkspaceFile: Hashable, Sendable {
   public var collapsedStatusGroups: [SessionStatus]
   /// Sessions whose collaboration group is open in the sidebar (PRD v1.243).
   public var expandedGroups: [String]
+  /// Worktrees pinned to the top of the sidebar, in pinned order (PRD v1.378).
+  public var pinnedWorktrees: [String]
+  /// The pinned group folded in the sidebar (PRD v1.378).
+  public var pinnedCollapsed: Bool
   /// The tab each worktree is on, by worktree id (PRD v1.296).
   public var worktreeTabs: JSRecord<String>
   /// Composer drafts by session id.
@@ -385,7 +389,7 @@ public struct WorkspaceFile: Hashable, Sendable {
       }, \.id)
     let projectIds = Set(projects.map(\.id))
 
-    let worktrees = dedupe(
+    let parsedWorktrees = dedupe(
       list(value["worktrees"]).compactMap { w -> PersistedWorktree? in
         guard let id = text(w["id"], 4096), let projectId = text(w["projectId"], 4096), projectIds.contains(projectId),
           let branch = text(w["branch"], 4096), let path = text(w["path"], 4096)
@@ -396,7 +400,13 @@ public struct WorkspaceFile: Hashable, Sendable {
           baseBranch: text(w["baseBranch"], 4096).flatMap { $0.isEmpty ? nil : $0 },
           archived: isMain ? nil : WorktreeArchive.sanitize(w["archived"]))
       }, \.id)
+    // The array order is the sidebar's row order (PRD v1.378); a file written after a row was dragged
+    // (`customRowOrder`) keeps its order, while an older file gets each project's main checkout moved to the front of
+    // that project's entries once, as the sidebar always drew it.
+    let worktrees =
+      value["customRowOrder"] == nil ? mainFirst(parsedWorktrees, projects: projects) : parsedWorktrees
     let worktreeIds = Set(worktrees.map(\.id))
+    let archivedWorktrees = Set(worktrees.filter { $0.archived != nil }.map(\.id))
 
     var sessions = dedupe(
       list(value["sessions"]).compactMap { s -> PersistedSession? in
@@ -513,8 +523,7 @@ public struct WorkspaceFile: Hashable, Sendable {
     let active = wantedActive.map(sessionIds.contains) ?? false
     let lastRightPanel = PersistedRightPanel.sanitize(value["lastRightPanel"])
     // Only sessions the sidebar lists can be shown: an archived worktree's are folded away (PRD F15).
-    let archived = Set(worktrees.filter { $0.archived != nil }.map(\.id))
-    let listed = Set(sessions.filter { !archived.contains($0.worktreeId) }.map(\.id))
+    let listed = Set(sessions.filter { !archivedWorktrees.contains($0.worktreeId) }.map(\.id))
     let split = SplitNode.sanitize(value["split"], keep: listed.contains)
     // The keyboard is always in one of the split's panes.
     let shown = split?.sessions ?? []
@@ -529,6 +538,17 @@ public struct WorkspaceFile: Hashable, Sendable {
     let emptied = value["activeSessionId"] == .null && !windows.isEmpty
     let activeSessionId =
       active ? wantedActive : emptied ? nil : sessions.first { !elsewhere.contains($0.id) }?.id
+
+    let worktreesWithSessions = Set(sessions.map(\.worktreeId))
+    var pinnedWorktrees: [String] = []
+    for id in value["pinnedWorktrees"]?.array ?? [] {
+      if let id = id.string, worktreeIds.contains(id), !archivedWorktrees.contains(id),
+        worktreesWithSessions.contains(id), !pinnedWorktrees.contains(id)
+      {
+        pinnedWorktrees.append(id)
+      }
+    }
+    let pinnedCollapsed = JSCheck.isTrue(value["pinnedCollapsed"])
 
     let sidebarWidth = JSCheck.finite(value["sidebarWidth"]).map(clampSidebarWidth)
     let rightPanelWidth = JSCheck.finite(value["rightPanelWidth"]).map(clampPanelWidth)
@@ -547,10 +567,34 @@ public struct WorkspaceFile: Hashable, Sendable {
       rightPanel: PersistedRightPanel.sanitize(value["rightPanel"]), rightPanelBySession: rightPanelBySession,
       lastRightPanel: lastRightPanel, rightPanelWidth: rightPanelWidth, collapsedProjectIds: collapsedProjectIds,
       sidebarGroupByStatus: value["sidebarGroupBy"] == .string("status"),
-      collapsedStatusGroups: collapsedStatusGroups, expandedGroups: expandedGroups, worktreeTabs: worktreeTabs,
+      collapsedStatusGroups: collapsedStatusGroups, expandedGroups: expandedGroups,
+      pinnedWorktrees: pinnedWorktrees, pinnedCollapsed: pinnedCollapsed, worktreeTabs: worktreeTabs,
       drafts: drafts, recentProjects: recentProjects, newSessionWorkdir: newSessionWorkdir,
       newSessionAgent: newSessionAgent, newSessionUi: newSessionUi, guiPicks: guiPicks, split: split,
       windows: windows, dispatch: dispatch, leaderSessions: leaderSessions)
+  }
+
+  /// Whether some project's main checkout is not first among that project's worktrees (PRD v1.378): written to the
+  /// file so a later load keeps the row order instead of migrating the main checkout to the front again.
+  public var customRowOrder: Bool {
+    projects.contains { project in
+      let slots = worktrees.indices.filter { worktrees[$0].projectId == project.id }
+      return slots.dropFirst().contains { worktrees[$0].isMain }
+    }
+  }
+
+  /// Each project's main checkout first among that project's worktrees, the rest keeping their order (PRD v1.378).
+  private static func mainFirst(_ worktrees: [PersistedWorktree], projects: [Project]) -> [PersistedWorktree] {
+    guard worktrees.contains(where: \.isMain) else { return worktrees }
+    var out = worktrees
+    for project in projects {
+      let slots = out.indices.filter { out[$0].projectId == project.id }
+      guard slots.count > 1 else { continue }
+      let items = slots.map { out[$0] }
+      let ordered = items.filter(\.isMain) + items.filter { !$0.isMain }
+      if ordered != items { for (slot, item) in zip(slots, ordered) { out[slot] = item } }
+    }
+    return out
   }
 
   /// A leader whose session is gone, is in another project's worktree, cannot lead (only Claude Code and Codex in a
@@ -605,6 +649,9 @@ public struct WorkspaceFile: Hashable, Sendable {
         collapsedStatusGroups.isEmpty ? nil : .strings(collapsedStatusGroups.map(\.rawValue))
       ),
       ("expandedGroups", expandedGroups.isEmpty ? nil : .strings(expandedGroups)),
+      ("pinnedWorktrees", pinnedWorktrees.isEmpty ? nil : .strings(pinnedWorktrees)),
+      ("pinnedCollapsed", pinnedCollapsed ? .bool(true) : nil),
+      ("customRowOrder", customRowOrder ? .bool(true) : nil),
       ("worktreeTabs", worktreeTabs.isEmpty ? nil : worktreeTabs.json { .string($0) }),
       ("drafts", drafts.json { .string($0) }),
       ("recentProjects", recentProjects.isEmpty ? nil : .strings(recentProjects)),

@@ -200,6 +200,8 @@ private func restoredRightPanels(_ vector: WorkspaceFileVectors.RightPanels) {
     "sidebarGroupByStatus": { $0.sidebarGroupByStatus.toggle() },
     "collapsedStatusGroups": { $0.collapsedStatusGroups.append(.exited) },
     "expandedGroups": { $0.expandedGroups.append("s-other") },
+    "pinnedWorktrees": { $0.pinnedWorktrees.append("w-other") },
+    "pinnedCollapsed": { $0.pinnedCollapsed.toggle() },
     "drafts": { $0.drafts["s-other"] = "draft" },
     "recentProjects": { $0.recentProjects.append("/other") },
     "newSessionWorkdir": { $0.newSessionWorkdir["p-other"] = .current },

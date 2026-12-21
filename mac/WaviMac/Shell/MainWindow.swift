@@ -380,7 +380,9 @@ struct MainWindow: View {
       // The width has to sit on the column's own view: set inside Sidebar it was ignored and a fresh window opened
       // with a 148 pt sidebar.
       Isolated {
-        Sidebar(groups: sidebarState.groups, columns: $columns, openProject: { opener.pick() })
+        Sidebar(
+          groups: sidebarState.groups, columns: $columns, openProject: { opener.pick() },
+          pinned: sidebarState.pinned)
       }
       .navigationSplitViewColumnWidth(min: 220, ideal: 264, max: 360)
     } detail: {
@@ -449,6 +451,10 @@ struct MainWindow: View {
   private var commands: WindowCommands {
     let onSession = selection != .overview && listed(selectedTab)
     let id = selectedTab
+    let pinTarget: String? = {
+      guard !store.isPreview, case .session(let row)? = selection else { return nil }
+      return store.worktree(of: row)?.id
+    }()
     let terminal = onSession && store.isCLI(id) && store.spawnRequest(id) != nil
     let board: () -> Void = {
       selection = selection == .overview ? (listed(id) ? .session(id) : nil) : .overview
@@ -474,7 +480,12 @@ struct MainWindow: View {
       zoom: terminal ? { TerminalZoom.step(id, $0) } : nil,
       schedules: { overlays.schedules = true },
       moveToNewWindow: onSession && !store.isPreview && windows.canOpen ? { windows.moveToNewWindow(id) } : nil,
-      openProjectInWindow: store.isPreview ? nil : { windows.pickProjectForNewWindow() })
+      openProjectInWindow: store.isPreview ? nil : { windows.pickProjectForNewWindow() },
+      pinSelected: pinTarget.map { worktree in
+        {
+          if store.isPinned(worktree) { store.unpinWorktree(worktree) } else { store.pinWorktree(worktree) }
+        }
+      }, pinnedSelected: pinTarget.map { store.isPinned($0) } ?? false)
   }
 
   /// The project ⌘K's new sessions start in: the shown session's, else the first (entries.ts `currentProject`).

@@ -78,9 +78,9 @@ final class SessionTabs {
 
   private var state: ShellState { shell() }
 
-  /// Every session in list order: the sidebar's rows, then tabs no row lists.
+  /// Every session in list order: the sidebar's rows, pinned rows first, then tabs no row lists.
   var all: [String] {
-    let rows = state.groups.flatMap { $0.rows.map(\.id) }
+    let rows = state.pinned.map(\.id) + state.groups.flatMap { $0.rows.map(\.id) }
     let extra = state.worktrees.flatMap { $0.tabs.map(\.id) }.filter { !rows.contains($0) }
     return (rows + extra).filter { !closed.contains($0) }
   }
@@ -106,35 +106,50 @@ final class SessionTabs {
   /// The overview's cards without the closed sessions.
   func open(_ tiles: [BoardTileState]) -> [BoardTileState] { tiles.filter { !closed.contains($0.id) } }
 
-  /// The sessions the sidebar shows, top to bottom.
+  /// The sessions the sidebar shows, top to bottom: the pinned group first, then the projects or status groups.
   var visible: [String] {
-    sections(state.groups).filter { !collapsed.contains($0.id) }.flatMap { $0.rows.map(\.id) }
+    sections(state.groups, pinned: state.pinned).filter { !collapsed.contains($0.id) }.flatMap { $0.rows.map(\.id) }
   }
 
-  /// The sidebar's sections: a project each, or with `groupByStatus` one per status that has sessions, in the
-  /// overview's order (sidebar/model.ts `buildStatusGroups`). By status, a row moves when its session's status changes.
-  /// By project a dispatched worktree's row goes under the row that started it and a session's members fold into one
-  /// row unless its group is open (`withChildrenNested`); by status the rows are flat and only their own subagents,
-  /// team and confirms fold under them. Given the sidebar model, by project it reads the shown tab of only the rows a
-  /// dispatch links (their titles and the members' statuses are drawn), by status every row's (its status places it).
-  func sections(_ groups: [ProjectGroupState]) -> [SidebarSection] {
+  /// The sidebar's sections: the pinned group first (hidden when empty, PRD v1.378), then a project each, or with
+  /// `groupByStatus` one per status that has sessions, in the overview's order (sidebar/model.ts `buildStatusGroups`).
+  /// Pinned rows never enter a status group. By status, a row moves when its session's status changes. By project a
+  /// dispatched worktree's row goes under the row that started it and a session's members fold into one row unless
+  /// its group is open (`withChildrenNested`); by status the rows are flat and only their own subagents, team and
+  /// confirms fold under them. Given the sidebar model, by project it reads the shown tab of only the rows a dispatch
+  /// links (their titles and the members' statuses are drawn), by status every row's (its status places it).
+  func sections(_ groups: [ProjectGroupState], pinned: [SessionRowState] = []) -> [SidebarSection] {
     let groups = open(groups)
+    let pinned = open(pinned)
     let runs = status.facts.workflows
     let lines = SessionGroups.sideItems(
       subagents: status.facts.subagents, runs: runs, teams: status.facts.teams, pending: pendingLines(),
       unread: Set(runs.keys.filter { status.live($0).glyph == .done }), folded: foldedRuns, lang: status.lang)
     let expanded = expanded?() ?? state.expandedGroups
     guard groupByStatus else {
-      return groups.map {
+      var out: [SidebarSection] = []
+      if !pinned.isEmpty {
+        out.append(SidebarSection(kind: .pinned, rows: nest(pinned, lines: lines, expanded: expanded, flat: false)))
+      }
+      out += groups.map {
         SidebarSection(kind: .project($0), rows: nest($0.rows, lines: lines, expanded: expanded, flat: false))
       }
+      return out
     }
-    let rows = groups.flatMap(\.rows).map(shownRow)
-    return SessionStatus.boardOrder.compactMap { glyph in
+    let pinnedIds = Set(pinned.map(\.id))
+    let pinnedShown = pinned.map(shownRow)
+    let rows = groups.flatMap(\.rows).map(shownRow).filter { !pinnedIds.contains($0.id) }
+    var out: [SidebarSection] = []
+    if !pinnedShown.isEmpty {
+      out.append(
+        SidebarSection(kind: .pinned, rows: nest(pinnedShown, lines: lines, expanded: expanded, flat: true)))
+    }
+    out += SessionStatus.boardOrder.compactMap { glyph in
       let these = rows.filter { status.live($0.id).glyph == glyph }
       return these.isEmpty
         ? nil : SidebarSection(kind: .status(glyph), rows: nest(these, lines: lines, expanded: expanded, flat: true))
     }
+    return out
   }
 
   /// `wavi run` starts waiting for 开始 (Figma 83B); DispatchHub's, set by the main window.
@@ -260,9 +275,10 @@ final class SessionTabs {
   }
 }
 
-/// One section of the sidebar: a project, or a status group.
+/// One section of the sidebar: the pinned group, a project, or a status group.
 struct SidebarSection: Identifiable {
   enum Kind {
+    case pinned
     case project(ProjectGroupState)
     case status(SessionStatus)
   }
@@ -273,11 +289,14 @@ struct SidebarSection: Identifiable {
   /// What `SessionTabs.collapsed` holds for it.
   var id: String {
     switch kind {
+    case .pinned: Self.pinnedId
     case .project(let group): group.id
     case .status(let glyph): Self.statusId(glyph)
     }
   }
 
+  /// The pinned group's id in `SessionTabs.collapsed` (and workspace.json's `pinnedCollapsed`).
+  static let pinnedId = "pinned"
   static func statusId(_ glyph: SessionStatus) -> String { "status:" + glyph.stored.rawValue }
 }
 

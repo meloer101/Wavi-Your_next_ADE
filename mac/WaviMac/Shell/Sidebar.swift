@@ -20,7 +20,12 @@ struct Sidebar: View {
   @Binding var columns: NavigationSplitViewVisibility
   /// 打开项目…: the folder panel, then that project.
   let openProject: () -> Void
+  /// The pinned rows, in pinned order (PRD v1.378); drawn above the projects.
+  var pinned: [SessionRowState] = []
   @FocusState private var focused: Bool
+  /// A row being dragged in the list: the drop line and the rows' frames (PRD v1.378).
+  @State private var dragModel = SidebarDragModel()
+  @State private var dragActions = SidebarDragActions()
   /// Rows picked with ⇧ / ⌘ clicks, and where the last pick was (the start of a ⇧ range).
   @State private var picked: Set<String> = []
   @State private var anchor: String?
@@ -67,7 +72,7 @@ struct Sidebar: View {
             Color.clear
               .onChange(of: panes?.selection) { _, row in
                 guard case .session(let id)? = row else { return }
-                let keys = Self.listKeys(groups)
+                let keys = Self.listKeys(groups, pinned: pinned)
                 if let key = keys[id] { scroll.scrollTo(key) }
               }
           }
@@ -90,8 +95,9 @@ struct Sidebar: View {
     #if DEBUG
       let _ = SwitchCounts.note(.sidebar)
     #endif
-    let sections = sessions.sections(groups)
-    let keys = Self.listKeys(groups)
+    let sections = sessions.sections(groups, pinned: pinned)
+    let keys = Self.listKeys(groups, pinned: pinned)
+    let actions = connect(sections)
     return List {
       OverviewItem(layout: panes, value: attention) {
         picked = []
@@ -134,8 +140,10 @@ struct Sidebar: View {
                       .padding(.leading, CGFloat(shown.depth) * SideLineRow.indent)
                   }
                   .walkFrame("row:\(shown.id)")
-                  .sessionDragSource(shown.id, layout: panes)
-                  .contextMenu { rowMenu(shown.id) }
+                  .sidebarRowDrag(shown.id, rowId: row.id, actions: actions, layout: panes)
+                  .contextMenu {
+                    rowMenu(shown.id, worktreeId: row.worktreeId ?? store.worktree(of: shown.id)?.id)
+                  }
                   if let fold = shown.fold {
                     SidebarItem(selected: false, gapAbove: 2, gapBelow: shown.after.isEmpty ? gap : 0) {
                       store.toggleGroup(owner: shown.id, tabs: shown.tabs)
@@ -173,6 +181,17 @@ struct Sidebar: View {
     .listStyle(.sidebar)
     // 138A2: 总览 at y 44 of the sidebar, 4 above where the system starts the list.
     .padding(.top, -4)
+    .overlay(alignment: .topLeading) {
+      Isolated { SidebarDropLine(model: dragModel) }
+    }
+    .background {
+      // Esc ends a drag in PaneLayout (`cancelDrag`): its line goes with it.
+      Isolated {
+        Color.clear.onChange(of: panes?.drag) { _, drag in
+          if drag == nil { dragModel.landing = nil }
+        }
+      }
+    }
     .background { SidebarPanel().ignoresSafeArea() }
     // The rows are buttons so the selection can be the grey pill; the list keeps the keyboard focus and moves it.
     .focusable()
@@ -233,8 +252,8 @@ struct Sidebar: View {
   /// stays when another of the worktree's tabs is shown, so the list redraws the row in place instead of removing it
   /// and inserting another (ROADMAP P14); the session itself for a row without a folder, or whose folder another row
   /// has too. Scrolling to a row goes by it too, from any of its tabs.
-  private static func listKeys(_ groups: [ProjectGroupState]) -> [String: String] {
-    let rows = groups.flatMap(\.rows)
+  private static func listKeys(_ groups: [ProjectGroupState], pinned: [SessionRowState] = []) -> [String: String] {
+    let rows = pinned + groups.flatMap(\.rows)
     var folders: [String: Int] = [:]
     for row in rows { if let path = row.worktreePath { folders[path, default: 0] += 1 } }
     var keys: [String: String] = [:]
@@ -299,6 +318,12 @@ struct Sidebar: View {
       picked.subtract(section.rows.flatMap { [$0.id] + $0.members.map(\.id) })
     }
     switch section.kind {
+    case .pinned:
+      SectionHeader(
+        title: String(ui: "sidebar.pinned", defaultValue: "置顶"), count: nil, expanded: expanded, toggle: toggle
+      )
+      .walkFrame("section:pinned")
+      .contextMenu { groupingMenu }
     case .project(let group):
       SectionHeader(title: group.name, count: nil, expanded: expanded, toggle: toggle) {
         projectMenu(group)
@@ -362,7 +387,7 @@ struct Sidebar: View {
   /// A row's context menu (141E; session-actions.ts `openSessionContextMenu`); on one of several picked rows, closing
   /// them all (141F, `openPickedSessionsMenu`).
   @ViewBuilder
-  private func rowMenu(_ id: String) -> some View {
+  private func rowMenu(_ id: String, worktreeId: String?) -> some View {
     // The picks only while this row is one of several: working them out reads every row's shown tab.
     let picks = picked.count > 1 && picked.contains(id) ? self.picks : []
     if picks.count > 1, picks.contains(id) {
@@ -373,6 +398,14 @@ struct Sidebar: View {
         sessions.renaming = id
       }
       .disabled(store.isPreview)
+      if let worktreeId {
+        let pinned = store.isPinned(worktreeId)
+        Button(pinned ? String(ui: "取消置顶") : String(ui: "置顶")) {
+          if pinned { store.unpinWorktree(worktreeId) } else { store.pinWorktree(worktreeId) }
+        }
+        .keyboardShortcut("p", modifiers: [.option, .command])
+        .disabled(store.isPreview)
+      }
       Button("移到新窗口") { windows?.moveToNewWindow(id) }
         .disabled(store.isPreview || windows?.canOpen != true)
       if let place = gitButtons.place(id), !place.isMain {
@@ -382,6 +415,84 @@ struct Sidebar: View {
       Divider()
       Button("关闭会话") { close([id]) }
         .keyboardShortcut("w")
+    }
+  }
+
+  // MARK: - Row drag (PRD v1.378)
+
+  /// The rows a drag can land among, in drawn order, read from the sections (none while grouped by status: there a
+  /// drag is only for the panes).
+  private func dragRows(_ sections: [SidebarSection]) -> [SidebarDragRowInfo] {
+    guard !sessions.groupByStatus else { return [] }
+    var rows: [SidebarDragRowInfo] = []
+    for section in sections where !sessions.collapsed.contains(section.id) {
+      let group: SidebarDragGroup
+      switch section.kind {
+      case .pinned: group = .pinned
+      case .project(let project): group = .project(project.id)
+      case .status: continue
+      }
+      for row in section.rows {
+        guard let worktree = row.worktreeId else { continue }
+        rows.append(SidebarDragRowInfo(rowId: row.id, worktreeId: worktree, group: group, depth: row.depth))
+      }
+    }
+    return rows
+  }
+
+  private func connect(_ sections: [SidebarSection]) -> SidebarDragActions {
+    dragModel.rows = dragRows(sections)
+    let ids = Set(dragModel.rows.map(\.rowId))
+    dragModel.frames = dragModel.frames.filter { ids.contains($0.key) }
+    let actions = dragActions
+    actions.placed = { rowId, frame in
+      dragModel.frames[rowId] = frame.width > 0 && frame.height > 0 ? frame : nil
+    }
+    actions.removed = { rowId in dragModel.frames[rowId] = nil }
+    actions.dragged = { id, rowId, location in
+      guard panes?.isCancelled(id) != true else {
+        dragModel.landing = nil
+        return
+      }
+      panes?.dragMoved(id, to: location)
+      dragModel.landing = sidebarDrop(rowId, at: location)
+    }
+    actions.dropped = { id, rowId, location in
+      dragModel.landing = nil
+      if panes?.isCancelled(id) == true {
+        panes?.dragEnded(id, at: .zero)
+        return
+      }
+      if let drop = sidebarDrop(rowId, at: location) {
+        dropRow(drop, rowId: rowId)
+        panes?.endDrag()
+        return
+      }
+      panes?.dragEnded(id, at: location)
+    }
+    return actions
+  }
+
+  private func sidebarDrop(_ rowId: String, at location: CGPoint) -> SidebarDrop? {
+    SidebarDrag.drop(
+      rowId: rowId, at: location, rows: dragModel.rows, frames: dragModel.frames,
+      projectOf: { id in store.file.worktrees.first { $0.id == id }?.projectId })
+  }
+
+  private func dropRow(_ drop: SidebarDrop, rowId: String) {
+    guard let dragged = dragModel.rows.first(where: { $0.rowId == rowId }) else { return }
+    let worktree = dragged.worktreeId
+    switch (dragged.group, drop.group) {
+    case (.pinned, .pinned):
+      store.pinWorktree(worktree, before: drop.anchor)
+    case (.pinned, .project(let project)):
+      guard store.file.worktrees.first(where: { $0.id == worktree })?.projectId == project else { return }
+      store.unpinWorktree(worktree, before: drop.anchor)
+    case (.project, .pinned):
+      store.pinWorktree(worktree, before: drop.anchor)
+    case (.project(let mine), .project(let target)):
+      guard mine == target else { return }
+      store.moveWorktree(worktree, before: drop.anchor)
     }
   }
 
@@ -481,6 +592,27 @@ struct Sidebar: View {
     guard next != current else { return }
     if case .session(let id) = next { SessionFocus.sidebarKeeps = id }
     selection = next
+  }
+}
+
+/// The 2 pt line where a dragged row would land (Figma 170D): the system accent, in the gap between two rows, in
+/// the window's global space (the list's frames are).
+private struct SidebarDropLine: View {
+  let model: SidebarDragModel
+
+  var body: some View {
+    let drop = model.landing
+    GeometryReader { proxy in
+      if let drop {
+        let origin = proxy.frame(in: .global).origin
+        Capsule()
+          .fill(Color.accentColor)
+          .frame(width: drop.lineWidth, height: 2)
+          .offset(x: drop.lineX - origin.x, y: drop.lineY - origin.y - 1)
+      }
+    }
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
   }
 }
 

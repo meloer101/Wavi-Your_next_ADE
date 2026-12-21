@@ -36,6 +36,10 @@ struct WindowCommands {
   var moveToNewWindow: (() -> Void)?
   /// ⇧⌘O: the folder panel, then that project in its own window.
   var openProjectInWindow: (() -> Void)?
+  /// ⌥⌘P: pin or unpin the selected sidebar row (PRD v1.378).
+  var pinSelected: (() -> Void)? = nil
+  /// The selected row is pinned: the menu item reads 取消置顶.
+  var pinnedSelected = false
 }
 
 extension FocusedValues {
@@ -89,6 +93,10 @@ struct WindowMenus: Commands {
       item(String(ui: "下一个需要你的会话"), commands?.nextAttention).keyboardShortcut("j")
       Divider()
       item(String(ui: "重命名会话"), commands?.rename)
+      item(
+        commands?.pinnedSelected == true ? String(ui: "取消置顶") : String(ui: "置顶"), commands?.pinSelected
+      )
+      .keyboardShortcut("p", modifiers: [.option, .command])
       item(String(ui: "Git 下一步"), commands?.gitNext).keyboardShortcut("m", modifiers: [.command, .shift])
     }
     CommandGroup(replacing: .sidebar) {
