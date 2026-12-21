@@ -120,6 +120,7 @@ struct WaviMacApp: App {
     Task {
       await terminals.connect()
       await guis.connected()
+      await terminals.attachHeld(store)
     }
     // A daemon started again after the last one died: GUI sessions' new agents run in it.
     terminals.onReconnected = { await guis.connected() }

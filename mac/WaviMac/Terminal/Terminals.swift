@@ -306,6 +306,37 @@ final class Terminals {
     headless.insert(id)
   }
 
+  /// The CLI agents the daemon kept running through the relaunch attach now with no pane, so each one's saved status
+  /// comes back (`reattached`) and its hooks reach the status from here on, not only once its session is shown; a
+  /// pane takes it over as it takes a dispatched child (`releaseHeadless`). An attach that misses (the process ended
+  /// meanwhile) spawns nothing: the session stops counting as held, and its pane starts it as any other.
+  func attachHeld(_ store: WorkspaceStore) async {
+    guard case .ready(let daemon) = phase else { return }
+    while !store.loaded { try? await Task.sleep(for: .milliseconds(100)) }
+    for info in daemon.held where info.pipe != true && info.exit == nil && held.contains(info.id) {
+      let id = info.id
+      guard case .agent = store.session(id)?.kind, let request = store.attachRequest(id) else { continue }
+      let terminal = daemon.terminal(id)
+      // A pane attached it already.
+      guard terminal.state == .idle else { continue }
+      let mirror = HeadlessScreen(cols: request.cols, rows: request.rows)
+      mirrors[id] = mirror
+      // The process keeps the size it was drawn at: the attach resizes it only to a size that differs from its screen.
+      terminal.onScreenSize = { [weak terminal] cols, rows in
+        guard cols > 0, rows > 0 else { return }
+        terminal?.resize(cols: cols, rows: rows)
+        mirror.terminal.resize(cols: cols, rows: rows)
+      }
+      terminal.onOutput = { [weak terminal] text in
+        mirror.feed(text)
+        terminal?.parsed(text.utf16.count)
+      }
+      terminal.launchFailed { [weak self] in self?.forget(id) }
+      terminal.start(request, held: true, prepared: false)
+      headless.insert(id)
+    }
+  }
+
   /// A session with no pane: its live screen and up to `scrollback` lines above it (`terminalLiveText`), and whether
   /// its program turned bracketed paste on; nil for any other session.
   func headlessScreen(_ id: String, scrollback: Int) -> (text: String, bracketedPaste: Bool)? {
