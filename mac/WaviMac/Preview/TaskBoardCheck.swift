@@ -2,7 +2,9 @@
 // `-WaviOverviewPage tasks` drives the overview's 任务 page (Figma 167B 列表 and 139P 画布, PRD F9 / v1.371) from inside
 // the app — keys sent to the window, the canvas's gestures through the calls they make — and writes what each step
 // did, then quits (0 when every check passed). The profile's workspace.json has two projects: `p1` a git repository
-// on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to `<cwd>/.fake-argv`.
+// on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to `<cwd>/.fake-argv`,
+// and `amp` (a CLI whose first message is typed into its TUI) is a fake TUI that writes its argv to `<cwd>/.fake-argv`
+// and the line it receives on Enter to `<cwd>/.fake-message`.
 // It checks: the page opens on 列表; the list's new-task row takes the keyboard and ⏎ writes a 待办 card (first line
 // the title, the rest the body, with the type and priority picked) into `<profile>/tasks.json`, starting no session;
 // the card is on 画布, which offers no way to make one (N and ⇥ make nothing; 贴一张 and 在这里贴一张 are gone from the
@@ -10,7 +12,9 @@
 // a new worktree session bound to the card while the board stays, bound before its worktree is made, with the
 // remembered effort on its argv; a leader whose bind fails is not started and leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the
 // leader message on its command line, and Esc closes it; a card in a folder that is not a git repository is not
-// dispatched and says why on the card and in 动态; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
+// dispatched and says why on the card and in 动态; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z;
+// 交给 agent… offers a CLI whose prompt is typed (Amp) and handing a card to it starts a session bound to the card
+// whose terminal receives the card's worker message.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -341,6 +345,45 @@
           && unbound?.reason == .unbound,
         "session \(lost?.id ?? "none") path \(lost?.path ?? "none") leftover \(leftover.map { "\($0)" } ?? "none"), "
           + "event \(unbound.map { "\($0.kind) \($0.reason?.rawValue ?? "")" } ?? "none")")
+      // (13) 交给 agent… with an agent whose prompt must be typed into its TUI (Amp): offered, and the card's worker
+      // message reaches its terminal, not its command line.
+      _ = await wait(seconds: 10) { store.agentsKnown }
+      let offered = TaskBoardModel.agents(store)
+      check(
+        "交给 agent… offers an installed CLI whose first message is typed into its TUI, not only ones taking it on argv",
+        offered.contains(.amp) && !AgentLaunch.promptOnCommandLine(.amp),
+        "offered \(offered.map(\.rawValue)), promptOnCommandLine \(AgentLaunch.promptOnCommandLine(.amp))")
+      let typedCard = await tasks.create(
+        TaskDraft(projectId: "p1", title: "打字型 agent 的卡", body: "把这条消息打进它的终端"))
+      let typedSessionsBefore = store.file.sessions.count
+      if let typedCard { await tasks.handOff(typedCard, agent: .amp, store: store) }
+      let typedBound = await wait(seconds: 30) { card(typedCard?.id)?.sessionId != nil }
+      let typedSessionId = card(typedCard?.id)?.sessionId
+      let typedSession = typedSessionId.flatMap(store.session)
+      let typedWorktree = typedSessionId.flatMap(store.worktree(of:))
+      let typedMessage =
+        typedCard.map {
+          TaskCardText.workerMessage(seq: $0.seq, title: $0.title, body: $0.body, attachments: $0.attachments)
+        } ?? ""
+      let typedArgvFile = "\(typedWorktree?.path ?? "/nonexistent")/.fake-argv"
+      _ = await wait(seconds: 20) { FileManager.default.fileExists(atPath: typedArgvFile) }
+      let typedArgv =
+        (try? Data(contentsOf: URL(fileURLWithPath: typedArgvFile))).flatMap {
+          try? JSONDecoder().decode([String].self, from: $0)
+        } ?? []
+      let messageFile = "\(typedWorktree?.path ?? "/nonexistent")/.fake-message"
+      let delivered = await wait(seconds: 45) { FileManager.default.fileExists(atPath: messageFile) }
+      let received = (try? String(contentsOfFile: messageFile, encoding: .utf8)) ?? ""
+      check(
+        "交给 agent… with a typed-prompt agent (Amp) starts a session bound to the card and types its worker message "
+          + "into the terminal, not the command line",
+        typedBound && typedSession?.kind == .agent(.amp) && typedWorktree?.isMain == false
+          && store.file.sessions.count == typedSessionsBefore + 1 && delivered && !typedMessage.isEmpty
+          && received == typedMessage && !typedArgv.contains(typedMessage),
+        "session \(typedSessionId ?? "none") \(typedSession?.kind.rawValue ?? ""), worktree "
+          + "\(typedWorktree?.path ?? "none"), sessions \(typedSessionsBefore) → \(store.file.sessions.count), "
+          + "delivered \(delivered), got \(received.prefix(80).debugDescription), want "
+          + "\(typedMessage.prefix(80).debugDescription), argv \(typedArgv)")
       return results
     }
 

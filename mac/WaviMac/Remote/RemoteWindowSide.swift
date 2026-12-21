@@ -309,19 +309,6 @@ final class RemoteWindowSide {
     return session
   }
 
-  /// Up to a minute for a session's agent to take input (the terminal running, its agent up).
-  private func whenReady(_ id: String) async -> Bool {
-    for _ in 0..<300 {
-      if store.session(id)?.gui == true {
-        if guis.session(id)?.running == true { return true }
-      } else if status?.state(id)?.phase == .ready {
-        return true
-      }
-      try? await Task.sleep(for: .milliseconds(200))
-    }
-    return false
-  }
-
   /// The phone shows the session, as a window would: a restored one nothing started yet starts, resuming its
   /// conversation; one the daemon still runs is reattached, never started again.
   private func open(_ id: String) async -> RemoteResult {
@@ -356,7 +343,7 @@ final class RemoteWindowSide {
     }
     if phase == nil || phase == .notStarted || phase == .starting {
       _ = await open(id)
-      guard await whenReady(id) else { return fail(.notReady) }
+      guard await input.whenReady(id, status: status) else { return fail(.notReady) }
     }
     if let reason = terminals.sendRefusal(id, session.kind) { return .failed(reason) }
     guard terminals.sendIO(id) != nil else { return fail(.notReady) }
@@ -512,24 +499,8 @@ final class RemoteWindowSide {
         session.github = task.link
       }
     }
-    if typed, let text { deliver(text, to: id) }
+    if typed, let text { input.deliver(text, to: id, status: status) }
     return .ok(.object(JSONObject([("session", .string(id))])))
-  }
-
-  /// Types a session's first message once its agent is up, for an agent whose command line cannot carry it.
-  private func deliver(_ text: String, to id: String) {
-    Task { [weak self] in
-      guard let self else { return }
-      guard await self.whenReady(id) else {
-        print("[remote] the task did not reach the agent: the agent didn't start within a minute")
-        return
-      }
-      do {
-        try await self.input.submit(id, text)
-      } catch {
-        print("[remote] the task did not reach the agent: \(error)")
-      }
-    }
   }
 
   /// 让 <agent> 审阅改动 (PRD F13): a new session of `agent` in the session's worktree (the project's main checkout for
@@ -552,7 +523,7 @@ final class RemoteWindowSide {
       let made = create(
         NewSessionRequest(project: project.id, plan: plan, agent: .agent(agent), ui: ui, task: nil), launch)
     else { return fail(.createFailed) }
-    if typed { deliver(text, to: made) }
+    if typed { input.deliver(text, to: made, status: status) }
     return .ok(.object(JSONObject([("session", .string(made))])))
   }
 
