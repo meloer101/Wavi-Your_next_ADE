@@ -232,7 +232,7 @@ struct TaskCanvas: View {
     ) {
       TaskAgentPicker(
         title: Text("把 #\(Int(card.task.seq)) 派给主理人"), action: Text("派发"), choice: model.agentPick, agents: leaders,
-          models: models
+        models: models
       ) { agent, options in
         model.redispatch = nil
         dispatch(card.task, agent, options)

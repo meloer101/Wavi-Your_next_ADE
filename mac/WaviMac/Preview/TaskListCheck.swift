@@ -89,7 +89,9 @@
       defer { TaskBoardModel.modelsOverride = nil }
 
       // (1) The status item.
-      _ = await wait(seconds: 10) { store.loaded && tasks.loaded && tasks.projects.count == 2 && TaskMenuBar.shared != nil }
+      _ = await wait(seconds: 10) {
+        store.loaded && tasks.loaded && tasks.projects.count == 2 && TaskMenuBar.shared != nil
+      }
       let item = TaskMenuBar.shared?.item
       check(
         "the menu bar has Wavi's 任务 status item (checklist)",

@@ -161,7 +161,8 @@ extension TaskBoardModel {
   enum CardRole { case leader, worker }
 
   /// 交给 agent… (PRD v1.371): the card's worker, bound to the card the same way as its leader.
-  func handOff(_ card: TaskCard, agent: CliAgent, options: LeaderOptions = LeaderOptions(), store: WorkspaceStore) async {
+  func handOff(_ card: TaskCard, agent: CliAgent, options: LeaderOptions = LeaderOptions(), store: WorkspaceStore) async
+  {
     await dispatchLeader(card, agent: agent, options: options, role: .worker, store: store)
   }
 

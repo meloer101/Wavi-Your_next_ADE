@@ -22,7 +22,8 @@ public enum TaskKind: String, CaseIterable, Hashable, Sendable {
 /// How soon a card should be done (PRD v1.371): 1 urgent … 4 low, as Linear numbers them; absent in the file (0) is none.
 /// The task list takes the todo cards in this order, none last.
 public enum TaskPriority: Int, CaseIterable, Hashable, Sendable, Comparable {
-  case urgent = 1, high, medium, low
+  case urgent = 1
+  case high, medium, low
 
   /// A whole number 1…4, else nil (none, or a value the file should not hold).
   public static func parse(_ raw: OrderedJSON?) -> TaskPriority? {
