@@ -163,7 +163,7 @@ public enum RemoteWindowCommand: Hashable, Sendable {
 /// The phone request handler's answers that are not data.
 public enum RemoteHandlerText: Hashable, Sendable {
   case noWindow, slow, noSession, photoNotSaved, handled, answered, terminalOnly, noOption, noProject, notRepo, noBase
-  case noSchedule, scheduleNotSaved, settingNotSaved, instructionChanged, fileNotSaved, folderUnreadable
+  case noSchedule, scheduleNotSaved, settingNotSaved, instructionChanged, fileNotSaved, folderUnreadable, fileUnreadable
 
   public func text(_ lang: Lang) -> String {
     switch self {
@@ -184,6 +184,7 @@ public enum RemoteHandlerText: Hashable, Sendable {
     case .instructionChanged: localized("这份文件在 Mac 上改过了，重新打开再改", lang)
     case .fileNotSaved: localized("没能写入这个文件", lang)
     case .folderUnreadable: localized("读不到这个文件夹", lang)
+    case .fileUnreadable: localized("读不到这个文件", lang)
     }
   }
 }
