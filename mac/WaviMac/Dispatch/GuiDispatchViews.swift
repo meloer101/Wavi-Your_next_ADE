@@ -277,7 +277,9 @@ private struct DispatchLines: View {
           context.stroke(bendPath, with: .color(childLook.color), style: childLook.style)
           if child.state == .working {
             context.fill(
-              Path(ellipseIn: CGRect(x: x - 2.5, y: box.maxY + 16.5, width: 5, height: 5)), with: .color(childLook.dot))
+              // Halfway down the vertical run, wherever the rows put it.
+              Path(ellipseIn: CGRect(x: x - 2.5, y: (box.maxY + y - 12) / 2 - 2.5, width: 5, height: 5)),
+              with: .color(childLook.dot))
           }
         }
       }
