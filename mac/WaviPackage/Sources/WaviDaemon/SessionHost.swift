@@ -308,63 +308,84 @@ final class SessionHost {
         return TerminalCheckpoint(
           id: id, pid: Int32(session.pid), fd: -1, cols: last?.screen.cols ?? 80, rows: last?.screen.rows ?? 24,
           cwd: "", agent: session.agent, seq: last?.seq ?? session.seq, tail: "", exit: exit,
-          lastScreen: last?.screen)
+          lastScreen: last?.screen, pendingInput: Data(), decoderCarry: Data())
       }
       guard let proc = session.proc else { return nil }
       return TerminalCheckpoint(
         id: id, pid: Int32(session.pid), fd: proc.fileDescriptor, cols: proc.sizeCols, rows: proc.sizeRows,
         cwd: proc.workingDirectory, agent: session.agent, seq: session.seq, tail: session.outputTail, exit: nil,
-        lastScreen: nil)
+        lastScreen: nil, pendingInput: proc.pendingInput, decoderCarry: proc.decoderCarry)
     }
   }
 
   /// Everything a live upgrade's checkpoint needs from the pipe sessions.
   func snapshotPipes() -> [PipeCheckpoint] { pipes.snapshot() }
 
+  /// Tries to write every session's queued input now (a live upgrade is about to exec); what cannot be written stays
+  /// queued and goes into the checkpoint.
+  func flushOutgoingForUpgrade(timeoutMs: Int = 200) {
+    for session in sessions.values { session.proc?.flushForUpgrade(timeoutMs: timeoutMs) }
+    pipes.flushOutgoingForUpgrade(timeoutMs: timeoutMs)
+  }
+
   /// Rebuilds every session around the descriptors the previous daemon process left open (the live upgrade's
   /// `--resume`): PTY processes are still our children, pipe processes keep their descriptors, and each screen is
-  /// replayed from its output tail.
-  func restore(terminals: [TerminalCheckpoint], pipes checkpoints: [PipeCheckpoint]) throws {
+  /// replayed from its output tail. A session that cannot be rebuilt is closed and reported lost; the others go on.
+  func restore(terminals: [TerminalCheckpoint], pipes checkpoints: [PipeCheckpoint]) {
     for checkpoint in terminals {
-      if let exit = checkpoint.exit {
-        let session = PtySession(
-          pid: Int(checkpoint.pid), proc: nil, agent: checkpoint.agent, mirror: nil, attached: false)
-        session.seq = checkpoint.seq
-        session.exit = exit
-        session.last = checkpoint.lastScreen.map { (seq: checkpoint.seq, screen: $0) }
-        sessions[checkpoint.id] = session
-        order.append(checkpoint.id)
-        continue
+      do {
+        try restoreTerminal(checkpoint)
+      } catch {
+        if checkpoint.fd >= 0 { close(checkpoint.fd) }
+        log("could not resume terminal \(checkpoint.id): \(error)")
       }
-      guard let mirror = HeadlessMirror(cols: checkpoint.cols, rows: checkpoint.rows) else {
-        throw UpgradeError.invalid("could not make the screen for terminal \(checkpoint.id)")
-      }
-      if !checkpoint.tail.isEmpty {
-        mirror.write(checkpoint.tail, utf16Count: checkpoint.tail.utf16.count)
-      }
-      mirror.restorePosition(checkpoint.seq)
-      let proc = PtyProcess(
-        adopting: checkpoint.pid, master: checkpoint.fd, cwd: checkpoint.cwd, cols: checkpoint.cols,
-        rows: checkpoint.rows)
+    }
+    pipes.restore(checkpoints)
+  }
+
+  private func restoreTerminal(_ checkpoint: TerminalCheckpoint) throws {
+    if let exit = checkpoint.exit {
       let session = PtySession(
-        pid: Int(checkpoint.pid), proc: proc, agent: checkpoint.agent, mirror: mirror, attached: false)
+        pid: Int(checkpoint.pid), proc: nil, agent: checkpoint.agent, mirror: nil, attached: false)
       session.seq = checkpoint.seq
-      session.appendTail(checkpoint.tail)
-      if !checkpoint.tail.isEmpty { _ = session.tail.feed(checkpoint.tail) }
+      session.exit = exit
+      session.last = checkpoint.lastScreen.map { (seq: checkpoint.seq, screen: $0) }
       sessions[checkpoint.id] = session
       order.append(checkpoint.id)
-      wire(checkpoint.id, session, proc)
-      proc.resumeReaping()
-      // Nudge the window size and put it back: the signal makes a full-screen program redraw for the size it has, and
-      // the mirror already replays its output tail at that size.
-      if checkpoint.rows > 1 {
-        proc.resize(cols: checkpoint.cols, rows: checkpoint.rows - 1)
-      } else if checkpoint.cols > 1 {
-        proc.resize(cols: checkpoint.cols - 1, rows: checkpoint.rows)
-      }
-      proc.resize(cols: checkpoint.cols, rows: checkpoint.rows)
+      return
     }
-    try pipes.restore(checkpoints)
+    guard checkpoint.fd >= 0, fcntl(checkpoint.fd, F_GETFD) >= 0 else {
+      throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EBADF)
+    }
+    guard let mirror = HeadlessMirror(cols: checkpoint.cols, rows: checkpoint.rows) else {
+      throw UpgradeError.invalid("could not make the screen for terminal \(checkpoint.id)")
+    }
+    if !checkpoint.tail.isEmpty {
+      mirror.write(checkpoint.tail, utf16Count: checkpoint.tail.utf16.count)
+    }
+    mirror.restorePosition(checkpoint.seq)
+    let proc = PtyProcess(
+      adopting: checkpoint.pid, master: checkpoint.fd, cwd: checkpoint.cwd, cols: checkpoint.cols,
+      rows: checkpoint.rows)
+    let session = PtySession(
+      pid: Int(checkpoint.pid), proc: proc, agent: checkpoint.agent, mirror: mirror, attached: false)
+    session.seq = checkpoint.seq
+    session.appendTail(checkpoint.tail)
+    if !checkpoint.tail.isEmpty { _ = session.tail.feed(checkpoint.tail) }
+    sessions[checkpoint.id] = session
+    order.append(checkpoint.id)
+    wire(checkpoint.id, session, proc)
+    if !checkpoint.decoderCarry.isEmpty { proc.restoreDecoderCarry(checkpoint.decoderCarry) }
+    if !checkpoint.pendingInput.isEmpty { proc.writePending(checkpoint.pendingInput) }
+    proc.resumeReaping()
+    // Nudge the window size and put it back: the signal makes a full-screen program redraw for the size it has, and
+    // the mirror already replays its output tail at that size.
+    if checkpoint.rows > 1 {
+      proc.resize(cols: checkpoint.cols, rows: checkpoint.rows - 1)
+    } else if checkpoint.cols > 1 {
+      proc.resize(cols: checkpoint.cols - 1, rows: checkpoint.rows)
+    }
+    proc.resize(cols: checkpoint.cols, rows: checkpoint.rows)
   }
 
   /// The session's screen and its stream position: from its mirror, or the last screen kept after it exited.

@@ -481,7 +481,6 @@ func reconnectAfterUpgrade(
   _ daemon: RunningDaemon, timeout: Double = 8
 ) throws -> (client: Client, welcome: DaemonWelcome) {
   let deadline = Date().addingTimeInterval(timeout)
-  var last = "no attempt"
   while Date() < deadline {
     do {
       let client = try Client(path: daemon.socketPath)
@@ -489,9 +488,8 @@ func reconnectAfterUpgrade(
       if case .welcome(let welcome) = try client.next(timeout: 1.5, { if case .welcome = $0 { true } else { false } }) {
         return (client, welcome)
       }
-      last = "no welcome"
     } catch {
-      last = "\(error)"
+      // Retry until the deadline; the socket briefly refuses connections while the daemon execve()s.
     }
     usleep(50_000)
   }
@@ -593,6 +591,7 @@ private func waitForData(_ client: Client, id: String, containing text: String, 
   let (next, resumed) = try reconnectAfterUpgrade(daemon)
   #expect(resumed.pid == Int(pid))
   #expect(daemon.process.isRunning)
+  #expect(!FileManager.default.fileExists(atPath: daemon.dir + "/" + liveUpgradeCheckpointFile))
   #expect(resumed.features == ["upgrade"])
   #expect(resumed.sessions.first { $0.id == "counter" }?.pid == counterPid)
   #expect(
@@ -638,6 +637,31 @@ private func waitForData(_ client: Client, id: String, containing text: String, 
   try next.request(.pipeWrite(id: "gui", line: "after"))
   #expect(
     try next.event { if case .pipeLine("gui", let line, _) = $0 { line == "got:after" } else { false } } != nil)
+
+  // A session started after the resume sees no daemon descriptors (only stdio and the listing's own directory fd).
+  try next.request(
+    spawn(
+      "fdleak",
+      #"/usr/bin/python3 -c 'import os; print("FDS:" + " ".join(sorted(os.listdir("/dev/fd"))) + ":END")'"#))
+  _ = try next.event { if case .spawned("fdleak", _) = $0 { true } else { false } }
+  var fdText = ""
+  let fdDeadline = Date().addingTimeInterval(8)
+  while !fdText.contains(":END"), Date() < fdDeadline {
+    if case .data("fdleak", let data, _) = try next.event(
+      timeout: 2,
+      {
+        if case .data("fdleak", _, _) = $0 { true } else { false }
+      })
+    {
+      fdText += data
+    }
+  }
+  let start = try #require(fdText.range(of: "FDS:"))
+  let end = try #require(fdText.range(of: ":END"))
+  let body = fdText[start.upperBound..<end.lowerBound]
+  let fds = body.matches(of: /[0-9]+/).compactMap { Int($0.output) }
+  #expect(fds.contains(0) && fds.contains(1) && fds.contains(2))
+  #expect(fds.allSatisfy { $0 <= 3 }, "leaked descriptors: \(fds)")
 
   // The hook socket came across the exec: a hook posted after the upgrade is relayed to the app.
   let hooks = try #require(resumed.hooks)
@@ -733,4 +757,143 @@ private func waitForData(_ client: Client, id: String, containing text: String, 
   let encoded = try Wire.frame(DaemonMessage.welcome(welcome))
   let object = try #require(try JSONSerialization.jsonObject(with: encoded.dropLast()) as? [String: Any])
   #expect(object["features"] == nil)
+}
+
+@Test func liveUpgradeDeliversQueuedInput() throws {
+  let daemon = try RunningDaemon()
+  let link = try upgradePath(to: realDaemonExecutable())
+  defer { try? FileManager.default.removeItem(atPath: link.root) }
+  let client = try daemon.connect()
+  _ = try welcome(client)
+
+  // A PTY child that sleeps while 16 KB of complete lines pile up in the terminal's input queue (which fills at
+  // ~1 KB), so most of the daemon's outgoing buffer is still queued when the upgrade starts.
+  try client.request(spawn("ptyInput", "echo ready; sleep 1.5; cat"))
+  guard case .spawned("ptyInput", _) = try client.event({ if case .spawned = $0 { true } else { false } })
+  else {
+    Issue.record("pty input session did not spawn")
+    return
+  }
+  #expect(try waitForData(client, id: "ptyInput", containing: "ready"))
+
+  // A GUI pipe child that sleeps while a 100 KB stdin line exceeds the 64 KB pipe buffer, so part of it stays in
+  // the daemon's outgoing queue too.
+  try client.request(
+    pipeScript(
+      "pipeInput", "sleep 1.5; while IFS= read -r line; do echo \"got:$line\"; done", home: daemon.profile))
+  guard case .pipeSpawned("pipeInput", _) = try client.event({ if case .pipeSpawned = $0 { true } else { false } })
+  else {
+    Issue.record("pipe input session did not spawn")
+    return
+  }
+
+  let lines = String(repeating: String(repeating: "x", count: 80) + "\n", count: 200)
+  try client.request(.write(id: "ptyInput", data: lines + "PTY-INPUT-END\n"))
+  let pipeLine = String(repeating: "p", count: 100_000) + "PIPE-INPUT-END"
+  try client.request(.pipeWrite(id: "pipeInput", line: pipeLine))
+  try client.send(.upgrade(path: link.path))
+
+  let (next, resumed) = try reconnectAfterUpgrade(daemon)
+  #expect(resumed.sessions.contains { $0.id == "ptyInput" })
+  #expect(resumed.sessions.contains { $0.id == "pipeInput" })
+  _ = try #require(try attached(next, "ptyInput"))
+  #expect(try waitForData(next, id: "ptyInput", containing: "PTY-INPUT-END", timeout: 10))
+
+  try next.request(.pipeAttach(id: "pipeInput"))
+  guard case .pipeAttached(let attachedPipe) = try next.event({ if case .pipeAttached = $0 { true } else { false } })
+  else {
+    Issue.record("pipe input session did not attach")
+    return
+  }
+  #expect(attachedPipe.pid > 0)
+  var gotPipeMarker = false
+  let deadline = Date().addingTimeInterval(10)
+  while !gotPipeMarker, Date() < deadline {
+    if case .pipeLine("pipeInput", let line, _) = try next.event(
+      timeout: 2,
+      {
+        if case .pipeLine("pipeInput", _, _) = $0 { true } else { false }
+      })
+    {
+      gotPipeMarker = line.contains("PIPE-INPUT-END")
+    }
+  }
+  #expect(gotPipeMarker)
+
+  try next.send(.shutdown(killSessions: true))
+  daemon.process.waitUntilExit()
+}
+
+@Test func liveUpgradeRestoresOtherSessionsWhenOneFdIsBogus() throws {
+  let daemon = try RunningDaemon()
+  let real = realDaemonExecutable()
+  let root = FileManager.default.temporaryDirectory.appending(path: "wavi-upgrade-wrap-\(UUID().uuidString.prefix(8))")
+  defer { try? FileManager.default.removeItem(atPath: root.path) }
+  let binDir = root.appending(path: "Wrap.app/Contents/MacOS")
+  try FileManager.default.createDirectory(atPath: binDir.path, withIntermediateDirectories: true)
+  let wrapper = binDir.appending(path: "WaviDaemon").path
+  let quotedReal = "'" + real.replacingOccurrences(of: "'", with: "'\\''") + "'"
+  let script = """
+    #!/bin/sh
+    REAL=\(quotedReal)
+    if [ "$1" = "--check-checkpoint" ]; then
+      /usr/bin/env python3 - "$2" <<'PY'
+    import json, sys
+    path = sys.argv[1]
+    with open(path) as f:
+      data = json.load(f)
+    for t in data.get("terminals", []):
+      if t.get("exit") is None and int(t.get("fd", -1)) >= 0:
+        t["fd"] = 98765
+        break
+    with open(path, "w") as f:
+      json.dump(data, f)
+    PY
+      exec "$REAL" "$@"
+    fi
+    exec "$REAL" "$@"
+    """
+  try Data(script.utf8).write(to: URL(fileURLWithPath: wrapper))
+  try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: wrapper)
+
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  try client.request(spawn("bad", "exec sleep 5"))
+  guard case .spawned("bad", let badPid) = try client.event({ if case .spawned = $0 { true } else { false } })
+  else {
+    Issue.record("bad session did not spawn")
+    return
+  }
+  try client.request(spawn("good", #"i=0; while :; do i=$((i+1)); echo "good$i"; sleep 0.1; done"#))
+  guard case .spawned("good", let goodPid) = try client.event({ if case .spawned = $0 { true } else { false } })
+  else {
+    Issue.record("good session did not spawn")
+    return
+  }
+  #expect(try waitForData(client, id: "good", containing: "good"))
+  let pid = daemon.process.processIdentifier
+  try client.send(.upgrade(path: wrapper))
+
+  let (next, resumed) = try reconnectAfterUpgrade(daemon)
+  #expect(resumed.pid == Int(pid))
+  #expect(resumed.sessions.contains { $0.id == "good" && $0.pid == goodPid })
+  #expect(!resumed.sessions.contains { $0.id == "bad" })
+  let snapshot = try #require(try attached(next, "good"))
+  #expect(snapshot.screen.data.contains("good"))
+  #expect(try waitForData(next, id: "good", containing: "good"))
+
+  kill(pid_t(badPid), SIGKILL)
+  try next.send(.shutdown(killSessions: true))
+  daemon.process.waitUntilExit()
+}
+
+@Test func normalStartRemovesAStaleUpgradeCheckpoint() throws {
+  let daemon = try RunningDaemon(setup: { dir in
+    try Data("stale".utf8).write(to: URL(fileURLWithPath: dir + "/" + liveUpgradeCheckpointFile))
+  })
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  #expect(!FileManager.default.fileExists(atPath: daemon.dir + "/" + liveUpgradeCheckpointFile))
+  try client.send(.shutdown(killSessions: true))
+  daemon.process.waitUntilExit()
 }

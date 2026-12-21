@@ -74,6 +74,8 @@ final class PipeSession {
   var exit: HostPipeExit?
   /// Requests a response was written for, oldest first.
   private(set) var answered: [String] = []
+  /// Requests whose answer line is queued in the process's stdin buffer, not written yet.
+  var pendingAnswered: [String] = []
   /// The unfinished stdout line, and the characters dropped from an over-long one.
   var carry = ""
   var carryChars = 0
@@ -110,8 +112,8 @@ final class PipeSession {
   /// Puts a checkpoint's session state back (the live upgrade's `--resume`).
   func restore(
     lines saved: [String], truncated savedTruncated: Bool, seq savedSeq: Int, stderr savedStderr: String,
-    exit savedExit: HostPipeExit?, answered savedAnswered: [String], carry savedCarry: String,
-    carryChars savedCarryChars: Int, skipped savedSkipped: Int
+    exit savedExit: HostPipeExit?, answered savedAnswered: [String], pendingAnswered savedPendingAnswered: [String],
+    carry savedCarry: String, carryChars savedCarryChars: Int, skipped savedSkipped: Int
   ) {
     lines = saved
     head = 0
@@ -121,6 +123,7 @@ final class PipeSession {
     stderr = savedStderr
     exit = savedExit
     answered = savedAnswered
+    pendingAnswered = savedPendingAnswered
     carry = savedCarry
     carryChars = savedCarryChars
     skipped = savedSkipped
@@ -242,8 +245,31 @@ final class PipeHost {
     guard let session = sessions[id], let process = session.process, session.exit == nil,
       !line.utf8.contains(0x0A)
     else { return }
-    process.write(Data((line + "\n").utf8))
-    if let answered = answeredRequestId(line) { session.noteAnswered(answered) }
+    let answered = answeredRequestId(line)
+    if let answered { session.pendingAnswered.append(answered) }
+    process.write(Data((line + "\n").utf8)) { [weak self, weak session, answered] in
+      guard let self, let session, let answered else { return }
+      self.markAnswered(session, answered)
+    }
+  }
+
+  /// Marks a queued answer as written once its bytes have reached the child's stdin.
+  private func markAnswered(_ session: PipeSession, _ id: String) {
+    if let index = session.pendingAnswered.firstIndex(of: id) { session.pendingAnswered.remove(at: index) }
+    session.noteAnswered(id)
+  }
+
+  private func markAnswered(_ session: PipeSession, ids: [String]) {
+    for id in ids {
+      if let index = session.pendingAnswered.firstIndex(of: id) { session.pendingAnswered.remove(at: index) }
+      session.noteAnswered(id)
+    }
+  }
+
+  /// Tries to write each process's queued stdin now (a live upgrade is about to exec); what cannot be written stays
+  /// queued and goes into the checkpoint.
+  func flushOutgoingForUpgrade(timeoutMs: Int = 200) {
+    for session in all { session.process?.flushForUpgrade(timeoutMs: timeoutMs) }
   }
 
   func current(_ id: String) -> PipeSession? { sessions[id] }
@@ -280,36 +306,63 @@ final class PipeHost {
         stdoutFd: process?.outputDescriptor ?? -1, stderrFd: process?.errorDescriptor ?? -1,
         inputClosed: stdinFd < 0, inputEnded: process?.inputEnded ?? false, lines: session.keptLines,
         truncated: session.truncated, seq: session.seq, stderr: session.stderr, exit: session.exit,
-        answered: session.answered, carry: session.carry, carryChars: session.carryChars, skipped: session.skipped)
+        answered: session.answered, carry: session.carry, carryChars: session.carryChars, skipped: session.skipped,
+        pendingInput: process?.pendingInput ?? Data(), stdoutCarry: process?.stdoutDecoderCarry ?? Data(),
+        stderrCarry: process?.stderrDecoderCarry ?? Data(), pendingAnswered: session.pendingAnswered)
     }
   }
 
-  /// Rebuilds the pipe sessions around the descriptors the previous daemon process left open.
-  func restore(_ checkpoints: [PipeCheckpoint]) throws {
+  /// Rebuilds each pipe session around the descriptors the previous daemon process left open; one that cannot be
+  /// rebuilt is closed and reported lost while the others go on.
+  func restore(_ checkpoints: [PipeCheckpoint]) {
     for checkpoint in checkpoints {
-      if let exit = checkpoint.exit {
-        let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: nil)
-        session.restore(
-          lines: checkpoint.lines, truncated: checkpoint.truncated, seq: checkpoint.seq, stderr: checkpoint.stderr,
-          exit: exit, answered: checkpoint.answered, carry: checkpoint.carry, carryChars: checkpoint.carryChars,
-          skipped: checkpoint.skipped)
-        sessions[checkpoint.id] = session
-        order.append(checkpoint.id)
-        continue
+      do {
+        try restoreOne(checkpoint)
+      } catch {
+        for fd in [checkpoint.stdinFd, checkpoint.stdoutFd, checkpoint.stderrFd] where fd >= 0 {
+          close(fd)
+        }
+        log("could not resume pipe session \(checkpoint.id): \(error)")
       }
-      let process = try PipeProcess(
-        adopting: checkpoint.pid, stdinFd: checkpoint.stdinFd, stdoutFd: checkpoint.stdoutFd,
-        stderrFd: checkpoint.stderrFd, inputClosed: checkpoint.inputClosed, endingInput: checkpoint.inputEnded)
-      let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: process)
+    }
+  }
+
+  private func restoreOne(_ checkpoint: PipeCheckpoint) throws {
+    if let exit = checkpoint.exit {
+      let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: nil)
       session.restore(
         lines: checkpoint.lines, truncated: checkpoint.truncated, seq: checkpoint.seq, stderr: checkpoint.stderr,
-        exit: nil, answered: checkpoint.answered, carry: checkpoint.carry, carryChars: checkpoint.carryChars,
-        skipped: checkpoint.skipped)
+        exit: exit, answered: checkpoint.answered, pendingAnswered: checkpoint.pendingAnswered,
+        carry: checkpoint.carry, carryChars: checkpoint.carryChars, skipped: checkpoint.skipped)
       sessions[checkpoint.id] = session
       order.append(checkpoint.id)
-      wire(process, session)
-      process.resumeReaping()
+      return
     }
+    for fd in [checkpoint.stdinFd, checkpoint.stdoutFd, checkpoint.stderrFd] where fd >= 0 {
+      guard fcntl(fd, F_GETFD) >= 0 else {
+        throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EBADF)
+      }
+    }
+    let process = PipeProcess(
+      adopting: checkpoint.pid, stdinFd: checkpoint.stdinFd, stdoutFd: checkpoint.stdoutFd,
+      stderrFd: checkpoint.stderrFd, inputClosed: checkpoint.inputClosed, endingInput: checkpoint.inputEnded)
+    let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: process)
+    session.restore(
+      lines: checkpoint.lines, truncated: checkpoint.truncated, seq: checkpoint.seq, stderr: checkpoint.stderr,
+      exit: nil, answered: checkpoint.answered, pendingAnswered: checkpoint.pendingAnswered,
+      carry: checkpoint.carry, carryChars: checkpoint.carryChars, skipped: checkpoint.skipped)
+    sessions[checkpoint.id] = session
+    order.append(checkpoint.id)
+    wire(process, session)
+    process.restoreDecoderCarry(stdout: checkpoint.stdoutCarry, stderr: checkpoint.stderrCarry)
+    if !checkpoint.pendingInput.isEmpty {
+      let pending = session.pendingAnswered
+      process.writePending(checkpoint.pendingInput) { [weak self, weak session] in
+        guard let self, let session else { return }
+        self.markAnswered(session, ids: pending)
+      }
+    }
+    process.resumeReaping()
   }
 }
 
@@ -384,6 +437,11 @@ final class PipeSessions {
 
   var liveCount: Int { host.liveCount }
 
+  /// Tries to write every pipe process's queued stdin now (a live upgrade is about to exec).
+  func flushOutgoingForUpgrade(timeoutMs: Int = 200) {
+    host.flushOutgoingForUpgrade(timeoutMs: timeoutMs)
+  }
+
   /// Everything a live upgrade's checkpoint needs from the pipe sessions, with their agents.
   func snapshot() -> [PipeCheckpoint] {
     host.snapshot().map { checkpoint in
@@ -394,12 +452,13 @@ final class PipeSessions {
   }
 
   /// Rebuilds the pipe sessions and their records after an in-place upgrade (all detached until the app reattaches).
-  func restore(_ checkpoints: [PipeCheckpoint]) throws {
+  func restore(_ checkpoints: [PipeCheckpoint]) {
     records = [:]
     for checkpoint in checkpoints {
       records[checkpoint.id] = Record(attached: false, agent: checkpoint.agent)
     }
-    try host.restore(checkpoints)
+    host.restore(checkpoints)
+    records = records.filter { host.has($0.key) }
   }
 
   /// The client went away: every session keeps running, its lines kept for the next attach.

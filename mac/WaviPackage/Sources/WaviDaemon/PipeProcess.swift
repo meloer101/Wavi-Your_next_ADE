@@ -14,7 +14,11 @@ final class PipeProcess {
   private let stdinSource: DispatchSourceWrite?
   private let exitSource: DispatchSourceProcess
   private var outputs: [PipeOutput] = []
-  private var outgoing: [Data] = []
+  private struct PendingWrite {
+    var data: Data
+    var onWritten: (() -> Void)?
+  }
+  private var outgoing: [PendingWrite] = []
   private var writing = false
   private var inputClosed = false
   private var endingInput = false
@@ -178,11 +182,82 @@ final class PipeProcess {
   var exited: Bool { status != nil }
 
   /// Bytes to the child's stdin; what the pipe cannot take now waits in order. A write after the process ended is
-  /// dropped (Node swallows the stream's error).
-  func write(_ data: Data) {
+  /// dropped (Node swallows the stream's error). `onWritten` runs once the bytes are all in the pipe.
+  func write(_ data: Data, onWritten: (() -> Void)? = nil) {
     guard !inputClosed, !endingInput else { return }
-    outgoing.append(data)
+    outgoing.append(PendingWrite(data: data, onWritten: onWritten))
     flush()
+  }
+
+  /// Tries for up to `timeoutMs` to write what is still queued to stdin (a live upgrade is about to exec). What
+  /// remains stays in `outgoing` and goes into the checkpoint for the new process to write first.
+  func flushForUpgrade(timeoutMs: Int = 200) {
+    guard !inputClosed, !outgoing.isEmpty else { return }
+    let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(max(0, timeoutMs)) * 1_000_000
+    while let first = outgoing.first {
+      let n = first.data.withUnsafeBytes { Darwin.write(stdinFd, $0.baseAddress, $0.count) }
+      if n > 0 {
+        if n == first.data.count {
+          let done = outgoing.removeFirst()
+          done.onWritten?()
+        } else {
+          outgoing[0].data = Data(first.data.dropFirst(n))
+        }
+        continue
+      }
+      if n < 0 && errno == EINTR { continue }
+      if n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) {
+        let now = DispatchTime.now().uptimeNanoseconds
+        guard now < deadline else { break }
+        let left = Int32(min(50, max(1, (deadline - now) / 1_000_000)))
+        var pfd = pollfd(fd: stdinFd, events: Int16(POLLOUT), revents: 0)
+        _ = poll(&pfd, 1, left)
+        continue
+      }
+      // EPIPE: the child closed its stdin; queued input can no longer be delivered.
+      outgoing.removeAll()
+      closeInput()
+      return
+    }
+    if outgoing.isEmpty && endingInput {
+      closeInput()
+      return
+    }
+    let wantsWrite = !outgoing.isEmpty
+    if wantsWrite != writing {
+      writing = wantsWrite
+      if let stdinSource {
+        if wantsWrite { stdinSource.resume() } else { stdinSource.suspend() }
+      }
+    }
+  }
+
+  /// Input still queued for the child, for the live upgrade's checkpoint.
+  var pendingInput: Data { outgoing.reduce(into: Data()) { $0.append($1.data) } }
+
+  /// Queues input a previous daemon process accepted but did not write, and writes it before anything else.
+  func writePending(_ data: Data, onWritten: @escaping () -> Void) {
+    guard !inputClosed, !data.isEmpty else { return }
+    outgoing.insert(PendingWrite(data: data, onWritten: onWritten), at: 0)
+    flush()
+  }
+
+  /// Incomplete UTF-8 bytes left in the stdout/stderr decoders, for the live upgrade's checkpoint.
+  var stdoutDecoderCarry: Data {
+    outputs.first { $0.descriptor == stdoutFd }?.decoderCarry ?? Data()
+  }
+  var stderrDecoderCarry: Data {
+    outputs.first { $0.descriptor == stderrFd }?.decoderCarry ?? Data()
+  }
+
+  func restoreDecoderCarry(stdout: Data, stderr: Data) {
+    for output in outputs {
+      if output.descriptor == stdoutFd, !stdout.isEmpty {
+        output.restoreDecoderCarry(stdout)
+      } else if output.descriptor == stderrFd, !stderr.isEmpty {
+        output.restoreDecoderCarry(stderr)
+      }
+    }
   }
 
   /// Closes stdin once what is queued has been written (`stdin.end()`).
@@ -199,7 +274,7 @@ final class PipeProcess {
   private func flush() {
     guard !inputClosed, let stdinSource else { return }
     while let first = outgoing.first {
-      let n = first.withUnsafeBytes { Darwin.write(stdinFd, $0.baseAddress, $0.count) }
+      let n = first.data.withUnsafeBytes { Darwin.write(stdinFd, $0.baseAddress, $0.count) }
       if n < 0 {
         if errno == EINTR { continue }
         if errno == EAGAIN { break }
@@ -208,7 +283,12 @@ final class PipeProcess {
         closeInput()
         return
       }
-      if n == first.count { outgoing.removeFirst() } else { outgoing[0] = first.dropFirst(n) }
+      if n == first.data.count {
+        let done = outgoing.removeFirst()
+        done.onWritten?()
+      } else {
+        outgoing[0].data = Data(first.data.dropFirst(n))
+      }
     }
     if outgoing.isEmpty && endingInput {
       closeInput()
@@ -284,6 +364,9 @@ private final class PipeOutput {
 
   /// Still open for the next daemon process to inherit; -1 once the pipe's end was read.
   var openFd: Int32 { ended ? -1 : fd }
+  var descriptor: Int32 { fd }
+  var decoderCarry: Data { Data(decoder.pendingBytes) }
+  func restoreDecoderCarry(_ data: Data) { decoder.restorePending([UInt8](data)) }
 
   init(fd: Int32, text: @escaping (String) -> Void, closed: @escaping () -> Void) {
     self.fd = fd

@@ -170,7 +170,10 @@ final class Terminals {
         guard let self else { return }
         self.upgrading = false
         print("[pty] could not reconnect after the live upgrade: \(error)")
-        if let daemon { self.daemonLost(daemon) }
+        if let daemon {
+          daemon.pipes.lost()
+          self.daemonLost(daemon)
+        }
       }
     }
   }

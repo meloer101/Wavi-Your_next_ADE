@@ -17,6 +17,17 @@ private let hookRelayTimeoutMs = 10_000
 /// script's curl after 130 s, so the relay waits in between.
 let permissionRelayTimeoutMs = 125_000
 let hookTokenFile = "hook-token"
+/// The daemon's disposition for SIGHUP and SIGTERM: detached from the app's terminal session (a hang-up or the app's
+/// process group being signalled is not for us). A handler that does nothing rather than SIG_IGN: a child forked for
+/// a session keeps the daemon's dispositions until it resets them just before exec, and a signal generated while
+/// ignored is thrown away even when blocked, so a kill sent right behind a spawn was lost (the session's process lived
+/// on). Caught, it stays pending in the child, which takes it once it has reset its dispositions. Installed before
+/// anything else on `--resume` so a signal arriving while inherited descriptors are rebuilt does not kill the daemon.
+func installDaemonSignalDispositions() {
+  signal(SIGHUP, { _ in })
+  signal(SIGPIPE, SIG_IGN)
+  signal(SIGTERM, { _ in })
+}
 
 @MainActor
 final class Daemon {
@@ -128,10 +139,16 @@ final class Daemon {
         throw UpgradeError.invalid("the checkpoint is for another daemon directory or socket")
       }
       server = resume.server.fd
+      guard server >= 0, LiveUpgrade.setCloseOnExec(server, true) else {
+        throw UpgradeError.invalid("the inherited daemon socket descriptor is not open")
+      }
       socketIdentity = (dev_t(resume.server.dev), ino_t(resume.server.ino))
       nextRid = resume.nextRid
       hooks.journal.restore(resume.hooks.journal)
-      try host.restore(terminals: resume.terminals, pipes: resume.pipes)
+      if resume.hooks.running, resume.hooks.fd >= 0 {
+        _ = LiveUpgrade.setCloseOnExec(resume.hooks.fd, true)
+      }
+      host.restore(terminals: resume.terminals, pipes: resume.pipes)
     }
   }
 
@@ -146,33 +163,27 @@ final class Daemon {
   func start() throws {
     installSignals()
     if let resume = resumeCheckpoint {
-      guard LiveUpgrade.setCloseOnExec(server, true) else {
-        throw UpgradeError.invalid("the inherited daemon socket descriptor is not open")
-      }
       armServer()
       log("resumed listening on \(socketPath) build \(buildId) pid \(getpid())")
       if let w = resume.wake { wake.set(WakeRequest(at: w.at, app: w.app)) }
       // No app is attached yet: dispatch is hosted from the start, restoring what the previous process flushed.
       dispatchHost.startImmediately()
       let hookCheckpoint = resume.hooks
-      if hookCheckpoint.running && hookCheckpoint.fd >= 0 {
+      if hookCheckpoint.running && hookCheckpoint.fd >= 0 && fcntl(hookCheckpoint.fd, F_GETFD) >= 0 {
         let identity: (dev: dev_t, ino: ino_t)? = hookCheckpoint.dev.flatMap { dev in
           hookCheckpoint.ino.map { ino in (dev: dev_t(dev), ino: ino_t(ino)) }
         }
-        do {
-          try hooks.adopt(
-            fd: hookCheckpoint.fd, socketPath: hookCheckpoint.socketPath, identity: identity,
-            journal: hookCheckpoint.journal)
-        } catch {
-          log("could not adopt the hook socket \(error); starting a new one")
-          do { try hooks.start() } catch { log("hook socket unavailable \(error)") }
-        }
+        hooks.adopt(
+          fd: hookCheckpoint.fd, socketPath: hookCheckpoint.socketPath, identity: identity,
+          journal: hookCheckpoint.journal)
       } else {
         do { try hooks.start() } catch { log("hook socket unavailable \(error)") }
       }
       idle.update()
       return
     }
+    // A new start without --resume: never leave a checkpoint from a failed upgrade behind.
+    unlink((dir as NSString).appendingPathComponent(liveUpgradeCheckpointFile))
     do {
       try listen()
     } catch let error as POSIXError where error.code == .EADDRINUSE {
@@ -216,14 +227,7 @@ final class Daemon {
   }
 
   private func installSignals() {
-    // Detached from the app's terminal session: a hang-up or the app's process group being signalled is not for us.
-    // SIGHUP and SIGTERM get a handler that does nothing rather than SIG_IGN: a child forked for a session keeps the
-    // daemon's dispositions until it resets them just before exec, and a signal generated while ignored is thrown away
-    // even when blocked, so a kill sent right behind a spawn was lost (the session's process lived on). Caught, it stays
-    // pending in the child, which takes it once it has reset its dispositions.
-    signal(SIGHUP, { _ in })
-    signal(SIGPIPE, SIG_IGN)
-    signal(SIGTERM, { _ in })
+    installDaemonSignalDispositions()
     let term = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     // Most SIGTERMs are not a logout (sigterm.ts): keep the sessions, but get the screens to disk in case a SIGKILL
     // follows.
@@ -406,7 +410,11 @@ final class Daemon {
   /// the refusal reason when the upgrade did not happen and the old daemon is serving again; never returns on
   /// success (execve replaces the process).
   private func performUpgrade(to path: String) -> String {
-    if let reason = LiveUpgrade.validateExecutable(path) { return reason }
+    let executable: String
+    switch LiveUpgrade.resolveExecutable(path) {
+    case .failure(let error): return error.description
+    case .success(let resolved): executable = resolved
+    }
     guard !upgrading else { return "an upgrade is already in progress" }
     upgrading = true
     defer { upgrading = false }
@@ -420,11 +428,13 @@ final class Daemon {
     snapshots.writeNow(attachedScreens(), wait: true, includingAttached: true)
     snapshots.flush()
     dispatchHost.stop()
+    host.flushOutgoingForUpgrade()
 
     let hookFd = hooks.listeningDescriptor ?? -1
     let hookIdentity = hooks.socketIdentity
     let checkpoint = UpgradeCheckpoint(
-      version: liveUpgradeVersion, dir: dir, socketPath: socketPath, pid: Int(getpid()), nextRid: nextRid,
+      version: liveUpgradeVersion, protocolVersion: Wire.protocolVersion, dir: dir, socketPath: socketPath,
+      pid: Int(getpid()), nextRid: nextRid,
       server: ListenerCheckpoint(
         fd: server, dev: Int64(socketIdentity?.dev ?? 0), ino: UInt64(socketIdentity?.ino ?? 0)),
       hooks: HooksCheckpoint(
@@ -440,7 +450,7 @@ final class Daemon {
       resumeService(after: wasAccepting, hosting: wasHosting)
       return "could not write the upgrade checkpoint: \(error)"
     }
-    if let reason = LiveUpgrade.check(executable: path, checkpointPath: checkpointPath) {
+    if let reason = LiveUpgrade.check(executable: executable, checkpointPath: checkpointPath) {
       unlink(checkpointPath)
       resumeService(after: wasAccepting, hosting: wasHosting)
       return "the new daemon refused the checkpoint: \(reason)"
@@ -464,7 +474,8 @@ final class Daemon {
     // Waiting hooks get an empty answer now (their service connections close with exec); the active app connection
     // closes on exec because its descriptor keeps FD_CLOEXEC, which is what the app expects after sending `upgrade`.
     for rid in Array(relays.keys) { settleRelay(rid, RelayReply(status: 200, body: "")) }
-    let error = LiveUpgrade.exec(executable: path, dir: dir, socketPath: socketPath, checkpointPath: checkpointPath)
+    let error = LiveUpgrade.exec(
+      executable: executable, dir: dir, socketPath: socketPath, checkpointPath: checkpointPath)
     for fd in cleared { _ = LiveUpgrade.setCloseOnExec(fd, true) }
     unlink(checkpointPath)
     resumeService(after: wasAccepting, hosting: wasHosting)

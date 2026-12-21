@@ -8,11 +8,14 @@ import Foundation
 import WaviKit
 
 /// The checkpoint format's version: bump when a field changes meaning or disappears.
-let liveUpgradeVersion = 1
+let liveUpgradeVersion = 2
 let liveUpgradeCheckpointFile = "upgrade-checkpoint.json"
 
 struct UpgradeCheckpoint: Codable {
   var version: Int
+  /// The wire protocol version the sessions and messages in this checkpoint belong to (`Wire.protocolVersion`);
+  /// `--check-checkpoint` refuses a new binary that speaks another protocol.
+  var protocolVersion: Int
   var dir: String
   var socketPath: String
   var pid: Int
@@ -55,6 +58,10 @@ struct TerminalCheckpoint: Codable {
   var tail: String
   var exit: HostExit?
   var lastScreen: HostScreen?
+  /// Bytes accepted for the PTY's input that were still queued in the old process.
+  var pendingInput: Data
+  /// Incomplete UTF-8 sequence left in the old process's output decoder.
+  var decoderCarry: Data
 }
 
 struct PipeCheckpoint: Codable {
@@ -75,6 +82,13 @@ struct PipeCheckpoint: Codable {
   var carry: String
   var carryChars: Int
   var skipped: Int
+  /// Bytes accepted for the pipe's stdin that were still queued in the old process.
+  var pendingInput: Data
+  /// Incomplete UTF-8 sequences left in the old process's stdout/stderr decoders.
+  var stdoutCarry: Data
+  var stderrCarry: Data
+  /// Requests whose answer line is queued in `pendingInput`, not written yet.
+  var pendingAnswered: [String]
 }
 
 struct WakeCheckpoint: Codable {
@@ -83,13 +97,17 @@ struct WakeCheckpoint: Codable {
 }
 
 enum LiveUpgrade {
-  /// Checks the path the app asks to upgrade to: an absolute, executable regular file named WaviDaemon inside an
-  /// `.app/Contents/MacOS` directory. Returns the refusal reason, or nil when it is acceptable.
-  static func validateExecutable(_ path: String) -> String? {
-    guard path.hasPrefix("/") else { return "the upgrade path is not absolute: \(path)" }
+  /// Checks the path the app asks to upgrade to and resolves it (`realpath`): an absolute path named WaviDaemon
+  /// inside an `.app/Contents/MacOS` directory whose resolved file is a regular, executable file owned by this user
+  /// and not group-/world-writable. Returns the resolved path to check and execve (the same file). The layout rule is
+  /// on the given path, so a link placed inside an app bundle is still resolved to the checked file.
+  static func resolveExecutable(_ path: String) -> Result<String, UpgradeError> {
+    guard path.hasPrefix("/") else {
+      return .failure(.invalid("the upgrade path is not absolute: \(path)"))
+    }
     let url = URL(fileURLWithPath: path)
     guard url.lastPathComponent == "WaviDaemon" else {
-      return "the upgrade file is not named WaviDaemon: \(path)"
+      return .failure(.invalid("the upgrade file is not named WaviDaemon: \(path)"))
     }
     let macOS = url.deletingLastPathComponent()
     let contents = macOS.deletingLastPathComponent()
@@ -97,13 +115,32 @@ enum LiveUpgrade {
     guard macOS.lastPathComponent == "MacOS", contents.lastPathComponent == "Contents",
       app.lastPathComponent.hasSuffix(".app"), app.lastPathComponent.count > 4
     else {
-      return "the upgrade file is not inside an .app/Contents/MacOS directory: \(path)"
+      return .failure(.invalid("the upgrade file is not inside an .app/Contents/MacOS directory: \(path)"))
+    }
+    var buffer = [CChar](repeating: 0, count: Int(PATH_MAX))
+    let resolved: String
+    if let ptr = realpath(path, &buffer) {
+      resolved = String(cString: ptr)
+    } else {
+      return .failure(.invalid("could not resolve the upgrade path \(path): \(String(cString: strerror(errno)))"))
     }
     var info = stat()
-    guard stat(path, &info) == 0 else { return "the upgrade file does not exist: \(path)" }
-    guard (info.st_mode & S_IFMT) == S_IFREG else { return "the upgrade path is not a regular file: \(path)" }
-    guard access(path, X_OK) == 0 else { return "the upgrade file is not executable: \(path)" }
-    return nil
+    guard stat(resolved, &info) == 0 else {
+      return .failure(.invalid("the upgrade file does not exist: \(path)"))
+    }
+    guard (info.st_mode & S_IFMT) == S_IFREG else {
+      return .failure(.invalid("the upgrade path is not a regular file: \(path)"))
+    }
+    guard access(resolved, X_OK) == 0 else {
+      return .failure(.invalid("the upgrade file is not executable: \(path)"))
+    }
+    guard info.st_uid == getuid() else {
+      return .failure(.invalid("the upgrade file is not owned by this user: \(resolved)"))
+    }
+    guard (info.st_mode & (S_IWGRP | S_IWOTH)) == 0 else {
+      return .failure(.invalid("the upgrade file is writable by group or others: \(resolved)"))
+    }
+    return .success(resolved)
   }
 
   /// Decodes and sanity-checks a checkpoint. Returns the reason when it cannot be used.
@@ -111,25 +148,57 @@ enum LiveUpgrade {
     guard checkpoint.version == liveUpgradeVersion else {
       return "unsupported checkpoint version \(checkpoint.version) (expected \(liveUpgradeVersion))"
     }
+    guard checkpoint.protocolVersion == Wire.protocolVersion else {
+      return
+        "checkpoint protocol \(checkpoint.protocolVersion) does not match this daemon's protocol \(Wire.protocolVersion)"
+    }
     guard checkpoint.dir.hasPrefix("/"), checkpoint.socketPath.hasPrefix("/") else {
       return "the checkpoint's dir or socket path is not absolute"
     }
     guard checkpoint.pid > 0, checkpoint.server.fd >= 0 else { return "the checkpoint has no listening socket" }
-    if checkpoint.hooks.running && checkpoint.hooks.fd < 0 { return "the checkpoint's hook socket has no descriptor" }
+    if checkpoint.hooks.running {
+      guard checkpoint.hooks.fd >= 0 else { return "the checkpoint's hook socket has no descriptor" }
+      guard checkpoint.hooks.socketPath.hasPrefix("/"), checkpoint.hooks.socketPath.count > 1 else {
+        return "the checkpoint's hook socket path is invalid"
+      }
+      guard !checkpoint.hooks.token.isEmpty else { return "the checkpoint's hook token is empty" }
+    }
+    if let wake = checkpoint.wake {
+      guard wake.at.isFinite, wake.app.hasPrefix("/"), wake.app.hasSuffix(".app") else {
+        return "the checkpoint's wake request is invalid"
+      }
+    }
     var ids = Set<String>()
     for terminal in checkpoint.terminals {
       guard !terminal.id.isEmpty, ids.insert(terminal.id).inserted else {
         return "the checkpoint has a missing or duplicate terminal id \(terminal.id)"
       }
-      guard terminal.pid > 0, terminal.fd >= -1 else { return "terminal \(terminal.id) has an invalid pid or fd" }
+      guard terminal.pid > 0 else { return "terminal \(terminal.id) has an invalid pid" }
       guard terminal.cols > 0, terminal.rows > 0 else { return "terminal \(terminal.id) has an invalid size" }
+      guard terminal.seq >= 0 else { return "terminal \(terminal.id) has an invalid sequence" }
+      if terminal.exit == nil {
+        guard terminal.fd >= 0 else { return "live terminal \(terminal.id) has no master fd" }
+        guard terminal.cwd.hasPrefix("/") else { return "live terminal \(terminal.id) has no absolute cwd" }
+      } else {
+        guard terminal.fd == -1 else { return "ended terminal \(terminal.id) still lists an fd" }
+        guard terminal.lastScreen != nil else { return "ended terminal \(terminal.id) has no last screen" }
+      }
     }
     for pipe in checkpoint.pipes {
       guard !pipe.id.isEmpty, ids.insert(pipe.id).inserted else {
         return "the checkpoint has a missing or duplicate pipe id \(pipe.id)"
       }
-      guard pipe.pid > 0, pipe.stdinFd >= -1, pipe.stdoutFd >= -1, pipe.stderrFd >= -1 else {
-        return "pipe \(pipe.id) has an invalid pid or fd"
+      guard pipe.pid > 0 else { return "pipe \(pipe.id) has an invalid pid" }
+      guard pipe.stdinFd >= -1, pipe.stdoutFd >= -1, pipe.stderrFd >= -1 else {
+        return "pipe \(pipe.id) has an invalid fd"
+      }
+      guard pipe.seq >= 0, pipe.carryChars >= 0, pipe.skipped >= 0 else {
+        return "pipe \(pipe.id) has an invalid stream state"
+      }
+      if pipe.exit == nil {
+        guard pipe.stdinFd >= 0 || pipe.stdoutFd >= 0 || pipe.stderrFd >= 0 else {
+          return "live pipe \(pipe.id) has no open descriptors"
+        }
       }
     }
     return nil

@@ -27,6 +27,9 @@ guard let dir = argument("--dir"), let socketPath = argument("--socket") else {
   exit(2)
 }
 let resumePath = argument("--resume")
+// First thing on the --resume path: a signal while inherited descriptors are being rebuilt must not kill the daemon
+// (and with it every PTY its children hold). The dispatch signal source is installed once the daemon is running.
+if resumePath != nil { installDaemonSignalDispositions() }
 
 /// Kept for the life of the process: the daemon's sources hold it unowned, so this reference is its only owner.
 // periphery:ignore
@@ -38,10 +41,16 @@ var running: Daemon?
 DispatchQueue.main.async {
   MainActor.assumeIsolated {
     do {
-      let resume = try resumePath.map { try LiveUpgrade.read($0) }
+      let resume: UpgradeCheckpoint?
+      if let resumePath {
+        resume = try LiveUpgrade.read(resumePath)
+        // The inherited descriptors are all the new process needs; the file goes as soon as it was read.
+        unlink(resumePath)
+      } else {
+        resume = nil
+      }
       let daemon = try Daemon(dir: dir, socketPath: socketPath, resume: resume)
       try daemon.start()
-      if let resumePath { unlink(resumePath) }
       running = daemon
     } catch {
       log("could not start: \(error)")

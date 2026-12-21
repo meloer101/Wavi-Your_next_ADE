@@ -141,6 +141,54 @@ final class PtyProcess {
     flush()
   }
 
+  /// Tries for up to `timeoutMs` to write what is still queued to the PTY (a live upgrade is about to exec). What
+  /// remains stays in `outgoing` and goes into the checkpoint for the new process to write first.
+  func flushForUpgrade(timeoutMs: Int = 200) {
+    guard !closed else { return }
+    let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(max(0, timeoutMs)) * 1_000_000
+    while let first = outgoing.first {
+      let n = first.withUnsafeBytes { Darwin.write(master, $0.baseAddress, $0.count) }
+      if n > 0 {
+        if n == first.count { outgoing.removeFirst() } else { outgoing[0] = Data(first.dropFirst(n)) }
+        continue
+      }
+      if n < 0 && errno == EINTR { continue }
+      if n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) {
+        let now = DispatchTime.now().uptimeNanoseconds
+        guard now < deadline else { break }
+        let left = Int32(min(50, max(1, (deadline - now) / 1_000_000)))
+        var pfd = pollfd(fd: master, events: Int16(POLLOUT), revents: 0)
+        _ = poll(&pfd, 1, left)
+        continue
+      }
+      // EIO: the child closed its end; input can no longer be delivered.
+      outgoing.removeAll()
+      break
+    }
+    let wantsWrite = !outgoing.isEmpty && !closed
+    if wantsWrite != writing {
+      writing = wantsWrite
+      if wantsWrite { writeSource.resume() } else { writeSource.suspend() }
+    }
+  }
+
+  /// Input still queued for the child, for the live upgrade's checkpoint.
+  var pendingInput: Data { outgoing.reduce(into: Data()) { $0.append($1) } }
+
+  /// Queues input a previous daemon process accepted but did not write, and writes it before anything else.
+  func writePending(_ data: Data) {
+    guard !closed, !data.isEmpty else { return }
+    outgoing.insert(data, at: 0)
+    flush()
+  }
+
+  /// Incomplete UTF-8 bytes left in the output decoder, for the live upgrade's checkpoint.
+  var decoderCarry: Data { Data(decoder.pendingBytes) }
+
+  func restoreDecoderCarry(_ bytes: Data) {
+    decoder.restorePending([UInt8](bytes))
+  }
+
   func resize(cols: Int, rows: Int) {
     guard !closed else { return }
     sizeCols = cols
@@ -369,6 +417,11 @@ struct UTF8Stream {
     defer { carry = [] }
     return carry.isEmpty ? "" : String(decoding: carry, as: UTF8.self)
   }
+
+  /// The partial UTF-8 sequence waiting for its continuation (the live upgrade carries it into the new process).
+  var pendingBytes: [UInt8] { carry }
+
+  mutating func restorePending(_ bytes: [UInt8]) { carry = bytes }
 
   /// The length of `bytes` without a trailing sequence that more bytes could still complete.
   private func completeLength<Bytes: RandomAccessCollection<UInt8>>(_ bytes: Bytes) -> Int where Bytes.Index == Int {

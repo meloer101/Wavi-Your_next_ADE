@@ -150,13 +150,13 @@ final class DaemonHooks {
   /// came through execve, the socket file is still in place, and the journal is the one from the checkpoint.
   func adopt(
     fd: Int32, socketPath: String, identity: (dev: dev_t, ino: ino_t)?, journal saved: [String: [HookJournalEntry]]
-  ) throws {
+  ) {
     timer?.cancel()
     timer = nil
     server?.close()
     server = nil
     journal.restore(saved)
-    server = try HookServer(
+    server = HookServer(
       token: token, adopting: fd, socketPath: socketPath, identity: identity
     ) { [weak self] request, respond in
       guard let self else { return respond(.body("")) }
