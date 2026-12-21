@@ -70,13 +70,13 @@ private final class Notes {
     let first = try #require(notes.store.create(project: "p1", text: "一"))
     notes.tick()
     let second = try #require(notes.store.create(project: "p1", text: "二"))
-    #expect(notes.store.list(project: "p1").map(\.id) == [second.id, first.id])
+    #expect(notes.store.list().filter { $0.projectId == "p1" }.map(\.id) == [second.id, first.id])
     notes.tick()
     let saved = try #require(notes.store.save(first.id, project: "p1", text: "一 改过"))
     #expect(saved.text == "一 改过")
     #expect(saved.modified == 1_002_000)
     #expect(try notes.text("p1", first.id) == "一 改过")
-    #expect(notes.store.list(project: "p1").map(\.id) == [first.id, second.id])
+    #expect(notes.store.list().filter { $0.projectId == "p1" }.map(\.id) == [first.id, second.id])
     // No temp file is left next to the page.
     #expect(notes.files("p1") == ["n1.md", "n2.md"])
   }
@@ -109,7 +109,7 @@ private final class Notes {
     #expect(notes.files("p1") == ["n2.md"])
     #expect(notes.store.remove(old.id, project: "p1") == nil)
     #expect(notes.store.restore(removed))
-    #expect(notes.store.list(project: "p1") == [new, old])
+    #expect(notes.store.list().filter { $0.projectId == "p1" } == [new, old])
     // A page with its id is there again: not written over.
     #expect(!notes.store.restore(removed))
   }
@@ -125,8 +125,22 @@ private final class Notes {
     try Data("x".utf8).write(to: URL(fileURLWithPath: notes.path("p1", "readme.txt")))
     try Data("x".utf8).write(to: URL(fileURLWithPath: notes.path("p1", "n9.md.tmp")))
     #expect(notes.store.list().map(\.id) == [c.id, b.id, a.id])
-    #expect(notes.store.list(project: "p2").map(\.id) == [b.id])
-    #expect(notes.store.list(project: "p3").isEmpty)
+    #expect(notes.store.list().filter { $0.projectId == "p2" }.map(\.id) == [b.id])
+    #expect(notes.store.list().filter { $0.projectId == "p3" }.isEmpty)
+  }
+
+  @Test func writeRefusesTextWithNul() throws {
+    let notes = try Notes()
+    #expect(notes.store.create(project: "p1", text: "a\0b") == nil)
+    #expect(notes.files("p1").isEmpty)
+    let page = try #require(notes.store.create(project: "p1", text: "好"))
+    notes.tick()
+    #expect(notes.store.save(page.id, project: "p1", text: "前\0后") == nil)
+    #expect(try notes.text("p1", page.id) == "好")
+    #expect(notes.store.append("x\0y", to: page.id, project: "p1") == nil)
+    #expect(try notes.text("p1", page.id) == "好")
+    #expect(!notes.store.restore(NotePage(id: "n9", projectId: "p1", text: "a\0b", modified: 1_000_000)))
+    #expect(!FileManager.default.fileExists(atPath: notes.path("p1", "n9.md")))
   }
 
   @Test(arguments: [Data([0x66, 0xFF, 0xFE, 0x0A]), Data("a\0b".utf8)])
@@ -135,13 +149,13 @@ private final class Notes {
     let good = try #require(notes.store.create(project: "p1", text: "好的"))
     try bytes.write(to: URL(fileURLWithPath: notes.path("p1", "bad.md")))
     notes.tick()
-    #expect(notes.store.list(project: "p1").map(\.id) == [good.id])
+    #expect(notes.store.list().filter { $0.projectId == "p1" }.map(\.id) == [good.id])
     #expect(notes.files("p1") == ["bad.md.bad-1001000", "n1.md"])
     #expect(try Data(contentsOf: URL(fileURLWithPath: notes.path("p1", "bad.md.bad-1001000"))) == bytes)
     #expect(notes.counters.logged.withLock { $0.contains { $0.contains("moved to") } })
     // The aside file is not a page and nothing writes over it.
     #expect(notes.store.save("bad", project: "p1", text: "x") == nil)
-    #expect(notes.store.list(project: "p1").map(\.id) == [good.id])
+    #expect(notes.store.list().filter { $0.projectId == "p1" }.map(\.id) == [good.id])
   }
 
   @Test func aTakenIdGetsAnother() throws {

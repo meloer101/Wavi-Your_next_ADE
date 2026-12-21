@@ -36,6 +36,8 @@ final class NotebookModel {
   let isPreview: Bool
   @ObservationIgnored private var store: NoteStore?
   @ObservationIgnored private var dirty = false
+  /// The page 新建一页 made that has had no non-empty text saved yet: left blank, it goes.
+  @ObservationIgnored private var freshPage: String?
   @ObservationIgnored private var saveTimer: Task<Void, Never>?
   @ObservationIgnored private var undoTimer: Task<Void, Never>?
   @ObservationIgnored private var convertedTimer: Task<Void, Never>?
@@ -64,7 +66,7 @@ final class NotebookModel {
     quitObserver = NotificationCenter.default.addObserver(
       forName: NSApplication.willTerminateNotification, object: nil, queue: .main
     ) { [weak self] _ in
-      MainActor.assumeIsolated { self?.flush() }
+      MainActor.assumeIsolated { _ = self?.flush() }
     }
   }
 
@@ -77,10 +79,10 @@ final class NotebookModel {
 
   // MARK: - The open page
 
-  /// Opens a page in the editor (nil: none); the page left is saved first, and goes if it was left empty.
+  /// Opens a page in the editor (nil: none); the page left is saved first, and goes if it was a new page left empty.
   func select(_ id: String?) {
     guard id != selected else { return }
-    leave()
+    guard leave() else { return }
     guard let id, let page = page(id) else {
       selected = nil
       text = ""
@@ -96,43 +98,57 @@ final class NotebookModel {
   /// The editor's text changed: saved once typing pauses. Text typed into another page than the open one (the editor
   /// not yet showing the page just opened) is dropped.
   func edit(_ newText: String, page: String? = nil) {
-    guard let selected, page.map({ $0 == selected }) ?? true, newText != text else { return }
-    text = newText
+    guard let selected, page.map({ $0 == selected }) ?? true else { return }
+    let clean = newText.filter { $0 != "\0" }
+    guard clean != text else { return }
+    text = clean
     dirty = true
     saveTimer?.cancel()
     saveTimer = Task { [weak self] in
       try? await Task.sleep(for: Self.saveDelay)
       guard !Task.isCancelled else { return }
-      self?.flush()
+      _ = self?.flush()
     }
   }
 
-  /// Saves the open page now when it has unsaved text.
-  func flush() {
+  /// Saves the open page now when it has unsaved text; false when the save failed (the text stays unsaved).
+  @discardableResult
+  func flush() -> Bool {
     saveTimer?.cancel()
     saveTimer = nil
-    guard dirty, let page = page(selected) else { return }
-    dirty = false
-    guard let store else { return }
+    guard dirty, let page = page(selected) else { return true }
+    guard let store else { return false }
     if let saved = store.save(page.id, project: page.projectId, text: text) {
+      dirty = false
       put(saved)
+      if freshPage == page.id, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        freshPage = nil
+      }
       problem = nil
+      return true
     } else {
       problem = String(ui: "没能保存这一页")
+      return false
     }
   }
 
-  /// The page is left: saved, and removed when nothing was written on it (as a new note left empty).
-  private func leave() {
-    flush()
-    guard let page = page(selected), text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-    if store?.remove(page.id, project: page.projectId) != nil { pages.removeAll { $0.id == page.id } }
+  /// The page is left: saved, and removed only when it was made by 新建一页 and is still blank.
+  private func leave() -> Bool {
+    guard flush() else { return false }
+    guard let page = page(selected), freshPage == page.id,
+      text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    else { return true }
+    if store?.remove(page.id, project: page.projectId) != nil {
+      pages.removeAll { $0.id == page.id }
+      freshPage = nil
+    }
+    return true
   }
 
   /// 新建一页: an empty page in the project, open in the editor with the keyboard.
   func newPage(project: String) {
     guard let store, !project.isEmpty else { return }
-    leave()
+    guard leave() else { return }
     guard let page = store.create(project: project) else {
       problem = String(ui: "没能新建这一页")
       return
@@ -140,6 +156,7 @@ final class NotebookModel {
     put(page)
     selected = page.id
     text = ""
+    freshPage = page.id
     focusCount += 1
   }
 
@@ -159,6 +176,7 @@ final class NotebookModel {
       return
     }
     pages.removeAll { $0.id == id }
+    if freshPage == id { freshPage = nil }
     if id == selected {
       selected = nil
       text = ""
@@ -199,12 +217,13 @@ final class NotebookModel {
   @discardableResult
   func append(_ addition: String, to id: String?, project: String) -> NotePage? {
     guard let store else { return nil }
+    let clean = addition.filter { $0 != "\0" }
     let made: NotePage?
     if let id, let page = page(id) {
       if id == selected { flush() }
-      made = store.append(addition, to: page.id, project: page.projectId)
+      made = store.append(clean, to: page.id, project: page.projectId)
     } else {
-      made = store.create(project: project, text: NoteText.appending(addition, to: ""))
+      made = store.create(project: project, text: NoteText.appending(clean, to: ""))
     }
     guard let made else {
       problem = String(ui: "没能记到这一页")

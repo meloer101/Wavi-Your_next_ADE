@@ -7,7 +7,10 @@
 // dropped from the title) into `<profile>/tasks.json` and the 任务 list while the selection stays; in the menu bar
 // panel with 笔记 picked, the options are 项目 · 页 (the project's latest page) and ⏎ puts the text at the end of that
 // page — in the editor too — and starts nothing (no session, no card); the panel's 「笔记」 lists the page and its click
-// opens it in 笔记; 删除 removes a page's file and 撤销 brings it back. `-WaviNotebookAgain` (a second launch on the
+// opens it in 笔记; 删除 removes a page's file and 撤销 brings it back; a page with text cleared and left stays as an
+// empty page, while a 新建一页 page left blank is removed; a failed save (over NoteText.maxText) keeps the open page
+// and its text when another page is picked; a NUL in typed text is dropped and the page is there after reopening the
+// store. `-WaviNotebookAgain` (a second launch on the
 // same profile) checks the page and the panel's text are still there. With `-WaviNotebookShots <dir>` it then writes
 // 167E with a selection and the panel in 笔记, light and dark, as PNGs.
 #if DEBUG
@@ -195,6 +198,67 @@
       let back = file(doomed) == "要删的一页" && notes.selected == doomed?.id
       check("删除 removes the page's file and 撤销 brings it back", gone && back, "gone \(gone), back \(back)")
       if let id = doomed?.id { notes.remove(id) }
+      notes.select(page?.id)
+
+      // (8) An existing page cleared and left stays on disk as an empty page.
+      notes.newPage(project: "p1")
+      let cleared = notes.page(notes.selected)
+      notes.edit("先写下的")
+      notes.flush()
+      let savedBeforeClear = file(cleared) == "先写下的"
+      notes.edit("")
+      notes.select(page?.id)
+      let keptEmpty = file(cleared) == "" && notes.page(cleared?.id)?.text == ""
+      check(
+        "an existing page cleared and left is saved as an empty page and stays in the list",
+        savedBeforeClear && keptEmpty,
+        "saved \(savedBeforeClear), listed \(cleared.flatMap { notes.page($0.id) } != nil), file "
+          + "\(file(cleared)?.debugDescription ?? "none")")
+      if let id = cleared?.id { notes.remove(id) }
+
+      // (9) A 新建一页 page left blank is removed.
+      notes.newPage(project: "p1")
+      let blank = notes.page(notes.selected)
+      notes.select(page?.id)
+      let blankGone = blank.map { notes.page($0.id) == nil && file($0) == nil } == true
+      check(
+        "a 新建一页 page left blank is removed", blank != nil && blankGone,
+        "page \(blank?.id ?? "none"), listed \(blank.flatMap { notes.page($0.id) } != nil), file "
+          + "\(file(blank)?.debugDescription ?? "none")")
+
+      // (10) A failed save (over NoteText.maxText) keeps the page open and its text after selecting another page.
+      notes.newPage(project: "p1")
+      let long = notes.page(notes.selected)
+      let tooLong = String(repeating: "字", count: NoteText.maxText + 1)
+      notes.edit(tooLong)
+      notes.select(page?.id)
+      let stayedOpen = notes.selected == long?.id && notes.text == tooLong && notes.problem != nil && file(long) == ""
+      check(
+        "a failed save keeps the page open and its text after trying to select another page",
+        stayedOpen,
+        "open \(notes.selected ?? "none") (wanted \(long?.id ?? "none")), text \(notes.text.count) chars, problem "
+          + "\(notes.problem ?? "none"), file \(file(long)?.debugDescription ?? "none")")
+      if let id = long?.id {
+        notes.edit("短一点")
+        notes.flush()
+        notes.remove(id)
+      }
+      notes.select(page?.id)
+
+      // (11) Text with a NUL is saved without it, and the page is listed after reopening the store.
+      notes.newPage(project: "p1")
+      let nul = notes.page(notes.selected)
+      notes.edit("前\0后")
+      let modelClean = notes.text == "前后"
+      notes.flush()
+      let reopened = NoteStore.open(userData: profile)
+      let stored = nul.flatMap { page in reopened.list().first { $0.id == page.id } }
+      check(
+        "text with a NUL is saved without it and the page is listed after reopening the store",
+        modelClean && file(nul) == "前后" && stored?.text == "前后",
+        "text \(notes.text.debugDescription), file \(file(nul)?.debugDescription ?? "none"), listed "
+          + "\(stored?.text.debugDescription ?? "none")")
+      if let id = nul?.id { notes.remove(id) }
       notes.select(page?.id)
       return results
     }
