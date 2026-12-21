@@ -7,6 +7,11 @@ private let stripped: Set<String> = [
   "ELECTRON_RUN_AS_NODE", "ELECTRON_RENDERER_URL", "ELECTRON_NO_ATTACH_CONSOLE", "NODE_OPTIONS", "CLAUDECODE",
   // Who is calling, as Claude reports it to Anthropic (PRD §6.17): a TUI here is `cli`.
   "CLAUDE_CODE_ENTRYPOINT",
+  // One Wavi session's identity, in the app's environment when the app was opened from inside a session
+  // (install-test.sh's waiter does). A launch that sets none of its own would act as that session: its `wavi run`
+  // children filed under it, its hook events and port read as that session's.
+  "WAVI_DIR", "WAVI_TOKEN", "WAVI_BIN", "TR_SESSION_ID", "TR_HOOK_SOCK", "TR_HOOK_TOKEN", "TR_USER_STATUSLINE",
+  "TR_PORT",
 ]
 
 /// The app was started from inside a Claude Code session: everything that session put in the environment describes it,
