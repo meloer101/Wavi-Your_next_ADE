@@ -108,11 +108,13 @@ private struct NewWindowHint: View {
 
 // MARK: - Sidebar reordering (PRD v1.378)
 
-/// A sidebar row as the reorder drag sees it: the row's stable id, its worktree, and the group it is drawn in.
+/// A sidebar row as the reorder drag sees it: the row's stable id, its worktree, its group and its nesting depth.
 struct SidebarDragRowInfo: Equatable {
   let rowId: String
   let worktreeId: String
   let group: SidebarDragGroup
+  /// 0 for a top-level worktree row; a dispatched worktree nested under its dispatcher is 1 or 2 (not reorderable).
+  var depth = 0
 }
 
 enum SidebarDragGroup: Hashable {
@@ -123,8 +125,8 @@ enum SidebarDragGroup: Hashable {
 /// Where a sidebar row dragged in the list would land, and the 2 pt line the sidebar draws there (Figma 170D).
 struct SidebarDrop: Equatable {
   let group: SidebarDragGroup
-  /// The row's final index in that group's rows (0 first).
-  let index: Int
+  /// The top-level worktree the row is inserted before, or nil for the end of the group.
+  let anchor: String?
   /// The line, in the window's SwiftUI global space.
   let lineX: CGFloat
   let lineY: CGFloat
@@ -136,6 +138,7 @@ struct SidebarDrop: Equatable {
 @MainActor
 final class SidebarDragActions {
   var placed: (String, CGRect) -> Void = { _, _ in }
+  var removed: (String) -> Void = { _ in }
   var dragged: (String, String, CGPoint) -> Void = { _, _, _ in }
   var dropped: (String, String, CGPoint) -> Void = { _, _, _ in }
 }
@@ -171,6 +174,7 @@ private struct SidebarRowDrag: ViewModifier {
       } action: { frame in
         actions.placed(rowId, frame)
       }
+      .onDisappear { actions.removed(rowId) }
       .simultaneousGesture(
         DragGesture(minimumDistance: 4, coordinateSpace: .global)
           .onChanged { value in actions.dragged(id, rowId, value.location) }
@@ -180,14 +184,15 @@ private struct SidebarRowDrag: ViewModifier {
 }
 
 enum SidebarDrag {
-  /// The drop for a row dragged to `location`, nil outside a group's rows, over a group the row may not enter (another
-  /// project), or with no row frames yet. Within the row's own group `index` is its final place after the move; into
-  /// the pinned group or across it is the insertion index among the target's rows.
+  /// The drop for a row dragged to `location`: only depth-0 rows drag and are drop targets (a nested row goes to the
+  /// panes only), each target's block runs down through its nested rows, and the anchor is the top-level worktree the
+  /// row lands before (nil at the end of the group). Nil outside the group's rows, over another project, or with no
+  /// row frames yet.
   static func drop(
     rowId: String, at location: CGPoint, rows: [SidebarDragRowInfo], frames: [String: CGRect],
     projectOf: (String) -> String?
   ) -> SidebarDrop? {
-    guard let dragged = rows.first(where: { $0.rowId == rowId }) else { return nil }
+    guard let dragged = rows.first(where: { $0.rowId == rowId }), dragged.depth == 0 else { return nil }
     var order: [SidebarDragGroup] = []
     var items: [SidebarDragGroup: [(SidebarDragRowInfo, CGRect)]] = [:]
     for row in rows {
@@ -204,31 +209,48 @@ enum SidebarDrag {
       allowed.insert(.pinned)
     }
     for group in order {
-      guard let groupRows = items[group], let first = groupRows.first?.1, let last = groupRows.last?.1 else { continue }
-      let left = groupRows.map(\.1.minX).min() ?? first.minX
-      let right = groupRows.map(\.1.maxX).max() ?? first.maxX
-      guard location.x >= left - 8, location.x <= right + 8,
-        location.y >= first.minY - 2, location.y <= last.maxY + 2
+      guard let groupRows = items[group], !groupRows.isEmpty else { continue }
+      let left = groupRows.map(\.1.minX).min() ?? 0
+      let right = groupRows.map(\.1.maxX).max() ?? 0
+      let top = groupRows.map(\.1.minY).min() ?? 0
+      let bottom = groupRows.map(\.1.maxY).max() ?? 0
+      guard location.x >= left - 8, location.x <= right + 8, location.y >= top - 2, location.y <= bottom + 2
       else { continue }
       guard allowed.contains(group) else { return nil }
-      let slot = groupRows.firstIndex { $0.1.midY > location.y } ?? groupRows.count
-      let index: Int
-      if group == dragged.group, let from = groupRows.firstIndex(where: { $0.0.rowId == rowId }) {
-        index = slot > from ? slot - 1 : slot
+      // Depth-0 rows are the slots; a block reaches through its nested rows to the next depth-0 row.
+      var blocks: [(row: SidebarDragRowInfo, frame: CGRect, bottom: CGFloat)] = []
+      for (index, entry) in groupRows.enumerated() where entry.0.depth == 0 {
+        var blockBottom = entry.1.maxY
+        var next = index + 1
+        while next < groupRows.count, groupRows[next].0.depth != 0 {
+          blockBottom = max(blockBottom, groupRows[next].1.maxY)
+          next += 1
+        }
+        blocks.append((entry.0, entry.1, blockBottom))
+      }
+      guard !blocks.isEmpty else { continue }
+      let slot = blocks.firstIndex { $0.frame.midY > location.y } ?? blocks.count
+      let topIds = blocks.map(\.row.worktreeId)
+      let anchor: String?
+      if group == dragged.group, let from = topIds.firstIndex(of: dragged.worktreeId) {
+        var remaining = topIds
+        remaining.remove(at: from)
+        let adjusted = slot > from ? slot - 1 : slot
+        anchor = adjusted < remaining.count ? remaining[adjusted] : nil
       } else {
-        index = slot
+        anchor = slot < topIds.count ? topIds[slot] : nil
       }
       let y: CGFloat
       if slot == 0 {
-        y = first.minY
-      } else if slot == groupRows.count {
-        y = last.maxY
+        y = blocks[0].frame.minY
+      } else if slot == blocks.count {
+        y = blocks[blocks.count - 1].bottom
       } else {
-        y = (groupRows[slot - 1].1.maxY + groupRows[slot].1.minY) / 2
+        y = (blocks[slot - 1].bottom + blocks[slot].frame.minY) / 2
       }
       let lineX = left + 10
       let lineWidth = max(0, right - 10 - lineX)
-      return SidebarDrop(group: group, index: index, lineX: lineX, lineY: y, lineWidth: lineWidth)
+      return SidebarDrop(group: group, anchor: anchor, lineX: lineX, lineY: y, lineWidth: lineWidth)
     }
     return nil
   }

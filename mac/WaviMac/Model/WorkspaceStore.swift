@@ -534,8 +534,6 @@ final class WorkspaceStore {
     guard !isPreview, file.sessions.contains(where: { ids.contains($0.id) }) else { return }
     var next = file
     next.sessions.removeAll { ids.contains($0.id) }
-    // A worktree whose last session closed disappears from the sidebar, so its pin goes with it (PRD v1.378).
-    next.pinnedWorktrees.removeAll { id in !next.sessions.contains { $0.worktreeId == id } }
     // The sanitizer drops what pointed at them: tabs, panels, drafts, leaders, dispatch links.
     guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
     for id in ids {
@@ -915,63 +913,80 @@ final class WorkspaceStore {
   /// Whether a worktree row is in the pinned group (PRD v1.378).
   func isPinned(_ worktreeId: String) -> Bool { file.pinnedWorktrees.contains(worktreeId) }
 
-  /// A sidebar row dragged to `index` among its project's rows, 0 first and `count - 1` last after the move
-  /// (PRD v1.378): the worktree's place in `worktrees` is the row order. A pinned or archived row is left alone.
-  func moveWorktree(_ id: String, to index: Int) {
-    guard !isPreview, let next = Self.movingWorktree(file, id: id, to: index), next != file else { return }
+  /// Moves a worktree row within its project's rows (PRD v1.378), before `anchor` or at the end of the project's
+  /// entries when nil: the worktree's place in `worktrees` is the row order. A pinned or archived row is left alone.
+  func moveWorktree(_ id: String, before anchor: String?) {
+    guard !isPreview, let next = Self.movingWorktree(file, id: id, before: anchor), next != file else { return }
     set(next)
   }
 
-  /// Pins a worktree row (PRD v1.378): at the end of the pinned group, or at `index` among its rows (the final place
-  /// after the move when it is pinned already, as a drag within the pinned group passes it).
-  func pinWorktree(_ id: String, at index: Int? = nil) {
+  /// Pins a worktree row at the end of the pinned group (PRD v1.378).
+  func pinWorktree(_ id: String) { pinWorktree(id, before: nil) }
+
+  /// Pins a worktree row before `anchor` in the pinned group, or at its end when nil; a pinned row moves there.
+  func pinWorktree(_ id: String, before anchor: String?) {
     guard !isPreview, let worktree = file.worktrees.first(where: { $0.id == id }), worktree.archived == nil else {
       return
     }
     var next = file
-    if let from = next.pinnedWorktrees.firstIndex(of: id) {
-      guard let index else { return }
-      let moved = next.pinnedWorktrees.remove(at: from)
-      next.pinnedWorktrees.insert(moved, at: min(max(index, 0), next.pinnedWorktrees.count))
+    if let from = next.pinnedWorktrees.firstIndex(of: id) { next.pinnedWorktrees.remove(at: from) }
+    let insertAt: Int
+    if let anchor {
+      guard anchor != id, let at = next.pinnedWorktrees.firstIndex(of: anchor) else { return }
+      insertAt = at
     } else {
-      let slot = min(max(index ?? next.pinnedWorktrees.count, 0), next.pinnedWorktrees.count)
-      next.pinnedWorktrees.insert(id, at: slot)
+      insertAt = next.pinnedWorktrees.count
     }
+    next.pinnedWorktrees.insert(id, at: insertAt)
     guard next != file else { return }
     set(next)
   }
 
-  /// Unpins a worktree row (PRD v1.378): it returns to its project's group, at `index` among that project's rows if
-  /// given (the final place after the move), else in the place it has in `worktrees`.
-  func unpinWorktree(_ id: String, at index: Int? = nil) {
+  /// Unpins a worktree row (PRD v1.378), keeping its place in `worktrees`.
+  func unpinWorktree(_ id: String) {
     guard !isPreview, let from = file.pinnedWorktrees.firstIndex(of: id) else { return }
     var next = file
     next.pinnedWorktrees.remove(at: from)
-    if let index, let moved = Self.movingWorktree(next, id: id, to: index) { next = moved }
+    set(next)
+  }
+
+  /// Unpins a worktree row and puts it back among its project's rows before `anchor`, or at the end when nil.
+  func unpinWorktree(_ id: String, before anchor: String?) {
+    guard !isPreview, let from = file.pinnedWorktrees.firstIndex(of: id) else { return }
+    var next = file
+    next.pinnedWorktrees.remove(at: from)
+    if let moved = Self.movingWorktree(next, id: id, before: anchor) { next = moved }
     guard next != file else { return }
     set(next)
   }
 
-  /// `file` with a worktree moved within its project's row slots (`index` a final index among those rows), nil when it
+  /// `file` with a worktree moved within its project before `anchor` (or to the project's end when nil), nil when it
   /// cannot move or stays in place.
-  private static func movingWorktree(_ file: WorkspaceFile, id: String, to index: Int) -> WorkspaceFile? {
+  private static func movingWorktree(_ file: WorkspaceFile, id: String, before anchor: String?) -> WorkspaceFile? {
     guard let worktree = file.worktrees.first(where: { $0.id == id }), !file.pinnedWorktrees.contains(id),
-      worktree.archived == nil
+      worktree.archived == nil, anchor != id
     else { return nil }
-    let withSessions = Set(file.sessions.map(\.worktreeId))
-    let slots = file.worktrees.indices.filter { i in
-      let w = file.worktrees[i]
-      return w.projectId == worktree.projectId && w.archived == nil && !file.pinnedWorktrees.contains(w.id)
-        && withSessions.contains(w.id)
+    if let anchor {
+      guard
+        file.worktrees.contains(where: {
+          $0.id == anchor && $0.projectId == worktree.projectId && $0.archived == nil
+            && !file.pinnedWorktrees.contains($0.id)
+        })
+      else { return nil }
     }
-    guard let from = slots.firstIndex(where: { file.worktrees[$0].id == id }) else { return nil }
-    var order = slots.map { file.worktrees[$0] }
-    let moved = order.remove(at: from)
-    order.insert(moved, at: min(max(index, 0), order.count))
-    guard order.map(\.id) != slots.map({ file.worktrees[$0].id }) else { return nil }
+    guard let from = file.worktrees.firstIndex(where: { $0.id == id }) else { return nil }
     var next = file
-    for (slot, item) in zip(slots, order) { next.worktrees[slot] = item }
-    return next
+    let moved = next.worktrees.remove(at: from)
+    let insertAt: Int
+    if let anchor {
+      guard let at = next.worktrees.firstIndex(where: { $0.id == anchor }) else { return nil }
+      insertAt = at
+    } else {
+      let last = next.worktrees.lastIndex(where: { $0.projectId == worktree.projectId })
+      insertAt = last.map { $0 + 1 } ?? next.worktrees.count
+    }
+    next.worktrees.insert(moved, at: insertAt)
+    return next.worktrees == file.worktrees ? nil : next
   }
 
   /// The sessions running or waiting for the user (lifecycle.ts `countActive`): what 退出并结束所有会话 would interrupt.

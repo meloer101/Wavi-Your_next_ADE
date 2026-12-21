@@ -65,6 +65,15 @@ private func read(_ text: String) -> WorkspaceFile? {
   #expect(file.pinnedWorktrees == ["w2", "w1", "w3"])
 }
 
+@Test func pinWithoutSessionsDroppedOnRead() throws {
+  let sessions =
+    "[{\"id\":\"s1\",\"worktreeId\":\"w1\",\"kind\":\"shell\",\"title\":\"one\"},"
+    + "{\"id\":\"s3\",\"worktreeId\":\"w3\",\"kind\":\"shell\",\"title\":\"three\"}]"
+  let file = try #require(
+    read(base(["pinnedWorktrees": "[\"w2\",\"w1\"]", "sessions": sessions])))
+  #expect(file.pinnedWorktrees == ["w1"])
+}
+
 @Test func mainWorktreeMovedFirstStably() throws {
   let worktrees =
     "[{\"id\":\"w2\",\"projectId\":\"p1\",\"branch\":\"feat\",\"path\":\"/one-feat\",\"isMain\":false},"

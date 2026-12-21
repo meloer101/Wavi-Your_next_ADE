@@ -400,10 +400,9 @@ public struct WorkspaceFile: Hashable, Sendable {
           baseBranch: text(w["baseBranch"], 4096).flatMap { $0.isEmpty ? nil : $0 },
           archived: isMain ? nil : WorktreeArchive.sanitize(w["archived"]))
       }, \.id)
-    // The array order is the sidebar's row order (PRD v1.378); an old file gets each project's main checkout moved to
-    // the front of that project's entries once, as the sidebar always drew it.
-    // A file written after a row was dragged (`customRowOrder`) keeps its order; an older file gets each project's
-    // main checkout moved to the front of that project's entries once, as the sidebar always drew it (PRD v1.378).
+    // The array order is the sidebar's row order (PRD v1.378); a file written after a row was dragged
+    // (`customRowOrder`) keeps its order, while an older file gets each project's main checkout moved to the front of
+    // that project's entries once, as the sidebar always drew it.
     let worktrees =
       value["customRowOrder"] == nil ? mainFirst(parsedWorktrees, projects: projects) : parsedWorktrees
     let worktreeIds = Set(worktrees.map(\.id))
@@ -540,10 +539,11 @@ public struct WorkspaceFile: Hashable, Sendable {
     let activeSessionId =
       active ? wantedActive : emptied ? nil : sessions.first { !elsewhere.contains($0.id) }?.id
 
+    let worktreesWithSessions = Set(sessions.map(\.worktreeId))
     var pinnedWorktrees: [String] = []
     for id in value["pinnedWorktrees"]?.array ?? [] {
       if let id = id.string, worktreeIds.contains(id), !archivedWorktrees.contains(id),
-        !pinnedWorktrees.contains(id)
+        worktreesWithSessions.contains(id), !pinnedWorktrees.contains(id)
       {
         pinnedWorktrees.append(id)
       }

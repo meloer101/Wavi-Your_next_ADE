@@ -434,7 +434,7 @@ struct Sidebar: View {
       }
       for row in section.rows {
         guard let worktree = row.worktreeId else { continue }
-        rows.append(SidebarDragRowInfo(rowId: row.id, worktreeId: worktree, group: group))
+        rows.append(SidebarDragRowInfo(rowId: row.id, worktreeId: worktree, group: group, depth: row.depth))
       }
     }
     return rows
@@ -442,8 +442,13 @@ struct Sidebar: View {
 
   private func connect(_ sections: [SidebarSection]) -> SidebarDragActions {
     dragModel.rows = dragRows(sections)
+    let ids = Set(dragModel.rows.map(\.rowId))
+    dragModel.frames = dragModel.frames.filter { ids.contains($0.key) }
     let actions = dragActions
-    actions.placed = { rowId, frame in dragModel.frames[rowId] = frame }
+    actions.placed = { rowId, frame in
+      dragModel.frames[rowId] = frame.width > 0 && frame.height > 0 ? frame : nil
+    }
+    actions.removed = { rowId in dragModel.frames[rowId] = nil }
     actions.dragged = { id, rowId, location in
       guard panes?.isCancelled(id) != true else {
         dragModel.landing = nil
@@ -479,15 +484,15 @@ struct Sidebar: View {
     let worktree = dragged.worktreeId
     switch (dragged.group, drop.group) {
     case (.pinned, .pinned):
-      store.pinWorktree(worktree, at: drop.index)
+      store.pinWorktree(worktree, before: drop.anchor)
     case (.pinned, .project(let project)):
       guard store.file.worktrees.first(where: { $0.id == worktree })?.projectId == project else { return }
-      store.unpinWorktree(worktree, at: drop.index)
+      store.unpinWorktree(worktree, before: drop.anchor)
     case (.project, .pinned):
-      store.pinWorktree(worktree, at: drop.index)
+      store.pinWorktree(worktree, before: drop.anchor)
     case (.project(let mine), .project(let target)):
       guard mine == target else { return }
-      store.moveWorktree(worktree, to: drop.index)
+      store.moveWorktree(worktree, before: drop.anchor)
     }
   }
 

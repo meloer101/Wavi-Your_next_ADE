@@ -225,7 +225,7 @@
           pinnedRows == [featWt] && !projectRows.contains(featWt) && projectRows == [mainWt]
             && firstPinned == [other],
           "pinned \(pinnedRows), project \(projectRows), section \(firstPinned)")
-        store.pinWorktree(mainWt, at: 0)
+        store.pinWorktree(mainWt, before: featWt)
         let mainRow = store.shell.pinned.first { $0.worktreeId == mainWt }?.id
         let visible = sessions.visible
         let nth = TabRules.nth(1, visible: visible)
@@ -239,7 +239,7 @@
         // Back into the projects, then move a row inside its project and check what was saved.
         store.unpinWorktree(featWt)
         store.unpinWorktree(mainWt)
-        store.moveWorktree(featWt, to: 0)
+        store.moveWorktree(featWt, before: mainWt)
         let order = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
         let rows = store.sidebar.groups.first { $0.id == project }?.rows.map(\.worktreeId) ?? []
         await store.flush()
@@ -256,19 +256,19 @@
         // Pin at an index and unpin at an index (what a drop passes).
         store.pinWorktree(mainWt)
         let appended = store.file.pinnedWorktrees
-        store.pinWorktree(featWt, at: 0)
+        store.pinWorktree(featWt, before: mainWt)
         let inserted = store.file.pinnedWorktrees
         store.unpinWorktree(mainWt)
-        store.unpinWorktree(featWt, at: 1)
+        store.unpinWorktree(featWt, before: nil)
         let unpinnedOrder = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
         check(
-          "pin at an index and unpin at an index put the row where the drop index says",
+          "pin before an anchor and unpin to the end put the row where the drop anchor says",
           appended == [mainWt] && inserted == [featWt, mainWt] && store.file.pinnedWorktrees.isEmpty
             && unpinnedOrder == [mainWt, featWt],
           "appended \(appended), inserted \(inserted), pinned \(store.file.pinnedWorktrees), "
             + "order \(unpinnedOrder)")
         // Dragging the main row below another keeps its order when the workspace is loaded from disk again.
-        store.moveWorktree(mainWt, to: 1)
+        store.moveWorktree(mainWt, before: nil)
         let movedMain = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
         await store.flush()
         let reloaded = await WorkspaceFileStore(path: savedPath).load()
@@ -299,10 +299,73 @@
           rowId: "a", at: CGPoint(x: 100, y: 300), rows: dragRows, frames: frames, projectOf: projectOf)
         check(
           "the drag line lands in the drawn slot: into pinned, within the project, unpinned and nowhere else",
-          intoPinned?.group == .pinned && intoPinned?.index == 0 && within?.group == .project(project)
-            && within?.index == 1 && unpin?.group == .project(project) && unpin?.index == 1 && nowhere == nil,
+          intoPinned?.group == .pinned && intoPinned?.anchor == mainWt && within?.group == .project(project)
+            && within?.anchor == nil && unpin?.group == .project(project) && unpin?.anchor == featWt
+            && nowhere == nil,
           "pinned \(String(describing: intoPinned)), within \(String(describing: within)), "
             + "unpin \(String(describing: unpin)), other \(String(describing: nowhere))")
+        // A dispatched child worktree nests under its parent row; only depth-0 rows reorder, and the end-of-group
+        // line sits under the parent's nested children.
+        git(repo, ["worktree", "add", "-q", "-b", "child", base + "/child"])
+        let childSession = store.create(
+          NewSessionRequest(
+            project: project, plan: .existing(path: base + "/child", branch: "child"), agent: .shell, ui: nil,
+            task: nil))
+        if let childSession, let childWt = store.worktree(of: childSession)?.id {
+          store.updateSession(childSession) {
+            $0.dispatchedBy = other
+            $0.dispatchTask = "child"
+          }
+          store.expandGroups([other])
+          store.moveWorktree(mainWt, before: featWt)
+          let nested =
+            sessions.sections(store.sidebar.groups, pinned: store.sidebar.pinned)
+            .first { $0.id == project }?.rows ?? []
+          let dragInfo = nested.compactMap { row -> SidebarDragRowInfo? in
+            guard let wt = row.worktreeId else { return nil }
+            return SidebarDragRowInfo(rowId: row.id, worktreeId: wt, group: .project(project), depth: row.depth)
+          }
+          var nestedFrames: [String: CGRect] = [:]
+          var y: CGFloat = 100
+          for row in nested {
+            nestedFrames[row.id] = CGRect(x: 0, y: y, width: 240, height: 40)
+            y += 42
+          }
+          let mainRow = nested.first { $0.worktreeId == mainWt }
+          let childRow = nested.first { $0.worktreeId == childWt }
+          let projectOfNested: (String) -> String? = { _ in project }
+          let childDrag = childRow.flatMap { child in
+            SidebarDrag.drop(
+              rowId: child.id, at: CGPoint(x: 100, y: 130), rows: dragInfo, frames: nestedFrames,
+              projectOf: projectOfNested)
+          }
+          check(
+            "a dispatched child worktree nests under its parent and a nested row cannot drag to reorder",
+            childRow?.depth == 1 && mainRow?.depth == 0 && nested.map(\.worktreeId) == [mainWt, featWt, childWt]
+              && childDrag == nil,
+            "rows \(nested.map { "\($0.worktreeId ?? "nil"):\($0.depth)" }), "
+              + "child drag \(String(describing: childDrag))"
+          )
+          let belowParent = mainRow.flatMap { row in
+            SidebarDrag.drop(
+              rowId: row.id, at: CGPoint(x: 100, y: 210), rows: dragInfo, frames: nestedFrames,
+              projectOf: projectOfNested)
+          }
+          if let belowParent { store.moveWorktree(mainWt, before: belowParent.anchor) }
+          let nestedOrder = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
+          let afterRows =
+            sessions.sections(store.sidebar.groups, pinned: store.sidebar.pinned)
+            .first { $0.id == project }?.rows ?? []
+          check(
+            "dragging a row below the parent's block lands it after the parent's nested children",
+            belowParent?.anchor == nil && belowParent?.lineY == 224 && nestedOrder == [featWt, childWt, mainWt]
+              && afterRows.map(\.worktreeId) == [featWt, childWt, mainWt]
+              && afterRows.map(\.depth) == [0, 1, 0],
+            "drop \(String(describing: belowParent)), file \(nestedOrder), rows "
+              + "\(afterRows.map { "\($0.worktreeId ?? "nil"):\($0.depth)" })")
+        } else {
+          check("a dispatched child worktree nests under its parent", false, "no child session")
+        }
         // Closing the last session of a pinned worktree drops its pin.
         store.pinWorktree(featWt)
         let wasPinned = store.isPinned(featWt)
