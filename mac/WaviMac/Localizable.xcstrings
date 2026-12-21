@@ -18617,24 +18617,6 @@
         }
       }
     },
-    "没有开 %lld 个会话" : {
-      "comment" : "dispatch graph head: every request declined",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Didn’t open %lld sessions"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有开 %lld 个会话"
-          }
-        }
-      }
-    },
     "派出 %lld 个会话" : {
       "comment" : "dispatch graph / members strip head",
       "extractionState" : "manual",
@@ -18649,78 +18631,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "派出 %lld 个会话"
-          }
-        }
-      }
-    },
-    "%lld 等你" : {
-      "comment" : "dispatch graph counts",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld need you"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 等你"
-          }
-        }
-      }
-    },
-    "%lld 出错" : {
-      "comment" : "dispatch graph counts",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld error"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 出错"
-          }
-        }
-      }
-    },
-    "%lld 运行中" : {
-      "comment" : "dispatch graph counts",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld running"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 运行中"
-          }
-        }
-      }
-    },
-    "%lld 完成" : {
-      "comment" : "dispatch graph counts",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld done"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 完成"
           }
         }
       }

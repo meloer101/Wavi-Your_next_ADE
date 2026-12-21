@@ -1,8 +1,9 @@
 // Debug builds only: `-WaviDispatchShots <dir>` with `-WaviDispatchCheck`: Figma 148's parts drawn off screen, light and
 // dark, as `<frame>-light.png` / `<frame>-dark.png`. 148B–E are drawn from the check's live workspace at the step they
 // show (the sheet with 作为 leader, the leader's row and header, its `wavi tell` on the row, an adopted child's header);
-// 148F–I from Figma's own data through the same views (the graph waiting and running, the notice, a report card, the
-// members strip folded and open). 148A's project menu is an NSMenu, which cannot be drawn off screen.
+// 169A/B (the graph running, with a child's own session, and waiting) and 148G–I from Figma's own data through the same
+// views (the notice, a report card, the members strip folded and open). 148A's project menu is an NSMenu, which cannot
+// be drawn off screen.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -52,20 +53,20 @@
       return (try? png.write(to: URL(fileURLWithPath: path))) != nil
     }
 
-    // MARK: - 148F–I from Figma's data
+    // MARK: - 169A/B and 148G–I from Figma's data
 
     func figmaParts(hub: DispatchHub, heldUnder: String) {
       let now = Date().timeIntervalSince1970 * 1000
       let minute = 60_000.0
       func child(
         _ id: String, _ agent: CliAgent, _ title: String, _ status: WaviKit.SessionStatus, model: String?,
-        since: Double, finished: Double? = nil, action: String? = nil
+        since: Double, finished: Double? = nil, action: String? = nil, by: String = "lead"
       ) -> DispatchChild {
         DispatchChild(
           id: id, agent: agent, title: title, status: status, exited: false, startedAt: now - since * minute,
           lastActivityAt: now - since * minute, finishedAt: finished.map { now - $0 * minute },
           turnStartedAt: now - since * minute, statusSince: now - since * minute, currentAction: action, model: model,
-          dispatchedBy: "lead")
+          dispatchedBy: by)
       }
       let kids = [
         child(
@@ -96,8 +97,13 @@
       let pending = DispatchGui.view(
         DispatchViewInput(ids: ["new1", "new2", "login"], sessions: kids, confirms: confirms))
       let changes = ["safari": "+84 −3 · 2 个文件", "cookie": "+22 −14 · 1 个文件", "readme": "+12 −5 · 1 个文件"]
+      // 169A: the session `cookie` dispatched in turn hangs under it.
+      let review = child(
+        "review", .claude, "审阅 cookie 改动", .running, model: "Opus 5.5", since: 0.7,
+        action: "读取 server/auth/refresh.ts", by: "cookie")
       let running = DispatchGui.view(
-        DispatchViewInput(ids: ["safari", "cookie", "readme"], sessions: kids, confirms: [], changes: changes))
+        DispatchViewInput(
+          ids: ["safari", "cookie", "readme"], sessions: kids + [review], confirms: [], changes: changes))
       let reported = DispatchGui.view(
         DispatchViewInput(
           ids: ["safari", "cookie", "readme"], sessions: kids, confirms: [], changes: changes, reported: ["readme"]))
@@ -122,12 +128,12 @@
       func graph(_ view: DispatchView) -> DispatchGraphCard {
         DispatchGraphCard(
           model: DispatchGraphModel(
-            view: view, dispatcherTitle: "Cookie 会话迁移", dispatcherGlyph: .running, base: String(ui: "基于 main"),
+            view: view, dispatcherAgent: .claude, base: String(ui: "基于 main"),
             adoptedSince: view.waiting.contains { $0.isAdopt } ? ["login": now - 4 * minute] : [:], now: now))
       }
-      shoot("148F-graph-pending", CGSize(width: 720, height: 300), AnyView(graph(pending).padding(20)))
+      shoot("169B-graph-pending", CGSize(width: 720, height: 300), AnyView(graph(pending).padding(20)))
       shoot(
-        "148G-graph-running", CGSize(width: 720, height: 300),
+        "169A-graph-running", CGSize(width: 720, height: 400),
         AnyView(
           VStack(alignment: .leading, spacing: 12) {
             if let notice { WaviMessageView(message: .notice(notice), at: now) }

@@ -1,8 +1,8 @@
-// A GUI dispatcher's dispatch in its chat (PRD F21, Figma 148F–I; src/renderer/gui/Dispatch.tsx): the turn's `wavi run`
-// calls as one fan-out graph — the dispatcher on the left, a card per session it named on the right, asking for 拒绝 /
-// 开始 while they wait (148F), alive once they run (148G) —, Wavi's notice of what started as a quiet line, a child's
-// report as a card (148H), and over the composer a members strip, folded to one line with what needs you (148H) or
-// open to a row per session (148I), then the reports that wait for 送进去. The graph and the strip read one view
+// A GUI dispatcher's dispatch in its chat (PRD F21, Figma 169A/B and 148G–I; src/renderer/gui/Dispatch.tsx): the turn's
+// `wavi run` calls as one fan-out graph — the dispatcher's node on the left, a round node per session it named on the
+// right, asking for 拒绝 / 开始 while they wait (169B), alive once they run (169A) —, Wavi's notice of what started as a
+// quiet line, a child's report as a card (148H), and over the composer a members strip, folded to one line with what
+// needs you (148H) or open to a row per session (148I), then the reports that wait for 送进去. The graph and the strip read one view
 // (WaviKit DispatchGui), so they never disagree. The views below take values; the `Gui…` wrappers read the hub, the
 // workspace and the status store.
 import SwiftUI
@@ -101,135 +101,117 @@ enum DispatchWords {
   }
 }
 
-// MARK: - The graph (148F / 148G)
+// MARK: - The graph (Figma 169A / 169B)
 
-/// What the graph draws besides the view: who dispatched, from where, and the requests' kinds.
+/// What the graph draws besides the view: the dispatcher's agent, where requests start from, and the requests' kinds.
 struct DispatchGraphModel {
   var view: DispatchView
-  var dispatcherTitle: String
-  var dispatcherGlyph: SessionStatus
-  /// `基于 main`, or `当前改动的快照`.
+  /// The dispatcher's agent, drawn in its node.
+  var dispatcherAgent: CliAgent?
+  /// `基于 main`, or `当前改动的快照`: said while requests wait for 开始.
   var base: String?
-  /// A `wavi adopt` request's session, by id: since when it has run (148F 已在运行 4 分钟).
+  /// A `wavi adopt` request's session, by id: since when it has run (169B 已在运行 4 分钟).
   var adoptedSince: [String: Double] = [:]
   var now: Double
 }
 
+/// The nodes' circles by id (`DispatchGraphCard.root` for the dispatcher), for the lines drawn under them.
+private struct NodeAnchors: PreferenceKey {
+  static let defaultValue: [String: Anchor<CGRect>] = [:]
+  static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+    value.merge(nextValue()) { $1 }
+  }
+}
+
+/// The turn's `wavi run` calls as a fan-out graph (Figma 169): the dispatcher's round node on the left, a round node
+/// per session it named with a ring in its status, a curve to each coloured by its status (dashed while it works or
+/// waits for 开始), and the sessions a child dispatched in turn hanging under it. While requests wait, a head line
+/// says what they are and 拒绝 / 开始 sit under the graph (169B). A node opens its session.
 struct DispatchGraphCard: View {
   let model: DispatchGraphModel
   var decide: (Bool) -> Void = { _ in }
 
+  fileprivate static let root = "\u{0}dispatcher"
   private var view: DispatchView { model.view }
   private var waiting: Bool { !view.waiting.isEmpty }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 12) {
-      header
-      HStack(alignment: .center, spacing: 0) {
-        dispatcherPill
-          .frame(width: 180, alignment: .leading)
-        connectors
-          .frame(width: 44)
-        VStack(spacing: 12) {
-          ForEach(view.nodes, id: \.id) { node in
-            NodeCard(node: node, adoptedSince: model.adoptedSince[node.id], now: model.now)
-          }
-        }
-        .frame(maxWidth: .infinity)
-      }
-      .coordinateSpace(name: "graph")
+    VStack(alignment: .leading, spacing: 14) {
+      if waiting { header }
+      graph
       if waiting { footer }
     }
     .font(.system(size: 13))
-    .padding(14)
-    .background(Color(nsColor: ChatCard.fill), in: .rect(cornerRadius: 12))
-    .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(nsColor: ChatCard.edge), lineWidth: 1))
+    .padding(.vertical, 6)
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("dispatch-graph")
+  }
+
+  private var graph: some View {
+    HStack(alignment: .center, spacing: 0) {
+      dispatcher
+      Color.clear.frame(width: 152, height: 1)
+      VStack(alignment: .leading, spacing: 22) {
+        ForEach(view.nodes, id: \.id) { node in
+          VStack(alignment: .leading, spacing: 16) {
+            NodeRow(node: node, size: 36, adoptedSince: model.adoptedSince[node.id], now: model.now)
+            ForEach(node.children, id: \.id) { child in
+              NodeRow(node: child, size: 28, adoptedSince: nil, now: model.now)
+                .padding(.leading, 100)
+            }
+          }
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    .backgroundPreferenceValue(NodeAnchors.self) { anchors in
+      GeometryReader { geo in
+        DispatchLines(nodes: view.nodes, frames: anchors.mapValues { geo[$0] })
+      }
+    }
   }
 
   private var starts: Int { view.waiting.filter { !$0.isAdopt }.count }
   private var adopts: Int { view.waiting.filter(\.isAdopt).count }
 
-  private var headText: String {
-    if waiting { return Dispatch.graphHead(starts: starts, adopts: adopts, lang: AppLang.lang) }
-    let all = view.nodes
-    if !all.isEmpty, all.allSatisfy({ $0.declined != nil }) { return String(ui: "没有开 \(all.count) 个会话") }
-    return String(ui: "派出 \(all.count) 个会话")
-  }
-
   private var header: some View {
     HStack(spacing: 8) {
       Image(systemName: "person.fill").font(.system(size: 11)).foregroundStyle(.secondary)
-      Text(verbatim: headText).fontWeight(.semibold).lineLimit(1)
+      Text(verbatim: Dispatch.graphHead(starts: starts, adopts: adopts, lang: AppLang.lang))
+        .fontWeight(.semibold).lineLimit(1)
       if let base = model.base { Text(verbatim: base).foregroundStyle(.tertiary).font(.system(size: 12)).lineLimit(1) }
-      Spacer(minLength: 8)
-      if !waiting, let counts = countsText {
-        Text(verbatim: counts).foregroundStyle(.secondary).font(.system(size: 12)).lineLimit(1)
+    }
+  }
+
+  /// The dispatcher's node, 派活方 under it (and the same height of nothing over it, so the circle stays centred);
+  /// its badge counts the reports that reached the chat.
+  private var dispatcher: some View {
+    VStack(spacing: 6) {
+      dispatcherLabel.hidden()
+      ZStack {
+        Circle().fill(Color.primary.opacity(0.05))
+        Circle().strokeBorder(Color(nsColor: .tertiaryLabelColor), lineWidth: 1.5)
+        if let agent = model.dispatcherAgent { AgentMark(agent: AgentMarkKind(.agent(agent)), size: 20) }
       }
-    }
-  }
-
-  /// `1 等你 · 1 运行中 · 1 完成 · 6 分钟`.
-  private var countsText: String? {
-    let c = view.counts
-    var parts: [String] = []
-    if let n = c[.attention], n > 0 { parts.append(String(ui: "\(n) 等你")) }
-    if let n = c[.error], n > 0 { parts.append(String(ui: "\(n) 出错")) }
-    if let n = c[.working], n > 0 { parts.append(String(ui: "\(n) 运行中")) }
-    if let n = c[.done], n > 0 { parts.append(String(ui: "\(n) 完成")) }
-    let starts = view.nodes.compactMap(\.since)
-    if let first = starts.min() { parts.append(DispatchWords.elapsed((view.settledAt ?? model.now) - first)) }
-    return parts.isEmpty ? nil : parts.joined(separator: " · ")
-  }
-
-  private var dispatcherPill: some View {
-    HStack(spacing: 6) {
-      StatusGlyph(status: model.dispatcherGlyph, size: 12)
-      Text(verbatim: model.dispatcherTitle).lineLimit(1).truncationMode(.tail)
-    }
-    .padding(.horizontal, 10)
-    .frame(height: 32)
-    .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
-    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color(nsColor: ChatCard.edge), lineWidth: 1))
-    .overlay(alignment: .topTrailing) {
-      if view.reports > 0 {
-        Text(verbatim: "\(view.reports)")
-          .font(.system(size: 10, weight: .semibold))
-          .foregroundStyle(.white)
-          .frame(minWidth: 16, minHeight: 16)
-          .background(Color.accentColor, in: .capsule)
-          .offset(x: 6, y: -6)
-          .accessibilityIdentifier("dispatch-graph-badge")
-      }
-    }
-  }
-
-  /// From the dispatcher's right edge to each card's left edge: dashed while they wait for 开始.
-  private var connectors: some View {
-    GeometryReader { geo in
-      let count = view.nodes.count
-      let rowHeight = count > 0 ? (geo.size.height + 12) / CGFloat(count) : 0
-      Path { path in
-        let midY = geo.size.height / 2
-        let midX = geo.size.width / 2
-        path.move(to: CGPoint(x: 0, y: midY))
-        path.addLine(to: CGPoint(x: midX, y: midY))
-        guard count > 0 else { return }
-        let first = rowHeight / 2 - 6
-        let last = geo.size.height - rowHeight / 2 + 6
-        path.move(to: CGPoint(x: midX, y: min(first, midY)))
-        path.addLine(to: CGPoint(x: midX, y: max(last, midY)))
-        for i in 0..<count {
-          let y = CGFloat(i) * rowHeight + rowHeight / 2 - 6
-          path.move(to: CGPoint(x: midX, y: y))
-          path.addLine(to: CGPoint(x: geo.size.width, y: y))
+      .frame(width: 44, height: 44)
+      .anchorPreference(key: NodeAnchors.self, value: .bounds) { [Self.root: $0] }
+      .overlay(alignment: .topTrailing) {
+        if view.reports > 0 {
+          Text(verbatim: "\(view.reports)")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(minWidth: 16, minHeight: 16)
+            .background(SessionStatus.done.tint, in: .capsule)
+            .offset(x: 4, y: -4)
+            .accessibilityIdentifier("dispatch-graph-badge")
         }
       }
-      .stroke(
-        Color(nsColor: ChatCard.edge),
-        style: StrokeStyle(lineWidth: 1, dash: waiting ? [3, 3] : []))
+      dispatcherLabel
     }
+  }
+
+  private var dispatcherLabel: some View {
+    Text("派活方").font(.system(size: 11)).foregroundStyle(.secondary).fixedSize()
   }
 
   private var footer: some View {
@@ -248,7 +230,7 @@ struct DispatchGraphCard: View {
     }
   }
 
-  /// `开始 2 个 · 接管 1 个` (148F).
+  /// `开始 2 个 · 接管 1 个` (169B).
   private var startTitle: String {
     if starts > 0 && adopts > 0 { return String(ui: "开始 \(starts) 个 · 接管 \(adopts) 个") }
     if adopts > 0 { return String(ui: "接管 \(adopts) 个") }
@@ -256,87 +238,233 @@ struct DispatchGraphCard: View {
   }
 }
 
-private struct NodeCard: View {
+/// The lines under the nodes: a curve from the dispatcher to each of its sessions, and a bend down from a session to
+/// each session it dispatched. Drawn once per layout; the dots on them stand still.
+private struct DispatchLines: View {
+  let nodes: [DispatchNode]
+  let frames: [String: CGRect]
+
+  var body: some View {
+    Canvas { context, _ in
+      guard let root = frames[DispatchGraphCard.root] else { return }
+      let start = CGPoint(x: root.maxX, y: root.midY)
+      for node in nodes {
+        guard let box = frames[node.id] else { continue }
+        let end = CGPoint(x: box.minX, y: box.midY)
+        let bend = (start.x + end.x) / 2
+        let (c1, c2) = (CGPoint(x: bend, y: start.y), CGPoint(x: bend, y: end.y))
+        var path = Path()
+        path.move(to: start)
+        path.addCurve(to: end, control1: c1, control2: c2)
+        let look = LineLook(node.state)
+        context.stroke(path, with: .color(look.color), style: look.style)
+        for (t, radius, opacity) in look.dots {
+          let p = Self.point(start, c1, c2, end, t)
+          context.fill(
+            Path(ellipseIn: CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)),
+            with: .color(look.dot.opacity(opacity)))
+        }
+        for child in node.children {
+          guard let small = frames[child.id] else { continue }
+          let x = box.midX
+          let y = small.midY
+          var bendPath = Path()
+          bendPath.move(to: CGPoint(x: x, y: box.maxY))
+          bendPath.addLine(to: CGPoint(x: x, y: y - 12))
+          bendPath.addQuadCurve(to: CGPoint(x: x + 12, y: y), control: CGPoint(x: x, y: y))
+          bendPath.addLine(to: CGPoint(x: small.minX, y: y))
+          let childLook = LineLook(child.state)
+          context.stroke(bendPath, with: .color(childLook.color), style: childLook.style)
+          if child.state == .working {
+            context.fill(
+              Path(ellipseIn: CGRect(x: x - 2.5, y: box.maxY + 16.5, width: 5, height: 5)), with: .color(childLook.dot))
+          }
+        }
+      }
+    }
+  }
+
+  /// The cubic Bézier's point at `t`.
+  private static func point(_ p0: CGPoint, _ p1: CGPoint, _ p2: CGPoint, _ p3: CGPoint, _ t: CGFloat) -> CGPoint {
+    let u = 1 - t
+    let a = u * u * u
+    let b = 3 * u * u * t
+    let c = 3 * u * t * t
+    let d = t * t * t
+    return CGPoint(
+      x: a * p0.x + b * p1.x + c * p2.x + d * p3.x, y: a * p0.y + b * p1.y + c * p2.y + d * p3.y)
+  }
+}
+
+/// How a line to a node is drawn, from the node's state (169): dashed grey while it waits for 开始, dashed with two
+/// dots while it works, solid while it waits on you or failed, faint with one dot once done.
+private struct LineLook {
+  var color: Color
+  var style: StrokeStyle
+  var dot: Color
+  /// Where on the curve (0–1), how big, how strong.
+  var dots: [(CGFloat, CGFloat, Double)]
+
+  init(_ state: DispatchNode.State) {
+    let tint = DispatchWords.glyph(state).tint
+    dot = tint
+    dots = []
+    switch state {
+    case .pending:
+      color = Color.secondary.opacity(0.6)
+      style = StrokeStyle(lineWidth: 1.25, lineCap: .round, dash: [3, 4])
+    case .working:
+      color = tint
+      style = StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4])
+      dots = [(0.42, 3, 1), (0.62, 2.5, 0.45)]
+    case .attention, .error:
+      color = tint
+      style = StrokeStyle(lineWidth: 1.5, lineCap: .round)
+    case .done:
+      color = tint.opacity(0.55)
+      style = StrokeStyle(lineWidth: 1.5, lineCap: .round)
+      dots = [(0.55, 3.5, 1)]
+    case .exited:
+      color = Color(nsColor: .tertiaryLabelColor)
+      style = StrokeStyle(lineWidth: 1, lineCap: .round)
+    }
+  }
+}
+
+/// A session's round node: its agent's mark in a ring of its status — a dashed ring waiting for 开始, an open arc
+/// working, a ring with a glow waiting on you or failed, a full ring done.
+private struct NodeCircle: View {
+  let state: DispatchNode.State
+  let agent: CliAgent?
+  let size: CGFloat
+
+  var body: some View {
+    let tint = DispatchWords.glyph(state).tint
+    ZStack {
+      if state == .attention || state == .error { Circle().fill(tint.opacity(0.14)).padding(-6) }
+      Circle().fill(Color.primary.opacity(0.05))
+      switch state {
+      case .pending:
+        Circle().strokeBorder(.secondary, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+      case .working:
+        Circle().strokeBorder(tint.opacity(0.22), lineWidth: 1.5)
+        Circle().inset(by: 0.875).trim(from: 0, to: 0.72)
+          .stroke(tint, style: StrokeStyle(lineWidth: 1.75, lineCap: .round))
+          .rotationEffect(.degrees(-90))
+      default:
+        Circle().strokeBorder(tint, lineWidth: 1.5)
+      }
+      if let agent { AgentMark(agent: AgentMarkKind(.agent(agent)), size: (size * 0.46).rounded()) }
+    }
+    .frame(width: size, height: size)
+  }
+}
+
+/// A session in the graph: its node, then its title and agent, its changes and clock, and its state (with what it
+/// does now) — two lines for a session a child dispatched. Clicking it opens the session.
+private struct NodeRow: View {
   let node: DispatchNode
+  /// 36 for the dispatcher's own sessions, 28 for theirs.
+  let size: CGFloat
   let adoptedSince: Double?
   let now: Double
   @Environment(\.openSession) private var openSession
 
+  private var opens: Bool { node.state != .pending && !node.gone && node.declined == nil }
+  private var top: Bool { size > 30 }
+
   var body: some View {
-    VStack(alignment: .leading, spacing: 4) {
-      HStack(spacing: 6) {
-        if node.state == .pending {
-          if let agent = node.agent { AgentMark(agent: AgentMarkKind(.agent(agent)), size: 14) }
-        } else {
-          StatusGlyph(status: DispatchWords.glyph(node.state), size: 12)
-        }
-        Text(verbatim: node.gone ? String(ui: "已不在工作区的会话") : node.title)
-          .fontWeight(.medium)
-          .lineLimit(1)
-          .truncationMode(.tail)
-        Spacer(minLength: 8)
-        trailing
-      }
-      second
+    HStack(alignment: .center, spacing: top ? 14 : 12) {
+      // A request to take over a session that runs already shows it running.
+      NodeCircle(
+        state: node.state == .pending && adoptedSince != nil ? .working : node.state, agent: node.agent, size: size
+      )
+      .anchorPreference(key: NodeAnchors.self, value: .bounds) { [node.id: $0] }
+      VStack(alignment: .leading, spacing: 4) { lines }
         .font(.system(size: 12))
         .lineLimit(1)
     }
-    .padding(.horizontal, 10)
-    .padding(.vertical, 8)
-    .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
-    .overlay(
-      RoundedRectangle(cornerRadius: 8).strokeBorder(
-        node.state == .pending ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color(nsColor: ChatCard.edge)),
-        style: StrokeStyle(lineWidth: 1, dash: node.state == .pending ? [3, 3] : []))
-    )
+    .contentShape(.rect)
+    .onTapGesture { open() }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("dispatch-node")
     .accessibilityValue(Text(verbatim: node.state.rawValue))
+    .accessibilityAction(named: Text("打开")) { open() }
   }
 
-  @ViewBuilder private var trailing: some View {
-    if node.state == .pending {
-      Text(adoptedSince != nil ? LocalizedStringKey("接管") : LocalizedStringKey("新开")).font(.system(size: 11))
-        .foregroundStyle(.secondary)
-    } else if node.state == .attention {
-      Button("去处理") { openSession?(node.id) }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.mini)
-    } else if !node.gone && node.declined == nil {
-      Button("打开") { openSession?(node.id) }
-        .controlSize(.mini)
+  private func open() {
+    if opens { openSession?(node.id) }
+  }
+
+  private var who: String {
+    [node.agent?.spec.label ?? "", node.model ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+  }
+
+  @ViewBuilder private var lines: some View {
+    HStack(spacing: 8) {
+      Text(verbatim: node.gone ? String(ui: "已不在工作区的会话") : node.title)
+        .font(.system(size: 13, weight: .medium))
+        .truncationMode(.tail)
+      if node.state == .pending {
+        Text(adoptedSince != nil ? LocalizedStringKey("接管") : LocalizedStringKey("新开")).font(.system(size: 11))
+          .foregroundStyle(.tertiary)
+      } else if !who.isEmpty && node.declined == nil {
+        Text(verbatim: who).foregroundStyle(.secondary)
+      }
     }
-  }
-
-  @ViewBuilder private var second: some View {
-    let label = node.agent?.spec.label ?? ""
     if node.state == .pending {
       if let adoptedSince {
-        Text("\(label) · 已在运行 \(DispatchWords.elapsed(now - adoptedSince))").foregroundStyle(.secondary)
-      } else {
-        Text(verbatim: [label, node.model ?? ""].filter { !$0.isEmpty }.joined(separator: " · "))
+        Text("\(node.agent?.spec.label ?? "") · 已在运行 \(DispatchWords.elapsed(now - adoptedSince))")
           .foregroundStyle(.secondary)
+      } else if !who.isEmpty {
+        Text(verbatim: who).foregroundStyle(.secondary)
       }
     } else if let declined = node.declined {
-      Text(declined == .declined ? LocalizedStringKey("你拒绝了") : LocalizedStringKey("没有回答，没开")).foregroundStyle(
-        .secondary)
-    } else {
-      HStack(spacing: 6) {
-        if let agent = node.agent { AgentMark(agent: AgentMarkKind(.agent(agent)), size: 12) }
-        if let model = node.model { Text(verbatim: model).foregroundStyle(.secondary) }
-        if let changes = node.changes { DispatchWords.changes(changes) }
-        if let time = DispatchWords.time(node, now: now) { Text(verbatim: time).foregroundStyle(.tertiary) }
-        Text(verbatim: stateLine).foregroundStyle(.secondary)
-        if node.reported && node.state == .done { Text("· 报告已送回").foregroundStyle(.tertiary) }
+      Text(declined == .declined ? LocalizedStringKey("你拒绝了") : LocalizedStringKey("没有回答，没开"))
+        .foregroundStyle(.secondary)
+    } else if !node.gone {
+      let time = DispatchWords.time(node, now: now)
+      if top {
+        if node.changes != nil || time != nil {
+          HStack(spacing: 6) {
+            if let changes = node.changes { DispatchWords.changes(changes) }
+            if let time { Text(verbatim: time).foregroundStyle(.tertiary) }
+          }
+        }
+        stateRow
+      } else {
+        HStack(spacing: 6) {
+          stateRow
+          if let time { Text(verbatim: time).foregroundStyle(.tertiary) }
+        }
       }
     }
   }
 
-  /// What it does now while it works or waits on you, else the state's word.
-  private var stateLine: String {
-    if node.state == .working || node.state == .attention, let action = node.action { return action }
-    return DispatchWords.state(node.state)
+  /// The state, in its status colour while it needs you, with 去处理 while it waits on you.
+  private var stateRow: some View {
+    let urgent = node.state == .attention || node.state == .error
+    return HStack(spacing: 8) {
+      stateText
+        .foregroundStyle(urgent ? AnyShapeStyle(DispatchWords.glyph(node.state).tint) : AnyShapeStyle(.secondary))
+        .truncationMode(.middle)
+      if node.state == .attention {
+        Button("去处理") { openSession?(node.id) }
+          .buttonStyle(.borderedProminent)
+          .controlSize(.mini)
+      }
+    }
+  }
+
+  /// `运行中 · 编辑 server/auth/refresh.ts`, `等你确认：运行 pnpm lint`, `已完成 · 报告已送回`.
+  private var stateText: Text {
+    let word = DispatchWords.state(node.state)
+    switch node.state {
+    case .working: return Text(verbatim: node.action.map { "\(word) · \($0)" } ?? word)
+    case .attention: return Text(verbatim: node.action ?? word)
+    case .done where node.reported: return Text(verbatim: "\(word) \(String(ui: "· 报告已送回"))")
+    default: return Text(verbatim: word)
+    }
   }
 }
 
@@ -379,8 +507,7 @@ struct GuiDispatchGraph: View {
     TimelineView(.periodic(from: .now, by: 30)) { context in
       DispatchGraphCard(
         model: DispatchGraphModel(
-          view: view, dispatcherTitle: store.session(chat.owner)?.title ?? "",
-          dispatcherGlyph: status.live(chat.owner).glyph, base: base(view),
+          view: view, dispatcherAgent: store.session(chat.owner)?.kind.agent, base: base(view),
           adoptedSince: adopted(view), now: context.date.timeIntervalSince1970 * 1000)
       ) { go in
         hub.decide(parent: chat.owner, go: go)
@@ -393,8 +520,7 @@ struct GuiDispatchGraph: View {
     if case .start(_, let base, _, let plan)? = view.waiting.first(where: { !$0.isAdopt }) {
       return plan.item.base == WaviBase.snapshot.rawValue ? String(ui: "当前改动的快照") : String(ui: "基于 \(base)")
     }
-    let branches = view.nodes.compactMap { store.worktree(of: $0.id)?.baseBranch }
-    return branches.first.map { String(ui: "基于 \($0)") }
+    return nil
   }
 
   private func adopted(_ view: DispatchView) -> [String: Double] {
