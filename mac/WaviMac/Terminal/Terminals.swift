@@ -313,12 +313,14 @@ final class Terminals {
   func attachHeld(_ store: WorkspaceStore) async {
     guard case .ready(let daemon) = phase else { return }
     while !store.loaded { try? await Task.sleep(for: .milliseconds(100)) }
+    // The daemon died meanwhile: its sessions are lost, not held.
+    guard case .ready(let current) = phase, current === daemon else { return }
     for info in daemon.held where info.pipe != true && info.exit == nil && held.contains(info.id) {
       let id = info.id
       guard case .agent = store.session(id)?.kind, let request = store.attachRequest(id) else { continue }
       let terminal = daemon.terminal(id)
-      // A pane attached it already.
-      guard terminal.state == .idle else { continue }
+      // A pane took it already: attaching, or its view made and waiting for its size to start (it reads `onOutput`).
+      guard terminal.state == .idle, terminal.onOutput == nil else { continue }
       let mirror = HeadlessScreen(cols: request.cols, rows: request.rows)
       mirrors[id] = mirror
       // The process keeps the size it was drawn at: the attach resizes it only to a size that differs from its screen.
