@@ -127,7 +127,7 @@ struct NotebookPage: View {
       model.newPage(project: model.newPageProject)
     }
     .menuStyle(.button)
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .menuIndicator(.hidden)
     .fixedSize()
     .disabled(model.projects.isEmpty)
@@ -215,7 +215,7 @@ struct NotebookPage: View {
             .background(Color.accentColor, in: .capsule)
             .contentShape(.capsule)
           }
-          .buttonStyle(.plain)
+          .buttonStyle(.stateChip)
           .accessibilityIdentifier(NoteEditor.toTaskId)
         }
       }

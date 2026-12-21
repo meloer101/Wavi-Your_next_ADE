@@ -448,7 +448,7 @@ private struct PanelSegments: View {
             }
             .contentShape(.capsule)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateChip)
         .accessibilityAddTraits(on ? [.isSelected] : [])
       }
     }

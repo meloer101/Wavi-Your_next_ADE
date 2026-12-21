@@ -58,7 +58,7 @@ struct TaskPill<Items: View>: View {
       .contentShape(.capsule)
     }
     .menuStyle(.button)
-    .buttonStyle(.plain)
+    .buttonStyle(.stateChip)
     .menuIndicator(.hidden)
     .fixedSize()
   }
