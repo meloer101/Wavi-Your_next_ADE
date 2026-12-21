@@ -9,14 +9,16 @@ import Foundation
 import Synchronization
 import WaviKit
 
-/// The app's environment for its children: this process's environment with the followed proxy over it. Use it, not
-/// `ProcessInfo.processInfo.environment`, as the base of a child's environment.
+/// The app's environment for its children: this process's environment with the followed proxy over it, without a
+/// Wavi session's identity (`sessionIdentityVariables`). Use it, not `ProcessInfo.processInfo.environment`, as the
+/// base of a child's environment.
 public enum AppEnvironment {
   /// Variables set (a value) or taken out (nil) over the process environment; only the follower writes it.
   static let overlay = Mutex<[String: String?]>([:])
 
   public static func current() -> [String: String] {
     var env = ProcessInfo.processInfo.environment
+    for key in sessionIdentityVariables { env[key] = nil }
     for (key, value) in overlay.withLock({ $0 }) { env[key] = value }
     return env
   }

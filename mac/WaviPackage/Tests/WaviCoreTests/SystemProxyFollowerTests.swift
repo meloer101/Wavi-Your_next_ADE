@@ -108,6 +108,13 @@ struct PacFailed: Error {}
   #expect(AppEnvironment.current()[key] == nil)
 }
 
+// Run from a terminal in Wavi, this process carries that session's WAVI_DIR and TR_SESSION_ID; the app's children
+// must not.
+@Test func theAppsEnvironmentCarriesNoWaviSessionsIdentity() {
+  let env = AppEnvironment.current()
+  #expect(sessionIdentityVariables.filter { env[$0] != nil }.isEmpty)
+}
+
 @Test func theDaemonStartsWithTheAppsEnvironment() async throws {
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-daemon-env-\(UUID().uuidString)").path
   try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
