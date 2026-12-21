@@ -9,16 +9,23 @@ import Foundation
 import Synchronization
 import WaviKit
 
-/// The app's environment for its children: this process's environment with the followed proxy over it, without a
-/// Wavi session's identity (`sessionIdentityVariables`). Use it, not `ProcessInfo.processInfo.environment`, as the
-/// base of a child's environment.
+/// The app's environment for its children: this process's environment, without a Wavi session's identity, with the
+/// followed proxy over it. Use it, not `ProcessInfo.processInfo.environment`, as the base of a child's environment.
 public enum AppEnvironment {
+  /// One Wavi session's identity, in this process's environment when the app was opened from inside a session
+  /// (install-test.sh's waiter does). Passed on, a launch that sets none of its own would act as that session: its
+  /// `wavi run` children filed under it, its hook events and port read as that session's.
+  static let sessionIdentity: Set<String> = [
+    "WAVI_DIR", "WAVI_TOKEN", "WAVI_BIN", "TR_SESSION_ID", "TR_HOOK_SOCK", "TR_HOOK_TOKEN", "TR_USER_STATUSLINE",
+    "TR_PORT",
+  ]
+
   /// Variables set (a value) or taken out (nil) over the process environment; only the follower writes it.
   static let overlay = Mutex<[String: String?]>([:])
 
   public static func current() -> [String: String] {
     var env = ProcessInfo.processInfo.environment
-    for key in sessionIdentityVariables { env[key] = nil }
+    for key in sessionIdentity { env[key] = nil }
     for (key, value) in overlay.withLock({ $0 }) { env[key] = value }
     return env
   }

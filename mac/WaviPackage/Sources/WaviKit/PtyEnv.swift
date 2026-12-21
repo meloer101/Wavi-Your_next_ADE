@@ -9,15 +9,6 @@ private let stripped: Set<String> = [
   "CLAUDE_CODE_ENTRYPOINT",
 ]
 
-/// One Wavi session's identity, in the app's environment when the app was opened from inside a session
-/// (install-test.sh's waiter does). A launch that sets none of its own would act as that session: its `wavi run`
-/// children filed under it, its hook events and port read as that session's. Dropped here (the daemon) and from
-/// the app's `AppEnvironment` (a daemon from an older build does not drop them).
-public let sessionIdentityVariables: Set<String> = [
-  "WAVI_DIR", "WAVI_TOKEN", "WAVI_BIN", "TR_SESSION_ID", "TR_HOOK_SOCK", "TR_HOOK_TOKEN", "TR_USER_STATUSLINE",
-  "TR_PORT",
-]
-
 /// The app was started from inside a Claude Code session: everything that session put in the environment describes it,
 /// not the user. Only then are its markers dropped. CLAUDE_CONFIG_DIR is the user's choice of config either way.
 private func isOuterClaudeSessionVar(_ key: String, _ value: String) -> Bool {
@@ -31,7 +22,7 @@ public func buildPtyEnv(_ base: [String: String], _ extra: [String: String] = [:
   var env: [String: String] = [:]
   let insideClaude = base["CLAUDECODE"] != nil
   for (key, value) in base {
-    if stripped.contains(key) || sessionIdentityVariables.contains(key) { continue }
+    if stripped.contains(key) { continue }
     if insideClaude && isOuterClaudeSessionVar(key, value) { continue }
     env[key] = value
   }
