@@ -64,7 +64,8 @@ final class TaskMenuBar: NSObject {
       let screen = (window.screen ?? NSScreen.main)?.visibleFrame ?? .zero
       let x = min(max(anchor.midX - size.width / 2, screen.minX + 8), screen.maxX - size.width - 8)
       panel.top = anchor.minY - 6
-      panel.setFrame(NSRect(x: x, y: anchor.minY - 6 - size.height, width: size.width, height: size.height), display: true)
+      panel.setFrame(
+        NSRect(x: x, y: anchor.minY - 6 - size.height, width: size.width, height: size.height), display: true)
     }
     panel.orderFrontRegardless()
     panel.makeKey()
@@ -105,7 +106,9 @@ final class TaskMenuPanel: NSPanel {
     isReleasedWhenClosed = false
     backgroundColor = .clear
     isOpaque = false
-    hasShadow = true
+    // No window shadow: AppKit draws it, with a hairline, around the window's square frame, since the glass's
+    // backdrop leaves no alpha to trace; the rounded glass is the panel's only edge (as the … column, MoreBar).
+    hasShadow = false
     animationBehavior = .utilityWindow
     collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary, .transient, .ignoresCycle]
   }
@@ -117,7 +120,6 @@ final class TaskMenuPanel: NSPanel {
     var frame = frameRect
     if let top { frame.origin.y = top - frame.height }
     super.setFrame(frame, display: flag)
-    invalidateShadow()
   }
 
   override func resignKey() {
