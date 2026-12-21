@@ -16,10 +16,13 @@ public final class DaemonConnection {
   /// A hook the daemon relays from an agent of an attached session (`HookRelay.handle`); the reply goes back once.
   /// Unset, every hook is answered 200 with an empty body, which lets the agent go on.
   public var onHook: ((RelayedHook, @escaping HookReply) -> Void)?
+  /// The daemon refused a message after the handshake (a live upgrade it could not carry out, or a bad request):
+  /// the connection stays open.
+  public var onRefused: ((String) -> Void)?
 
-  private let fd: Int32
-  private let readSource: DispatchSourceRead
-  private let writeSource: DispatchSourceWrite
+  private var fd: Int32 = -1
+  private var readSource: DispatchSourceRead?
+  private var writeSource: DispatchSourceWrite?
   private var reader = LineReader()
   /// One read buffer for the connection's life: reads run on the main queue one at a time.
   private let buffer = ReadBuffer()
@@ -35,6 +38,10 @@ public final class DaemonConnection {
 
   /// Connects to `socketPath`. `DaemonError.nobodyThere` means a daemon may be launched in its place.
   public static func connect(to socketPath: String) throws -> DaemonConnection {
+    DaemonConnection(fd: try openSocket(socketPath))
+  }
+
+  private static func openSocket(_ socketPath: String) throws -> Int32 {
     let fd = socket(AF_UNIX, SOCK_STREAM, 0)
     guard fd >= 0 else { throw DaemonError.unreachable(errno) }
     var address = sockaddr_un()
@@ -58,23 +65,29 @@ public final class DaemonConnection {
       Darwin.close(fd)
       throw code == ENOENT || code == ECONNREFUSED ? DaemonError.nobodyThere(code) : DaemonError.unreachable(code)
     }
-    return DaemonConnection(fd: fd)
+    return fd
   }
 
   private init(fd: Int32) {
+    installTransport(fd: fd)
+  }
+
+  private func installTransport(fd: Int32) {
     self.fd = fd
     _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
     _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
     var on: Int32 = 1
     _ = setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-    readSource = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
-    writeSource = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: .main)
+    let read = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
+    let write = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: .main)
     let pending = SourcePair { Darwin.close(fd) }
-    readSource.setCancelHandler { pending.cancelled() }
-    writeSource.setCancelHandler { pending.cancelled() }
-    readSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readAvailable() } }
-    writeSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
-    readSource.resume()
+    read.setCancelHandler { pending.cancelled() }
+    write.setCancelHandler { pending.cancelled() }
+    read.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readAvailable() } }
+    write.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
+    readSource = read
+    writeSource = write
+    read.resume()
   }
 
   /// Sends `hello` and waits for `welcome`; throws on `refused`, another protocol, a first frame that is neither, or
@@ -97,9 +110,48 @@ public final class DaemonConnection {
   /// nil clears it (src/main/pty/index.ts `setDaemonWake`).
   public func wake(at: Double?, app: String?) { send(.wake(at: at, app: app)) }
 
+  /// Asks the daemon to replace itself with its bundled executable at `path` (it answers `refused` when it cannot, or
+  /// closes the connection when it execve()s the new build).
+  public func upgrade(path: String) { send(.upgrade(path: path)) }
+
   /// A logout, restart or shutdown is under way (src/main/pty/index.ts `notifySystemShutdown`): the daemon writes its
   /// screens now and ends its sessions on the SIGTERM that follows instead of keeping them.
   public func systemShutdown() { send(.systemShutdown) }
+
+  /// Reconnects the same connection object after an in-place upgrade closed it: retries the same socket with a short
+  /// delay until the new daemon answers its welcome (never launches one). The callbacks stay set on this object, so
+  /// its terminals and pipe link keep receiving events once the new daemon serves them again.
+  public func reconnect(to location: DaemonLocation, timeout: Duration = .seconds(5)) async throws -> DaemonWelcome {
+    let token = try DaemonLocation.readOrCreateToken(dir: location.dir)
+    let deadline = ContinuousClock.now + timeout
+    var lastError: any Error = DaemonError.nobodyThere(ENOENT)
+    while ContinuousClock.now < deadline {
+      do {
+        let newFd = try Self.openSocket(location.socketPath)
+        reader = LineReader()
+        outgoing = []
+        writing = false
+        closed = false
+        closedByUs = false
+        greeting = nil
+        welcome = nil
+        installTransport(fd: newFd)
+        closedByUs = true
+        do {
+          let welcome = try await handshake(token: token)
+          closedByUs = false
+          return welcome
+        } catch {
+          lastError = error
+          destroy()
+        }
+      } catch {
+        lastError = error
+      }
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+    throw lastError
+  }
 
   /// Disconnects; the daemon keeps every session running, detached.
   public func close() {
@@ -166,7 +218,8 @@ public final class DaemonConnection {
       }
       let hook = RelayedHook(sessionId: sessionId, event: event, agent: agent, payload: payload)
       onHook(hook) { [weak self] status, body in self?.send(.hookReply(rid: rid, status: status, body: body)) }
-    case .welcome, .refused: break
+    case .refused(let reason): onRefused?(reason)
+    case .welcome: break
     }
   }
 
@@ -193,7 +246,7 @@ public final class DaemonConnection {
     let wantsWrite = !outgoing.isEmpty
     if wantsWrite != writing {
       writing = wantsWrite
-      if wantsWrite { writeSource.resume() } else { writeSource.suspend() }
+      if wantsWrite { writeSource?.resume() } else { writeSource?.suspend() }
     }
   }
 
@@ -216,9 +269,9 @@ public final class DaemonConnection {
     guard !closed else { return }
     closed = true
     outgoing.removeAll()
-    readSource.cancel()
-    if !writing { writeSource.resume() }
-    writeSource.cancel()
+    readSource?.cancel()
+    if !writing { writeSource?.resume() }
+    writeSource?.cancel()
     for waiter in closeWaiters { waiter.resume() }
     closeWaiters.removeAll()
     if let greeting {
@@ -226,9 +279,6 @@ public final class DaemonConnection {
       greeting.resume(throwing: DaemonError.closed)
     }
     if !closedByUs { onLost?() }
-    onEvent = nil
-    onLost = nil
-    onHook = nil
   }
 }
 

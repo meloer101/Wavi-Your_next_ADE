@@ -89,6 +89,34 @@ final class HookServer {
     self.source = source
   }
 
+  /// Takes over a listening hook socket inherited across an in-place upgrade: it does not create the directory or
+  /// replace the socket file, and keeps the file identity so a later shutdown removes only its own socket.
+  init(
+    token: String, adopting fd: Int32, socketPath: String, identity: (dev: dev_t, ino: ino_t)?,
+    headersTimeoutMs: Int = hookHeadersTimeoutMs, requestTimeoutMs: Int = hookRequestTimeoutMs,
+    maxConnections: Int = hookMaxConnections, handler: @escaping Handler
+  ) {
+    self.socketPath = socketPath
+    self.token = Data(token.utf8)
+    self.handler = handler
+    self.headersTimeoutMs = headersTimeoutMs
+    self.requestTimeoutMs = requestTimeoutMs
+    self.maxConnections = maxConnections
+    self.fd = fd
+    self.identity = identity
+    _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
+    _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
+    let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
+    source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.acceptAll() } }
+    source.setCancelHandler { Darwin.close(fd) }
+    source.resume()
+    self.source = source
+  }
+
+  /// The listening descriptor, for the next daemon process to inherit across an in-place upgrade.
+  var listeningDescriptor: Int32 { fd }
+  var socketIdentity: (dev: dev_t, ino: ino_t)? { identity }
+
   /// Stops listening, drops open requests and removes the socket (the directory stays: the daemon owns it).
   func close() {
     source?.cancel()

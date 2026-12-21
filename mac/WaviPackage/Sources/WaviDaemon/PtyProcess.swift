@@ -13,6 +13,11 @@ private let reapRetryMs = 10
 final class PtyProcess {
   let pid: pid_t
   private let master: Int32
+  /// Where the child was started (kept for a resumed daemon's checkpoint: nothing in this process uses it afterwards).
+  let workingDirectory: String
+  /// The size last set on the PTY.
+  private(set) var sizeCols: Int
+  private(set) var sizeRows: Int
   private let readSource: DispatchSourceRead
   private let writeSource: DispatchSourceWrite
   private let exitSource: DispatchSourceProcess
@@ -76,6 +81,9 @@ final class PtyProcess {
 
     self.pid = pid
     self.master = master
+    workingDirectory = cwd
+    sizeCols = cols
+    sizeRows = rows
     _ = fcntl(master, F_SETFD, FD_CLOEXEC)
     _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
     readSource = DispatchSource.makeReadSource(fileDescriptor: master, queue: .main)
@@ -96,6 +104,36 @@ final class PtyProcess {
     reap(exitSeen: false)
   }
 
+  /// Takes over a child and its PTY that a previous daemon process left running across an in-place upgrade: the pid
+  /// is ours to reap (we are still its parent) and the master descriptor came through execve.
+  init(adopting pid: pid_t, master: Int32, cwd: String, cols: Int, rows: Int) {
+    self.pid = pid
+    self.master = master
+    workingDirectory = cwd
+    sizeCols = cols
+    sizeRows = rows
+    _ = fcntl(master, F_SETFD, FD_CLOEXEC)
+    _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
+    readSource = DispatchSource.makeReadSource(fileDescriptor: master, queue: .main)
+    writeSource = DispatchSource.makeWriteSource(fileDescriptor: master, queue: .main)
+    exitSource = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+    readSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readAvailable() } }
+    let sources = CancelCount { close(master) }
+    readSource.setCancelHandler { sources.cancelled() }
+    writeSource.setCancelHandler { sources.cancelled() }
+    writeSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
+    exitSource.setEventHandler { MainActor.assumeIsolated { self.reap(exitSeen: true) } }
+    readSource.resume()
+    exitSource.resume()
+  }
+
+  /// Looks once for a child that exited before its callbacks were set (an adopted process; a freshly spawned one
+  /// already did this at the end of its initializer).
+  func resumeReaping() { reap(exitSeen: false) }
+
+  /// The PTY's master descriptor, for the next daemon process to inherit across an in-place upgrade.
+  var fileDescriptor: Int32 { master }
+
   /// UTF-8 of `text` to the child; what the PTY cannot take now waits in order.
   func write(_ text: String) {
     guard !closed, !text.isEmpty else { return }
@@ -105,6 +143,8 @@ final class PtyProcess {
 
   func resize(cols: Int, rows: Int) {
     guard !closed else { return }
+    sizeCols = cols
+    sizeRows = rows
     var size = winsize(ws_row: UInt16(clamping: rows), ws_col: UInt16(clamping: cols), ws_xpixel: 0, ws_ypixel: 0)
     _ = ioctl(master, TIOCSWINSZ, &size)
   }

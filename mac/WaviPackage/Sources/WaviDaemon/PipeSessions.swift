@@ -60,7 +60,10 @@ private func signalNumber(_ signal: Int32) -> Int {
 @MainActor
 final class PipeSession {
   let id: String
-  let process: PipeProcess
+  let pid: Int
+  /// nil for a session whose process ended while nobody was attached and was rebuilt from a live-upgrade checkpoint
+  /// (no descriptors remain; its kept lines, stderr and exit are kept for the next attach).
+  let process: PipeProcess?
   /// Kept lines from `head` on (older ones dropped without moving the rest).
   private var lines: [String] = []
   private var head = 0
@@ -71,9 +74,14 @@ final class PipeSession {
   var exit: HostPipeExit?
   /// Requests a response was written for, oldest first.
   private(set) var answered: [String] = []
+  /// The unfinished stdout line, and the characters dropped from an over-long one.
+  var carry = ""
+  var carryChars = 0
+  var skipped = 0
 
-  init(id: String, process: PipeProcess) {
+  init(id: String, pid: Int, process: PipeProcess?) {
     self.id = id
+    self.pid = pid
     self.process = process
   }
 
@@ -97,6 +105,25 @@ final class PipeSession {
   func noteAnswered(_ id: String) {
     answered.append(id)
     if answered.count > answeredKeep { answered.removeFirst() }
+  }
+
+  /// Puts a checkpoint's session state back (the live upgrade's `--resume`).
+  func restore(
+    lines saved: [String], truncated savedTruncated: Bool, seq savedSeq: Int, stderr savedStderr: String,
+    exit savedExit: HostPipeExit?, answered savedAnswered: [String], carry savedCarry: String,
+    carryChars savedCarryChars: Int, skipped savedSkipped: Int
+  ) {
+    lines = saved
+    head = 0
+    keptChars = saved.reduce(0) { $0 + $1.utf16.count }
+    truncated = savedTruncated
+    seq = savedSeq
+    stderr = savedStderr
+    exit = savedExit
+    answered = savedAnswered
+    carry = savedCarry
+    carryChars = savedCarryChars
+    skipped = savedSkipped
   }
 }
 
@@ -139,63 +166,69 @@ final class PipeHost {
     } catch {
       return .failed("could not start \(request.command)")
     }
-    let session = PipeSession(id: request.id, process: process)
+    let session = PipeSession(id: request.id, pid: Int(process.pid), process: process)
     sessions[request.id] = session
     order.append(request.id)
+    wire(process, session)
+    return .ok(pid: session.pid)
+  }
 
-    // The unfinished line; past the limit it is dropped and the rest of it skipped (`skipped` counts it).
-    var carry = ""
-    var carryChars = 0
-    var skipped = 0
-    func take(_ line: String) {
-      let chars = line.utf16.count
-      if skipped > 0 {
-        onDropped(session.id, skipped + chars)
-      } else if chars > pipeMaxLineChars {
-        onDropped(session.id, chars)
-      } else if line.utf16.contains(where: { !isJSWhitespace($0) }) {
-        keep(session, line.hasSuffix("\r") ? String(line.dropLast()) : line)
-      }
-      skipped = 0
-    }
-    process.onStdout = { chunk in
-      // Only the new chunk is searched: a multi-MB line is not rescanned per chunk.
-      // By scalar: "\r\n" is one Character to Swift.
-      let scalars = chunk.unicodeScalars
-      var start = scalars.startIndex
-      while let newline = scalars[start...].firstIndex(of: "\n") {
-        let line = carry + String(Substring(scalars[start..<newline]))
-        carry = ""
-        carryChars = 0
-        start = scalars.index(after: newline)
-        take(line)
-      }
-      let rest = String(Substring(scalars[start...]))
-      let restChars = rest.utf16.count
-      if skipped > 0 {
-        skipped += restChars
-      } else {
-        carry += rest
-        carryChars += restChars
-      }
-      if carryChars > pipeMaxLineChars {
-        skipped = carryChars
-        carry = ""
-        carryChars = 0
-      }
-    }
-    process.onStderr = { chunk in
-      let units = Array((session.stderr + chunk).utf16)
-      session.stderr = String(decoding: units.suffix(stderrKeepChars), as: UTF16.self)
-    }
-    process.onClose = { [weak self] code, signal in
-      if !carry.isEmpty || skipped > 0 { take(carry) }
+  /// Connects one process's output and end to its session (a newly spawned one or one adopted by `--resume`).
+  private func wire(_ process: PipeProcess, _ session: PipeSession) {
+    process.onStdout = { [weak self, unowned session] chunk in self?.stdout(session, chunk) }
+    process.onStderr = { [weak self, unowned session] chunk in self?.stderrChunk(session, chunk) }
+    process.onClose = { [weak self, weak session] code, signal in
+      guard let self, let session else { return }
+      if !session.carry.isEmpty || session.skipped > 0 { take(session, session.carry) }
       let exit = HostPipeExit(
         exitCode: code ?? 1, signal: signal.map(signalNumber), stderr: session.stderr)
       session.exit = exit
-      self?.onExit(session)
+      onExit(session)
     }
-    return .ok(pid: Int(process.pid))
+  }
+
+  private func stdout(_ session: PipeSession, _ chunk: String) {
+    // Only the new chunk is searched: a multi-MB line is not rescanned per chunk.
+    // By scalar: "\r\n" is one Character to Swift.
+    let scalars = chunk.unicodeScalars
+    var start = scalars.startIndex
+    while let newline = scalars[start...].firstIndex(of: "\n") {
+      let line = session.carry + String(Substring(scalars[start..<newline]))
+      session.carry = ""
+      session.carryChars = 0
+      start = scalars.index(after: newline)
+      take(session, line)
+    }
+    let rest = String(Substring(scalars[start...]))
+    let restChars = rest.utf16.count
+    if session.skipped > 0 {
+      session.skipped += restChars
+    } else {
+      session.carry += rest
+      session.carryChars += restChars
+    }
+    if session.carryChars > pipeMaxLineChars {
+      session.skipped = session.carryChars
+      session.carry = ""
+      session.carryChars = 0
+    }
+  }
+
+  private func take(_ session: PipeSession, _ line: String) {
+    let chars = line.utf16.count
+    if session.skipped > 0 {
+      onDropped(session.id, session.skipped + chars)
+    } else if chars > pipeMaxLineChars {
+      onDropped(session.id, chars)
+    } else if line.utf16.contains(where: { !isJSWhitespace($0) }) {
+      keep(session, line.hasSuffix("\r") ? String(line.dropLast()) : line)
+    }
+    session.skipped = 0
+  }
+
+  private func stderrChunk(_ session: PipeSession, _ chunk: String) {
+    let units = Array((session.stderr + chunk).utf16)
+    session.stderr = String(decoding: units.suffix(stderrKeepChars), as: UTF16.self)
   }
 
   private func keep(_ session: PipeSession, _ line: String) {
@@ -206,8 +239,10 @@ final class PipeHost {
 
   func write(_ id: String, _ line: String) {
     // One JSON message per line: a raw newline would split it.
-    guard let session = sessions[id], session.exit == nil, !line.utf8.contains(0x0A) else { return }
-    session.process.write(Data((line + "\n").utf8))
+    guard let session = sessions[id], let process = session.process, session.exit == nil,
+      !line.utf8.contains(0x0A)
+    else { return }
+    process.write(Data((line + "\n").utf8))
     if let answered = answeredRequestId(line) { session.noteAnswered(answered) }
   }
 
@@ -216,8 +251,7 @@ final class PipeHost {
   func kill(_ id: String) {
     guard let session = sessions.removeValue(forKey: id) else { return }
     order.removeAll { $0 == id }
-    guard session.exit == nil else { return }
-    let process = session.process
+    guard let process = session.process, session.exit == nil else { return }
     process.endInput()
     process.kill(SIGTERM)
     after(3000) { if !process.exited { process.kill(SIGKILL) } }
@@ -234,6 +268,49 @@ final class PipeHost {
 
   /// Sessions whose process still runs (the daemon's idle exit counts them).
   var liveCount: Int { sessions.values.filter { $0.exit == nil }.count }
+
+  /// Everything a live upgrade's checkpoint needs from the pipe sessions.
+  func snapshot() -> [PipeCheckpoint] {
+    all.map { session in
+      let live = session.exit == nil
+      let process = live ? session.process : nil
+      let stdinFd = process?.inputDescriptor ?? -1
+      return PipeCheckpoint(
+        id: session.id, pid: Int32(session.pid), agent: nil, stdinFd: stdinFd,
+        stdoutFd: process?.outputDescriptor ?? -1, stderrFd: process?.errorDescriptor ?? -1,
+        inputClosed: stdinFd < 0, inputEnded: process?.inputEnded ?? false, lines: session.keptLines,
+        truncated: session.truncated, seq: session.seq, stderr: session.stderr, exit: session.exit,
+        answered: session.answered, carry: session.carry, carryChars: session.carryChars, skipped: session.skipped)
+    }
+  }
+
+  /// Rebuilds the pipe sessions around the descriptors the previous daemon process left open.
+  func restore(_ checkpoints: [PipeCheckpoint]) throws {
+    for checkpoint in checkpoints {
+      if let exit = checkpoint.exit {
+        let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: nil)
+        session.restore(
+          lines: checkpoint.lines, truncated: checkpoint.truncated, seq: checkpoint.seq, stderr: checkpoint.stderr,
+          exit: exit, answered: checkpoint.answered, carry: checkpoint.carry, carryChars: checkpoint.carryChars,
+          skipped: checkpoint.skipped)
+        sessions[checkpoint.id] = session
+        order.append(checkpoint.id)
+        continue
+      }
+      let process = try PipeProcess(
+        adopting: checkpoint.pid, stdinFd: checkpoint.stdinFd, stdoutFd: checkpoint.stdoutFd,
+        stderrFd: checkpoint.stderrFd, inputClosed: checkpoint.inputClosed, endingInput: checkpoint.inputEnded)
+      let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: process)
+      session.restore(
+        lines: checkpoint.lines, truncated: checkpoint.truncated, seq: checkpoint.seq, stderr: checkpoint.stderr,
+        exit: nil, answered: checkpoint.answered, carry: checkpoint.carry, carryChars: checkpoint.carryChars,
+        skipped: checkpoint.skipped)
+      sessions[checkpoint.id] = session
+      order.append(checkpoint.id)
+      wire(process, session)
+      process.resumeReaping()
+    }
+  }
 }
 
 /// The `pipe-*` requests over a PipeHost (PipeSessions).
@@ -293,7 +370,7 @@ final class PipeSessions {
   func list() -> [HostSessionInfo] {
     host.all.map { session in
       HostSessionInfo(
-        id: session.id, pid: Int(session.process.pid), agent: records[session.id]?.agent,
+        id: session.id, pid: session.pid, agent: records[session.id]?.agent,
         exit: session.exit.map { HostExit(exitCode: $0.exitCode, signal: $0.signal) }, pipe: true)
     }
   }
@@ -306,6 +383,24 @@ final class PipeSessions {
   }
 
   var liveCount: Int { host.liveCount }
+
+  /// Everything a live upgrade's checkpoint needs from the pipe sessions, with their agents.
+  func snapshot() -> [PipeCheckpoint] {
+    host.snapshot().map { checkpoint in
+      var copy = checkpoint
+      copy.agent = records[checkpoint.id]?.agent
+      return copy
+    }
+  }
+
+  /// Rebuilds the pipe sessions and their records after an in-place upgrade (all detached until the app reattaches).
+  func restore(_ checkpoints: [PipeCheckpoint]) throws {
+    records = [:]
+    for checkpoint in checkpoints {
+      records[checkpoint.id] = Record(attached: false, agent: checkpoint.agent)
+    }
+    try host.restore(checkpoints)
+  }
 
   /// The client went away: every session keeps running, its lines kept for the next attach.
   func detachAll() {
@@ -346,7 +441,7 @@ final class PipeSessions {
     emit(
       .pipeAttached(
         HostPipeAttached(
-          id: id, pid: Int(session.process.pid), seq: session.seq, lines: session.keptLines,
+          id: id, pid: session.pid, seq: session.seq, lines: session.keptLines,
           truncated: session.truncated, exit: session.exit, answered: session.answered)))
     // Like a PTY's last screen: an ended session is shown once, then gone.
     if session.exit != nil {

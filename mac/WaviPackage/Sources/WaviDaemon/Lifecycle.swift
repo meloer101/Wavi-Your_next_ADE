@@ -102,6 +102,9 @@ final class WakeTimer {
 
   var pending: Bool { wake != nil }
 
+  /// The pending wake as it stands (for the live upgrade's checkpoint).
+  func current() -> WakeRequest? { wake }
+
   func set(_ request: WakeRequest?) {
     wake = request.flatMap { FileManager.default.fileExists(atPath: $0.app) ? $0 : nil }
     if let request, wake == nil { log("wake: no app at \(request.app)") }
