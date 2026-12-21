@@ -134,7 +134,7 @@ private final class HoverCardPanel: NSPanel {
       backing: .buffered, defer: true)
     isOpaque = false
     backgroundColor = .clear
-    hasShadow = true
+    hasShadow = true  // shadow: the card's opaque rounded fill (12 pt corners)
     level = .floating
     hidesOnDeactivate = true
     isReleasedWhenClosed = false
