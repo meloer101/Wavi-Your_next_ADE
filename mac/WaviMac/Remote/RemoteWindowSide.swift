@@ -234,13 +234,68 @@ final class RemoteWindowSide {
     switch command {
     case .send(let session, let text, let paths): return await send(session, text, paths)
     case .interrupt(let session): return await interrupt(session)
-    case .newSession(let request): return await newSession(request)
+    case .newSession(let request, let paths): return await newSession(request, paths)
+    case .review(let session, let agent): return await review(session, agent)
     case .agentModels(let agent): return await models(agent)
     case .exits(let session): return await exits(session)
     case .ship(let session, let action): return await ship(session, action)
     case .archive(let session): return await archive(session)
     case .setSetting(let session, let kind, let value): return await setSetting(session, kind, value)
     case .open(let session): return await open(session)
+    case .markRead(let session): return markRead(session)
+    case .rename(let session, let title): return rename(session, title)
+    case .showOnMac(let session): return showOnMac(session)
+    case .archived: return archived()
+    case .restore(let worktree): return await restore(worktree)
+    case .commands(let session): return commands(session)
+    }
+  }
+
+  /// / 命令 (Figma C4): what the GUI session's agent reported; a terminal session has none.
+  private func commands(_ id: String) -> RemoteResult {
+    guard let session = agentSession(id) else { return fail(.noSession) }
+    return .ok(RemoteWindow.commands(session.gui ? guis.session(id)?.state.commands ?? [] : []))
+  }
+
+  // MARK: - 标为已读, 重命名, 在 Mac 上打开, 已归档 / 恢复 (PRD F22 v1.372 ④)
+
+  private func markRead(_ id: String) -> RemoteResult {
+    guard store.session(id) != nil else { return fail(.noSession) }
+    status?.markRead(id)
+    return .ok(nil)
+  }
+
+  /// As the sidebar's rename: the title is the user's from now on.
+  private func rename(_ id: String, _ title: String) -> RemoteResult {
+    guard store.session(id) != nil else { return fail(.noSession) }
+    store.renameSession(id, title)
+    return .ok(nil)
+  }
+
+  /// As a click on the session's notification: the window showing it comes forward with it.
+  private func showOnMac(_ id: String) -> RemoteResult {
+    guard store.session(id) != nil else { return fail(.noSession) }
+    NotificationClicks.shared.open(id)
+    return .ok(nil)
+  }
+
+  /// The newest 200 (the whole list goes in one frame).
+  private func archived() -> RemoteResult {
+    let items: [OrderedJSON] = store.file.archivedWorktrees().prefix(200).map { row in
+      .object(
+        JSONObject([
+          ("worktree", .string(row.worktree)), ("title", .string(row.title)), ("project", .string(row.project)),
+          ("branch", .string(row.branch)), ("at", .number(row.at)),
+        ]))
+    }
+    return .ok(.object(JSONObject([("items", .array(items))])))
+  }
+
+  /// ⌘K 历史's restore without its alert: the phone says the failure; the Mac's selection stays as it is.
+  private func restore(_ worktree: String) async -> RemoteResult {
+    switch await gitButtons.restoreArchived(worktree, activate: false) {
+    case .success(let first): return .ok(.object(JSONObject([("session", first.map(OrderedJSON.string) ?? .null)])))
+    case .failure(let failure): return .failed(failure.message)
     }
   }
 
@@ -314,7 +369,13 @@ final class RemoteWindowSide {
       if !paths.isEmpty { try await input.insertPaths(id, paths) }
       // The user speaks from the phone: a leader's turn this starts is theirs (PRD F21 v1.198).
       if text.jsTrimmed.isEmpty {
-        try await input.submitInputLine(id, needle: "[Image #", user: true)
+        // A file stays its path in the line, escaped: its `phone-<ms>-<hex>` prefix (RemotePhotos) has nothing to
+        // escape. Photos alone become `[Image #N]`.
+        let file = paths.first { !GuiAttachments.isImagePath($0) }
+        let needle =
+          file.map { ($0 as NSString).lastPathComponent.split(separator: "-").prefix(3).joined(separator: "-") }
+          ?? "[Image #"
+        try await input.submitInputLine(id, needle: needle, user: true)
       } else {
         try await input.submit(id, text, user: true)
       }
@@ -345,12 +406,16 @@ final class RemoteWindowSide {
     let installed = await AgentDetection.detect()
     let gui = phoneUi(agent, installed) == .gui
     let picks = store.file.guiPicks[agent.rawValue]
-    if !gui || picks?.models?.isEmpty == false {
-      return .ok(RemoteWindow.agentModels(gui: gui, picks: picks, catalog: nil).json)
+    let lang = lang
+    func answer(_ catalog: GuiModelCatalog?) -> RemoteResult {
+      var models = RemoteWindow.agentModels(gui: gui, picks: picks, catalog: catalog)
+      models.startPicks(agent, ui: gui ? .gui : .cli, picks: picks, lang: lang)
+      return .ok(models.json)
     }
+    if !gui || picks?.models?.isEmpty == false { return answer(nil) }
     switch await guis.catalog.models(agent) {
     case .failed(let reason): return .failed(reason)
-    case .unsupported: return .ok(RemoteWindow.agentModels(gui: true, picks: picks, catalog: nil).json)
+    case .unsupported: return answer(nil)
     case .ok(let catalog):
       // Kept as the desktop's menu keeps it, unless a session of the agent listed its own ids since.
       if store.file.guiPicks[agent.rawValue]?.modelsFrom != "live" {
@@ -359,13 +424,15 @@ final class RemoteWindowSide {
         next.modelsFrom = "probe"
         store.noteGuiPicks(agent, next)
       }
-      return .ok(RemoteWindow.agentModels(gui: true, picks: picks, catalog: catalog).json)
+      return answer(catalog)
     }
   }
 
   /// 新建会话 and 交给 agent from the phone (handler.ts `newSession`): 当前目录 or a worktree as the desktop sheet plans it;
   /// a new worktree's session is added without being shown and made in the background, as dispatch's children are.
-  private func newSession(_ request: RemoteNewSession) async -> RemoteResult {
+  /// 思考程度 and 模式 start the session as the picks they are (and the agent's next); `paths`, the photos and files,
+  /// follow the first message as the desktop sheet's attached files do.
+  private func newSession(_ request: RemoteNewSession, _ paths: [String]) async -> RemoteResult {
     guard let project = store.file.projects.first(where: { $0.id == request.project }) else {
       return fail(.noProject)
     }
@@ -376,9 +443,17 @@ final class RemoteWindowSide {
     let ui = phoneUi(request.agent, installed)
     // The model picked under the agent is the user's pick: the session starts with it, and so does the agent's next.
     let model = ui == .gui ? request.model : nil
-    let text = request.prompt.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+    let prompt = GuiAttachments.withPaths(request.prompt ?? "", paths)
+    let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prompt
     let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(request.agent)
+    // Only what this agent offers: a list the phone read before the agent changed is not passed on, nor saved.
+    let effort = LeaderPicks.usedPick(request.effort, offered: LeaderPicks.efforts(request.agent))
+    let levels =
+      ui == .gui ? GuiAgents.guiPermissionLevels(request.agent) : AgentLaunch.cliPermissionLevels(request.agent)
+    let permission = request.permission.flatMap { levels.contains($0) ? $0 : nil }
     var launch = AgentLaunchOptions(model: model)
+    launch.effort = effort
+    launch.permission = permission
     if !typed { launch.initialPrompt = text }
     let kind = AgentKind.agent(request.agent)
     var id: String?
@@ -422,9 +497,11 @@ final class RemoteWindowSide {
       }
     }
     guard let id else { return fail(.createFailed) }
-    if let model {
+    if model != nil || effort != nil || permission != nil {
       var picks = store.file.guiPicks[request.agent.rawValue] ?? GuiPicks()
-      picks.model = model
+      if let model { picks.model = model }
+      if let effort { picks.effort = effort }
+      if let permission { picks.permission = permission }
       store.noteGuiPicks(request.agent, picks)
     }
     // 交给 agent: the item's title and link, as the desktop sheet hands them over.
@@ -435,21 +512,48 @@ final class RemoteWindowSide {
         session.github = task.link
       }
     }
-    if typed, let text {
-      Task { [weak self] in
-        guard let self else { return }
-        guard await self.whenReady(id) else {
-          print("[remote] the task did not reach the agent: the agent didn't start within a minute")
-          return
-        }
-        do {
-          try await self.input.submit(id, text)
-        } catch {
-          print("[remote] the task did not reach the agent: \(error)")
-        }
+    if typed, let text { deliver(text, to: id) }
+    return .ok(.object(JSONObject([("session", .string(id))])))
+  }
+
+  /// Types a session's first message once its agent is up, for an agent whose command line cannot carry it.
+  private func deliver(_ text: String, to id: String) {
+    Task { [weak self] in
+      guard let self else { return }
+      guard await self.whenReady(id) else {
+        print("[remote] the task did not reach the agent: the agent didn't start within a minute")
+        return
+      }
+      do {
+        try await self.input.submit(id, text)
+      } catch {
+        print("[remote] the task did not reach the agent: \(error)")
       }
     }
-    return .ok(.object(JSONObject([("session", .string(id))])))
+  }
+
+  /// 让 <agent> 审阅改动 (PRD F13): a new session of `agent` in the session's worktree (the project's main checkout for
+  /// one there; none for an archived worktree, whose folder is gone), started with the agent's review command or the review prompt, as the git button's 审阅 words it.
+  private func review(_ id: String, _ agent: CliAgent) async -> RemoteResult {
+    guard let session = store.session(id),
+      let worktree = store.file.worktrees.first(where: { $0.id == session.worktreeId && $0.archived == nil }),
+      let project = store.file.projects.first(where: { $0.id == worktree.projectId })
+    else { return fail(.noSession) }
+    let installed = await AgentDetection.detect()
+    guard installed.agents.contains(agent) else { return fail(.notInstalled) }
+    let ui = phoneUi(agent, installed)
+    let text = GitButton.reviewText(
+      kind: .agent(agent), ui: ui, base: worktree.baseBranch ?? worktree.branch, lang: lang)
+    let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(agent)
+    var launch = AgentLaunchOptions(model: nil)
+    if !typed { launch.initialPrompt = text }
+    let plan: CreatePlan = worktree.isMain ? .current : .existing(path: worktree.path, branch: worktree.branch)
+    guard
+      let made = create(
+        NewSessionRequest(project: project.id, plan: plan, agent: .agent(agent), ui: ui, task: nil), launch)
+    else { return fail(.createFailed) }
+    if typed { deliver(text, to: made) }
+    return .ok(.object(JSONObject([("session", .string(made))])))
   }
 
   /// A session in the main checkout or an existing worktree, through the store (a GUI one saved as GUI).

@@ -27,7 +27,7 @@ func prependFeed(_ feed: Feed, start: Int, items: [ChatItem]) -> Feed {
 struct SessionGroup: Identifiable, Sendable {
   struct Row: Identifiable, Sendable {
     let session: RemoteSession
-    /// Only in 等你处理, where rows of several projects mix.
+    /// Where rows of several projects mix: 等你处理, and every section of 按状态.
     let projectName: String?
     var id: String { session.id }
   }
@@ -54,6 +54,20 @@ func groupSessions(_ list: RemoteSessionList) -> [SessionGroup] {
     if !rows.isEmpty { groups.append(SessionGroup(id: project.id, title: project.name, rows: rows.map { .init(session: $0, projectName: nil) })) }
   }
   return groups
+}
+
+/// 按状态 (the list's top-left menu): the board's sections in its order (等你处理 first), each row with its project; folded
+/// members stay in their parent's fold as in 按项目.
+func groupSessionsByStatus(_ list: RemoteSessionList) -> [SessionGroup] {
+  let names = Dictionary(list.projects.map { ($0.id, $0.name) }, uniquingKeysWith: { a, _ in a })
+  let held = foldedIds(list)
+  return BoardGroupKey.allCases.compactMap { key in
+    let rows = list.sessions.filter { BoardGroupKey($0.status) == key && ($0.status == .needsYou || !held.contains($0.id)) }
+      .sorted { $0.activity > $1.activity }
+    guard !rows.isEmpty else { return nil }
+    let id = key == .needsYou ? SessionGroup.needsYouId : key.rawValue
+    return SessionGroup(id: id, title: key.label, rows: rows.map { .init(session: $0, projectName: names[$0.projectId]) })
+  }
 }
 
 /// The sessions some listed parent's fold holds: a session leaves its project's rows only when a parent lists it among its
@@ -165,25 +179,20 @@ func rowTime(_ session: RemoteSession, now: Double) -> String {
 
 enum DiffRow: Equatable, Sendable {
   case hunk(String)
-  case line(sign: Character, old: Int?, new: Int?, code: String)
+  /// `sign` is +, - or a space (Figma D2 draws no line numbers: the hunk header says where it is).
+  case line(sign: Character, code: String)
 }
 
-/// Hunks (Edit / Write `structuredPatch`) → numbered rows, as 45D draws them.
+/// Hunks (Edit / Write `structuredPatch`) → rows, as 45D draws them.
 func hunkRows(_ hunks: [DiffHunk]) -> [DiffRow] {
   var rows: [DiffRow] = []
   for hunk in hunks {
     let oldCount = hunk.lines.filter { !$0.hasPrefix("+") }.count
     let newCount = hunk.lines.filter { !$0.hasPrefix("-") }.count
     rows.append(.hunk("@@ -\(hunk.oldStart),\(oldCount) +\(hunk.newStart),\(newCount) @@"))
-    var o = hunk.oldStart
-    var n = hunk.newStart
     for line in hunk.lines {
-      let code = String(line.dropFirst())
-      switch line.first {
-      case "+": rows.append(.line(sign: "+", old: nil, new: n, code: code)); n += 1
-      case "-": rows.append(.line(sign: "-", old: o, new: nil, code: code)); o += 1
-      default: rows.append(.line(sign: " ", old: o, new: n, code: code)); o += 1; n += 1
-      }
+      let sign: Character = line.first == "+" || line.first == "-" ? line.first! : " "
+      rows.append(.line(sign: sign, code: String(line.dropFirst())))
     }
   }
   return rows
@@ -192,23 +201,15 @@ func hunkRows(_ hunks: [DiffHunk]) -> [DiffRow] {
 /// `git diff` text (a file of Git · 变更) → the same rows; header lines before the first hunk are dropped.
 func unifiedRows(_ text: String) -> [DiffRow] {
   var rows: [DiffRow] = []
-  var o = 0
-  var n = 0
   var inHunk = false
-  let head = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/
   for line in text.split(separator: "\n", omittingEmptySubsequences: false).map(String.init) {
-    if let m = line.wholeMatch(of: head) {
-      o = Int(m.1) ?? 0
-      n = Int(m.2) ?? 0
+    if line.hasPrefix("@@ ") {
       inHunk = true
       rows.append(.hunk(line))
       continue
     }
     if !inHunk || line.hasPrefix("\\") { continue }
-    let code = String(line.dropFirst())
-    if line.hasPrefix("+") { rows.append(.line(sign: "+", old: nil, new: n, code: code)); n += 1 }
-    else if line.hasPrefix("-") { rows.append(.line(sign: "-", old: o, new: nil, code: code)); o += 1 }
-    else if line.hasPrefix(" ") { rows.append(.line(sign: " ", old: o, new: n, code: code)); o += 1; n += 1 }
+    if let sign = line.first, sign == "+" || sign == "-" || sign == " " { rows.append(.line(sign: sign, code: String(line.dropFirst()))) }
   }
   return rows
 }
@@ -282,6 +283,19 @@ func permissionTitle(_ tool: String) -> String {
   case "WebFetch": return String(localized: "访问网页")
   case "WebSearch": return String(localized: "搜索网页")
   default: return String(localized: "使用 \(tool)")
+  }
+}
+
+/// The permission sheet's title (Figma C8): `Claude 要运行一条命令`, the agent's house named; the verb alone without one.
+func permissionAsk(_ tool: String, agent: String?) -> String {
+  guard let agent, !agent.isEmpty else { return permissionTitle(tool) }
+  let who = vendorName(agent)
+  switch tool {
+  case "Bash": return String(localized: "\(who) 要运行一条命令")
+  case "Edit", "MultiEdit", "Write", "NotebookEdit": return String(localized: "\(who) 要修改文件")
+  case "WebFetch": return String(localized: "\(who) 要访问网页")
+  case "WebSearch": return String(localized: "\(who) 要搜索网页")
+  default: return String(localized: "\(who) 要使用 \(tool)")
   }
 }
 

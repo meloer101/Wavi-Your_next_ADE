@@ -51,7 +51,7 @@ extension ChatItem {
 }
 
 /// Milliseconds as whole seconds, safe to convert for any number a transcript can hold.
-private func wholeSeconds(_ ms: Double) -> Int {
+func wholeSeconds(_ ms: Double) -> Int {
   guard ms.isFinite else { return 0 }
   return Int(min(max(ms / 1000, 0), 1e9).rounded())
 }
@@ -245,6 +245,7 @@ func receiptText(_ prompt: RemotePrompt, decision: String?, onPhone: Bool) -> St
   let subject = prompt.kind == "permission" ? (prompt.summary ?? "") : (prompt.questions?.first?.question ?? "")
   // Whole phrases: the word order differs between languages.
   if prompt.kind != "permission" {
+    if onPhone && decision == "skip" { return String(localized: "在这台手机上跳过 · \(subject)") }
     return onPhone ? String(localized: "在这台手机上回答 · \(subject)") : String(localized: "在 Mac 上回答 · \(subject)")
   }
   if !onPhone { return String(localized: "在 Mac 上处理 · \(subject)") }
@@ -370,4 +371,22 @@ func messageTime(_ at: Double, now: Double, calendar: Calendar = .current, local
   let style = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
   if calendar.isDate(date, inSameDayAs: Date(timeIntervalSince1970: now / 1000)) { return date.formatted(style.hour().minute()) }
   return date.formatted(style.month(.abbreviated).day().hour().minute())
+}
+
+// MARK: - 任务清单 (Figma C1)
+
+/// The agent's task list as its last task-list call left it, while something on it is not done; nil otherwise (no list
+/// in the loaded feed, or every item completed).
+func openTodos(_ items: [ChatItem]) -> [ChatTodo]? {
+  guard let list = items.last(where: { $0.todos != nil })?.todos, !list.isEmpty,
+    list.contains(where: { $0.status != "completed" })
+  else { return nil }
+  return list
+}
+
+/// `2/5` and the item the agent is on (else the first not started).
+func todoSummary(_ list: [ChatTodo]) -> (done: Int, total: Int, current: String) {
+  let done = list.filter { $0.status == "completed" }.count
+  let current = list.first { $0.status == "in_progress" } ?? list.first { $0.status != "completed" }
+  return (done, list.count, current?.text ?? "")
 }

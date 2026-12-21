@@ -31,14 +31,18 @@ struct SessionView: View {
       if let changed {
         ToolbarItem(placement: .topBarTrailing) {
           NavigationLink(value: Route.changes(id)) {
-            HStack(spacing: 8) {
-              Icon("git-branch")
-              Text("\(changed)").font(.ui(.callout, medium: true)).monospacedDigit()
+            HStack(spacing: 6) {
+              Image(systemName: "arrow.trianglehead.branch")
+              Text("\(changed)").monospacedDigit()
             }
-            .foregroundStyle(Color.textPrimary)
+            .font(.ui(.subheadline, medium: true))
           }
           .accessibilityLabel("变更")
         }
+      }
+      if let session {
+        ToolbarSpacer(.fixed, placement: .topBarTrailing)
+        ToolbarItem(placement: .topBarTrailing) { SessionMenu(session: session) }
       }
     }
     // Coming back from a tool, Git · 变更 or the camera, the feed is still the one on screen (RootView unwatches when the
@@ -50,20 +54,20 @@ struct SessionView: View {
     }
   }
 
+  /// Session Title `2623:175`: the status glyph and the name, 项目 · 分支 under them.
   private func title(_ session: RemoteSession?) -> some View {
-    VStack(spacing: 2) {
-      Text(session?.title ?? String(localized: "会话")).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(1)
+    VStack(spacing: 0) {
+      HStack(spacing: 4) {
+        if let session { StatusGlyph(status: session.status) }
+        Text(session?.title ?? String(localized: "会话")).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(1)
+      }
       if let session {
-        HStack(spacing: 8) {
-          StatusGlyph(status: session.status)
-          let project = model.sessions.projects.first { $0.id == session.projectId }?.name
-          let place = [project, session.branch].compactMap { $0 }.joined(separator: " · ")
-          if !place.isEmpty { Text(place).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1) }
-          // Laid out 14 high: a 16 pt box is taller than the footnote line and would push the text apart.
-          AgentMark(agent: session.agent, size: 16).padding(.vertical, -1)
-        }
+        let project = model.sessions.projects.first { $0.id == session.projectId }?.name
+        let place = [project, session.branch].compactMap { $0 }.joined(separator: " · ")
+        if !place.isEmpty { Text(place).font(.ui(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1) }
       }
     }
+    .accessibilityElement(children: .combine)
   }
 
   private func feed(_ session: RemoteSession) -> some View {
@@ -126,18 +130,12 @@ struct SessionView: View {
     }
     .safeAreaBar(edge: .bottom) {
       VStack(spacing: 8) {
-        PromptBar(prompts: prompts)
-        // 104C1: the session's settings, and at the right end of the same row its context ring.
-        let settings = session.settings.flatMap { $0.items.isEmpty ? nil : $0 }
-        if settings != nil || session.context != nil {
-          HStack(spacing: 8) {
-            if let settings { SettingsPill(session: session, settings: settings) }
-            Spacer(minLength: 0)
-            if let context = session.context { ContextRing(session: id, context: context) }
-          }
-          .padding(.horizontal, Metric.margin)
+        // While the turn runs or waits: a list the agent left unfinished when it stopped is not a live one.
+        if session.status == .running || session.status == .needsYou, let todos = openTodos(conversation?.feed.items ?? []) {
+          TodoBar(todos: todos)
         }
-        Composer(session: id, running: session.status == .running)
+        PromptBar(prompts: prompts)
+        Composer(remote: session)
       }
     }
     .overlay(alignment: .topLeading) {
@@ -242,7 +240,7 @@ private struct UserRow: View {
   }
 }
 
-/// Your words (and how many pictures went with them) in the bubble. `filled` off: the words without the fill (a copy
+/// Your words (and how many pictures, and which files, went with them) in the bubble. `filled` off: the words without the fill (a copy
 /// taking off from the composer, Figma 98′A). `onWords`: where the words are on screen, as they move.
 private struct UserBubble: View {
   let item: ChatItem
@@ -254,6 +252,9 @@ private struct UserBubble: View {
     let words = VStack(alignment: .leading, spacing: 4) {
       if let text = item.text, !text.isEmpty { UserText(text: text, key: "\(session)/\(item.id)") }
       if let images = item.images, images > 0 { Text("\(images) 张图片").font(.ui(.footnote)).foregroundStyle(Color.textSecondary) }
+      ForEach(item.attached ?? [], id: \.self) { name in
+        Label(name, systemImage: "doc").font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
+      }
     }
     Group {
       if let onWords {
@@ -312,18 +313,13 @@ private func startsTurn(_ blocks: [TranscriptBlock], at index: Int) -> Bool {
   return index == 0 || isUser(blocks[index - 1])
 }
 
-/// The agent's mark in a 24 solid circle, alone on its row (Figma 64A).
+/// The agent's mark (20, in its colours), alone on its row where its turn starts.
 struct AgentAvatar: View {
   let agent: String
-  @ScaledMetric(relativeTo: .body) private var scaled: CGFloat = 24
+  @ScaledMetric(relativeTo: .body) private var side: CGFloat = 20
 
   var body: some View {
-    // Never under 24, so that the mark keeps its 16 at the small text sizes without reaching the edge.
-    let side = max(24, scaled)
-    // The shell glyph is an Icon, which scales with the text size itself.
-    AgentMark(agent: agent, size: agent == "shell" ? 16 : max(16, side * 0.67), color: .solidOn)
-      .frame(width: side, height: side)
-      .background(Color.solidFill, in: Circle())
+    AgentMark(agent: agent, size: side)
   }
 }
 
@@ -379,7 +375,7 @@ private struct ReceiptRow: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      Icon(receipt.onPhone ? "smartphone" : "square-terminal", size: 14)
+      Icon(receipt.onPhone ? "iphone" : "apple.terminal", size: 14)
       Text(receipt.text).font(.ui(.footnote)).lineLimit(1)
     }
     .foregroundStyle(Color.textSecondary)
@@ -403,7 +399,7 @@ private struct MessageMeta: View {
         UIPasteboard.general.string = item.text ?? ""
         copies += 1
       } label: {
-        Icon("copy", size: 16).frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
+        Icon("document.on.document", size: 16).frame(minWidth: 24, minHeight: 24).contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .accessibilityLabel(String(localized: "复制"))
@@ -435,7 +431,7 @@ struct FoldRow: View {
         HStack(spacing: 8) {
           if let agent { AgentAvatar(agent: agent) }
           Text(workedFor(fold.ms)).font(.ui(.subheadline))
-          Icon("chevron-right", size: 14).rotationEffect(.degrees(open ? 90 : 0))
+          Icon("chevron.right", size: 14).rotationEffect(.degrees(open ? 90 : 0))
         }
         .foregroundStyle(Color.textSecondary)
         .padding(.vertical, 4)
@@ -584,13 +580,12 @@ private struct SummaryWords: View {
 
   @MainActor private static var images: [String: UIImage] = [:]
 
-  /// An asset icon at the size it has inside a line of text, drawn once per name and size.
+  /// An SF Symbol at the size it has inside a line of text, made once per name and size.
   @MainActor private static func image(_ name: String, side: CGFloat) -> UIImage? {
     let key = "\(name)@\(side)"
     if let image = images[key] { return image }
-    guard let asset = UIImage(named: "Icons/\(name)") else { return nil }
-    let size = CGSize(width: side, height: side)
-    let image = UIGraphicsImageRenderer(size: size).image { _ in asset.draw(in: CGRect(origin: .zero, size: size)) }.withRenderingMode(.alwaysTemplate)
+    guard let image = UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: side * 0.94))?
+      .withRenderingMode(.alwaysTemplate) else { return nil }
     images[key] = image
     return image
   }
@@ -676,7 +671,7 @@ private struct ThoughtRow: View {
     HStack(spacing: 8) {
       Icon(words.icon("Think"), size: 14)
       Text(words.thought(item.ms)).font(.ui(.subheadline))
-      if item.hasThought { Icon(open ? "chevron-down" : "chevron-right", size: 14) }
+      if item.hasThought { Icon(open ? "chevron.down" : "chevron.right", size: 14) }
     }
     .foregroundStyle(Color.textSecondary)
     .padding(.vertical, 6)
@@ -699,11 +694,11 @@ private struct TurnRow: View {
 
   var body: some View {
     HStack(spacing: 8) {
-      Icon("file", size: 16).foregroundStyle(Color.textPrimary)
+      Icon("document", size: 16).foregroundStyle(Color.textPrimary)
       Text("这一轮改了 \(turn.files) 个文件").font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary)
       Spacer(minLength: 0)
       Counts(added: turn.added, removed: turn.removed)
-      Icon("chevron-right", size: 14).foregroundStyle(Color.textSecondary)
+      Icon("chevron.right", size: 14).foregroundStyle(Color.textSecondary)
     }
     .padding(12)
     .background(Color.fillSubtle, in: RoundedRectangle(cornerRadius: Metric.radiusControl))
@@ -774,7 +769,7 @@ private struct UserText: View {
         Button { model.setMessageOpen(key, !open) } label: {
           HStack(spacing: 4) {
             Text(open ? "收起" : "展开")
-            Icon("chevron-down", size: 12).rotationEffect(.degrees(open ? 180 : 0))
+            Icon("chevron.down", size: 12).rotationEffect(.degrees(open ? 180 : 0))
           }
           .font(.ui(.footnote))
           .foregroundStyle(Color.textPrimary)
@@ -829,8 +824,63 @@ struct ToolMark: View {
   var body: some View {
     switch state {
     case "running": Spinner(color: .textSecondary).accessibilityLabel("运行中")
-    case "error": Icon("x", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14).accessibilityLabel("出错")
-    default: Icon("check", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14).accessibilityLabel("完成")
+    case "error": Icon("xmark", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14).accessibilityLabel("出错")
+    default: Icon("checkmark", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14).accessibilityLabel("完成")
+    }
+  }
+}
+
+/// 任务清单 (Figma C1): the agent's list while it is not done, over the composer — `任务 2/5` and the item it is on; a tap
+/// opens every item with its state.
+struct TodoBar: View {
+  let todos: [ChatTodo]
+  @State private var open = false
+
+  var body: some View {
+    let summary = todoSummary(todos)
+    VStack(alignment: .leading, spacing: 0) {
+      if open {
+        VStack(alignment: .leading, spacing: 10) {
+          ForEach(Array(todos.enumerated()), id: \.offset) { _, item in
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+              mark(item.status)
+              Text(item.text).font(.ui(.subheadline))
+                .foregroundStyle(item.status == "completed" ? Color.textSecondary : Color.textPrimary)
+                .strikethrough(item.status == "completed", color: Color.textHint)
+            }
+            .accessibilityElement(children: .combine)
+          }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 4)
+      }
+      Button {
+        withAnimation(.snappy) { open.toggle() }
+      } label: {
+        HStack(spacing: 8) {
+          Text("任务 \(summary.done)/\(summary.total)").font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textPrimary)
+            .monospacedDigit()
+          Text(summary.current).font(.ui(.subheadline)).foregroundStyle(Color.textSecondary).lineLimit(1)
+          Spacer(minLength: 0)
+          Image(systemName: open ? "chevron.down" : "chevron.up").font(.footnote.weight(.semibold)).foregroundStyle(Color.textHint)
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 40)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel(String(localized: "任务 \(summary.done)/\(summary.total)：\(summary.current)"))
+    }
+    .glass(20)
+    .padding(.horizontal, Metric.margin)
+  }
+
+  @ViewBuilder private func mark(_ status: String) -> some View {
+    switch status {
+    case "completed": Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.statusDone)
+    case "in_progress": Image(systemName: "circle.dotted.circle").foregroundStyle(Color.statusWorking)
+    default: Image(systemName: "circle").foregroundStyle(Color.textHint)
     }
   }
 }

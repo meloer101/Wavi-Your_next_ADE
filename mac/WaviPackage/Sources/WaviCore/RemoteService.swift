@@ -145,6 +145,8 @@ public struct RemoteReads: Sendable {
   public var fileDiff: @Sendable (GitFileDiffRequest) async throws -> String
   /// `readSessionFile`'s answer as the phone reads it.
   public var file: @Sendable (_ cwd: String, _ path: String) async throws -> OrderedJSON
+  /// One folder of a session's folder (… · 文件), protected folders left out.
+  public var listDir: @Sendable (_ cwd: String, _ dir: String) async throws -> [DirEntry]
   public var encodeNewSessionInfo: @Sendable (NewSessionInfo) -> OrderedJSON
   public var encodeBoard: @Sendable (BoardProject) -> OrderedJSON
   public var encodeDetail: @Sendable (BoardDetailResult) -> OrderedJSON
@@ -159,6 +161,7 @@ public struct RemoteReads: Sendable {
     changes: @escaping @Sendable (_ cwd: String, _ base: String?) async throws -> GitChanges?,
     fileDiff: @escaping @Sendable (GitFileDiffRequest) async throws -> String,
     file: @escaping @Sendable (_ cwd: String, _ path: String) async throws -> OrderedJSON,
+    listDir: @escaping @Sendable (_ cwd: String, _ dir: String) async throws -> [DirEntry] = { _, _ in [] },
     encodeNewSessionInfo: @escaping @Sendable (NewSessionInfo) -> OrderedJSON,
     encodeBoard: @escaping @Sendable (BoardProject) -> OrderedJSON,
     encodeDetail: @escaping @Sendable (BoardDetailResult) -> OrderedJSON,
@@ -172,6 +175,7 @@ public struct RemoteReads: Sendable {
     self.changes = changes
     self.fileDiff = fileDiff
     self.file = file
+    self.listDir = listDir
     self.encodeNewSessionInfo = encodeNewSessionInfo
     self.encodeBoard = encodeBoard
     self.encodeDetail = encodeDetail
@@ -201,6 +205,14 @@ public struct RemoteServiceDeps: Sendable {
   public var watchFile: FeedHub.WatchFile?
   /// Turns a phone's HEIC photo into a JPEG.
   public var toJpeg: RemotePhotos.ToJpeg
+  /// 定时任务 (PRD F24): the app's own; nil answers 看板 · 任务 with no tasks and refuses changes.
+  public var schedules: ScheduleService?
+  /// 设置 · 自动化's switches (Figma F7): the app's settings now, and a patch written to its settings file.
+  public var appSettings: RemoteAppSettings?
+  /// 设置 · 指令 (PRD F27): the app's own InstructionFileService, the one the Mac's pane edits through.
+  public var instructions: InstructionFileService?
+  /// 领取规则 (PRD F26): the app's issue watcher.
+  public var issues: RemoteIssueWatch?
 
   public init(
     userData: String, attachmentsDir: String, version: String,
@@ -208,7 +220,9 @@ public struct RemoteServiceDeps: Sendable {
     host: RemoteHost = .mac, windows: RemoteWindows, agents: RemoteAgents, reads: RemoteReads,
     now: @escaping @Sendable () -> Double = WallClock.milliseconds,
     log: @escaping @Sendable (String) -> Void = { print("[remote] \($0)") }, listenHost: String = "0.0.0.0",
-    watchFile: FeedHub.WatchFile? = nil, toJpeg: @escaping RemotePhotos.ToJpeg = RemotePhotos.sips
+    watchFile: FeedHub.WatchFile? = nil, toJpeg: @escaping RemotePhotos.ToJpeg = RemotePhotos.sips,
+    schedules: ScheduleService? = nil, appSettings: RemoteAppSettings? = nil,
+    instructions: InstructionFileService? = nil, issues: RemoteIssueWatch? = nil
   ) {
     self.userData = userData
     self.attachmentsDir = attachmentsDir
@@ -224,6 +238,52 @@ public struct RemoteServiceDeps: Sendable {
     self.listenHost = listenHost
     self.watchFile = watchFile
     self.toJpeg = toJpeg
+    self.schedules = schedules
+    self.appSettings = appSettings
+    self.instructions = instructions
+    self.issues = issues
+  }
+}
+
+/// The issue watcher as 领取规则 reads and sets it (IssueWatcher's state and its settings row's saves).
+public struct RemoteIssueWatch: Sendable {
+  public var state: @Sendable () async -> IssueWatchState
+  /// nil when the draft is refused.
+  public var saveProject: @Sendable (_ project: String, _ draft: OrderedJSON) async -> IssueWatchState?
+  public var saveSettings: @Sendable (OrderedJSON) async -> IssueWatchState
+
+  public init(
+    state: @escaping @Sendable () async -> IssueWatchState,
+    saveProject: @escaping @Sendable (String, OrderedJSON) async -> IssueWatchState?,
+    saveSettings: @escaping @Sendable (OrderedJSON) async -> IssueWatchState
+  ) {
+    self.state = state
+    self.saveProject = saveProject
+    self.saveSettings = saveSettings
+  }
+
+  public init(_ watcher: IssueWatcher) {
+    self.init(
+      state: { await watcher.state() }, saveProject: { await watcher.saveProject($0, draft: $1) },
+      saveSettings: { await watcher.saveSettings($0) })
+  }
+}
+
+/// The app's settings as the phone reads and switches them.
+public struct RemoteAppSettings: Sendable {
+  public var read: @Sendable () async -> AppSettings
+  /// `{ section: { key: value } }`, as the settings window writes it.
+  public var update: @Sendable (OrderedJSON) async -> Void
+  /// The installed CLIs' versions, as 设置 · 智能体 reads them.
+  public var versions: @Sendable ([CliAgent]) async -> [CliAgent: String]
+
+  public init(
+    read: @escaping @Sendable () async -> AppSettings, update: @escaping @Sendable (OrderedJSON) async -> Void,
+    versions: @escaping @Sendable ([CliAgent]) async -> [CliAgent: String] = { _ in [:] }
+  ) {
+    self.read = read
+    self.update = update
+    self.versions = versions
   }
 }
 
@@ -240,6 +300,8 @@ private final class RemoteShared: Sendable {
 }
 
 public actor RemoteService {
+  /// The phone's own owner in InstructionFileService (the Mac's pane is `settings`).
+  static let instructionOwner = "phone"
   private let deps: RemoteServiceDeps
   private let shared: RemoteShared
   private let feed: FeedHub
@@ -628,6 +690,11 @@ public actor RemoteService {
 
   private func fail(_ text: RemoteHandlerText) -> RemoteResult { .failed(text.text(deps.lang())) }
 
+  /// One project's row of 领取规则, at this moment.
+  private func issueProject(_ id: String, _ state: IssueWatchState) -> OrderedJSON {
+    IssueWatch.remoteProject(id, state, now: deps.now(), timeZone: .current, lang: deps.lang())
+  }
+
   private func folder(_ session: String) -> RemoteSessionFolder? {
     shared.sessions.withLock { $0.folders[session] }
   }
@@ -736,7 +803,20 @@ public actor RemoteService {
 
     case .newSession(let request):
       guard root(request.project) != nil else { return fail(.noProject) }
-      return await askWindow(.main, .newSession(from: request))
+      let paths: [String]
+      do {
+        paths = try await RemotePhotos.save(dir: deps.attachmentsDir, photos: request.photos, toJpeg: deps.toJpeg)
+      } catch let problem as PhotoProblem {
+        return .failed(problem.message(lang))
+      } catch {
+        return fail(.photoNotSaved)
+      }
+      let result = await askWindow(.main, .newSession(from: request, paths: paths))
+      // The window refused, so no session took them. Not when it was only slow: it may still make the session.
+      if case .failed(let error) = result, error != RemoteHandlerText.slow.text(lang) {
+        for path in paths { try? FileManager.default.removeItem(atPath: path) }
+      }
+      return result
 
     // 看板 · GitHub (PRD F22 v1.229 ⑤, F9): gh's whole answer is read here, as the Mac's own tab reads it; all
     // projects ask at once (ten one after another would outlast the phone's 20 s).
@@ -809,6 +889,14 @@ public actor RemoteService {
     case .file(let session, let path):
       guard let folder = folder(session) else { return fail(.noSession) }
       return .ok(try await reads.file(folder.cwd, path))
+    case .files(let session, let dir):
+      guard let folder = folder(session) else { return fail(.noSession) }
+      // Not the file system's own words: they carry the Mac's paths.
+      guard let listed = try? await reads.listDir(folder.cwd, dir) else { return fail(.folderUnreadable) }
+      let entries = listed.map { entry in
+        OrderedJSON.object(JSONObject([("name", .string(entry.name)), ("dir", .bool(entry.dir))]))
+      }
+      return .ok(.object(JSONObject([("entries", .array(entries))])))
 
     // Exits and 归档 run in the main window, through Git · 变更's own code (PRD F16 / F15).
     case .exits(let session):
@@ -817,6 +905,157 @@ public actor RemoteService {
       return known(session) ? await askWindow(.main, .ship(session: session, action: action)) : fail(.noSession)
     case .archive(let session):
       return known(session) ? await askWindow(.main, .archive(session: session)) : fail(.noSession)
+
+    // The phone's 标为已读, 重命名, 在 Mac 上打开 and 已归档 / 恢复 (PRD F22 v1.372 ④): the main window's own controls.
+    case .markRead(let session):
+      return known(session) ? await askWindow(.main, .markRead(session: session)) : fail(.noSession)
+    case .rename(let session, let title):
+      return known(session) ? await askWindow(.main, .rename(session: session, title: title)) : fail(.noSession)
+    case .showOnMac(let session):
+      return known(session) ? await askWindow(.main, .showOnMac(session: session)) : fail(.noSession)
+    case .archived:
+      return await askWindow(.main, .archived)
+    case .restore(let worktree):
+      return await askWindow(.main, .restore(worktree: worktree))
+    // / 命令 (Figma C4): the session's own window holds its agent's list.
+    case .review(let session, let agent):
+      return known(session) ? await askWindow(.main, .review(session: session, agent: agent)) : fail(.noSession)
+    case .commands(let session):
+      return known(session) ? await askWindow(.ownerOrMain(session), .commands(session: session)) : fail(.noSession)
+
+    // 看板 · 任务 (PRD F24, Figma E6 / E7): the Mac's ScheduleService, checked there as the Mac's own sheet is.
+    case .schedules:
+      let list = await deps.schedules?.list() ?? []
+      let now = deps.now()
+      let lang = deps.lang()
+      let items = list.map { $0.remoteJSON(next: ScheduleTime.nextRun($0, now: now, zone: .current), lang: lang) }
+      return .ok(.object(JSONObject([("items", .array(items))])))
+    case .scheduleSave(let id, let draft):
+      guard let service = deps.schedules else { return fail(.scheduleNotSaved) }
+      if let id, !(await service.list().contains { $0.id == id }) { return fail(.noSchedule) }
+      // The phone's sheet has no 到某天为止 switch: an edit keeps what the draft says, as the Mac's sheet does.
+      let saved =
+        if let id { try await service.update(id, draft.json, replacingUntil: true) } else {
+          try await service.create(draft.json)
+        }
+      guard let saved else { return fail(.scheduleNotSaved) }
+      let next = ScheduleTime.nextRun(saved, now: deps.now(), zone: .current)
+      return .ok(.object(JSONObject([("item", saved.remoteJSON(next: next, lang: deps.lang()))])))
+    case .scheduleAct(let id, let act):
+      guard let service = deps.schedules, await service.list().contains(where: { $0.id == id }) else {
+        return fail(.noSchedule)
+      }
+      switch act {
+      case .on: try await service.setEnabled(id, true)
+      case .off: try await service.setEnabled(id, false)
+      case .run: try await service.runNow(id)
+      case .remove: try await service.remove(id)
+      }
+      return .ok(nil)
+
+    // 设置 · 自动化 (Figma F7): the switches, each written as the settings window writes it.
+    case .macSettings:
+      guard let settings = await deps.appSettings?.read() else { return fail(.settingNotSaved) }
+      let switches = MacSwitch.allCases.map { ($0.rawValue, OrderedJSON.bool($0.value(settings))) }
+      return .ok(
+        .object(
+          JSONObject([
+            ("switches", .object(JSONObject(switches))), ("portBase", .number(settings.portBase)),
+          ])))
+    case .macSetting(let key, let value):
+      guard let side = deps.appSettings else { return fail(.settingNotSaved) }
+      await side.update(key.patch(value))
+      return .ok(nil)
+
+    case .portBase(let value):
+      guard let side = deps.appSettings else { return fail(.settingNotSaved) }
+      await side.update(.object(JSONObject([("ports", .object(JSONObject([("base", .number(Double(value)))])))])))
+      return .ok(nil)
+
+    // 设置 · 智能体 (PRD F4, Figma F4, F8, F9): what the Mac's pane shows, missing CLIs with their install command.
+    case .agents:
+      let installed = await deps.reads.agents().agents
+      let found = CliAgent.allCases.filter { installed[$0] == true }
+      let versions = await deps.appSettings?.versions(found) ?? [:]
+      let items = CliAgent.allCases.map { agent -> OrderedJSON in
+        let version = versions[agent]
+        let on = installed[agent] == true
+        var fields: [(String, OrderedJSON)] = [("agent", .string(agent.rawValue)), ("installed", .bool(on))]
+        if let version { fields.append(("version", .string(version))) }
+        if on {
+          fields.append(("precise", .bool(AgentVersions.accuracy(agent, version) == .precise)))
+          if let upgrade = AgentVersions.upgradeFor(agent, version) { fields.append(("upgrade", .string(upgrade))) }
+        }
+        fields.append(("install", .string(agent.spec.install)))
+        return .object(JSONObject(fields))
+      }
+      return .ok(.object(JSONObject([("items", .array(items))])))
+
+    // 领取规则 (PRD F26, Figma F12 / F13): every workspace project, as the Mac's settings rows show them.
+    case .issueRules:
+      guard let issues = deps.issues else { return fail(.settingNotSaved) }
+      let state = await issues.state()
+      let projects = shared.sessions.withLock { $0.projects }
+      let installed = await deps.reads.agents().agents
+      let agents = CliAgent.allCases.filter { installed[$0] == true }.map { agent in
+        OrderedJSON.object(
+          JSONObject([
+            ("agent", .string(agent.rawValue)), ("gui", .bool(IssueWatch.agentCanReportTurn(agent, ui: .gui))),
+            ("cli", .bool(IssueWatch.agentCanReportTurn(agent, ui: .cli))),
+          ]))
+      }
+      return .ok(
+        .object(
+          JSONObject([
+            ("settings", state.settings.json), ("agents", .array(agents)),
+            ("projects", .array(projects.map { issueProject($0.id, state) })),
+          ])))
+    case .issueProject(let project, let draft):
+      guard let issues = deps.issues else { return fail(.settingNotSaved) }
+      guard shared.sessions.withLock({ $0.projects.contains { $0.id == project } }) else { return fail(.noProject) }
+      // Only a level the settings row offers for this agent in this 界面 (a GUI agent's list has no 默认).
+      guard draft.permission == nil || IssueWatch.permissionLevels(draft).contains(draft.permission) else {
+        return fail(.noOption)
+      }
+      guard let state = await issues.saveProject(project, draft.json) else { return fail(.settingNotSaved) }
+      return .ok(.object(JSONObject([("item", issueProject(project, state))])))
+    case .issueSettings(let settings):
+      guard let issues = deps.issues else { return fail(.settingNotSaved) }
+      _ = await issues.saveSettings(settings.json)
+      return .ok(nil)
+
+    // 设置 · 指令 (PRD F27, Figma F5 / F6): the files the Mac's pane edits, under an owner of the phone's own.
+    case .instructions:
+      let rows = await deps.instructions?.list() ?? []
+      let items = rows.map { row in
+        OrderedJSON.object(
+          JSONObject([
+            ("path", .string(row.path)), ("exists", .bool(row.exists)),
+            ("agents", .array(row.agents.map { .string($0.rawValue) })),
+          ]))
+      }
+      return .ok(.object(JSONObject([("items", .array(items))])))
+    case .instructionRead(let agent):
+      guard let service = deps.instructions else { return fail(.fileNotSaved) }
+      do {
+        let file = try await service.read(owner: Self.instructionOwner, agent: agent.rawValue)
+        return .ok(
+          .object(
+            JSONObject([("path", .string(file.path)), ("exists", .bool(file.exists)), ("text", .string(file.text))])))
+      } catch {
+        return .failed("\(error)")
+      }
+    case .instructionWrite(let agent, let text, let previous):
+      guard let service = deps.instructions else { return fail(.fileNotSaved) }
+      do {
+        // Written only over the text the phone read: an edit made on the Mac meanwhile stays.
+        let result = try await service.write(
+          owner: Self.instructionOwner, agent: agent.rawValue, text: text, previous: previous)
+        guard let result else { return fail(.instructionChanged) }
+        return result == .failed ? fail(.fileNotSaved) : .ok(nil)
+      } catch {
+        return .failed("\(error)")
+      }
     }
   }
 }

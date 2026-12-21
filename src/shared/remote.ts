@@ -4,8 +4,10 @@
 import { isCliAgent, usageVendor, type CliAgent, type UsageVendor } from './agents'
 import type { PendingPrompt } from './agent-events'
 import { parseGitHubLink, type BoardScope, type GitHubItemKind } from './github-board'
-import { GUI_MODEL_ID } from './gui-chat'
+import { GUI_MODEL_ID, GUI_PERMISSIONS, type GuiPermission } from './gui-chat'
+import { MAX_CONCURRENT, MAX_DAILY, MAX_INTERVAL_MINUTES, MIN_CONCURRENT, MIN_DAILY, MIN_INTERVAL_MINUTES, parseProjectDraft, type IssueWatchProjectDraft, type IssueWatchSettings } from './issue-watch'
 import { isStartAt } from './new-session'
+import { parseDraft, type RunOutcome, type ScheduleDraft } from './schedule'
 import { isSettingKind, parseSessionSettings, settingValue, type SessionSettings, type SettingKind } from './session-settings'
 import type { ChatItem } from './transcript-chat'
 import type { CheckKind, KindStatus } from './turn-checks'
@@ -52,7 +54,9 @@ export const REMOTE_LIMITS = {
   /** The window must answer a forwarded request within this. */
   windowAnswerMs: 8_000,
   answers: 8,
-  answerChars: 2_000
+  answerChars: 2_000,
+  /** An instruction file the phone edits (the Mac's own cap is 4 MiB of UTF-8). */
+  instructionChars: 4 * 1024 * 1024
 } as const
 
 /** Letters and digits nobody misreads (no 0/O, 1/I/L). */
@@ -190,6 +194,14 @@ export interface RemoteAgentModels {
   gui: boolean
   models: { value: string; label: string }[]
   current?: string
+  /**
+   * 思考程度 and 模式 (Figma B5): what a new session of the agent can start with, and what it would start with.
+   * Only the native Mac sends them.
+   */
+  efforts?: { value: string; label: string }[]
+  effort?: string
+  permissions?: { value: GuiPermission; label: string }[]
+  permission?: GuiPermission
 }
 
 /** One row of the phone's session list (Figma 45B). */
@@ -319,6 +331,11 @@ export interface RemoteWindowSessions extends RemoteSessionList {
 export interface RemotePhoto {
   /** base64 of the file as the phone has it (HEIC, JPEG, PNG …); main sniffs the type. */
   data: string
+  /**
+   * A file's own name (`notes.pdf`), for a file picked in 文件 (Figma B5, C4): kept, after Wavi's prefix, so the agent
+   * sees its type. Without it the bytes must be a photo.
+   */
+  name?: string
 }
 
 /** 看板 · GitHub's 交给 agent (PRD F22 v1.229 ⑤): the item a new session works on. */
@@ -348,13 +365,20 @@ export type PhoneCommand =
    * `message`: what to tell the agent when it keeps planning.
    */
   | { type: 'plan'; prompt: string; decision: 'keep-planning' | 'approve-ask' | 'approve-auto'; message?: string }
-  /** AskUserQuestion: question text → the chosen label (or what the user wrote). */
+  /**
+   * AskUserQuestion: question text → the chosen label (or what the user wrote). No answers at all is 跳过: the whole
+   * question set goes unanswered (Figma C10, as the desktop card's 跳过).
+   */
   | { type: 'answer'; prompt: string; answers: Record<string, string> }
   | { type: 'new-session-info'; project: string }
   /** The agent's models for 新建会话's 模型 row (RemoteAgentModels; none for an agent that runs only in a terminal). */
   | { type: 'agent-models'; agent: CliAgent }
-  /** `model`: picked under the agent (PRD F22 v1.161); the agent's own id, used when the session runs as GUI. */
-  | { type: 'new-session'; project: string; workdir: 'worktree' | 'current'; agent: CliAgent; base?: string; branch?: string; prompt?: string; model?: string; task?: RemoteTask }
+  /**
+   * `model`: picked under the agent (PRD F22 v1.161); the agent's own id, used when the session runs as GUI.
+   * `effort`, `permission`: 思考程度 and 模式 (Figma B5), from the `agent-models` answer's lists. `photos`: the first
+   * message's photos and files, handed to the agent with it.
+   */
+  | { type: 'new-session'; project: string; workdir: 'worktree' | 'current'; agent: CliAgent; base?: string; branch?: string; prompt?: string; model?: string; effort?: string; permission?: GuiPermission; photos?: RemotePhoto[]; task?: RemoteTask }
   /**
    * 看板 · GitHub (PRD F22 v1.229 ⑤, F9): every project's open issues and PRs from gh, one entry per project in the
    * list's order. Answers `{ gh }` when gh cannot answer at all (not installed, signed out), else the projects.
@@ -367,6 +391,16 @@ export type PhoneCommand =
   | { type: 'changes'; session: string }
   /** The file a reply's chip names (PRD v1.230): `path` as written, relative to the session folder or absolute inside it; the Mac checks. */
   | { type: 'file'; session: string; path: string }
+  /**
+   * … · 文件 (Figma C5′): one folder of the session's folder, `dir` relative to it ('' for its top), folders first,
+   * `.git` and protected folders left out: `{ entries: { name: string; dir: boolean }[] }`.
+   */
+  | { type: 'files'; session: string; dir: string }
+  /**
+   * … · 让 <agent> 审阅改动 (PRD F13, Figma C5): a new session of `agent` in the session's worktree, started with that
+   * agent's own review command (or the review prompt where it has none); answers `{ session }`.
+   */
+  | { type: 'review'; session: string; agent: CliAgent }
   /** One file of `changes`: its unified diff (Git · 变更's own groups, PRD F5). */
   | { type: 'diff'; session: string; path: string; scope: 'uncommitted' | 'committed'; oldPath?: string; untracked?: boolean }
   /** Git · 变更's exits for the session's worktree (RemoteExits). */
@@ -376,6 +410,140 @@ export type PhoneCommand =
   | { type: 'archive'; session: string }
   /** Set the session's model, effort or permission, for this session only (Figma 64B–64D). */
   | { type: 'set-setting'; session: string; kind: SettingKind; value: string }
+  /** 标为已读 (PRD F22 v1.372 ④): a finished session the phone has dealt with, as looking at it on the Mac does. */
+  | { type: 'mark-read'; session: string }
+  /** 重命名: the session's title as the sidebar's rename sets it (the agent's own names no longer replace it). */
+  | { type: 'rename'; session: string; title: string }
+  /** 在 Mac 上打开: the Mac shows the session in front, as a click on its notification does. */
+  | { type: 'show-on-mac'; session: string }
+  /** 搜索 · 已归档: the archived worktrees, newest first (`{ items: RemoteArchived[] }`, ⌘K 历史's rows). */
+  | { type: 'archived' }
+  /** 恢复 an archived worktree, as ⌘K 历史 does; answers `{ session }`, its first session (null when it has none). */
+  | { type: 'restore'; worktree: string }
+  /** The session's / 命令 (Figma C4): what its agent reported, `{ items: RemoteCommand[] }`; empty for a terminal session. */
+  | { type: 'commands'; session: string }
+  /** 看板 · 任务 (PRD F24, Figma E6): the Mac's scheduled tasks, `{ items: RemoteSchedule[] }` in its own order. */
+  | { type: 'schedules' }
+  /**
+   * 新建 / 编辑定时任务 (Figma E7): `draft` as the Mac's own sheet sends it (schedule.ts `parseDraft`), a new task without
+   * `schedule`, else that task's edit (a draft without `until` clears its end date). Answers `{ item: RemoteSchedule }`.
+   */
+  | { type: 'schedule-save'; schedule?: string; draft: ScheduleDraft }
+  /** A task's switch, 立即运行 or 删除. */
+  | { type: 'schedule-act'; schedule: string; act: ScheduleAct }
+  /**
+   * 设置 · 自动化, 额度, Worktree (PRD F22 v1.372, Figma F7, F10, F11): the Mac's switches the phone shows and where new
+   * port blocks start, `{ switches: Record<MacSwitch, boolean>; portBase: number }`.
+   */
+  | { type: 'mac-settings' }
+  | { type: 'mac-setting'; key: MacSwitch; value: boolean }
+  /** 起始端口 (Figma F11): the Mac clamps it to 1024–65000 as its own field does. */
+  | { type: 'port-base'; value: number }
+  /** 设置 · 智能体 (PRD F4, Figma F4, F8, F9): every CLI Wavi runs, `{ items: RemoteAgentInfo[] }`. */
+  | { type: 'agents' }
+  /** 领取规则 (PRD F26, Figma F12): every workspace project's issue watch and the bounds, RemoteIssueRules. */
+  | { type: 'issue-rules' }
+  /** One project's rules (Figma F13), as the Mac's settings row sends them; answers `{ item: RemoteIssueProject }`. */
+  | { type: 'issue-project'; project: string; draft: IssueWatchProjectDraft }
+  /** 检查间隔, 每个项目同时处理, 每个项目每天最多领, each within issue-watch.ts's range. */
+  | { type: 'issue-settings'; settings: IssueWatchSettings }
+  /** 设置 · 指令 (PRD F27, Figma F5): one row per user-level instruction file, `{ items: RemoteInstructionFile[] }`. */
+  | { type: 'instructions' }
+  /** The agent's file as it is on disk: `{ path, exists, text }`. */
+  | { type: 'instruction-read'; agent: CliAgent }
+  /**
+   * 完成 in the editor (Figma F6): `text` replaces the file, but only while the file still holds `previous` (the text
+   * the phone read), so an edit made on the Mac meanwhile is not overwritten.
+   */
+  | { type: 'instruction-write'; agent: CliAgent; text: string; previous: string }
+
+/** A Mac setting the phone can switch: `section.key` of the settings file. */
+export type MacSwitch = (typeof MAC_SWITCHES)[number]
+export const MAC_SWITCHES = ['dispatch.tools', 'dispatch.autoApprove', 'schedules.paused', 'schedules.whileClosed', 'pr.writeOnOpen', 'pr.evidence', 'archive.afterMerge', 'power.keepAwake', 'alerts.usage'] as const
+
+/**
+ * 领取规则: the bounds, the installed agents with the 界面 each can be watched in (a CLI that reports only its title
+ * cannot), and every workspace project in the list's order.
+ */
+export interface RemoteIssueRules {
+  settings: IssueWatchSettings
+  agents: { agent: CliAgent; gui: boolean; cli: boolean }[]
+  projects: RemoteIssueProject[]
+}
+
+/**
+ * One project's watch: its draft (the defaults while never set), what the last check found (`unknown` before one), the
+ * claims of today and whether the daily cap is reached, and the 权限 its agent offers in its 界面 (no `value`: 默认).
+ */
+export interface RemoteIssueProject {
+  project: string
+  draft: IssueWatchProjectDraft
+  github: 'unknown' | 'ok' | 'not-github' | 'error'
+  repo?: string
+  error?: string
+  today: number
+  full: boolean
+  permissions: { value?: GuiPermission; label: string }[]
+}
+
+/**
+ * One CLI for 设置 · 智能体: installed or not; an installed one's version, whether Wavi knows its state exactly
+ * (`precise`: hooks or the terminal's status protocol) and the version to upgrade to for that; the vendor's install
+ * command.
+ */
+export interface RemoteAgentInfo {
+  agent: CliAgent
+  installed: boolean
+  version?: string
+  precise?: boolean
+  upgrade?: string
+  install: string
+}
+
+/** One user-level instruction file: its path as shown (`~/…`), whether it exists, the installed agents that read it. */
+export interface RemoteInstructionFile {
+  path: string
+  exists: boolean
+  agents: CliAgent[]
+}
+
+export type ScheduleAct = 'on' | 'off' | 'run' | 'remove'
+
+/**
+ * One scheduled task for the phone: what its sheet edits, whether it paused itself after failures, when it runs next
+ * (ms, absent when it will not run again) and its newest runs, each with the Mac's own words for how it went.
+ */
+export interface RemoteSchedule extends ScheduleDraft {
+  id: string
+  paused?: boolean
+  next?: number
+  runs: RemoteScheduleRun[]
+}
+
+export interface RemoteScheduleRun {
+  planned: number
+  at: number
+  outcome: RunOutcome
+  text: string
+  sessionId?: string
+}
+
+/** One / 命令 entry: a command or a skill, as the Mac composer's / menu lists it. */
+export interface RemoteCommand {
+  name: string
+  description: string
+  hint?: string
+  skill: boolean
+}
+
+/** One archived worktree for 搜索 · 已归档: titled by its first session, else its branch; `at` is when it was archived (ms). */
+export interface RemoteArchived {
+  worktree: string
+  title: string
+  project: string
+  branch: string
+  at: number
+}
 
 export type PhoneRequest = PhoneCommand & { id: number }
 
@@ -387,6 +555,11 @@ const isItemNumber = (v: unknown): v is number => typeof v === 'number' && Numbe
 const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/
 const cleanText = (v: unknown, max: number): string | null => (typeof v === 'string' && v.length <= max && !v.includes('\0') ? v : null)
 const BRANCH = /^[A-Za-z0-9._/-]{1,200}$/
+/** A file's own name: no folder, no control characters, not hidden. */
+// eslint-disable-next-line no-control-regex
+const FILE_NAME = /^(?!\.)[^/\\\u0000-\u001f\u007f]{1,120}$/
+const EFFORT = /^[a-z]{1,16}$/
+const isGuiPermission = (v: unknown): v is GuiPermission => typeof v === 'string' && (GUI_PERMISSIONS as readonly string[]).includes(v)
 /** A path inside the worktree, as git prints it. */
 const relPath = (v: unknown): string | null => {
   const path = cleanText(v, 4096)
@@ -401,7 +574,8 @@ function photos(raw: unknown): RemotePhoto[] | null {
     const p = record(item)
     if (!p || typeof p.data !== 'string' || p.data.length === 0) return null
     if (p.data.length > Math.ceil(REMOTE_LIMITS.photoBytes / 3) * 4 || !BASE64.test(p.data)) return null
-    out.push({ data: p.data })
+    if (p.name !== undefined && (typeof p.name !== 'string' || !FILE_NAME.test(p.name))) return null
+    out.push(typeof p.name === 'string' ? { data: p.data, name: p.name } : { data: p.data })
   }
   return out
 }
@@ -445,7 +619,8 @@ function answers(raw: unknown): Record<string, string> | null {
   const a = record(raw)
   if (!a) return null
   const entries = Object.entries(a)
-  if (entries.length === 0 || entries.length > REMOTE_LIMITS.answers) return null
+  // None at all is 跳过 (Figma C10): the whole question set goes unanswered, as the desktop card's 跳过.
+  if (entries.length > REMOTE_LIMITS.answers) return null
   const out: Record<string, string> = {}
   for (const [question, answer] of entries) {
     const q = cleanText(question, REMOTE_LIMITS.answerChars)
@@ -521,6 +696,10 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       if (v.model !== undefined && (typeof v.model !== 'string' || !GUI_MODEL_ID.test(v.model))) return null
       if (v.base !== undefined && (typeof v.base !== 'string' || !BRANCH.test(v.base))) return null
       if (v.branch !== undefined && (typeof v.branch !== 'string' || !BRANCH.test(v.branch))) return null
+      if (v.effort !== undefined && (typeof v.effort !== 'string' || !EFFORT.test(v.effort))) return null
+      if (v.permission !== undefined && !isGuiPermission(v.permission)) return null
+      const attached = photos(v.photos)
+      if (attached === null) return null
       const prompt = v.prompt === undefined ? undefined : cleanText(v.prompt, REMOTE_LIMITS.textChars)
       if (prompt === null) return null
       const handed = task(v.task)
@@ -535,6 +714,9 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
         ...(typeof v.branch === 'string' ? { branch: v.branch } : {}),
         ...(prompt && prompt.trim() ? { prompt } : {}),
         ...(typeof v.model === 'string' ? { model: v.model } : {}),
+        ...(typeof v.effort === 'string' ? { effort: v.effort } : {}),
+        ...(isGuiPermission(v.permission) ? { permission: v.permission } : {}),
+        ...(attached.length > 0 ? { photos: attached } : {}),
         ...(handed ? { task: handed } : {})
       }
     }
@@ -561,6 +743,12 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       const path = cleanText(v.path, 1000)
       return isId(v.session) && path ? { id, type: 'file', session: v.session, path } : null
     }
+    case 'review':
+      return isId(v.session) && isCliAgent(v.agent) ? { id, type: 'review', session: v.session, agent: v.agent } : null
+    case 'files': {
+      const dir = v.dir === '' ? '' : relPath(v.dir)
+      return isId(v.session) && dir !== null ? { id, type: 'files', session: v.session, dir } : null
+    }
     case 'exits':
       return isId(v.session) ? { id, type: 'exits', session: v.session } : null
     case 'ship': {
@@ -569,6 +757,58 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
     }
     case 'archive':
       return isId(v.session) ? { id, type: 'archive', session: v.session } : null
+    case 'mark-read':
+      return isId(v.session) ? { id, type: 'mark-read', session: v.session } : null
+    case 'rename': {
+      const title = cleanText(v.title, 200)
+      return isId(v.session) && title && title.trim() ? { id, type: 'rename', session: v.session, title } : null
+    }
+    case 'show-on-mac':
+      return isId(v.session) ? { id, type: 'show-on-mac', session: v.session } : null
+    case 'archived':
+      return { id, type: 'archived' }
+    case 'restore':
+      return isId(v.worktree) ? { id, type: 'restore', worktree: v.worktree } : null
+    case 'commands':
+      return isId(v.session) ? { id, type: 'commands', session: v.session } : null
+    case 'schedules':
+      return { id, type: 'schedules' }
+    case 'schedule-save': {
+      const draft = parseDraft(v.draft)
+      if (!draft || (v.schedule !== undefined && !isId(v.schedule))) return null
+      return { id, type: 'schedule-save', ...(v.schedule !== undefined ? { schedule: v.schedule } : {}), draft }
+    }
+    case 'mac-settings':
+      return { id, type: 'mac-settings' }
+    case 'instructions':
+      return { id, type: 'instructions' }
+    case 'agents':
+      return { id, type: 'agents' }
+    case 'issue-rules':
+      return { id, type: 'issue-rules' }
+    case 'issue-project': {
+      const draft = parseProjectDraft(v.draft)
+      return isId(v.project) && draft ? { id, type: 'issue-project', project: v.project, draft } : null
+    }
+    case 'issue-settings': {
+      const r = record(v.settings)
+      const count = (n: unknown, min: number, max: number): n is number => typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
+      if (!r || !count(r.intervalMinutes, MIN_INTERVAL_MINUTES, MAX_INTERVAL_MINUTES) || !count(r.concurrent, MIN_CONCURRENT, MAX_CONCURRENT) || !count(r.daily, MIN_DAILY, MAX_DAILY)) return null
+      return { id, type: 'issue-settings', settings: { intervalMinutes: r.intervalMinutes, concurrent: r.concurrent, daily: r.daily } }
+    }
+    case 'port-base':
+      return typeof v.value === 'number' && Number.isInteger(v.value) && v.value >= 1 && v.value <= 65535 ? { id, type: 'port-base', value: v.value } : null
+    case 'mac-setting':
+      return (MAC_SWITCHES as readonly unknown[]).includes(v.key) && typeof v.value === 'boolean' ? { id, type: 'mac-setting', key: v.key as MacSwitch, value: v.value } : null
+    case 'instruction-read':
+      return isCliAgent(v.agent) ? { id, type: 'instruction-read', agent: v.agent } : null
+    case 'instruction-write': {
+      const text = cleanText(v.text, REMOTE_LIMITS.instructionChars)
+      const previous = cleanText(v.previous, REMOTE_LIMITS.instructionChars)
+      return isCliAgent(v.agent) && text !== null && previous !== null ? { id, type: 'instruction-write', agent: v.agent, text, previous } : null
+    }
+    case 'schedule-act':
+      return isId(v.schedule) && (v.act === 'on' || v.act === 'off' || v.act === 'run' || v.act === 'remove') ? { id, type: 'schedule-act', schedule: v.schedule, act: v.act } : null
     default:
       return null
   }

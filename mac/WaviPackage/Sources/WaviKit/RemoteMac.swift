@@ -5,6 +5,8 @@
 // answer (`SLOW_WINDOW_MS`), and the request handler's texts. WaviCore's RemoteService runs them. Replayed against
 // Vectors/remote-index.json (src/main/remote/index.vectors.test.ts).
 
+import Foundation
+
 /// One of the Mac's addresses (an entry of Node's `os.networkInterfaces()`).
 public struct NetworkAddress: Hashable, Sendable {
   public var address: String
@@ -109,11 +111,12 @@ public struct RemoteServerFacts: Sendable {
 
 /// What the phone asks the window that owns a session (or the main window) to do.
 public enum RemoteWindowCommand: Hashable, Sendable {
-  /// `paths`: the photos, already files (HEIC turned into JPEG).
+  /// `paths`: the photos and files, already files (HEIC turned into JPEG).
   case send(session: String, text: String, paths: [String])
   case interrupt(session: String)
-  /// Empty `base` / `branch` / `prompt` / `model` are left out (`newSession(from:)`).
-  case newSession(RemoteNewSession)
+  /// Empty `base` / `branch` / `prompt` / `model` are left out (`newSession(from:paths:)`); `paths`: the first
+  /// message's photos and files, already files (the request's own `photos` are dropped).
+  case newSession(RemoteNewSession, paths: [String])
   case agentModels(agent: CliAgent)
   case exits(session: String)
   case ship(session: String, action: RemoteShipAction)
@@ -121,28 +124,38 @@ public enum RemoteWindowCommand: Hashable, Sendable {
   case setSetting(session: String, kind: SettingKind, value: String)
   /// The phone opened the session: it counts as shown, so a restored one starts (its 会话设置 come from the agent).
   case open(session: String)
+  case markRead(session: String)
+  case rename(session: String, title: String)
+  case showOnMac(session: String)
+  case archived
+  case restore(worktree: String)
+  /// A GUI session's / 命令, as its agent reported them.
+  case commands(session: String)
+  /// 让 <agent> 审阅改动: a new session of `agent` in the session's worktree, sent its review.
+  case review(session: String, agent: CliAgent)
 
   /// The command for the phone's 新建会话: what the phone left empty is not passed on.
-  public static func newSession(from request: RemoteNewSession) -> RemoteWindowCommand {
+  public static func newSession(from request: RemoteNewSession, paths: [String] = []) -> RemoteWindowCommand {
     var request = request
     func kept(_ s: String?) -> String? { s.flatMap { $0.isEmpty ? nil : $0 } }
     request.base = kept(request.base)
     request.branch = kept(request.branch)
     request.prompt = kept(request.prompt)
     request.model = kept(request.model)
-    return .newSession(request)
+    request.photos = []
+    return .newSession(request, paths: paths)
   }
 
   /// How long the window has to answer (`SLOW_WINDOW_MS`, else `Remote.Limits.windowAnswerMs`): 归档 runs the
-  /// repository's archive script, an exit's preflight may ask GitHub, a send to a session that has not started waits
-  /// for its agent, and a worktree start (a PR's head fetched, `git worktree add`, the setup script) can outlast the
-  /// default — the phone must not be told it failed while the window goes on.
+  /// repository's archive script and 恢复 checks its snapshot out again, an exit's preflight may ask GitHub, a send to
+  /// a session that has not started waits for its agent, and a worktree start (a PR's head fetched, `git worktree add`,
+  /// the setup script) can outlast the default — the phone must not be told it failed while the window goes on.
   public var timeoutMs: Int {
     switch self {
     case .agentModels, .exits, .ship, .send, .setSetting: 30_000
-    case .archive: 120_000
-    case .newSession: 60_000
-    case .interrupt, .open: Remote.Limits.windowAnswerMs
+    case .archive, .restore: 120_000
+    case .newSession, .review: 60_000
+    case .interrupt, .open, .markRead, .rename, .showOnMac, .archived, .commands: Remote.Limits.windowAnswerMs
     }
   }
 }
@@ -150,6 +163,7 @@ public enum RemoteWindowCommand: Hashable, Sendable {
 /// The phone request handler's answers that are not data.
 public enum RemoteHandlerText: Hashable, Sendable {
   case noWindow, slow, noSession, photoNotSaved, handled, answered, terminalOnly, noOption, noProject, notRepo, noBase
+  case noSchedule, scheduleNotSaved, settingNotSaved, instructionChanged, fileNotSaved, folderUnreadable
 
   public func text(_ lang: Lang) -> String {
     switch self {
@@ -164,6 +178,12 @@ public enum RemoteHandlerText: Hashable, Sendable {
     case .noProject: localized("项目不存在", lang)
     case .notRepo: localized("不是 git 仓库", lang)
     case .noBase: localized("没有可对比的基线分支", lang)
+    case .noSchedule: localized("定时任务不存在", lang)
+    case .scheduleNotSaved: localized("定时任务没能保存", lang)
+    case .settingNotSaved: localized("设置没能保存", lang)
+    case .instructionChanged: localized("这份文件在 Mac 上改过了，重新打开再改", lang)
+    case .fileNotSaved: localized("没能写入这个文件", lang)
+    case .folderUnreadable: localized("读不到这个文件夹", lang)
     }
   }
 }
@@ -252,5 +272,74 @@ extension Remote {
       devices: devices.map {
         RemoteDeviceRow(id: $0.id, name: $0.name, lastSeenAt: $0.lastSeenAt, online: online.contains($0.id))
       })
+  }
+}
+
+// MARK: - 看板 · 任务 (PRD F24, Figma E6)
+
+extension Schedule {
+  /// Runs of a task the phone gets: 看板 · 任务's 最近运行 lists the newest across tasks.
+  public static let remoteRuns = 5
+
+  /// The task as the phone gets it (`RemoteSchedule` of src/shared/remote.ts): its sheet's fields, whether it paused
+  /// itself after failures, `next` (ms; absent when it will not run again) and its newest runs in the Mac's words.
+  public func remoteJSON(next: Double?, lang: Lang) -> OrderedJSON {
+    let draft = ScheduleDraft(
+      name: name, enabled: enabled, action: action, prompt: prompt, timing: timing, until: until, missed: missed)
+    guard case .object(var object) = draft.json else { return draft.json }
+    object["id"] = .string(id)
+    if pausedByFailures { object["paused"] = .bool(true) }
+    if let next { object["next"] = .number(next) }
+    object["runs"] = .array(
+      runs.prefix(Self.remoteRuns).map { run in
+        .fields([
+          ("planned", .number(run.planned)), ("at", .number(run.at)), ("outcome", .string(run.outcome.rawValue)),
+          ("text", .string(ScheduleLabels.run(run, lang: lang))), ("sessionId", run.sessionId.map { .string($0) }),
+        ])
+      })
+    return .object(object)
+  }
+}
+
+// MARK: - 领取规则 (PRD F26, Figma F12 / F13)
+
+extension IssueWatch {
+  /// The 权限 the Mac's settings row offers for the draft's agent in its 界面 (nil: 默认).
+  public static func permissionLevels(_ draft: IssueWatchProjectDraft) -> [GuiPermission?] {
+    draft.ui == .gui
+      ? AgentLaunch.guiPermissionLevels(draft.agent)
+      : (AgentLaunch.cliPermissionHasDefault(draft.agent) ? [nil] : []) + AgentLaunch.cliPermissionLevels(draft.agent)
+  }
+
+  /// One project's row of 领取规则 (`RemoteIssueProject`): its draft (the Mac pane's defaults while never set), what its
+  /// last check found, the claims of today and whether the daily cap is reached, and the 权限 its agent offers in its
+  /// 界面 (no `value`: 默认).
+  public static func remoteProject(
+    _ id: String, _ state: IssueWatchState, now: Double, timeZone: TimeZone, lang: Lang
+  ) -> OrderedJSON {
+    let draft =
+      state.projects.first { $0.projectId == id }?.draft
+      ?? IssueWatchProjectDraft(enabled: false, mode: .members, label: defaultLabel, agent: .claude, ui: .cli)
+    var fields: [(String, OrderedJSON?)] = [("project", .string(id)), ("draft", draft.json)]
+    switch state.scans[id] {
+    case .ok(let repo): fields += [("github", .string("ok")), ("repo", .string("\(repo.owner)/\(repo.name)"))]
+    case .notGitHub: fields.append(("github", .string("not-github")))
+    case .error(let message): fields += [("github", .string("error")), ("error", .string(message))]
+    case .idle, nil: fields.append(("github", .string("unknown")))
+    }
+    let permissions = permissionLevels(draft).map { level in
+      OrderedJSON.fields([
+        ("value", level.map { .string($0.rawValue) }), ("label", .string(level?.label(lang) ?? localized("默认", lang))),
+      ])
+    }
+    fields += [
+      ("today", .number(Double(claimsToday(state.issues, projectId: id, now: now, timeZone: timeZone)))),
+      (
+        "full",
+        .bool(dailyCapReached(state.issues, settings: state.settings, projectId: id, now: now, timeZone: timeZone))
+      ),
+      ("permissions", .array(permissions)),
+    ]
+    return .fields(fields)
   }
 }

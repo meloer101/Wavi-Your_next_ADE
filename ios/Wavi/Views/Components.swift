@@ -7,17 +7,23 @@ import SwiftUI
 struct WaviButtonStyle: ButtonStyle {
   var primary = false
   var floating = false
+  /// A destructive answer (拒绝并告诉 …): the system red with white on it.
+  var danger = false
+  /// The plain fill with the accent's text (Figma C8–C11: 拒绝, 批准，编辑时问我 beside or under the primary answer).
+  var tinted = false
   @Environment(\.isEnabled) private var enabled
 
   func makeBody(configuration: Configuration) -> some View {
     let label = configuration.label
       .font(.ui(.callout, medium: true))
-      .foregroundStyle(primary ? Color.solidOn : Color.textPrimary)
+      .foregroundStyle(primary || danger ? Color.solidOn : tinted ? Color.link : Color.textPrimary)
       .padding(.horizontal, Metric.margin)
       .frame(maxWidth: .infinity, minHeight: Metric.control)
       .contentShape(Capsule())
     Group {
-      if primary {
+      if danger {
+        label.background(Color.noticeDanger, in: Capsule())
+      } else if primary {
         label.background(Color.solidFill, in: Capsule())
       } else if floating {
         label.glass(Metric.control / 2, interactive: true)
@@ -96,5 +102,17 @@ struct EmptyState: View {
 
 extension ButtonStyle where Self == WaviButtonStyle {
   static var wavi: WaviButtonStyle { WaviButtonStyle() }
-  static func wavi(primary: Bool = false, floating: Bool = false) -> WaviButtonStyle { WaviButtonStyle(primary: primary, floating: floating) }
+  static func wavi(primary: Bool = false, floating: Bool = false, danger: Bool = false, tinted: Bool = false) -> WaviButtonStyle {
+    WaviButtonStyle(primary: primary, floating: floating, danger: danger, tinted: tinted)
+  }
+}
+
+extension View {
+  /// A tab's root page (会话, 看板, 搜索, 设置): the tab bar already says which page this is, so the page shows no title
+  /// (PRD v1.373). The title stays for VoiceOver and for the back button's menu on the pages pushed from here.
+  func tabRootTitle(_ title: LocalizedStringKey) -> some View {
+    navigationTitle(title)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar(removing: .title)
+  }
 }

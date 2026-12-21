@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-17
+> 最后更新：2026-12-21
 > 本文记**大的路线**：技术栈、重要架构、阶段。产品最终长什么样写在 [PRD](prd/PRD.md)。
 > 维护规则（2026-12-17 起）：只在路线有重大变化时改这里（例如更换技术栈、改变重要架构），同时更新顶部日期；单个功能、修复、小调整做完不改本文。不要另建任务单、验收记录或计划文档。
 
@@ -10,6 +10,7 @@
 
 - 2026-12-21：WaviDaemon 原地升级（`execve` 新程序，终端 fd 和子进程不变），新版 app 发现旧 daemon 时无损换掉；设计见 [prd/2026-12-21-design-daemon-live-upgrade.md](prd/2026-12-21-design-daemon-live-upgrade.md)（PRD v1.371）。
 - 2026-12-20：派发（`wavi`）从 app 挪到常驻后台进程 `WaviDaemon`，关掉 Wavi 也照常派发和汇报，同 herdr-core 的分工；分 3 期，设计见 [prd/2026-12-20-design-dispatch-in-daemon.md](prd/2026-12-20-design-dispatch-in-daemon.md)（PRD v1.370）。WaviDaemon 将依赖 WaviCore。
+- 2026-12-19：项目按纯 Swift 项目推进（PRD v1.374）：Mac 端 `mac/`、手机端 `ios/`；Electron 版不再是备用版，只作参考实现，不做功能、不修 bug、不安装。由 TS 生成给 Swift 用的 vectors、wire samples 和手机资源暂时保留。
 - 2026-12-15：R0 / R1 / P14 并行推进：测试版在 `~/Applications/Wavi Native Test.app`（R0 3 天观察），`-WaviWalkCheck` 走查日用主流程（切会话、打字、回复、权限、分屏、重启），所有 `-Wavi…Check` 在真窗口里跑过一遍（`-ApplePersistenceIgnoreState YES`）。
 - 2026-12-14：恢复原生重写、Electron 再次冻结只修 bug（PRD v1.334）；先做「进行中：原生重写」的 R0 修崩溃，安装版暂时仍是 Electron。
 - 2026-12-13：原生重写暂停（PRD v1.320）：/Applications/Wavi.app 换回 Electron 版，Electron 解冻；现在做「进行中：Electron 换成 macOS 26 外观」。原生重写一节保留为暂停时的状态。

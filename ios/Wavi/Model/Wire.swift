@@ -277,23 +277,35 @@ struct ToolDiff: Codable, Hashable, Sendable {
 }
 
 /// One item of a session's conversation (transcript-chat.ts): `kind` is user / text / thinking / tool / system / unknown.
+/// One item of an agent's task list: `status` is pending / in_progress / completed.
+struct ChatTodo: Codable, Hashable, Sendable {
+  let text: String
+  let status: String
+}
+
 struct ChatItem: Codable, Hashable, Sendable, Identifiable {
   let kind: String
   let id: String
   let at: Double
   var text: String? = nil
   var images: Int? = nil
+  /// The phone's own, never sent by the Mac: the files (not photos) a message still being sent carries, by name.
+  var attached: [String]? = nil
   var ms: Double? = nil
   var name: String? = nil
   var arg: String? = nil
   /// running / ok / error
   var state: String? = nil
   var output: String? = nil
+  /// A shell call's exit code, when the agent reports one (Codex; Claude does not).
+  var exit: Int? = nil
   var diff: ToolDiff? = nil
   /// A change to more than one file: every file, `diff` being the first.
   var files: [ToolDiff]? = nil
   /// A subagent's own item: the id of the call that started it.
   var parent: String? = nil
+  /// A task-list call (TodoWrite, a plan): the whole list after it.
+  var todos: [ChatTodo]? = nil
 
   /// Every file a call changed.
   var changes: [ToolDiff] { files ?? diff.map { [$0] } ?? [] }
@@ -504,6 +516,23 @@ struct BoardDetailResult: Codable, Hashable, Sendable {
 }
 
 /// The `github-start` answer: what the phone's 交给 agent form fills in.
+/// 搜索 · 已归档's rows (PRD F22 v1.372 ④): one archived worktree, titled by its first session, else its branch.
+struct RemoteArchived: Codable, Hashable, Sendable, Identifiable {
+  let worktree: String
+  let title: String
+  let project: String
+  let branch: String
+  /// When it was archived (ms).
+  let at: Double
+  var id: String { worktree }
+}
+
+/// The answer to `archived`.
+struct ArchivedList: Codable, Sendable { let items: [RemoteArchived] }
+
+/// The answer to `restore`: the worktree's first session, opened on the phone.
+struct Restored: Codable, Sendable { let session: String? }
+
 struct GitHubStart: Codable, Hashable, Sendable {
   let link: GitHubLink
   /// `#139 …`: the session's title.
@@ -533,10 +562,197 @@ struct FeedUpdate: Codable, Sendable {
 }
 
 struct RemotePhoto: Codable, Hashable, Sendable {
+  /// A photo's made-up name, or a file's own (文件, Figma B5 / C4): the Mac keeps a file's name, so its type shows.
   let name: String
   /// base64 of the file
   let data: String
 }
+
+/// One / 命令 entry (Figma C4): a command or a skill the session's agent reported.
+struct RemoteCommand: Codable, Hashable, Sendable, Identifiable {
+  let name: String
+  let description: String
+  var hint: String? = nil
+  let skill: Bool
+  var id: String { "\(skill ? "s" : "c"):\(name)" }
+}
+
+/// The answer to `commands`.
+struct CommandList: Codable, Sendable { let items: [RemoteCommand] }
+
+// MARK: - 看板 · 任务 (PRD F24, src/shared/schedule.ts)
+
+/// When a task runs: `interval` (`minutes`), `daily` / `weekdays` (`time`, local HH:mm), `weekly` (`days`, 0 = Sunday,
+/// and `time`) or `once` (`at`, ms).
+struct ScheduleTiming: Codable, Hashable, Sendable {
+  var kind: String
+  var minutes: Int? = nil
+  var days: [Int]? = nil
+  var time: String? = nil
+  var at: Double? = nil
+}
+
+/// 每次开新会话 (`new`: a worktree of the project from `base`, with the agent) or 发给已有会话 (`send`). The phone edits
+/// the fields its sheet shows and hands the rest back as the Mac sent them.
+struct ScheduleAction: Codable, Hashable, Sendable {
+  var kind: String
+  var projectId: String? = nil
+  var base: String? = nil
+  var agent: String? = nil
+  var ui: String? = nil
+  var autoArchive: Bool? = nil
+  var model: String? = nil
+  var permission: String? = nil
+  var precheck: String? = nil
+  var sessionId: String? = nil
+}
+
+/// What the Mac's sheet sends for a task (schedule.ts `ScheduleDraft`).
+struct ScheduleDraft: Codable, Hashable, Sendable {
+  var name: String
+  var enabled: Bool
+  var action: ScheduleAction
+  var prompt: String
+  var timing: ScheduleTiming
+  /// `catch-up` / `skip`: what happens to a time the Mac missed.
+  var missed: String
+  /// Last day it may run (local YYYY-MM-DD).
+  var until: String? = nil
+}
+
+/// One run of a task: `outcome` is running / opened / sent / archived / skipped / failed, `text` the Mac's own words.
+struct RemoteScheduleRun: Codable, Hashable, Sendable {
+  let planned: Double
+  let at: Double
+  let outcome: String
+  let text: String
+  var sessionId: String? = nil
+}
+
+/// One task of 看板 · 任务: its draft, `paused` when it turned itself off after failures, `next` (ms) while it will run.
+struct RemoteSchedule: Codable, Hashable, Sendable, Identifiable {
+  let id: String
+  let name: String
+  var enabled: Bool
+  let action: ScheduleAction
+  let prompt: String
+  let timing: ScheduleTiming
+  let missed: String
+  var until: String? = nil
+  var paused: Bool? = nil
+  var next: Double? = nil
+  let runs: [RemoteScheduleRun]
+
+  var draft: ScheduleDraft {
+    ScheduleDraft(name: name, enabled: enabled, action: action, prompt: prompt, timing: timing, missed: missed, until: until)
+  }
+}
+
+// MARK: - 设置 · 自动化 and 指令 (PRD F22 v1.372, F27)
+
+/// The answer to `mac-settings`: `section.key` of the Mac's settings file → on.
+struct MacSwitches: Codable, Sendable {
+  var switches: [String: Bool]
+  /// 起始端口 (Figma F11); absent from a Mac before it.
+  var portBase: Int? = nil
+}
+
+/// One CLI of 设置 · 智能体 (Figma F4, F8, F9): `precise` when Wavi knows its state exactly, `upgrade` the version that
+/// would make it so, `install` the vendor's command.
+struct RemoteAgentInfo: Codable, Hashable, Sendable, Identifiable {
+  let agent: String
+  let installed: Bool
+  var version: String? = nil
+  var precise: Bool? = nil
+  var upgrade: String? = nil
+  let install: String
+  var id: String { agent }
+}
+
+struct AgentInfoList: Codable, Sendable { let items: [RemoteAgentInfo] }
+
+/// The answer to `files` (… · 文件): one folder's entries, folders first.
+struct DirListing: Codable, Sendable {
+  struct Entry: Codable, Hashable, Sendable {
+    let name: String
+    let dir: Bool
+  }
+  let entries: [Entry]
+}
+
+// MARK: - 领取规则 (PRD F26, src/shared/issue-watch.ts)
+
+/// What a project's issue watch is set to, as the Mac's settings row sends it. `mode`: members / all; `ui`: gui / cli.
+struct IssueWatchDraft: Codable, Hashable, Sendable {
+  var enabled: Bool
+  var mode: String
+  var label: String
+  var agent: String
+  var ui: String
+  var model: String? = nil
+  var permission: String? = nil
+  var accept: String? = nil
+}
+
+/// 检查间隔 (minutes), 每个项目同时处理, 每个项目每天最多领.
+struct IssueWatchBounds: Codable, Hashable, Sendable {
+  var intervalMinutes: Int
+  var concurrent: Int
+  var daily: Int
+}
+
+/// One project of 领取规则: `github` is unknown / ok / not-github / error; `permissions` what its agent offers in its 界面
+/// (no `value`: 默认).
+struct RemoteIssueProject: Codable, Hashable, Sendable, Identifiable {
+  struct Choice: Codable, Hashable, Sendable {
+    var value: String? = nil
+    let label: String
+  }
+  let project: String
+  var draft: IssueWatchDraft
+  let github: String
+  var repo: String? = nil
+  var error: String? = nil
+  let today: Int
+  let full: Bool
+  let permissions: [Choice]
+  var id: String { project }
+}
+
+/// The answer to `issue-rules`: the bounds, the installed agents with the 界面 each can be watched in, every project.
+struct RemoteIssueRules: Codable, Sendable {
+  struct Agent: Codable, Hashable, Sendable {
+    let agent: String
+    let gui: Bool
+    let cli: Bool
+  }
+  var settings: IssueWatchBounds
+  let agents: [Agent]
+  var projects: [RemoteIssueProject]
+}
+
+struct IssueProjectSaved: Codable, Sendable { let item: RemoteIssueProject }
+
+/// One user-level instruction file: `~/…`, whether it exists, the installed agents that read it.
+struct RemoteInstructionFile: Codable, Hashable, Sendable, Identifiable {
+  let path: String
+  let exists: Bool
+  let agents: [String]
+  var id: String { path }
+}
+
+struct InstructionFileList: Codable, Sendable { let items: [RemoteInstructionFile] }
+
+/// The answer to `instruction-read`.
+struct InstructionFileText: Codable, Hashable, Sendable {
+  let path: String
+  let exists: Bool
+  let text: String
+}
+
+/// The answers to `schedules` and `schedule-save`.
+struct ScheduleList: Codable, Sendable { let items: [RemoteSchedule] }
+struct ScheduleSaved: Codable, Sendable { let item: RemoteSchedule }
 
 /// A file inside a session's folder, as the Mac reads it for the phone (src/shared/worktree-files.ts `FilePreview`):
 /// `kind` is text / binary / too-large / missing, and only text carries the file.
@@ -572,15 +788,17 @@ enum PhoneCommand: Sendable {
   case feed(session: String, before: Int)
   case send(session: String, text: String, photos: [RemotePhoto])
   case interrupt(session: String)
-  case permission(prompt: String, decision: String)
+  /// `message`: with a deny, why (the agent reads it, PRD F22 v1.372, Figma C9).
+  case permission(prompt: String, decision: String, message: String? = nil)
   /// 继续规划 / 批准，编辑时问我 / 批准并自动接受编辑 a GUI session's plan (PRD F22 v1.220 ①, the phone's sheet is Figma 100).
   case plan(prompt: String, decision: String)
   case answer(prompt: String, answers: [String: String])
   case newSessionInfo(project: String)
-  case newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?, task: GitHubTask?)
+  /// `effort`, `permission`: 思考程度 and 模式 (Figma B5); `photos`: the first message's photos and files.
+  case newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?, task: GitHubTask?, effort: String? = nil, permission: String? = nil, photos: [RemotePhoto] = [])
   /// The same command without a 看板 · GitHub task (the phone's own 新建会话): what every call site but the board's uses.
-  static func newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?) -> PhoneCommand {
-    .newSession(project: project, workdir: workdir, agent: agent, base: base, branch: branch, prompt: prompt, model: model, task: nil)
+  static func newSession(project: String, workdir: String, agent: String, base: String?, branch: String?, prompt: String?, model: String?, effort: String? = nil, permission: String? = nil, photos: [RemotePhoto] = []) -> PhoneCommand {
+    .newSession(project: project, workdir: workdir, agent: agent, base: base, branch: branch, prompt: prompt, model: model, task: nil, effort: effort, permission: permission, photos: photos)
   }
   case agentModels(agent: String)
   case changes(session: String)
@@ -597,9 +815,49 @@ enum PhoneCommand: Sendable {
   case githubDetail(project: String, kind: String, number: Int)
   /// What 交给 agent's form needs for the item (GitHubStart); a PR's head is fetched first.
   case githubStart(project: String, kind: String, number: Int)
+  /// 标为已读, 重命名, 在 Mac 上打开 (PRD F22 v1.372 ④, Figma B3): the Mac's own controls for the session.
+  case markRead(session: String)
+  case rename(session: String, title: String)
+  case showOnMac(session: String)
+  /// 搜索 · 已归档: `{ items: [RemoteArchived] }`; 恢复 answers `{ session }`, the worktree's first session.
+  case archived
+  case restore(worktree: String)
+  /// / 命令 (Figma C4): `{ items: [RemoteCommand] }`, empty for a terminal session.
+  case commands(session: String)
+  /// 看板 · 任务 (Figma E6): `{ items: [RemoteSchedule] }`.
+  case schedules
+  /// 新建 / 编辑定时任务 (Figma E7): a new task without `schedule`; answers `{ item }`.
+  case scheduleSave(schedule: String?, draft: ScheduleDraft)
+  /// on / off / run (立即运行) / remove.
+  case scheduleAct(schedule: String, act: String)
+  /// 设置 · 自动化 (Figma F7): `{ switches }`; one switch set by its `section.key`.
+  case macSettings
+  case macSetting(key: String, value: Bool)
+  /// 设置 · 指令 (Figma F5 / F6): the files, one read, one written while it still holds `previous`.
+  case instructions
+  case instructionRead(agent: String)
+  case instructionWrite(agent: String, text: String, previous: String)
+  /// 起始端口 (Figma F11).
+  case portBase(Int)
+  /// 设置 · 智能体: `{ items: [RemoteAgentInfo] }`.
+  case agents
+  /// 领取规则 (Figma F12 / F13): RemoteIssueRules; one project's rules (answers `{ item }`); the bounds.
+  case issueRules
+  case issueProject(project: String, draft: IssueWatchDraft)
+  case issueSettings(IssueWatchBounds)
+  /// … · 文件 (Figma C5′): one folder of the session's folder ('' for its top).
+  case files(session: String, dir: String)
+  /// 让 <agent> 审阅改动 (PRD F13, Figma C5): `{ session }`, the new session of `agent` in this one's worktree.
+  case review(session: String, agent: String)
 
-  /// A permission answer's decision (for the receipt it leaves).
-  var decision: String? { if case .permission(_, let d) = self { return d } else { return nil } }
+  /// A permission answer's decision, or `skip` for a question set answered with none (for the receipt it leaves).
+  var decision: String? {
+    switch self {
+    case .permission(_, let d, _): d
+    case .answer(_, let answers) where answers.isEmpty: "skip"
+    default: nil
+    }
+  }
 
   var fields: [String: JSONValue] {
     switch self {
@@ -608,16 +866,22 @@ enum PhoneCommand: Sendable {
     case .feed(let s, let before): return ["type": .string("feed"), "session": .string(s), "before": .number(Double(before))]
     case .send(let s, let text, let photos): return ["type": .string("send"), "session": .string(s), "text": .string(text), "photos": .from(photos)]
     case .interrupt(let s): return ["type": .string("interrupt"), "session": .string(s)]
-    case .permission(let p, let d): return ["type": .string("permission"), "prompt": .string(p), "decision": .string(d)]
+    case .permission(let p, let d, let m):
+      var out: [String: JSONValue] = ["type": .string("permission"), "prompt": .string(p), "decision": .string(d)]
+      if let m { out["message"] = .string(m) }
+      return out
     case .plan(let p, let d): return ["type": .string("plan"), "prompt": .string(p), "decision": .string(d)]
     case .answer(let p, let a): return ["type": .string("answer"), "prompt": .string(p), "answers": .object(a.mapValues { .string($0) })]
     case .newSessionInfo(let p): return ["type": .string("new-session-info"), "project": .string(p)]
-    case .newSession(let project, let workdir, let agent, let base, let branch, let prompt, let model, let task):
+    case .newSession(let project, let workdir, let agent, let base, let branch, let prompt, let model, let task, let effort, let permission, let photos):
       var f: [String: JSONValue] = ["type": .string("new-session"), "project": .string(project), "workdir": .string(workdir), "agent": .string(agent)]
       if let base { f["base"] = .string(base) }
       if let branch { f["branch"] = .string(branch) }
       if let prompt { f["prompt"] = .string(prompt) }
       if let model { f["model"] = .string(model) }
+      if let effort { f["effort"] = .string(effort) }
+      if let permission { f["permission"] = .string(permission) }
+      if !photos.isEmpty { f["photos"] = .from(photos) }
       if let task { f["task"] = .from(task) }
       return f
     case .agentModels(let agent): return ["type": .string("agent-models"), "agent": .string(agent)]
@@ -640,6 +904,31 @@ enum PhoneCommand: Sendable {
       return ["type": .string("github-detail"), "project": .string(project), "kind": .string(kind), "number": .number(Double(number))]
     case .githubStart(let project, let kind, let number):
       return ["type": .string("github-start"), "project": .string(project), "kind": .string(kind), "number": .number(Double(number))]
+    case .markRead(let s): return ["type": .string("mark-read"), "session": .string(s)]
+    case .rename(let s, let title): return ["type": .string("rename"), "session": .string(s), "title": .string(title)]
+    case .showOnMac(let s): return ["type": .string("show-on-mac"), "session": .string(s)]
+    case .archived: return ["type": .string("archived")]
+    case .restore(let w): return ["type": .string("restore"), "worktree": .string(w)]
+    case .commands(let s): return ["type": .string("commands"), "session": .string(s)]
+    case .schedules: return ["type": .string("schedules")]
+    case .scheduleSave(let id, let draft):
+      var f: [String: JSONValue] = ["type": .string("schedule-save"), "draft": .from(draft)]
+      if let id { f["schedule"] = .string(id) }
+      return f
+    case .scheduleAct(let id, let act): return ["type": .string("schedule-act"), "schedule": .string(id), "act": .string(act)]
+    case .macSettings: return ["type": .string("mac-settings")]
+    case .macSetting(let key, let value): return ["type": .string("mac-setting"), "key": .string(key), "value": .bool(value)]
+    case .instructions: return ["type": .string("instructions")]
+    case .instructionRead(let agent): return ["type": .string("instruction-read"), "agent": .string(agent)]
+    case .instructionWrite(let agent, let text, let previous):
+      return ["type": .string("instruction-write"), "agent": .string(agent), "text": .string(text), "previous": .string(previous)]
+    case .portBase(let value): return ["type": .string("port-base"), "value": .number(Double(value))]
+    case .agents: return ["type": .string("agents")]
+    case .issueRules: return ["type": .string("issue-rules")]
+    case .issueProject(let project, let draft): return ["type": .string("issue-project"), "project": .string(project), "draft": .from(draft)]
+    case .issueSettings(let bounds): return ["type": .string("issue-settings"), "settings": .from(bounds)]
+    case .files(let s, let dir): return ["type": .string("files"), "session": .string(s), "dir": .string(dir)]
+    case .review(let s, let agent): return ["type": .string("review"), "session": .string(s), "agent": .string(agent)]
     }
   }
 }

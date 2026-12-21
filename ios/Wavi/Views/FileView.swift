@@ -6,6 +6,8 @@ struct FileView: View {
   let session: String
   let path: String
   let line: Int?
+  /// What WaviTests/ShellShots hands the page instead of the Mac's answer.
+  var fixture: RemoteFilePreview?
   @Environment(AppModel.self) private var model
   @State private var preview: RemoteFilePreview?
   @State private var error: String?
@@ -28,16 +30,23 @@ struct FileView: View {
     .background(Color.bgApp)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
+      // Figma C7: the name over its folder, and the system share sheet for the text.
       ToolbarItem(placement: .principal) {
-        VStack(spacing: 2) {
-          Text(fileRefName(path)).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(1)
-          Text(path).font(.mono(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1)
+        NavTitle(title: fileRefName(path), subtitle: String(splitPath(path).dir.dropLast()))
+      }
+      if preview?.kind == "text", let text = preview?.text {
+        ToolbarItem(placement: .topBarTrailing) {
+          ShareLink(item: text, preview: SharePreview(fileRefName(path))) { Label("分享", systemImage: "square.and.arrow.up") }
         }
       }
     }
     .task {
+      if let fixture {
+        preview = fixture
+        return
+      }
       let result = await model.call(.file(session: session, path: path))
-      if let data = result.decode(RemoteFilePreview.self) { preview = data } else { error = result.error ?? String(localized: "没有读到文件") }
+      if let data = result.decode(RemoteFilePreview.self) { preview = data } else { error = failureText(result.error, String(localized: "没有读到文件")) }
     }
   }
 }
@@ -90,8 +99,9 @@ private struct FileText: View {
         ScrollView([.horizontal, .vertical]) {
           LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(lines.enumerated()), id: \.offset) { index, code in
-              HStack(spacing: 0) {
-                Text("\(index + 1)").frame(width: gutter, alignment: .trailing).foregroundStyle(Color.textSecondary)
+              // Figma C7: the numbers in the hint colour, a gap, then the code.
+              HStack(spacing: 12) {
+                Text("\(index + 1)").frame(width: gutter, alignment: .trailing).foregroundStyle(Color.textHint)
                 Text(code).foregroundStyle(Color.textPrimary).fixedSize().padding(.trailing, 16)
               }
               .frame(minWidth: geo.size.width, maxWidth: .infinity, minHeight: 20, alignment: .leading)
@@ -99,7 +109,9 @@ private struct FileText: View {
             }
           }
           .font(.mono(.caption))
-          .frame(width: max(widest + gutter, geo.size.width), alignment: .leading)
+          .frame(width: max(widest + gutter + 12, geo.size.width), alignment: .leading)
+          // Shorter than the screen, it starts at the top (a two-way scroll view centres what it holds).
+          .frame(minHeight: geo.size.height, alignment: .top)
           .background(alignment: .topLeading) {
             // The widest line lays itself out once, so the sideways scroll reaches every line's end.
             Text(longest).font(.mono(.caption)).lineLimit(1).fixedSize().hidden()

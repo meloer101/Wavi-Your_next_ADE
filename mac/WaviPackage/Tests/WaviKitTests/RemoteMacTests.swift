@@ -51,10 +51,16 @@ func statusMatchesTheTS(_ c: OrderedCase) {
   #expect(RemoteWindowCommand.send(session: "s", text: "", paths: []).timeoutMs == 30_000)
   let request = RemoteNewSession(
     project: "p", workdir: .worktree, agent: .claude, base: "", branch: "b", prompt: nil, model: "", task: nil)
-  guard case .newSession(let kept) = RemoteWindowCommand.newSession(from: request) else {
+  var withPhotos = request
+  withPhotos.photos = [RemotePhoto(data: "AAAA", name: "a.pdf")]
+  guard case .newSession(let kept, let paths) = RemoteWindowCommand.newSession(from: withPhotos, paths: ["/t/a.pdf"])
+  else {
     Issue.record("not a new-session command")
     return
   }
   #expect(kept.base == nil && kept.branch == "b" && kept.model == nil)
+  // The photos go on as files, not as their bytes.
+  #expect(kept.photos.isEmpty && paths == ["/t/a.pdf"])
+  #expect(RemoteWindowCommand.commands(session: "s").timeoutMs == 8_000)
   #expect(RemoteWindowCommand.newSession(from: request).timeoutMs == 60_000)
 }

@@ -592,8 +592,18 @@ struct ScheduleForm: View {
     saving = true
     let service = automation.scheduleService
     let editing = model.editing?.id
-    let json = draft.json
     Task {
+      var draft = draft
+      // The switch is not on this form: an edit keeps the task's as it is now (turned off, or paused after failures,
+      // while the form was open), not as it was when the form opened.
+      if let editing {
+        guard let current = await service.list().first(where: { $0.id == editing }) else {
+          saving = false
+          return
+        }
+        draft.enabled = current.enabled
+      }
+      let json = draft.json
       let saved =
         if let editing {
           try? await service.update(editing, json, replacingUntil: true)

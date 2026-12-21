@@ -210,6 +210,8 @@ public enum GuiPromptsLogic {
   /// The phone's answers as a `GuiAnswer`: every open question must have one; keys are compared trimmed.
   public static func questionAnswer(_ prompt: GuiPrompt, _ answers: JSRecord<String>) -> GuiAnswer? {
     guard case .question(let id, let questions) = prompt, !questions.isEmpty else { return nil }
+    // 跳过 (Figma C10): no answers at all, as the desktop card's 跳过 answers none.
+    if answers.isEmpty { return .question(id: id, answers: JSRecord()) }
     var known: [[UInt16]: String] = [:]
     for q in questions { known[questionKey(q.question)] = q.question }
     var kept = JSRecord<String>()

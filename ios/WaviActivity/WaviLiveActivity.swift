@@ -1,4 +1,4 @@
-// The Live Activity as Figma 47 / 47′ draws it: the Dynamic Island's compact / minimal / expanded presentations (always on
+// The Live Activity as Figma G1 `2653:2776` and G3 draw it (PRD v1.372): the Dynamic Island's compact / minimal / expanded presentations (always on
 // black, so in the dark tokens) and the Lock Screen card (the phone's appearance). Times count on their own between
 // updates; buttons are the intents in LiveActivity/ActivityIntents.swift.
 import ActivityKit
@@ -27,7 +27,7 @@ struct WaviLiveActivity: Widget {
           Age(state: state, stale: context.isStale, island: true).frame(maxHeight: .infinity).padding(.trailing, 6).dark()
         }
         DynamicIslandExpandedRegion(.bottom) {
-          ActivityBody(state: state, island: true, stale: context.isStale).padding(.horizontal, 6).padding(.top, 4).dark()
+          ActivityBody(state: state, stale: context.isStale).padding(.horizontal, 6).padding(.top, 4).dark()
         }
       } compactLeading: {
         Glyph(kind: state.kind).dark()
@@ -180,8 +180,8 @@ private struct Age: View {
   }
 }
 
-/// The Lock Screen: the island's expanded content with its status line on top, and under a hairline what else waits or
-/// runs (Figma 62 Live Activity) — or, once stale, when it was last right and how to bring it back.
+/// The Lock Screen (Figma G1 `2653:2776`): the island's expanded content with its status line on top, and under it what
+/// else waits or runs — or, once stale, when it was last right and how to bring it back.
 private struct LockCard: View {
   let state: WaviActivityAttributes.ContentState
   let stale: Bool
@@ -194,12 +194,9 @@ private struct LockCard: View {
         Age(state: state, stale: stale)
       }
       .opacity(stale ? 0.5 : 1)
-      ActivityBody(state: state, island: false, stale: stale)
+      ActivityBody(state: state, stale: stale)
       if let line = footer {
-        VStack(alignment: .leading, spacing: 8) {
-          Rectangle().fill(Color.hairline).frame(height: 0.5)
-          Text(line).font(.ui(.caption, medium: true)).foregroundStyle(Color.textSecondary).lineLimit(1)
-        }
+        Text(line).font(.ui(.caption, medium: true)).foregroundStyle(Color.textSecondary).lineLimit(1)
       }
     }
     .padding(14)
@@ -218,7 +215,6 @@ private struct LockCard: View {
 /// Under the status line: the session and what it waits on (with the buttons that answer it), or the running ones.
 private struct ActivityBody: View {
   let state: WaviActivityAttributes.ContentState
-  let island: Bool
   var stale = false
 
   var body: some View {
@@ -237,20 +233,34 @@ private struct ActivityBody: View {
             }
           }
         }
+      } else if state.kind.waiting {
+        // G1 / G3: what it asks is the headline; the session, with the agent's mark, under it.
+        ask
+        Group {
+          if let failure = state.failure {
+            Text(failure).font(.ui(.footnote, medium: true)).foregroundStyle(Color.statusError).lineLimit(1)
+          } else {
+            HStack(spacing: 6) {
+              if !state.agent.isEmpty { AgentMark(agent: state.agent, size: 14) }
+              Text(state.title).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1)
+            }
+          }
+        }
       } else {
         HStack(spacing: 8) {
           if !state.agent.isEmpty { AgentMark(agent: state.agent, size: 16) }
           Text(state.title).font(.ui(.callout, medium: true)).foregroundStyle(Color.textPrimary).lineLimit(1)
         }
-        // A failed answer takes the detail's line: the expanded island has no room for another (160 pt at most).
         Group {
           if let failure = state.failure {
             Text(failure).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.statusError).lineLimit(1)
           } else {
-            detail
+            Text(state.detail).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textSecondary).lineLimit(2)
           }
         }
         .padding(.leading, state.agent.isEmpty ? 0 : 24)
+      }
+      if state.kind.waiting {
         // A stale card's prompt may be answered already: no buttons until the app updates it.
         if state.answerable, !stale, let prompt = state.prompt {
           buttons(prompt).padding(.top, 8)
@@ -261,15 +271,17 @@ private struct ActivityBody: View {
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  @ViewBuilder private var detail: some View {
+  /// The permission (运行命令 `npm test`) or the question, in the headline's size.
+  @ViewBuilder private var ask: some View {
     if state.kind == .permission {
       HStack(spacing: 6) {
-        Text(state.detail).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textSecondary)
-        if let subject = state.subject { Text(subject).font(.mono(medium: true)).foregroundStyle(Color.textPrimary).truncationMode(.middle) }
+        Text(state.detail).font(.ui(.headline))
+        if let subject = state.subject { Text(subject).font(.mono(.subheadline, medium: true)).truncationMode(.middle) }
       }
+      .foregroundStyle(Color.textPrimary)
       .lineLimit(1)
     } else {
-      Text(state.detail).font(.ui(.subheadline, medium: true)).foregroundStyle(Color.textSecondary).lineLimit(2)
+      Text(state.detail).font(.ui(.headline)).foregroundStyle(Color.textPrimary).lineLimit(2)
     }
   }
 
@@ -295,9 +307,6 @@ private struct ActivityBody: View {
       .foregroundStyle(primary ? Color.solidOn : Color.textPrimary)
       .frame(maxWidth: .infinity, minHeight: 40)
       .padding(.horizontal, 8)
-      .background(primary ? Color.solidFill : Color.activityButton, in: shape)
+      .background(primary ? Color.solidFill : Color.activityButton, in: Capsule())
   }
-
-  /// Concentric with the island (a capsule) or the Lock Screen card (24 − its 14 margin).
-  private var shape: AnyShape { island ? AnyShape(Capsule()) : AnyShape(RoundedRectangle(cornerRadius: 10)) }
 }

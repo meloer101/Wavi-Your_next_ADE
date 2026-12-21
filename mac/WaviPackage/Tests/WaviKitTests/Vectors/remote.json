@@ -176,7 +176,8 @@
         "text": "看截图",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "IMG_1.HEIC"
           }
         ]
       }
@@ -201,7 +202,8 @@
         "text": "",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "a.jpg"
           }
         ]
       }
@@ -225,7 +227,8 @@
         "text": "",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "a.jpg"
           }
         ]
       }
@@ -250,7 +253,8 @@
         "text": "",
         "photos": [
           {
-            "data": "AAAA"
+            "data": "AAAA",
+            "name": "a.jpg"
           }
         ]
       }
@@ -917,7 +921,12 @@
         "prompt": "p",
         "answers": {}
       },
-      "out": null
+      "out": {
+        "id": 1,
+        "type": "answer",
+        "prompt": "p",
+        "answers": {}
+      }
     },
     {
       "input": {
@@ -1409,6 +1418,931 @@
           "title": "#139 Safari 17 上结算页白屏",
           "startAt": "refs/remotes/origin/feat/x extra"
         }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "prompt": "看这两个",
+        "effort": "high",
+        "permission": "auto",
+        "photos": [
+          {
+            "data": "AAAA"
+          },
+          {
+            "name": "需求 v2.pdf",
+            "data": "AAAA"
+          }
+        ]
+      },
+      "out": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "prompt": "看这两个",
+        "effort": "high",
+        "permission": "auto",
+        "photos": [
+          {
+            "data": "AAAA"
+          },
+          {
+            "data": "AAAA",
+            "name": "需求 v2.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "photos": []
+      },
+      "out": {
+        "id": 8,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude"
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "effort": "HIGH"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "effort": 3
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "effort": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "permission": "plan"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "permission": null
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "photos": null
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "new-session",
+        "project": "p",
+        "workdir": "current",
+        "agent": "claude",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": ".env"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "report.final.pdf"
+          }
+        ]
+      },
+      "out": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "report.final.pdf"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "a/b.txt"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "a\\b"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "line\nbreak"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": ""
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 4,
+        "type": "send",
+        "session": "s1",
+        "text": "hi",
+        "photos": [
+          {
+            "data": "AAAA",
+            "name": 7
+          }
+        ]
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 9,
+        "type": "commands",
+        "session": "s1"
+      },
+      "out": {
+        "id": 9,
+        "type": "commands",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 9,
+        "type": "commands",
+        "session": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 9,
+        "type": "commands"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 10,
+        "type": "schedules"
+      },
+      "out": {
+        "id": 10,
+        "type": "schedules"
+      }
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "schedule-save",
+        "draft": {
+          "name": "每日依赖检查",
+          "enabled": true,
+          "action": {
+            "kind": "new",
+            "projectId": "p1",
+            "base": "main",
+            "agent": "claude",
+            "ui": "gui",
+            "model": "sonnet",
+            "autoArchive": true
+          },
+          "prompt": "检查依赖",
+          "timing": {
+            "kind": "weekdays",
+            "time": "09:00"
+          },
+          "missed": "catch-up"
+        }
+      },
+      "out": {
+        "id": 11,
+        "type": "schedule-save",
+        "draft": {
+          "name": "每日依赖检查",
+          "enabled": true,
+          "action": {
+            "kind": "new",
+            "projectId": "p1",
+            "base": "main",
+            "agent": "claude",
+            "ui": "gui",
+            "autoArchive": true,
+            "model": "sonnet"
+          },
+          "prompt": "检查依赖",
+          "timing": {
+            "kind": "weekdays",
+            "time": "09:00"
+          },
+          "missed": "catch-up"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "schedule-save",
+        "schedule": "a1b2",
+        "draft": {
+          "name": "周报",
+          "enabled": false,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写周报\n发我",
+          "timing": {
+            "kind": "weekly",
+            "days": [
+              5,
+              1
+            ],
+            "time": "17:00"
+          },
+          "missed": "skip",
+          "until": "2027-01-31"
+        }
+      },
+      "out": {
+        "id": 11,
+        "type": "schedule-save",
+        "schedule": "a1b2",
+        "draft": {
+          "name": "周报",
+          "enabled": false,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写周报\n发我",
+          "timing": {
+            "kind": "weekly",
+            "days": [
+              1,
+              5
+            ],
+            "time": "17:00"
+          },
+          "missed": "skip",
+          "until": "2027-01-31"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "schedule-save",
+        "schedule": "a b",
+        "draft": {
+          "name": "周报",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写",
+          "timing": {
+            "kind": "daily",
+            "time": "17:00"
+          },
+          "missed": "skip"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "schedule-save",
+        "draft": {
+          "name": "周报",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写",
+          "timing": {
+            "kind": "interval",
+            "minutes": 5
+          },
+          "missed": "skip"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "schedule-save",
+        "draft": {
+          "name": " ",
+          "enabled": true,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写",
+          "timing": {
+            "kind": "daily",
+            "time": "24:00"
+          },
+          "missed": "skip"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "schedule-save"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "schedule-act",
+        "schedule": "a1b2",
+        "act": "run"
+      },
+      "out": {
+        "id": 12,
+        "type": "schedule-act",
+        "schedule": "a1b2",
+        "act": "run"
+      }
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "schedule-act",
+        "schedule": "a1b2",
+        "act": "off"
+      },
+      "out": {
+        "id": 12,
+        "type": "schedule-act",
+        "schedule": "a1b2",
+        "act": "off"
+      }
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "schedule-act",
+        "schedule": "a1b2",
+        "act": "pause"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "schedule-act",
+        "act": "on"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-settings"
+      },
+      "out": {
+        "id": 13,
+        "type": "mac-settings"
+      }
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "pr.evidence",
+        "value": false
+      },
+      "out": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "pr.evidence",
+        "value": false
+      }
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "dispatch.leader",
+        "value": true
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "mac-setting",
+        "key": "power.keepAwake",
+        "value": "yes"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instructions"
+      },
+      "out": {
+        "id": 14,
+        "type": "instructions"
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "agents"
+      },
+      "out": {
+        "id": 15,
+        "type": "agents"
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-rules"
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-rules"
+      }
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": ""
+      },
+      "out": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": ""
+      }
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "src/auth"
+      },
+      "out": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "src/auth"
+      }
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "../etc"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1",
+        "dir": "/etc"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 17,
+        "type": "files",
+        "session": "s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 18,
+        "type": "review",
+        "session": "s1",
+        "agent": "codex"
+      },
+      "out": {
+        "id": 18,
+        "type": "review",
+        "session": "s1",
+        "agent": "codex"
+      }
+    },
+    {
+      "input": {
+        "id": 18,
+        "type": "review",
+        "session": "s1",
+        "agent": "shell"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 18,
+        "type": "review",
+        "session": "s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "members",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui",
+          "model": "sonnet",
+          "permission": "auto",
+          "accept": "npm test"
+        }
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "members",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui",
+          "model": "sonnet",
+          "permission": "auto",
+          "accept": "npm test"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "codex",
+          "ui": "cli",
+          "model": "",
+          "accept": ""
+        }
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "codex",
+          "ui": "cli"
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "project": "p1",
+        "draft": {
+          "enabled": true,
+          "mode": "everyone",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-project",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "gui"
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 3,
+          "daily": 20
+        }
+      },
+      "out": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 3,
+          "daily": 20
+        }
+      }
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 0,
+          "daily": 20
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 2.5,
+          "concurrent": 3,
+          "daily": 20
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 10,
+          "concurrent": 11,
+          "daily": 20
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 16,
+        "type": "issue-settings",
+        "settings": {
+          "intervalMinutes": 1,
+          "concurrent": 3,
+          "daily": 100
+        }
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": 4100
+      },
+      "out": {
+        "id": 15,
+        "type": "port-base",
+        "value": 4100
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": 41.5
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": 70000
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "port-base",
+        "value": "4100"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "mac-setting",
+        "key": "alerts.usage",
+        "value": false
+      },
+      "out": {
+        "id": 15,
+        "type": "mac-setting",
+        "key": "alerts.usage",
+        "value": false
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-read",
+        "agent": "codex"
+      },
+      "out": {
+        "id": 14,
+        "type": "instruction-read",
+        "agent": "codex"
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-read",
+        "agent": "shell"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "# 约定\n- 中文",
+        "previous": ""
+      },
+      "out": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "# 约定\n- 中文",
+        "previous": ""
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "a\u0000b",
+        "previous": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "instruction-write",
+        "agent": "claude",
+        "text": "x"
       },
       "out": null
     },
@@ -1909,6 +2843,166 @@
         "type": "archive",
         "session": "s1"
       }
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "mark-read",
+        "session": "s1"
+      },
+      "out": {
+        "id": 11,
+        "type": "mark-read",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 11,
+        "type": "mark-read",
+        "session": "../s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "Cookie 会话迁移"
+      },
+      "out": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "Cookie 会话迁移"
+      }
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "  "
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": ""
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "out": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1",
+        "title": "a\u0000b"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 12,
+        "type": "rename",
+        "session": "s1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "show-on-mac",
+        "session": "s1"
+      },
+      "out": {
+        "id": 13,
+        "type": "show-on-mac",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 13,
+        "type": "show-on-mac"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "archived"
+      },
+      "out": {
+        "id": 14,
+        "type": "archived"
+      }
+    },
+    {
+      "input": {
+        "id": 14,
+        "type": "archived",
+        "extra": 1
+      },
+      "out": {
+        "id": 14,
+        "type": "archived"
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "restore",
+        "worktree": "w1"
+      },
+      "out": {
+        "id": 15,
+        "type": "restore",
+        "worktree": "w1"
+      }
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "restore",
+        "worktree": "w 1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 15,
+        "type": "restore",
+        "session": "w1"
+      },
+      "out": null
     },
     {
       "input": {

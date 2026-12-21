@@ -62,6 +62,18 @@
       "branch": "jacoy/fix-login",
       "prompt": "修好登录",
       "model": "claude-opus-5-5",
+      "effort": "high",
+      "permission": "auto",
+      "photos": [
+        {
+          "name": "IMG_0001.HEIC",
+          "data": "bm90IHJlYWxseSBhIGpwZWc="
+        },
+        {
+          "name": "需求.pdf",
+          "data": "JVBERi0="
+        }
+      ],
       "task": {
         "link": {
           "repo": "github.com/acme/web",
@@ -131,6 +143,124 @@
       "project": "proj1",
       "kind": "issue",
       "number": 139
+    },
+    "mark-read": {
+      "type": "mark-read",
+      "session": "s1"
+    },
+    "rename": {
+      "type": "rename",
+      "session": "s1",
+      "title": "Cookie 会话迁移"
+    },
+    "show-on-mac": {
+      "type": "show-on-mac",
+      "session": "s1"
+    },
+    "archived": {
+      "type": "archived"
+    },
+    "restore": {
+      "type": "restore",
+      "worktree": "w1"
+    },
+    "commands": {
+      "type": "commands",
+      "session": "s1"
+    },
+    "schedules": {
+      "type": "schedules"
+    },
+    "schedule-save": {
+      "type": "schedule-save",
+      "schedule": "a1b2",
+      "draft": {
+        "name": "每日依赖检查",
+        "enabled": true,
+        "action": {
+          "kind": "new",
+          "projectId": "proj1",
+          "base": "main",
+          "agent": "claude",
+          "ui": "gui",
+          "model": "sonnet",
+          "autoArchive": true
+        },
+        "prompt": "检查依赖",
+        "timing": {
+          "kind": "weekdays",
+          "time": "09:00"
+        },
+        "missed": "catch-up"
+      }
+    },
+    "schedule-act": {
+      "type": "schedule-act",
+      "schedule": "a1b2",
+      "act": "off"
+    },
+    "mac-settings": {
+      "type": "mac-settings"
+    },
+    "mac-setting": {
+      "type": "mac-setting",
+      "key": "schedules.paused",
+      "value": true
+    },
+    "instructions": {
+      "type": "instructions"
+    },
+    "port-base": {
+      "type": "port-base",
+      "value": 4100
+    },
+    "agents": {
+      "type": "agents"
+    },
+    "issue-rules": {
+      "type": "issue-rules"
+    },
+    "files": {
+      "type": "files",
+      "session": "s1",
+      "dir": "src"
+    },
+    "review": {
+      "type": "review",
+      "session": "s1",
+      "agent": "codex"
+    },
+    "issue-project": {
+      "type": "issue-project",
+      "project": "proj1",
+      "draft": {
+        "enabled": true,
+        "mode": "members",
+        "label": "wavi",
+        "agent": "claude",
+        "ui": "gui",
+        "model": "sonnet",
+        "permission": "auto",
+        "accept": "npm test"
+      }
+    },
+    "issue-settings": {
+      "type": "issue-settings",
+      "settings": {
+        "intervalMinutes": 5,
+        "concurrent": 2,
+        "daily": 10
+      }
+    },
+    "instruction-read": {
+      "type": "instruction-read",
+      "agent": "claude"
+    },
+    "instruction-write": {
+      "type": "instruction-write",
+      "agent": "claude",
+      "text": "# 与我协作的全局约定\n- 中文回复\n",
+      "previous": "# 与我协作的全局约定\n"
     }
   },
   "shipActions": {
@@ -1176,7 +1306,29 @@
           "label": "GPT-5.5 mini"
         }
       ],
-      "current": "gpt-5.5"
+      "current": "gpt-5.5",
+      "efforts": [
+        {
+          "value": "medium",
+          "label": "中"
+        },
+        {
+          "value": "high",
+          "label": "高"
+        }
+      ],
+      "effort": "high",
+      "permissions": [
+        {
+          "value": "ask",
+          "label": "询问"
+        },
+        {
+          "value": "auto",
+          "label": "自动"
+        }
+      ],
+      "permission": "auto"
     },
     "new-session": {
       "session": "s3"
@@ -1379,6 +1531,313 @@
       "branch": "jacoy/vite-7",
       "base": "main",
       "startAt": "refs/remotes/origin/jacoy/vite-7"
+    },
+    "archived": {
+      "items": [
+        {
+          "worktree": "w1",
+          "title": "auth 中间件重构",
+          "project": "terminal-reborn",
+          "branch": "jacoy/auth-middleware",
+          "at": 1766000000000
+        },
+        {
+          "worktree": "w2",
+          "title": "jacoy/oauth-retry",
+          "project": "terminal-reborn",
+          "branch": "jacoy/oauth-retry",
+          "at": 1765900000000
+        }
+      ]
+    },
+    "restore": {
+      "session": "s9"
+    },
+    "commands": {
+      "items": [
+        {
+          "name": "review",
+          "description": "Review a pull request",
+          "hint": "<pr>",
+          "skill": false
+        },
+        {
+          "name": "pdf",
+          "description": "Read and fill PDFs",
+          "skill": true
+        }
+      ]
+    },
+    "schedules": {
+      "items": [
+        {
+          "id": "a1b2",
+          "name": "每日依赖检查",
+          "enabled": true,
+          "action": {
+            "kind": "new",
+            "projectId": "proj1",
+            "base": "main",
+            "agent": "claude",
+            "ui": "gui",
+            "model": "sonnet",
+            "autoArchive": true,
+            "precheck": "npm outdated"
+          },
+          "prompt": "检查依赖有没有新版本",
+          "timing": {
+            "kind": "weekdays",
+            "time": "09:00"
+          },
+          "missed": "catch-up",
+          "next": 1766106000000,
+          "runs": [
+            {
+              "planned": 1766019600000,
+              "at": 1766019602000,
+              "outcome": "opened",
+              "text": "升级了 2 个依赖",
+              "sessionId": "s1"
+            },
+            {
+              "planned": 1765933200000,
+              "at": 1765933201000,
+              "outcome": "failed",
+              "text": "失败：前置检查没过"
+            }
+          ]
+        },
+        {
+          "id": "c3d4",
+          "name": "周报草稿",
+          "enabled": false,
+          "action": {
+            "kind": "send",
+            "sessionId": "s1"
+          },
+          "prompt": "写本周周报",
+          "timing": {
+            "kind": "weekly",
+            "days": [
+              5
+            ],
+            "time": "17:00"
+          },
+          "until": "2027-01-31",
+          "missed": "skip",
+          "paused": true,
+          "runs": []
+        }
+      ]
+    },
+    "mac-settings": {
+      "switches": {
+        "dispatch.tools": true,
+        "dispatch.autoApprove": false,
+        "schedules.paused": false,
+        "schedules.whileClosed": true,
+        "pr.writeOnOpen": true,
+        "pr.evidence": true,
+        "archive.afterMerge": false,
+        "power.keepAwake": true,
+        "alerts.usage": true
+      },
+      "portBase": 3000
+    },
+    "files": {
+      "entries": [
+        {
+          "name": "auth",
+          "dir": true
+        },
+        {
+          "name": "index.ts",
+          "dir": false
+        }
+      ]
+    },
+    "review": {
+      "session": "s7"
+    },
+    "issue-rules": {
+      "settings": {
+        "intervalMinutes": 5,
+        "concurrent": 2,
+        "daily": 10
+      },
+      "agents": [
+        {
+          "agent": "claude",
+          "gui": true,
+          "cli": true
+        },
+        {
+          "agent": "gemini",
+          "gui": true,
+          "cli": false
+        }
+      ],
+      "projects": [
+        {
+          "project": "proj1",
+          "draft": {
+            "enabled": true,
+            "mode": "members",
+            "label": "wavi",
+            "agent": "claude",
+            "ui": "gui",
+            "model": "sonnet",
+            "permission": "auto",
+            "accept": "npm test"
+          },
+          "github": "ok",
+          "repo": "meloer101/terminal-reborn",
+          "today": 2,
+          "full": false,
+          "permissions": [
+            {
+              "value": "ask",
+              "label": "询问"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "project": "proj2",
+          "draft": {
+            "enabled": false,
+            "mode": "members",
+            "label": "wavi",
+            "agent": "claude",
+            "ui": "cli"
+          },
+          "github": "unknown",
+          "today": 0,
+          "full": false,
+          "permissions": [
+            {
+              "label": "默认"
+            },
+            {
+              "value": "auto",
+              "label": "自动"
+            }
+          ]
+        },
+        {
+          "project": "proj3",
+          "draft": {
+            "enabled": false,
+            "mode": "members",
+            "label": "wavi",
+            "agent": "claude",
+            "ui": "cli"
+          },
+          "github": "not-github",
+          "today": 0,
+          "full": false,
+          "permissions": [
+            {
+              "label": "默认"
+            }
+          ]
+        }
+      ]
+    },
+    "issue-project": {
+      "item": {
+        "project": "proj2",
+        "draft": {
+          "enabled": true,
+          "mode": "all",
+          "label": "wavi",
+          "agent": "claude",
+          "ui": "cli"
+        },
+        "github": "error",
+        "error": "gh: not logged in",
+        "today": 0,
+        "full": false,
+        "permissions": [
+          {
+            "label": "默认"
+          }
+        ]
+      }
+    },
+    "agents": {
+      "items": [
+        {
+          "agent": "claude",
+          "installed": true,
+          "version": "2.1.347",
+          "precise": true,
+          "install": "npm install -g @anthropic-ai/claude-code"
+        },
+        {
+          "agent": "gemini",
+          "installed": true,
+          "version": "0.9.0",
+          "precise": false,
+          "upgrade": "0.12.0",
+          "install": "npm install -g @google/gemini-cli"
+        },
+        {
+          "agent": "kiro",
+          "installed": false,
+          "install": "curl -fsSL https://cli.kiro.dev/install | bash"
+        }
+      ]
+    },
+    "instructions": {
+      "items": [
+        {
+          "path": "~/.claude/CLAUDE.md",
+          "exists": true,
+          "agents": [
+            "claude"
+          ]
+        },
+        {
+          "path": "~/.codex/AGENTS.md",
+          "exists": false,
+          "agents": [
+            "codex",
+            "pi"
+          ]
+        }
+      ]
+    },
+    "instruction-read": {
+      "path": "~/.claude/CLAUDE.md",
+      "exists": true,
+      "text": "# 与我协作的全局约定\n"
+    },
+    "schedule-save": {
+      "item": {
+        "id": "e5f6",
+        "name": "每晚跑一遍 e2e",
+        "enabled": true,
+        "action": {
+          "kind": "new",
+          "projectId": "proj1",
+          "base": "main",
+          "agent": "codex",
+          "ui": "cli",
+          "autoArchive": true
+        },
+        "prompt": "跑 e2e",
+        "timing": {
+          "kind": "daily",
+          "time": "23:00"
+        },
+        "missed": "catch-up",
+        "next": 1766070000000,
+        "runs": []
+      }
     }
   },
   "vectors": {

@@ -51,12 +51,7 @@ private func decoded<T: Decodable>(_ v: JSONValue?, _ type: T.Type, _ key: Strin
 // Key paths relative to the sample's payload; `[]` stands for any array element. Each entry is a field the Mac sends
 // that the phone deliberately leaves alone. The test also fails when an entry is no longer in the samples or the app
 // starts reading it, so this list stays true.
-private let chatItemUnread = [
-  // A shell call's exit code: the phone shows the tool's state (ok / error) and output.
-  "exit",
-  // A task list (TodoWrite / plan): the phone shows the tool row only.
-  "todos",
-]
+private let chatItemUnread: [String] = []
 
 private func items(_ prefix: String) -> [String] { chatItemUnread.map { "\(prefix)[].\($0)" } }
 
@@ -179,7 +174,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "feed": return .feed(session: try text(v, "session"), before: Int(try number(v, "before")))
   case "send": return .send(session: try text(v, "session"), text: try text(v, "text"), photos: try decoded(v["photos"], [RemotePhoto].self, "photos"))
   case "interrupt": return .interrupt(session: try text(v, "session"))
-  case "permission": return .permission(prompt: try text(v, "prompt"), decision: try text(v, "decision"))
+  case "permission": return .permission(prompt: try text(v, "prompt"), decision: try text(v, "decision"), message: v["message"]?.string)
   case "plan": return .plan(prompt: try text(v, "prompt"), decision: try text(v, "decision"))
   case "answer": return .answer(prompt: try text(v, "prompt"), answers: try decoded(v["answers"], [String: String].self, "answers"))
   case "new-session-info": return .newSessionInfo(project: try text(v, "project"))
@@ -193,7 +188,10 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       branch: try text(v, "branch"),
       prompt: try text(v, "prompt"),
       model: try text(v, "model"),
-      task: try decoded(v["task"], GitHubTask.self, "task")
+      task: try decoded(v["task"], GitHubTask.self, "task"),
+      effort: try text(v, "effort"),
+      permission: try text(v, "permission"),
+      photos: try decoded(v["photos"], [RemotePhoto].self, "photos")
     )
   case "changes": return .changes(session: try text(v, "session"))
   case "diff":
@@ -206,6 +204,27 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   case "github-board": return .githubBoard(scope: try text(v, "scope"), force: v["force"] == .bool(true))
   case "github-detail": return .githubDetail(project: try text(v, "project"), kind: try text(v, "kind"), number: Int(try number(v, "number")))
   case "github-start": return .githubStart(project: try text(v, "project"), kind: try text(v, "kind"), number: Int(try number(v, "number")))
+  case "mark-read": return .markRead(session: try text(v, "session"))
+  case "rename": return .rename(session: try text(v, "session"), title: try text(v, "title"))
+  case "show-on-mac": return .showOnMac(session: try text(v, "session"))
+  case "archived": return .archived
+  case "restore": return .restore(worktree: try text(v, "worktree"))
+  case "commands": return .commands(session: try text(v, "session"))
+  case "schedules": return .schedules
+  case "schedule-save": return .scheduleSave(schedule: v["schedule"]?.string, draft: try decoded(v["draft"], ScheduleDraft.self, "draft"))
+  case "schedule-act": return .scheduleAct(schedule: try text(v, "schedule"), act: try text(v, "act"))
+  case "mac-settings": return .macSettings
+  case "mac-setting": return .macSetting(key: try text(v, "key"), value: v["value"] == .bool(true))
+  case "instructions": return .instructions
+  case "port-base": return .portBase(Int(try number(v, "value")))
+  case "agents": return .agents
+  case "issue-rules": return .issueRules
+  case "files": return .files(session: try text(v, "session"), dir: try text(v, "dir"))
+  case "review": return .review(session: try text(v, "session"), agent: try text(v, "agent"))
+  case "issue-project": return .issueProject(project: try text(v, "project"), draft: try decoded(v["draft"], IssueWatchDraft.self, "draft"))
+  case "issue-settings": return .issueSettings(try decoded(v["settings"], IssueWatchBounds.self, "settings"))
+  case "instruction-read": return .instructionRead(agent: try text(v, "agent"))
+  case "instruction-write": return .instructionWrite(agent: try text(v, "agent"), text: try text(v, "text"), previous: try text(v, "previous"))
   default: throw Missing(what: "a PhoneCommand for \(type)")
   }
 }
@@ -306,6 +325,19 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "github-board": try expectRoundTrip(GitHubBoard.self, data, ignoring: githubBoardUnread, label)
       case "github-detail": try expectRoundTrip(BoardDetailResult.self, data, label)
       case "github-start": try expectRoundTrip(GitHubStart.self, data, label)
+      case "archived": try expectRoundTrip(ArchivedList.self, data, label)
+      case "restore": try expectRoundTrip(Restored.self, data, label)
+      case "commands": try expectRoundTrip(CommandList.self, data, label)
+      case "schedules": try expectRoundTrip(ScheduleList.self, data, label)
+      case "schedule-save": try expectRoundTrip(ScheduleSaved.self, data, label)
+      case "mac-settings": try expectRoundTrip(MacSwitches.self, data, label)
+      case "instructions": try expectRoundTrip(InstructionFileList.self, data, label)
+      case "agents": try expectRoundTrip(AgentInfoList.self, data, label)
+      case "issue-rules": try expectRoundTrip(RemoteIssueRules.self, data, label)
+      case "files": try expectRoundTrip(DirListing.self, data, label)
+      case "review": try expectRoundTrip(NewSessionView.Created.self, data, label)
+      case "issue-project": try expectRoundTrip(IssueProjectSaved.self, data, label)
+      case "instruction-read": try expectRoundTrip(InstructionFileText.self, data, label)
       default: Issue.record("\(label): no screen decodes it")
       }
     }

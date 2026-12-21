@@ -703,9 +703,10 @@ final class WorkspaceStore {
   }
 
   /// Brings archived worktree records back (workspace-model.ts `unarchiveWorktrees`): their sessions come back as
-  /// saved, agents not started, so the first view resumes them. Returns their first session.
+  /// saved, agents not started, so the first view resumes them. Returns their first session, which becomes the window's
+  /// session unless `activate` is false (the phone's 恢复 leaves the Mac's selection alone).
   @discardableResult
-  func unarchiveWorktrees(_ ids: [String]) -> String? {
+  func unarchiveWorktrees(_ ids: [String], activate: Bool = true) -> String? {
     guard !isPreview else { return nil }
     var next = file
     var back = Set<String>()
@@ -716,7 +717,7 @@ final class WorkspaceStore {
     }
     guard !back.isEmpty else { return nil }
     let first = next.sessions.first { back.contains($0.worktreeId) }
-    if let first { next.activeSessionId = first.id }
+    if activate, let first { next.activeSessionId = first.id }
     set(next)
     for session in next.sessions where back.contains(session.worktreeId) { track(session) }
     return first?.id

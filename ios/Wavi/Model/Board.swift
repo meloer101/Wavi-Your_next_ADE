@@ -269,12 +269,10 @@ func checksMeta(_ pr: BoardPr) -> BoardMeta? {
   }
 }
 
-/// Everything a row draws after its number, before the session that works on it: its labels (at most three, as the
-/// desktop; one run, so a row stays one line), then a PR's tags, its checks and its comments.
+/// What a row's second line says after its number, project and age (Figma E3): a PR's tags, its checks and its comments.
+/// The labels are chips of their own (`rowLabels`).
 func rowMeta(_ row: BoardRow) -> [BoardMeta] {
   var out: [BoardMeta] = []
-  let labels = row.item.labels.prefix(3).joined(separator: " ")
-  if !labels.isEmpty { out.append(BoardMeta(text: labels, tone: .quiet)) }
   if let pr = row.pr {
     out += prTags(pr)
     if let checks = checksMeta(pr) { out.append(checks) }
@@ -284,6 +282,9 @@ func rowMeta(_ row: BoardRow) -> [BoardMeta] {
   }
   return out
 }
+
+/// A row's labels as chips, at most three (as the desktop).
+func rowLabels(_ row: BoardRow) -> [String] { Array(row.item.labels.prefix(3)) }
 
 // MARK: - An item's page
 
@@ -355,9 +356,9 @@ func isInvalidRequest(_ error: String) -> Bool {
   error == "无效的请求" || error == "Invalid request"
 }
 
-/// The line for an `ok:false` answer: the old-Mac line only for the server's invalid-request text, the Mac's own words
-/// otherwise, and a plain failure when it said nothing.
-func detailFailure(_ message: String?) -> String {
-  guard let message, !message.isEmpty else { return String(localized: "没有读到") }
+/// What a failed ask says: a Mac too old to know the command asks for an update, else the Mac's own reason, else
+/// `fallback` (no reason at all, or an answer that did not decode).
+func failureText(_ message: String?, _ fallback: String) -> String {
+  guard let message, !message.isEmpty else { return fallback }
   return isInvalidRequest(message) ? String(localized: "Mac 上的 Wavi 要更新") : message
 }

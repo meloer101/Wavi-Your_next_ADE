@@ -339,7 +339,8 @@ public final class HookRelay {
   }
 
   /// Answers an AskUserQuestion from outside the TUI (PRD F22): only while its PermissionRequest is held. `answers`
-  /// maps each question's text to the chosen label (or what the user wrote), in question order.
+  /// maps each question's text to the chosen label (or what the user wrote), in question order; none at all is the
+  /// phone's 跳过, which declines the call as Esc in the TUI does, and the agent goes on.
   @discardableResult
   public func answer(_ promptId: String, answers: [(String, String)]) -> Bool {
     guard let hold = questionHolds[promptId], let question = questions.values.first(where: { $0.id == promptId })
@@ -347,7 +348,7 @@ public final class HookRelay {
     questionHolds[promptId] = nil
     hold.timer.cancel()
     questions[question.sessionId] = nil
-    hold.release(PermissionBody.answers(input: hold.input, answers: answers))
+    hold.release(answers.isEmpty ? PermissionBody.skipped : PermissionBody.answers(input: hold.input, answers: answers))
     emit(.resolved(PromptResolution(id: promptId, sessionId: question.sessionId, by: .gui)))
     return true
   }

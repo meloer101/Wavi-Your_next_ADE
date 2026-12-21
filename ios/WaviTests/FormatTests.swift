@@ -148,24 +148,26 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     #expect(lastLine(nil) == nil)
   }
 
-  @Test func numbersStructuredPatchHunks() {
+  @Test func rowsFromStructuredPatchHunks() {
     let rows = hunkRows([DiffHunk(oldStart: 12, newStart: 12, lines: [" a", "-b", "+c", "+d", " e"])])
     #expect(rows[0] == .hunk("@@ -12,3 +12,4 @@"))
     #expect(Array(rows.dropFirst()) == [
-      .line(sign: " ", old: 12, new: 12, code: "a"), .line(sign: "-", old: 13, new: nil, code: "b"),
-      .line(sign: "+", old: nil, new: 13, code: "c"), .line(sign: "+", old: nil, new: 14, code: "d"),
-      .line(sign: " ", old: 14, new: 15, code: "e")
+      .line(sign: " ", code: "a"), .line(sign: "-", code: "b"), .line(sign: "+", code: "c"), .line(sign: "+", code: "d"),
+      .line(sign: " ", code: "e")
     ])
   }
 
   @Test func readsGitDiffText() {
     let rows = unifiedRows("diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1,2 +1,2 @@ fn\n a\n-b\n+c\n\\ No newline at end of file\n")
-    #expect(rows == [.hunk("@@ -1,2 +1,2 @@ fn"), .line(sign: " ", old: 1, new: 1, code: "a"), .line(sign: "-", old: 2, new: nil, code: "b"), .line(sign: "+", old: nil, new: 2, code: "c")])
+    #expect(rows == [.hunk("@@ -1,2 +1,2 @@ fn"), .line(sign: " ", code: "a"), .line(sign: "-", code: "b"), .line(sign: "+", code: "c")])
   }
 
   @Test func permissionSheetText() {
     #expect(permissionTitle("Bash") == "运行命令")
     #expect(permissionTitle("mcp__x") == "使用 mcp__x")
+    #expect(permissionAsk("Bash", agent: "claude") == "Claude 要运行一条命令")
+    #expect(permissionAsk("Write", agent: "codex") == "Codex 要修改文件")
+    #expect(permissionAsk("Bash", agent: nil) == "运行命令")
     #expect(permissionSubject(["command": .string("pnpm add -D msw"), "description": .string("x")], summary: "s") == "pnpm add -D msw")
     #expect(permissionSubject([:], summary: "运行 x") == "运行 x")
     #expect(allowAlwaysLabel([PermissionRule(tool: "Bash", content: "pnpm add:*")]) == "总是允许 pnpm add")

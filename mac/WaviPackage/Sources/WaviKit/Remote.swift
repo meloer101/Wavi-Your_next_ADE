@@ -25,6 +25,8 @@ public enum Remote {
     public static let windowAnswerMs = 8_000
     public static let answers = 8
     public static let answerChars = 2_000
+    /// An instruction file the phone edits (InstructionFileService's own cap is 4 MiB of UTF-8).
+    public static let instructionChars = 4 * 1024 * 1024
   }
 
   /// Letters and digits nobody misreads (no 0/O, 1/I/L).
@@ -172,6 +174,21 @@ public enum RemoteWorkdir: String, Hashable, Sendable {
   case worktree, current
 }
 
+/// A photo, or a file picked in 文件 (Figma B5, C4), from the phone.
+public struct RemotePhoto: Hashable, Sendable {
+  /// base64 of the bytes as the phone has them.
+  public var data: String
+  /// A file's own name (no folder, not hidden, at most 120 UTF-16 units); a photo's bytes are sniffed instead.
+  public var name: String?
+
+  public init(data: String, name: String? = nil) {
+    self.data = data
+    self.name = name
+  }
+
+  var json: OrderedJSON { .fields([("data", .string(data)), ("name", name.map(OrderedJSON.string))]) }
+}
+
 /// 新建会话 from the phone.
 public struct RemoteNewSession: Hashable, Sendable {
   public var project: String
@@ -183,6 +200,12 @@ public struct RemoteNewSession: Hashable, Sendable {
   public var prompt: String?
   /// The agent's own model id, used when the session runs as GUI.
   public var model: String?
+  /// 思考程度 (Figma B5): `^[a-z]{1,16}$`, one of the `agent-models` answer's efforts.
+  public var effort: String?
+  /// 模式 (Figma B5).
+  public var permission: GuiPermission?
+  /// The first message's photos and files.
+  public var photos: [RemotePhoto] = []
   public var task: RemoteTask?
 }
 
@@ -208,8 +231,7 @@ public enum PhoneCommand: Hashable, Sendable {
   case watch(session: String?)
   /// A page of the session's conversation ending before item `before` (the newest page without it).
   case feed(session: String, before: Int?)
-  /// `photos`: base64 of each file as the phone has it.
-  case send(session: String, text: String, photos: [String])
+  case send(session: String, text: String, photos: [RemotePhoto])
   case interrupt(session: String)
   case permission(prompt: String, decision: PermissionDecision, message: String?)
   case plan(prompt: String, decision: PlanDecision, message: String?)
@@ -229,6 +251,84 @@ public enum PhoneCommand: Hashable, Sendable {
   case ship(session: String, action: RemoteShipAction)
   case archive(session: String)
   case setSetting(session: String, kind: SettingKind, value: String)
+  /// 标为已读 (PRD F22 v1.372 ④).
+  case markRead(session: String)
+  /// 重命名: at most 200 characters, not blank.
+  case rename(session: String, title: String)
+  /// 在 Mac 上打开: shown in front, as a click on its notification shows it.
+  case showOnMac(session: String)
+  /// 搜索 · 已归档: the archived worktrees (⌘K 历史's rows).
+  case archived
+  /// 恢复 an archived worktree; answers its first session.
+  case restore(worktree: String)
+  /// The session's / 命令 (Figma C4).
+  case commands(session: String)
+  /// 看板 · 任务 (PRD F24, Figma E6): the scheduled tasks.
+  case schedules
+  /// 新建 / 编辑定时任务 (Figma E7): a new task without `schedule`, else that task's edit.
+  case scheduleSave(schedule: String?, draft: ScheduleDraft)
+  /// A task's switch, 立即运行 or 删除.
+  case scheduleAct(schedule: String, act: ScheduleAct)
+  /// 设置 · 自动化 (Figma F7): the switches the phone shows, and one of them set.
+  case macSettings
+  case macSetting(key: MacSwitch, value: Bool)
+  /// 设置 · 指令 (PRD F27, Figma F5 / F6): the user-level instruction files, one read, one written while it still holds
+  /// `previous`.
+  case instructions
+  case instructionRead(agent: CliAgent)
+  case instructionWrite(agent: CliAgent, text: String, previous: String)
+  /// 起始端口 (Figma F11); the settings store clamps it.
+  case portBase(value: Int)
+  /// 设置 · 智能体 (Figma F4, F8, F9).
+  case agents
+  /// 领取规则 (PRD F26, Figma F12 / F13): every project's issue watch, one project's rules, the bounds.
+  case issueRules
+  case issueProject(project: String, draft: IssueWatchProjectDraft)
+  case issueSettings(IssueWatchSettings)
+  /// … · 文件 (Figma C5′): one folder of the session's folder ('' for its top).
+  case files(session: String, dir: String)
+  /// … · 让 <agent> 审阅改动 (PRD F13, Figma C5): a new session of `agent` in the session's worktree, sent its review.
+  case review(session: String, agent: CliAgent)
+}
+
+/// A Mac setting the phone can switch (`MAC_SWITCHES`): `section.key` of the settings file.
+public enum MacSwitch: String, CaseIterable, Hashable, Sendable {
+  case dispatchTools = "dispatch.tools"
+  case dispatchAutoApprove = "dispatch.autoApprove"
+  case schedulesPaused = "schedules.paused"
+  case schedulesWhileClosed = "schedules.whileClosed"
+  case prWriteOnOpen = "pr.writeOnOpen"
+  case prEvidence = "pr.evidence"
+  case archiveAfterMerge = "archive.afterMerge"
+  case keepAwake = "power.keepAwake"
+  case usageAlerts = "alerts.usage"
+
+  /// Where it lives in the settings file: `{ section: { key: value } }` is the patch that sets it.
+  public var section: String { String(rawValue.prefix { $0 != "." }) }
+  public var key: String { String(rawValue.drop { $0 != "." }.dropFirst()) }
+
+  public func value(_ settings: AppSettings) -> Bool {
+    switch self {
+    case .dispatchTools: settings.dispatch.tools
+    case .dispatchAutoApprove: settings.dispatch.autoApprove
+    case .schedulesPaused: settings.schedules.paused
+    case .schedulesWhileClosed: settings.schedules.whileClosed
+    case .prWriteOnOpen: settings.pr.writeOnOpen
+    case .prEvidence: settings.pr.evidence
+    case .archiveAfterMerge: settings.archiveAfterMerge
+    case .keepAwake: settings.keepAwake
+    case .usageAlerts: settings.usageAlerts
+    }
+  }
+
+  public func patch(_ value: Bool) -> OrderedJSON {
+    .object(JSONObject([(section, .object(JSONObject([(key, .bool(value))])))]))
+  }
+}
+
+/// What `schedule-act` does to a task.
+public enum ScheduleAct: String, Hashable, Sendable {
+  case on, off, run, remove
 }
 
 public struct PhoneRequest: Hashable, Sendable {
@@ -252,7 +352,7 @@ public struct PhoneRequest: Hashable, Sendable {
         "send",
         [
           ("session", .string(session)), ("text", .string(text)),
-          ("photos", .array(photos.map { .fields([("data", .string($0))]) })),
+          ("photos", .array(photos.map(\.json))),
         ])
     case .interrupt(let session): return of("interrupt", [("session", .string(session))])
     case .permission(let prompt, let decision, let message):
@@ -273,7 +373,8 @@ public struct PhoneRequest: Hashable, Sendable {
           ("project", .string(s.project)), ("workdir", .string(s.workdir.rawValue)),
           ("agent", .string(s.agent.rawValue)),
           ("base", str(s.base)), ("branch", str(s.branch)), ("prompt", str(s.prompt)), ("model", str(s.model)),
-          ("task", s.task?.json),
+          ("effort", str(s.effort)), ("permission", str(s.permission?.rawValue)),
+          ("photos", s.photos.isEmpty ? nil : .array(s.photos.map(\.json))), ("task", s.task?.json),
         ])
     case .githubBoard(let scope, let force):
       return of("github-board", [("scope", .string(scope.rawValue)), ("force", force ? .bool(true) : nil)])
@@ -300,6 +401,36 @@ public struct PhoneRequest: Hashable, Sendable {
     case .setSetting(let session, let kind, let value):
       return of(
         "set-setting", [("session", .string(session)), ("kind", .string(kind.rawValue)), ("value", .string(value))])
+    case .markRead(let session): return of("mark-read", [("session", .string(session))])
+    case .rename(let session, let title):
+      return of("rename", [("session", .string(session)), ("title", .string(title))])
+    case .showOnMac(let session): return of("show-on-mac", [("session", .string(session))])
+    case .archived: return of("archived")
+    case .restore(let worktree): return of("restore", [("worktree", .string(worktree))])
+    case .commands(let session): return of("commands", [("session", .string(session))])
+    case .schedules: return of("schedules")
+    case .scheduleSave(let schedule, let draft):
+      return of("schedule-save", [("schedule", str(schedule)), ("draft", draft.json)])
+    case .scheduleAct(let schedule, let act):
+      return of("schedule-act", [("schedule", .string(schedule)), ("act", .string(act.rawValue))])
+    case .macSettings: return of("mac-settings")
+    case .macSetting(let key, let value):
+      return of("mac-setting", [("key", .string(key.rawValue)), ("value", .bool(value))])
+    case .instructions: return of("instructions")
+    case .instructionRead(let agent): return of("instruction-read", [("agent", .string(agent.rawValue))])
+    case .instructionWrite(let agent, let text, let previous):
+      return of(
+        "instruction-write",
+        [("agent", .string(agent.rawValue)), ("text", .string(text)), ("previous", .string(previous))])
+    case .portBase(let value): return of("port-base", [("value", .number(Double(value)))])
+    case .agents: return of("agents")
+    case .issueRules: return of("issue-rules")
+    case .issueProject(let project, let draft):
+      return of("issue-project", [("project", .string(project)), ("draft", draft.json)])
+    case .issueSettings(let settings): return of("issue-settings", [("settings", settings.json)])
+    case .files(let session, let dir): return of("files", [("session", .string(session)), ("dir", .string(dir))])
+    case .review(let session, let agent):
+      return of("review", [("session", .string(session)), ("agent", .string(agent.rawValue))])
     }
   }
 }
@@ -357,6 +488,15 @@ enum RemoteCheck {
     return units.allSatisfy(JSCheck.alnum(or: "+/"))
   }
 
+  /// A file's own name, `^(?!\.)[^/\\\u0000-\u001f\u007f]{1,120}$`: no folder, no control characters, not hidden.
+  static func isFileName(_ s: String) -> Bool {
+    s.utf16.first != 0x2E
+      && JSCheck.matches(s, all: { $0 != 0x2F && $0 != 0x5C && $0 >= 0x20 && $0 != 0x7F }, min: 1, max: 120)
+  }
+
+  /// `^[a-z]{1,16}$`.
+  static func isEffort(_ s: String) -> Bool { JSCheck.matches(s, all: { $0 >= 0x61 && $0 <= 0x7A }, min: 1, max: 16) }
+
   /// `^[A-Za-z0-9._/-]{1,200}$`.
   static func isBranch(_ s: String) -> Bool { JSCheck.matches(s, all: JSCheck.alnum(or: "._/-"), min: 1, max: 200) }
 
@@ -393,15 +533,17 @@ enum Opt<T> {
 extension Remote {
   static let shipText = (commit: 20_000, title: 500, body: 60_000)
 
-  static func photos(_ raw: OrderedJSON?) -> [String]? {
+  static func photos(_ raw: OrderedJSON?) -> [RemotePhoto]? {
     guard let raw else { return [] }
     guard let list = raw.array, list.count <= Limits.photos else { return nil }
-    var out: [String] = []
+    var out: [RemotePhoto] = []
     for item in list {
       guard let data = item.object?["data"]?.string, !data.isEmpty,
         data.jsLength <= (Limits.photoBytes + 2) / 3 * 4, RemoteCheck.isBase64(data)
       else { return nil }
-      out.append(data)
+      let name = item.object?["name"]
+      if let name, !(name.string.map(RemoteCheck.isFileName) ?? false) { return nil }
+      out.append(RemotePhoto(data: data, name: name?.string))
     }
     return out
   }
@@ -438,7 +580,8 @@ extension Remote {
   }
 
   static func answers(_ raw: OrderedJSON?) -> JSRecord<String>? {
-    guard let a = raw?.object, (1...Limits.answers).contains(a.count) else { return nil }
+    // None at all is 跳过 (Figma C10): the whole question set goes unanswered, as the desktop card's 跳过.
+    guard let a = raw?.object, a.count <= Limits.answers else { return nil }
     var out = JSRecord<String>()
     for (question, answer) in a.entries {
       guard let q = RemoteCheck.text(.string(question), Limits.answerChars), !q.isEmpty,
@@ -545,6 +688,68 @@ extension Remote {
       guard let session, let action = shipAction(v["action"]) else { return nil }
       return .ship(session: session, action: action)
     case "archive": return session.map { .archive(session: $0) }
+    case "mark-read": return session.map { .markRead(session: $0) }
+    case "rename":
+      guard let session, let title = RemoteCheck.text(v["title"], 200), !title.jsTrimmed.isEmpty else { return nil }
+      return .rename(session: session, title: title)
+    case "show-on-mac": return session.map { .showOnMac(session: $0) }
+    case "archived": return .archived
+    case "restore": return RemoteCheck.id(v["worktree"]).map { .restore(worktree: $0) }
+    case "commands": return session.map { .commands(session: $0) }
+    case "schedules": return .schedules
+    case "schedule-save":
+      let schedule: Opt<String> =
+        v["schedule"] == nil ? .absent : RemoteCheck.id(v["schedule"]).map(Opt.value) ?? .invalid
+      guard let draft = ScheduleDraft.parse(v["draft"]), !schedule.isInvalid else { return nil }
+      return .scheduleSave(schedule: schedule.value, draft: draft)
+    case "schedule-act":
+      guard let schedule = RemoteCheck.id(v["schedule"]),
+        let act = v["act"]?.string.flatMap(ScheduleAct.init(rawValue:))
+      else { return nil }
+      return .scheduleAct(schedule: schedule, act: act)
+    case "mac-settings": return .macSettings
+    case "mac-setting":
+      guard let key = v["key"]?.string.flatMap(MacSwitch.init(rawValue:)), let value = v["value"]?.bool else {
+        return nil
+      }
+      return .macSetting(key: key, value: value)
+    case "instructions": return .instructions
+    case "instruction-read":
+      return v["agent"]?.string.flatMap(CliAgent.init(rawValue:)).map { .instructionRead(agent: $0) }
+    case "instruction-write":
+      guard let agent = v["agent"]?.string.flatMap(CliAgent.init(rawValue:)),
+        let text = RemoteCheck.text(v["text"], Limits.instructionChars),
+        let previous = RemoteCheck.text(v["previous"], Limits.instructionChars)
+      else { return nil }
+      return .instructionWrite(agent: agent, text: text, previous: previous)
+    case "agents": return .agents
+    case "issue-rules": return .issueRules
+    case "review":
+      guard let session, let agent = v["agent"]?.string.flatMap(CliAgent.init(rawValue:)) else { return nil }
+      return .review(session: session, agent: agent)
+    case "files":
+      let dir = v["dir"] == .string("") ? "" : RemoteCheck.relPath(v["dir"])
+      guard let session, let dir else { return nil }
+      return .files(session: session, dir: dir)
+    case "issue-project":
+      guard let project = RemoteCheck.id(v["project"]), let draft = IssueWatch.parseProjectDraft(v["draft"]) else {
+        return nil
+      }
+      return .issueProject(project: project, draft: draft)
+    case "issue-settings":
+      guard let r = v["settings"]?.object else { return nil }
+      func count(_ key: String, _ min: Int, _ max: Int) -> Int? {
+        guard let n = r[key]?.number, JSCheck.isInteger(n), n >= Double(min), n <= Double(max) else { return nil }
+        return Int(n)
+      }
+      guard let interval = count("intervalMinutes", IssueWatch.minIntervalMinutes, IssueWatch.maxIntervalMinutes),
+        let concurrent = count("concurrent", IssueWatch.minConcurrent, IssueWatch.maxConcurrent),
+        let daily = count("daily", IssueWatch.minDaily, IssueWatch.maxDaily)
+      else { return nil }
+      return .issueSettings(IssueWatchSettings(intervalMinutes: interval, concurrent: concurrent, daily: daily))
+    case "port-base":
+      guard let n = v["value"]?.number, JSCheck.isInteger(n), n >= 1, n <= 65535 else { return nil }
+      return .portBase(value: Int(n))
     default: return nil
     }
   }
@@ -557,13 +762,18 @@ extension Remote {
     if let model = v["model"], !(model.string.map(JSCheck.isModelName) ?? false) { return nil }
     if let base = v["base"], !(base.string.map(RemoteCheck.isBranch) ?? false) { return nil }
     if let branch = v["branch"], !(branch.string.map(RemoteCheck.isBranch) ?? false) { return nil }
+    if let effort = v["effort"], !(effort.string.map(RemoteCheck.isEffort) ?? false) { return nil }
+    if let permission = v["permission"], permission.string.flatMap(GuiPermission.init(rawValue:)) == nil { return nil }
+    guard let photos = photos(v["photos"]) else { return nil }
     let prompt = RemoteCheck.optText(v["prompt"], Limits.textChars)
     if prompt.isInvalid { return nil }
     let task = task(v["task"])
     if task.isInvalid { return nil }
     return RemoteNewSession(
       project: project, workdir: workdir, agent: agent, base: v["base"]?.string, branch: v["branch"]?.string,
-      prompt: prompt.value.flatMap { $0.jsTrimmed.isEmpty ? nil : $0 }, model: v["model"]?.string, task: task.value)
+      prompt: prompt.value.flatMap { $0.jsTrimmed.isEmpty ? nil : $0 }, model: v["model"]?.string,
+      effort: v["effort"]?.string, permission: v["permission"]?.string.flatMap(GuiPermission.init(rawValue:)),
+      photos: photos, task: task.value)
   }
 }
 

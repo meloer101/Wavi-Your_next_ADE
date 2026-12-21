@@ -9,10 +9,12 @@ struct Shared: Decodable, Sendable {
     let names: [String: String]
     /// Has a logo in Assets.xcassets/Agents; the others show their first letter.
     let mark: Bool
+    /// The logo is drawn in its own colours; otherwise in the text colour.
+    let color: Bool
 
     var name: String { names[AppLanguage.current.rawValue] ?? names[AppLanguage.zh.rawValue] ?? id }
 
-    enum CodingKeys: String, CodingKey { case id, names = "name", mark }
+    enum CodingKeys: String, CodingKey { case id, names = "name", mark, color }
   }
   struct Words: Decodable, Sendable {
     let adjectives: [String]
@@ -27,7 +29,7 @@ struct Shared: Decodable, Sendable {
     let length: Int
     let defaultPort: Int
   }
-  /// A colour that means something (status, diff) in both themes, `#rrggbb` or `#rrggbbaa`, from the desktop's tokens.css.
+  /// A colour that means something (看板's card fills) in both themes, `#rrggbb` or `#rrggbbaa`, from the desktop's tokens.css.
   struct ThemedColor: Decodable, Sendable {
     let dark: String
     let light: String
@@ -79,7 +81,7 @@ struct Shared: Decodable, Sendable {
     return shared
   }()
 
-  static func agent(_ id: String) -> Agent { data.agents.first { $0.id == id } ?? Agent(id: id, names: [:], mark: false) }
+  static func agent(_ id: String) -> Agent { data.agents.first { $0.id == id } ?? Agent(id: id, names: [:], mark: false, color: false) }
 
   static func statusLabel(_ status: String) -> String? { data.statusLabel[AppLanguage.current.rawValue]?[status] }
 }

@@ -36,6 +36,12 @@ private let conversation: [ChatItem] = [
   ChatItem(kind: "user", id: "i0", at: 1_000, text: "手机离线时应该显示上次的会话列表和对话，重连之后马上替换成 Mac 上的。"),
   ChatItem(kind: "text", id: "i1", at: 2_000,
     text: "我读了 `ios/Wavi/Store/Keychain.swift` 和 `AppModel`：配对存在钥匙串里，会话列表只在内存里。先加一个落在 Application Support 的小缓存。"),
+  // Figma C1: the agent's list, two of five done, over the composer.
+  ChatItem(kind: "tool", id: "i1t", at: 2_500, name: "TodoWrite", arg: "5 项", state: "ok", todos: [
+    ChatTodo(text: "读缓存现在的写法", status: "completed"), ChatTodo(text: "按配对密钥分开存", status: "completed"),
+    ChatTodo(text: "离线时显示上次的列表", status: "in_progress"), ChatTodo(text: "重连后替换成 Mac 上的", status: "pending"),
+    ChatTodo(text: "补离线截图测试", status: "pending"),
+  ]),
   ChatItem(kind: "tool", id: "i2", at: 3_000, ms: 42_000, name: "Bash", arg: "cd ios && xcodebuild test -scheme Wavi", state: "ok",
     output: "Test run with 78 tests in 12 suites passed after 51.2 seconds."),
   ChatItem(kind: "tool", id: "i3", at: 4_000, ms: 800, name: "Write", arg: "ios/Wavi/Store/Cache.swift", state: "ok",

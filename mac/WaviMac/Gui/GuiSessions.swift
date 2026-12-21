@@ -152,8 +152,8 @@ final class GuiSessions {
       sessionId: saved.id, cwd: cwd, agent: agent, resumeAgentSessionId: resume, model: given?.model ?? picks?.model,
       initialPrompt: given?.initialPrompt ?? (fresh ? firstMessages[saved.id] : nil),
       dispatched: saved.dispatchedBy != nil ? true : nil,
-      permission: saved.guiPermission ?? picks?.permission, plan: plan ? true : nil,
-      effort: picks?.effort, fast: picks?.fast)
+      permission: saved.guiPermission ?? given?.permission ?? picks?.permission, plan: plan ? true : nil,
+      effort: given?.effort ?? picks?.effort, fast: picks?.fast)
   }
 
   private func deps(_ entry: GuiEntry) -> GuiSessionDeps {

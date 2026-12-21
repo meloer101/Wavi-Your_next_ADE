@@ -102,8 +102,11 @@ public actor ScheduleService {
   public func list() async -> [Schedule] { await scheduler.list() }
 
   /// A new task from the sheet, or from an agent (`wavi schedule`, `createdBy` its session) when 设置 allows it.
+  /// Nil past ScheduleLimits.maxSchedules too: the file keeps that many, and one more would be dropped when it is read.
   public func create(_ raw: OrderedJSON, createdBy: String? = nil) async throws -> Schedule? {
-    guard let draft = ScheduleDraft.parse(raw) else { return nil }
+    guard let draft = ScheduleDraft.parse(raw), await scheduler.list().count < ScheduleLimits.maxSchedules else {
+      return nil
+    }
     guard let createdBy else { return await scheduler.create(draft) }
     // 让 agent 建定时任务 is checked here too, not only in the window that asked.
     guard agentsMayCreate() else { return nil }

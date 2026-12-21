@@ -730,7 +730,11 @@
         },
         {
           "answers": {},
-          "out": null
+          "out": {
+            "kind": "question",
+            "id": "req-q",
+            "answers": {}
+          }
         }
       ]
     },

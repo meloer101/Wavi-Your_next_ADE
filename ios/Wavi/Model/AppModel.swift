@@ -84,10 +84,12 @@ final class AppModel {
     prompts = list
   }
 
-  /// Sent from the composer: on screen now, before the Mac answers.
-  func willSend(_ session: String, text: String, photos: Int, from: CGPoint? = nil) -> String {
+  /// Sent from the composer: on screen now, before the Mac answers. `photos` counts the pictures; `files` names the
+  /// other attachments, which the bubble lists by name.
+  func willSend(_ session: String, text: String, photos: Int, files: [String] = [], from: CGPoint? = nil) -> String {
     let id = "sending-\(UUID().uuidString)"
-    sending[session, default: []].append(ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text, images: photos))
+    sending[session, default: []].append(ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text,
+      images: photos, attached: files.isEmpty ? nil : files))
     launch = from.map { (id, $0) }
     return id
   }
@@ -201,6 +203,16 @@ final class AppModel {
     guard let lastPath, lastPath != key else { return }
     client?.networkChanged()
   }
+
+  #if DEBUG
+  /// Screenshot tests only: hold the app as if the Mac were connected and had sent these prompts (the repo has no
+  /// stand-in Mac).
+  func stageForShots(link: LinkState, prompts: [RemotePrompt] = []) {
+    self.link = link
+    self.prompts = prompts
+    if case .open = link { heardAt = Date().timeIntervalSince1970 * 1000 }
+  }
+  #endif
 
   var isOpen: Bool { if case .open = link { return true } else { return false } }
 

@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteExits, type RemotePrompt, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type RemoteAgentInfo, type RemoteIssueRules, type RemoteIssueProject, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -42,6 +42,20 @@ interface Results {
   'github-board': { gh: 'ready'; projects: { project: string; board: BoardProject }[] }
   'github-detail': BoardDetailResult
   'github-start': BoardStart
+  /** The native Mac answers these (the Electron app froze before them). */
+  archived: { items: RemoteArchived[] }
+  restore: { session: string | null }
+  commands: { items: RemoteCommand[] }
+  schedules: { items: RemoteSchedule[] }
+  'schedule-save': { item: RemoteSchedule }
+  'mac-settings': { switches: Record<MacSwitch, boolean>; portBase: number }
+  agents: { items: RemoteAgentInfo[] }
+  'issue-rules': RemoteIssueRules
+  files: { entries: { name: string; dir: boolean }[] }
+  review: { session: string }
+  'issue-project': { item: RemoteIssueProject }
+  instructions: { items: RemoteInstructionFile[] }
+  'instruction-read': { path: string; exists: boolean; text: string }
 }
 
 const PHOTO = Buffer.from('not really a jpeg').toString('base64')
@@ -78,6 +92,9 @@ const commands: Commands = {
     branch: 'jacoy/fix-login',
     prompt: '修好登录',
     model: 'claude-opus-5-5',
+    effort: 'high',
+    permission: 'auto',
+    photos: [PHONE_PHOTO, { name: '需求.pdf', data: 'JVBERi0=' }],
     task: { link: { repo: 'github.com/acme/web', kind: 'issue', number: 139 }, title: '#139 Safari 17 上结算页白屏' }
   },
   changes: { type: 'changes', session: 's1' },
@@ -89,7 +106,32 @@ const commands: Commands = {
   'set-setting': { type: 'set-setting', session: 's1', kind: 'effort', value: 'high' },
   'github-board': { type: 'github-board', scope: 'assigned', force: true },
   'github-detail': { type: 'github-detail', project: 'proj1', kind: 'pr', number: 140 },
-  'github-start': { type: 'github-start', project: 'proj1', kind: 'issue', number: 139 }
+  'github-start': { type: 'github-start', project: 'proj1', kind: 'issue', number: 139 },
+  'mark-read': { type: 'mark-read', session: 's1' },
+  rename: { type: 'rename', session: 's1', title: 'Cookie 会话迁移' },
+  'show-on-mac': { type: 'show-on-mac', session: 's1' },
+  archived: { type: 'archived' },
+  restore: { type: 'restore', worktree: 'w1' },
+  commands: { type: 'commands', session: 's1' },
+  schedules: { type: 'schedules' },
+  'schedule-save': {
+    type: 'schedule-save',
+    schedule: 'a1b2',
+    draft: { name: '每日依赖检查', enabled: true, action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'claude', ui: 'gui', model: 'sonnet', autoArchive: true }, prompt: '检查依赖', timing: { kind: 'weekdays', time: '09:00' }, missed: 'catch-up' }
+  },
+  'schedule-act': { type: 'schedule-act', schedule: 'a1b2', act: 'off' },
+  'mac-settings': { type: 'mac-settings' },
+  'mac-setting': { type: 'mac-setting', key: 'schedules.paused', value: true },
+  instructions: { type: 'instructions' },
+  'port-base': { type: 'port-base', value: 4100 },
+  agents: { type: 'agents' },
+  'issue-rules': { type: 'issue-rules' },
+  files: { type: 'files', session: 's1', dir: 'src' },
+  review: { type: 'review', session: 's1', agent: 'codex' },
+  'issue-project': { type: 'issue-project', project: 'proj1', draft: { enabled: true, mode: 'members', label: 'wavi', agent: 'claude', ui: 'gui', model: 'sonnet', permission: 'auto', accept: 'npm test' } },
+  'issue-settings': { type: 'issue-settings', settings: { intervalMinutes: 5, concurrent: 2, daily: 10 } },
+  'instruction-read': { type: 'instruction-read', agent: 'claude' },
+  'instruction-write': { type: 'instruction-write', agent: 'claude', text: '# 与我协作的全局约定\n- 中文回复\n', previous: '# 与我协作的全局约定\n' }
 }
 
 const session: RemoteSession = {
@@ -262,7 +304,15 @@ const results: Results = {
     },
     agents: ['claude', 'codex']
   },
-  'agent-models': { gui: true, models: [{ value: 'gpt-5.5', label: 'GPT-5.5' }, { value: 'gpt-5.5-mini', label: 'GPT-5.5 mini' }], current: 'gpt-5.5' },
+  'agent-models': {
+    gui: true,
+    models: [{ value: 'gpt-5.5', label: 'GPT-5.5' }, { value: 'gpt-5.5-mini', label: 'GPT-5.5 mini' }],
+    current: 'gpt-5.5',
+    efforts: [{ value: 'medium', label: '中' }, { value: 'high', label: '高' }],
+    effort: 'high',
+    permissions: [{ value: 'ask', label: '询问' }, { value: 'auto', label: '自动' }],
+    permission: 'auto'
+  },
   'new-session': { session: 's3' },
   changes: {
     branch: 'jacoy/fix-login',
@@ -369,6 +419,99 @@ const results: Results = {
     branch: 'jacoy/vite-7',
     base: 'main',
     startAt: 'refs/remotes/origin/jacoy/vite-7'
+  },
+  // 搜索 · 已归档 (PRD F22 v1.372 ④): one titled by its session, one with none but its branch.
+  archived: {
+    items: [
+      { worktree: 'w1', title: 'auth 中间件重构', project: 'terminal-reborn', branch: 'jacoy/auth-middleware', at: 1_766_000_000_000 },
+      { worktree: 'w2', title: 'jacoy/oauth-retry', project: 'terminal-reborn', branch: 'jacoy/oauth-retry', at: 1_765_900_000_000 }
+    ]
+  },
+  restore: { session: 's9' },
+  commands: { items: [{ name: 'review', description: 'Review a pull request', hint: '<pr>', skill: false }, { name: 'pdf', description: 'Read and fill PDFs', skill: true }] },
+  // 看板 · 任务 (Figma E6): one that runs on, with a run that opened a session and one that failed; one paused by hand.
+  schedules: {
+    items: [
+      {
+        id: 'a1b2',
+        name: '每日依赖检查',
+        enabled: true,
+        action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'claude', ui: 'gui', model: 'sonnet', autoArchive: true, precheck: 'npm outdated' },
+        prompt: '检查依赖有没有新版本',
+        timing: { kind: 'weekdays', time: '09:00' },
+        missed: 'catch-up',
+        next: 1_766_106_000_000,
+        runs: [
+          { planned: 1_766_019_600_000, at: 1_766_019_602_000, outcome: 'opened', text: '升级了 2 个依赖', sessionId: 's1' },
+          { planned: 1_765_933_200_000, at: 1_765_933_201_000, outcome: 'failed', text: '失败：前置检查没过' }
+        ]
+      },
+      {
+        id: 'c3d4',
+        name: '周报草稿',
+        enabled: false,
+        action: { kind: 'send', sessionId: 's1' },
+        prompt: '写本周周报',
+        timing: { kind: 'weekly', days: [5], time: '17:00' },
+        until: '2027-01-31',
+        missed: 'skip',
+        paused: true,
+        runs: []
+      }
+    ]
+  },
+  'mac-settings': {
+    switches: { 'dispatch.tools': true, 'dispatch.autoApprove': false, 'schedules.paused': false, 'schedules.whileClosed': true, 'pr.writeOnOpen': true, 'pr.evidence': true, 'archive.afterMerge': false, 'power.keepAwake': true, 'alerts.usage': true },
+    portBase: 3000
+  },
+  // … · 文件 (Figma C5′): folders first.
+  files: { entries: [{ name: 'auth', dir: true }, { name: 'index.ts', dir: false }] },
+  review: { session: 's7' },
+  // 领取规则 (Figma F12): one project on with a claim today, one off, one not on GitHub.
+  'issue-rules': {
+    settings: { intervalMinutes: 5, concurrent: 2, daily: 10 },
+    agents: [
+      { agent: 'claude', gui: true, cli: true },
+      { agent: 'gemini', gui: true, cli: false }
+    ],
+    projects: [
+      {
+        project: 'proj1',
+        draft: { enabled: true, mode: 'members', label: 'wavi', agent: 'claude', ui: 'gui', model: 'sonnet', permission: 'auto', accept: 'npm test' },
+        github: 'ok',
+        repo: 'meloer101/terminal-reborn',
+        today: 2,
+        full: false,
+        permissions: [
+          { value: 'ask', label: '询问' },
+          { value: 'auto', label: '自动' }
+        ]
+      },
+      { project: 'proj2', draft: { enabled: false, mode: 'members', label: 'wavi', agent: 'claude', ui: 'cli' }, github: 'unknown', today: 0, full: false, permissions: [{ label: '默认' }, { value: 'auto', label: '自动' }] },
+      { project: 'proj3', draft: { enabled: false, mode: 'members', label: 'wavi', agent: 'claude', ui: 'cli' }, github: 'not-github', today: 0, full: false, permissions: [{ label: '默认' }] }
+    ]
+  },
+  'issue-project': {
+    item: { project: 'proj2', draft: { enabled: true, mode: 'all', label: 'wavi', agent: 'claude', ui: 'cli' }, github: 'error', error: 'gh: not logged in', today: 0, full: false, permissions: [{ label: '默认' }] }
+  },
+  // 设置 · 智能体 (Figma F4, F8, F9): one exact, one estimated that an upgrade makes exact, one missing.
+  agents: {
+    items: [
+      { agent: 'claude', installed: true, version: '2.1.347', precise: true, install: 'npm install -g @anthropic-ai/claude-code' },
+      { agent: 'gemini', installed: true, version: '0.9.0', precise: false, upgrade: '0.12.0', install: 'npm install -g @google/gemini-cli' },
+      { agent: 'kiro', installed: false, install: 'curl -fsSL https://cli.kiro.dev/install | bash' }
+    ]
+  },
+  // 设置 · 指令 (Figma F5): Claude's file exists; Codex and Pi read the same AGENTS.md, not written yet.
+  instructions: {
+    items: [
+      { path: '~/.claude/CLAUDE.md', exists: true, agents: ['claude'] },
+      { path: '~/.codex/AGENTS.md', exists: false, agents: ['codex', 'pi'] }
+    ]
+  },
+  'instruction-read': { path: '~/.claude/CLAUDE.md', exists: true, text: '# 与我协作的全局约定\n' },
+  'schedule-save': {
+    item: { id: 'e5f6', name: '每晚跑一遍 e2e', enabled: true, action: { kind: 'new', projectId: 'proj1', base: 'main', agent: 'codex', ui: 'cli', autoArchive: true }, prompt: '跑 e2e', timing: { kind: 'daily', time: '23:00' }, missed: 'catch-up', next: 1_766_070_000_000, runs: [] }
   }
 }
 
@@ -405,9 +548,7 @@ describe('phone protocol samples', () => {
 
   it('every command sample passes main validation unchanged', () => {
     for (const command of Object.values(commands)) {
-      // A photo's name is dropped by main's validation.
-      const kept = command.type === 'send' ? { ...command, photos: command.photos.map(({ data }) => ({ data })) } : command
-      expect(parsePhoneRequest({ ...command, id: 7 }), command.type).toEqual({ ...kept, id: 7 })
+      expect(parsePhoneRequest({ ...command, id: 7 }), command.type).toEqual({ ...command, id: 7 })
     }
     for (const action of Object.values(shipActions)) {
       expect(parsePhoneRequest({ id: 7, type: 'ship', session: 's1', action }), action.do).toEqual({ id: 7, type: 'ship', session: 's1', action })

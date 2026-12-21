@@ -205,11 +205,11 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   let asks = fakes.asks.withLock { $0 }
   #expect(asks.map(\.0) == [.owner("s1"), .ownerOrMain("s1"), .main, .main])
   #expect(asks[1].1 == .send(session: "s1", text: "hi", paths: []))
-  guard case .newSession(let passed) = asks[3].1 else {
+  guard case .newSession(let passed, let paths) = asks[3].1 else {
     Issue.record("not a new session")
     return
   }
-  #expect(passed.base == nil && passed.model == nil && passed.branch == "x")
+  #expect(passed.base == nil && passed.model == nil && passed.branch == "x" && paths.isEmpty)
 
   fakes.answer.withLock { $0 = nil }
   #expect(try await ask(service, .archive(session: "s1")) == .failed("No window on the Mac has this session open"))
@@ -218,12 +218,34 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
       == .failed("The project doesn't exist"))
 }
 
+/// 新建会话's files are written before the window answers; a refusal leaves none behind, a slow window keeps them.
+@Test func aRefusedNewSessionLeavesNoFiles() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  var request = RemoteNewSession(project: "p1", workdir: .current, agent: .claude)
+  request.photos = [RemotePhoto(data: Data("%PDF-1.7".utf8).base64EncodedString(), name: "a.pdf")]
+  fakes.answer.withLock { $0 = .failed("Claude Code isn't installed on the Mac") }
+  #expect(try await ask(service, .newSession(request)) == .failed("Claude Code isn't installed on the Mac"))
+  let left = (try? FileManager.default.contentsOfDirectory(atPath: fakes.dir + "/attachments")) ?? []
+  #expect(left.isEmpty)
+  fakes.answer.withLock { $0 = .ok(nil) }
+  #expect(try await ask(service, .newSession(request)) == .ok(nil))
+  guard case .newSession(_, let paths) = fakes.asks.withLock({ $0 }).last?.1 else {
+    Issue.record("not a new session")
+    return
+  }
+  #expect(paths.count == 1 && paths[0].hasSuffix("-a.pdf") && FileManager.default.fileExists(atPath: paths[0]))
+}
+
 @Test func aPhotoThatIsNotAPictureIsRefusedBeforeTheWindow() async throws {
   let fakes = try RemoteFakes()
   defer { fakes.cleanUp() }
   let service = RemoteService(fakes.deps)
   await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
-  let result = try await ask(service, .send(session: "s1", text: "", photos: [Remote.base64url(Data("text".utf8))]))
+  let result = try await ask(
+    service, .send(session: "s1", text: "", photos: [RemotePhoto(data: Remote.base64url(Data("text".utf8)))]))
   #expect(result == .failed(PhotoProblem.unsupported.message(.en)))
   #expect(fakes.asks.withLock { $0 }.isEmpty)
 }
@@ -354,4 +376,218 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
 @Test func theMacsAddressesAreRead() {
   let addresses = RemoteHost.networkInterfaces()
   #expect(addresses.contains { $0.address == "127.0.0.1" && $0.ipv4 && $0.isInternal })
+}
+
+@Test func scheduledTasksAreListedSavedAndActedOnFromThePhone() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let schedules = ScheduleService(
+    path: fakes.dir + "/schedules.json", projectRoot: { _ in nil }, fire: { _ in false }, changed: { _ in },
+    paused: { false }, agentsMayCreate: { false }, lang: { .en }, now: { 1_766_000_000_000 },
+    newId: { "task1" })
+  var deps = fakes.deps
+  deps.schedules = schedules
+  let service = RemoteService(deps)
+  var draft = ScheduleDraft(
+    name: "Nightly e2e", enabled: true,
+    action: .new(.init(projectId: "p1", base: "main", agent: .codex, ui: .cli, autoArchive: true)),
+    prompt: "run e2e", timing: .daily(time: "23:00"), until: "2027-01-31", missed: .catchUp)
+
+  guard case .ok(let created) = try await ask(service, .scheduleSave(schedule: nil, draft: draft)),
+    let item = created?.object?["item"]?.object
+  else {
+    Issue.record("not saved")
+    return
+  }
+  #expect(item["id"] == .string("task1") && item["until"] == .string("2027-01-31"))
+  #expect(item["next"]?.number != nil && item["runs"] == .array([]))
+
+  // An edit without `until` clears the end date; an unknown task is refused, not created.
+  draft.until = nil
+  draft.name = "Nightly e2e (Codex)"
+  #expect(
+    try await ask(service, .scheduleSave(schedule: "nope", draft: draft))
+      == .failed("That scheduled task does not exist"))
+  _ = try await ask(service, .scheduleSave(schedule: "task1", draft: draft))
+  #expect(await schedules.list().map(\.name) == ["Nightly e2e (Codex)"])
+  #expect(await schedules.list().first?.until == nil)
+
+  #expect(try await ask(service, .scheduleAct(schedule: "task1", act: .off)) == .ok(nil))
+  guard case .ok(let listed) = try await ask(service, .schedules),
+    let first = listed?.object?["items"]?.array?.first?.object
+  else {
+    Issue.record("no list")
+    return
+  }
+  #expect(first["enabled"] == .bool(false) && first["next"] == nil)
+
+  #expect(try await ask(service, .scheduleAct(schedule: "task1", act: .remove)) == .ok(nil))
+  #expect(await schedules.list().isEmpty)
+
+  #expect(
+    try await ask(service, .scheduleAct(schedule: "task1", act: .on)) == .failed("That scheduled task does not exist"))
+  // The file keeps 100: the 101st is refused rather than dropped on the next read.
+  for _ in 0..<ScheduleLimits.maxSchedules { _ = try await schedules.create(draft.json) }
+  #expect(
+    try await ask(service, .scheduleSave(schedule: nil, draft: draft))
+      == .failed("The scheduled task could not be saved"))
+  #expect(await schedules.list().count == ScheduleLimits.maxSchedules)
+}
+
+@Test func automationSwitchesAndInstructionFilesFromThePhone() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let home = fakes.dir + "/home"
+  try FileManager.default.createDirectory(atPath: home + "/.claude", withIntermediateDirectories: true)
+  try "# rules\n".write(toFile: home + "/.claude/CLAUDE.md", atomically: true, encoding: .utf8)
+  let patches = Mutex<[OrderedJSON]>([])
+  var deps = fakes.deps
+  deps.appSettings = RemoteAppSettings(
+    read: { AppSettings.sanitize(nil) }, update: { patch in patches.withLock { $0.append(patch) } })
+  deps.instructions = InstructionFileService(
+    home: { home }, detect: { AgentAvailability(agents: [.claude: true], adapters: [:]) })
+  let service = RemoteService(deps)
+
+  guard case .ok(let listed) = try await ask(service, .macSettings),
+    let switches = listed?.object?["switches"]?.object
+  else {
+    Issue.record("no switches")
+    return
+  }
+  #expect(switches["power.keepAwake"] == .bool(true) && switches["archive.afterMerge"] == .bool(false))
+  #expect(switches.keys.count == MacSwitch.allCases.count)
+  #expect(listed?.object?["portBase"] == .number(AppSettings.sanitize(nil).portBase))
+  #expect(try await ask(service, .portBase(value: 4100)) == .ok(nil))
+  #expect(
+    patches.withLock { $0.last } == .object(JSONObject([("ports", .object(JSONObject([("base", .number(4100))])))])))
+  guard case .ok(let agents) = try await ask(service, .agents), let rows = agents?.object?["items"]?.array else {
+    Issue.record("no agents")
+    return
+  }
+  // The fakes have Codex and Claude installed, Pi not; every CLI has its install command.
+  let codex = rows.first { $0.object?["agent"] == .string("codex") }?.object
+  let pi = rows.first { $0.object?["agent"] == .string("pi") }?.object
+  #expect(rows.count == CliAgent.allCases.count && codex?["installed"] == .bool(true) && codex?["precise"] != nil)
+  #expect(pi?["installed"] == .bool(false) && pi?["precise"] == nil && pi?["install"]?.string?.isEmpty == false)
+  #expect(try await ask(service, .macSetting(key: .schedulesPaused, value: true)) == .ok(nil))
+  #expect(
+    patches.withLock { $0.last } == .object(JSONObject([("schedules", .object(JSONObject([("paused", .bool(true))])))]))
+  )
+
+  guard case .ok(let files) = try await ask(service, .instructions),
+    let first = files?.object?["items"]?.array?.first?.object
+  else {
+    Issue.record("no files")
+    return
+  }
+  #expect(first["path"] == .string("~/.claude/CLAUDE.md") && first["exists"] == .bool(true))
+  guard case .ok(let read) = try await ask(service, .instructionRead(agent: .claude)) else {
+    Issue.record("not read")
+    return
+  }
+  #expect(read?.object?["text"] == .string("# rules\n"))
+
+  // Written over the text the phone read; refused once the file changed on the Mac.
+  #expect(
+    try await ask(service, .instructionWrite(agent: .claude, text: "# rules\n- 中文\n", previous: "# rules\n"))
+      == .ok(nil))
+  #expect(try String(contentsOfFile: home + "/.claude/CLAUDE.md", encoding: .utf8) == "# rules\n- 中文\n")
+  #expect(
+    try await ask(service, .instructionWrite(agent: .claude, text: "x", previous: "# rules\n"))
+      == .failed("This file changed on the Mac; open it again to edit it"))
+}
+
+@Test func issueRulesListEveryProjectAndSaveOne() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let saved = Mutex<[(String, OrderedJSON)]>([])
+  var scans = JSRecord<IssueWatchScan>()
+  scans["p1"] = .ok(GitHubRepo(host: "github.com", owner: "acme", name: "web"))
+  let state = IssueWatchState(
+    settings: IssueWatchSettings(intervalMinutes: 5, concurrent: 2, daily: 10),
+    projects: [
+      IssueWatchProjectSettings(
+        projectId: "p1", enabledAt: 1,
+        draft: IssueWatchProjectDraft(enabled: true, mode: .all, label: "wavi", agent: .claude, ui: .gui))
+    ], scans: scans, issues: [])
+  var deps = fakes.deps
+  deps.issues = RemoteIssueWatch(
+    state: { state },
+    saveProject: { id, draft in
+      saved.withLock { $0.append((id, draft)) }
+      return state
+    }, saveSettings: { _ in state })
+  let service = RemoteService(deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+
+  guard case .ok(let rules) = try await ask(service, .issueRules), let rows = rules?.object?["projects"]?.array else {
+    Issue.record("no rules")
+    return
+  }
+  let first = rows.first?.object
+  #expect(
+    first?["project"] == .string("p1") && first?["github"] == .string("ok") && first?["repo"] == .string("acme/web"))
+  #expect(first?["draft"]?.object?["enabled"] == .bool(true) && first?["today"] == .number(0))
+  #expect(rules?.object?["agents"]?.array?.isEmpty == false)
+
+  let draft = IssueWatchProjectDraft(enabled: true, mode: .members, label: "wavi", agent: .codex, ui: .cli)
+  guard case .ok = try await ask(service, .issueProject(project: "p1", draft: draft)) else {
+    Issue.record("not saved")
+    return
+  }
+  #expect(saved.withLock { $0.map(\.0) } == ["p1"])
+  // A level the settings row does not offer for this agent in this 界面 is refused.
+  if let other = GuiPermission.allCases.first(where: { !IssueWatch.permissionLevels(draft).contains($0) }) {
+    var odd = draft
+    odd.permission = other
+    #expect(
+      try await ask(service, .issueProject(project: "p1", draft: odd)) == .failed(RemoteHandlerText.noOption.text(.en)))
+  }
+  // A project the window does not have is refused, not created.
+  #expect(try await ask(service, .issueProject(project: "nope", draft: draft)) == .failed("The project doesn't exist"))
+}
+
+@Test func filesListAFolderOfTheSessionsFolder() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let root = fakes.dir + "/acme"
+  try FileManager.default.createDirectory(atPath: root + "/src", withIntermediateDirectories: true)
+  try FileManager.default.createDirectory(atPath: root + "/.git", withIntermediateDirectories: true)
+  try "x".write(toFile: root + "/README.md", atomically: true, encoding: .utf8)
+  let files = WorktreeFileService(runner: GitRunner(lang: .en))
+  var deps = fakes.deps
+  deps.reads.listDir = { _, dir in try files.listSessionDir(root, dir: dir, protectedFolders: []) }
+  let service = RemoteService(deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  guard case .ok(let listed) = try await ask(service, .files(session: "s1", dir: "")),
+    let entries = listed?.object?["entries"]?.array
+  else {
+    Issue.record("no entries")
+    return
+  }
+  // Folders first, .git left out.
+  #expect(entries.map { $0.object?["name"]?.string } == ["src", "README.md"])
+
+  // A home session's protected folder stays out, also behind a link to it inside the folder.
+  try FileManager.default.createDirectory(atPath: root + "/Documents/secret", withIntermediateDirectories: true)
+  try FileManager.default.createSymbolicLink(atPath: root + "/docs-link", withDestinationPath: root + "/Documents")
+  // As the service resolves it (/var is /private/var), so the protected folder is inside the root.
+  let realRoot = try FileSystem.realPath(root)
+  let guarded = try files.listSessionDir(root, dir: "", protectedFolders: [realRoot + "/Documents"]).map(\.name)
+  #expect(!guarded.contains("Documents") && !guarded.contains("docs-link"))
+  #expect(try files.listSessionDir(root, dir: "docs-link", protectedFolders: [realRoot + "/Documents"]).isEmpty)
+  #expect(try await ask(service, .files(session: "nope", dir: "")) == .failed("The session doesn't exist"))
+}
+
+@Test func aReviewByAnotherAgentGoesToTheMainWindow() async throws {
+  let fakes = try RemoteFakes()
+  defer { fakes.cleanUp() }
+  let service = RemoteService(fakes.deps)
+  await service.windowSessionsChanged(try #require(Remote.parseWindowSessions(windowList)))
+  fakes.answer.withLock { $0 = .ok(.object(JSONObject([("session", .string("s9"))]))) }
+  #expect(
+    try await ask(service, .review(session: "s1", agent: .codex))
+      == .ok(.object(JSONObject([("session", .string("s9"))]))))
+  #expect(fakes.asks.withLock { $0.last?.1 } == .review(session: "s1", agent: .codex))
+  #expect(try await ask(service, .review(session: "nope", agent: .codex)) == .failed("The session doesn't exist"))
 }

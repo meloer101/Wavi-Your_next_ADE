@@ -115,7 +115,7 @@ final class Automation {
       let real = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
       return shared.folders.withLock { $0.contains(path) || $0.contains(real) }
     }
-    scheduleService = ScheduleService(
+    let schedules = ScheduleService(
       path: NodePath.join(profile, "schedules.json"), projectRoot: { roots($0) },
       // Handed to the window once it is ready; until then the run waits (tried again each tick).
       fire: { [link] fire in
@@ -125,10 +125,11 @@ final class Automation {
       }, changed: { events.yield(.schedules($0)) },
       paused: { shared.settings.withLock { $0.schedules.paused } },
       agentsMayCreate: { shared.settings.withLock { $0.schedules.agents } }, lang: { AppLang.lang })
+    scheduleService = schedules
     let runner = GitRunner(lang: lang)
     let board = GitHubBoardService(gh: gh, runner: runner, lang: lang, isProjectRoot: isProjectRoot)
     self.board = board
-    issueService = IssueWatchService(
+    let issues = IssueWatchService(
       userData: profile, board: board, scripts: ScriptRun(), lang: { AppLang.lang }, rootOf: roots,
       workspaceOk: { projectId, root, worktree in roots(projectId) == root && isFolder(worktree) },
       // Claims wait for a window that can open their session (the watcher holds them until `windowReady`).
@@ -137,6 +138,7 @@ final class Automation {
         Task { @MainActor in await link.issues?.open(fire) }
         return true
       }, changed: { events.yield(.issues($0)) })
+    issueService = issues
     let graph = GitGraphService(runner: runner)
     let files = WorktreeFileService(runner: runner)
     let create = WorktreeCreateService(runner: runner, isProjectRoot: isProjectRoot)
@@ -169,6 +171,10 @@ final class Automation {
         return try files.readSessionFile(cwd, path: path, protectedFolders: WorktreeFileService.protectedFolders())
           .wireJSON
       },
+      listDir: { cwd, dir in
+        guard isFolder(cwd) else { return [] }
+        return try files.listSessionDir(cwd, dir: dir, protectedFolders: WorktreeFileService.protectedFolders())
+      },
       encodeNewSessionInfo: { $0.wireJSON }, encodeBoard: { $0.wireJSON }, encodeDetail: { $0.wireJSON },
       encodeChanges: { $0.wireJSON })
     let home = NSHomeDirectory()
@@ -194,7 +200,11 @@ final class Automation {
             guard let window = await link.window else { return nil }
             return await window.handle(command)
           }, status: { events.yield(.remote($0)) }), agents: agents,
-        reads: reads, listenHost: listenHost))
+        reads: reads, listenHost: listenHost, schedules: schedules,
+        appSettings: RemoteAppSettings(
+          read: { shared.settings.withLock { $0 } }, update: { await SettingsFile.shared.update($0) },
+          versions: { await AgentVersionProbe.versions(of: $0) }),
+        instructions: InstructionsService.shared, issues: RemoteIssueWatch(issues.watcher)))
   }
 
   // MARK: - Lifetime

@@ -452,15 +452,11 @@ private func chip(_ ref: FileRef) -> Text {
     + Text(name).customAttribute(mark)
 }
 
-/// The file icon, a template image `points` square, kept per size (`Text` takes an image at its own size).
+/// The file symbol at `points`, a template image kept per size (`Text` takes an image at its own size).
 private func fileChipIcon(points: CGFloat) -> UIImage {
   let key = NSNumber(value: Int((points * 10).rounded()))
   if let cached = chipIcons.object(forKey: key) { return cached }
-  let size = CGSize(width: points, height: points)
-  let format = UIGraphicsImageRendererFormat()
-  format.scale = 3
-  let source = UIImage(named: "Icons/file") ?? UIImage()
-  let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in source.draw(in: CGRect(origin: .zero, size: size)) }
+  let image = (UIImage(systemName: "document", withConfiguration: UIImage.SymbolConfiguration(pointSize: points * 0.94)) ?? UIImage())
     .withRenderingMode(.alwaysTemplate)
   chipIcons.setObject(image, forKey: key)
   return image
@@ -643,7 +639,7 @@ private struct CheckBox: View {
     Group {
       if done {
         RoundedRectangle(cornerRadius: 4).fill(Color.textPrimary)
-          .overlay(Icon("check", size: 11).foregroundStyle(Color.bgApp).dynamicTypeSize(.large))
+          .overlay(Icon("checkmark", size: 11).foregroundStyle(Color.bgApp).dynamicTypeSize(.large))
       } else {
         RoundedRectangle(cornerRadius: 4).strokeBorder(Color.lineStrong, lineWidth: 1.5)
       }
@@ -670,7 +666,7 @@ private struct MarkdownCodeBlock: View {
           UIPasteboard.general.string = code
           copies += 1
         } label: {
-          Icon("copy", size: 16).foregroundStyle(Color.textSecondary).contentShape(Rectangle())
+          Icon("document.on.document", size: 16).foregroundStyle(Color.textSecondary).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(String(localized: "复制代码"))

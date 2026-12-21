@@ -20,10 +20,15 @@ struct PairingOffer: Equatable, Sendable {
   let key: String
 }
 
-/// A failure the pairing screen shows as it is.
+/// A failure the pairing screen shows as it is; `field` is the box of 输入配对码 it is written under.
 struct PairError: LocalizedError {
+  enum Field { case address, code }
   let message: String
-  init(_ message: String) { self.message = message }
+  var field: Field?
+  init(_ message: String, field: Field? = nil) {
+    self.message = message
+    self.field = field
+  }
   var errorDescription: String? { message }
 }
 
@@ -234,7 +239,7 @@ enum Link {
     let box = WaviCrypto.seal(key: key, counter: 0, Data(text(["name": phoneName]).utf8))
     try await socket.send(text: text(["t": "pair", "key": WaviCrypto.publicB64u(me), "box": WaviCrypto.b64u(box)]))
     let reply = try await nextText(socket)
-    guard reply["t"] as? String == "paired" else { throw PairError(pairErrors[reply["error"] as? String ?? ""] ?? String(localized: "配对没有成功")) }
+    guard reply["t"] as? String == "paired" else { throw PairError(pairErrors[reply["error"] as? String ?? ""] ?? String(localized: "配对没有成功"), field: .code) }
     guard let sealed = (reply["box"] as? String).flatMap({ WaviCrypto.fromB64u($0) }), let body = WaviCrypto.open(key: key, counter: 1, sealed),
       let paired = try? JSONSerialization.jsonObject(with: body) as? [String: Any], let device = paired["device"] as? String,
       let secret = paired["secret"] as? String, WaviCrypto.fromB64u(secret, count: 32) != nil
@@ -247,7 +252,7 @@ enum Link {
     do {
       socket = try await firstOpen(urls)
     } catch {
-      throw PairError(String(localized: "连不上这台 Mac：Mac 上的 Wavi 要开着，手机和 Mac 在同一个 Wi-Fi 或 Tailscale 里"))
+      throw PairError(String(localized: "连不上这台 Mac：Mac 上的 Wavi 要开着，手机和 Mac 在同一个 Wi-Fi 或 Tailscale 里"), field: .address)
     }
     defer { socket.close() }
     do {
@@ -265,13 +270,13 @@ enum Link {
 
   /// 输入配对码: the PAKE brings the Mac's public key, then the phone pairs as after a scan.
   static func pair(url: String, rawCode: String, phoneName: String) async throws -> Pairing {
-    guard let code = normalizeCode(rawCode) else { throw PairError(String(localized: "配对码是 6 位字母和数字")) }
+    guard let code = normalizeCode(rawCode) else { throw PairError(String(localized: "配对码是 6 位字母和数字"), field: .code) }
     return try await connectFor([url]) { socket in
       guard let pake = WaviCrypto.pakeStart(code: code) else { throw PairError(String(localized: "配对没有成功")) }
       try await socket.send(text: text(["t": "pake", "a": pake.a]))
       let reply = try await nextText(socket)
-      guard reply["t"] as? String == "pake" else { throw PairError(pairErrors[reply["error"] as? String ?? ""] ?? String(localized: "配对没有成功")) }
-      guard let macKey = pake.finish(b: reply["b"] as? String ?? "", box: reply["box"] as? String ?? "") else { throw PairError(String(localized: "配对码不对")) }
+      guard reply["t"] as? String == "pake" else { throw PairError(pairErrors[reply["error"] as? String ?? ""] ?? String(localized: "配对没有成功"), field: .code) }
+      guard let macKey = pake.finish(b: reply["b"] as? String ?? "", box: reply["box"] as? String ?? "") else { throw PairError(String(localized: "配对码不对"), field: .code) }
       return try await pairOn(socket, macKey: macKey, code: code, phoneName: phoneName, urls: [url])
     }
   }

@@ -25,7 +25,7 @@ describe('parsePhoneRequest', () => {
       type: 'send',
       session: 's1',
       text: '看截图',
-      photos: [{ data: 'AAAA' }]
+      photos: [{ name: 'IMG_1.HEIC', data: 'AAAA' }]
     })
     expect(parsePhoneRequest({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })).toEqual({ id: 5, type: 'permission', prompt: 'p1', decision: 'deny' })
     // A reason with 拒绝 (a GUI session's card shows it to the agent); empty or absent leaves it out.
@@ -98,7 +98,7 @@ describe('parsePhoneRequest', () => {
     expect(parsePhoneRequest({ id: 1, type: 'permission', prompt: 'a:req.1/a b', decision: 'allow-once' })).toBeNull()
     expect(parsePhoneRequest({ id: 1, type: 'permission', prompt: `${'x'.repeat(200)}:0`, decision: 'allow-once' })).toBeNull()
     expect(parsePhoneRequest({ id: 1, type: 'plan', prompt: '', decision: 'approve-auto' })).toBeNull()
-    expect(parsePhoneRequest({ id: 1, type: 'answer', prompt: 'p', answers: {} })).toBeNull()
+    expect(parsePhoneRequest({ id: 1, type: 'answer', prompt: 'p', answers: {} })).toEqual({ id: 1, type: 'answer', prompt: 'p', answers: {} })
     expect(parsePhoneRequest({ id: 1, type: 'new-session', project: 'p', workdir: 'worktree', agent: 'bash' })).toBeNull()
     expect(parsePhoneRequest({ id: 1, type: 'new-session', project: 'p', workdir: 'worktree', agent: 'claude', branch: 'a b' })).toBeNull()
   })
@@ -156,7 +156,7 @@ describe('parsePhoneRequest', () => {
   })
 
   it('takes a photo-only send', () => {
-    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ data: 'AAAA' }] })
+    expect(parsePhoneRequest({ id: 1, type: 'send', session: 's1', text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })).toMatchObject({ text: '', photos: [{ name: 'a.jpg', data: 'AAAA' }] })
   })
 })
 

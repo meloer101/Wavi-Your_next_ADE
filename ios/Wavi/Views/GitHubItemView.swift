@@ -33,12 +33,12 @@ struct GitHubItemView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarLeading) {
-        CircleIconButton(name: "arrow-left", label: String(localized: "返回")) { dismiss() }
+        CircleIconButton(name: "chevron.left", label: String(localized: "返回")) { dismiss() }
       }
       if let detail {
         ToolbarItem(placement: .topBarTrailing) {
           HStack(spacing: 8) {
-            CircleIconButton(name: "external-link", label: String(localized: "在 GitHub 打开")) {
+            CircleIconButton(name: "arrow.up.forward.square", label: String(localized: "在 GitHub 打开")) {
               if let url = URL(string: detail.url) { openURL(url) }
             }
             Button { Task { await askAgent() } } label: {
@@ -85,7 +85,7 @@ struct GitHubItemView: View {
           if !detail.comments.isEmpty { comments(detail, now: now) }
           if let handoffFailure {
             // A Mac older than 看板 answers 无效的请求: the phone says its Wavi needs an update (src/main/remote/server.ts).
-            Notice(tone: .danger, message: isInvalidRequest(handoffFailure) ? String(localized: "Mac 上的 Wavi 要更新") : handoffFailure)
+            Notice(tone: .danger, message: failureText(handoffFailure, handoffFailure))
           }
         }
         .padding(.horizontal, Metric.margin)
@@ -103,7 +103,7 @@ struct GitHubItemView: View {
         .padding(.bottom, 4)
       ForEach(Array(pr.checks.enumerated()), id: \.offset) { index, check in
         HStack(spacing: 8) {
-          Icon(check.verdict == "failed" ? "x" : check.verdict == "pending" ? "circle" : "check", size: 14)
+          Icon(check.verdict == "failed" ? "xmark" : check.verdict == "pending" ? "circle" : "checkmark", size: 14)
             .foregroundStyle(check.verdict == "failed" ? Color.statusError : Color.textSecondary)
           Text(check.name).font(.ui(.footnote)).foregroundStyle(Color.textPrimary).lineLimit(1)
           Spacer(minLength: 8)
@@ -144,9 +144,10 @@ struct GitHubItemView: View {
       failure = nil
     } else if let answer = result.decode(BoardDetailResult.self), !answer.ok {
       // Only the server's own invalid-request text means an old Mac; no message is a plain failure.
-      failure = detailFailure(answer.message)
-    } else if let error = result.error {
-      failure = isInvalidRequest(error) ? String(localized: "Mac 上的 Wavi 要更新") : error
+      failure = failureText(answer.message, String(localized: "没有读到"))
+    } else {
+      // Any other answer (none that decodes) is a failure too, not a spinner for ever.
+      failure = failureText(result.error, String(localized: "没有读到"))
     }
   }
 

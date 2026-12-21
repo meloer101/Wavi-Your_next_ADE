@@ -118,12 +118,25 @@ extension GitButtons {
   /// ⌘K 历史: brings the archived worktree `worktreeId` back and shows its first session; a failure is said in an
   /// alert (run.ts `restoreFromHistory`).
   func restore(_ worktreeId: String) async {
+    switch await restoreArchived(worktreeId) {
+    case .success(let first): if let first { select(first) }
+    case .failure(let failure): await restoreFailed(failure.message)
+    }
+  }
+
+  struct RestoreFailure: Error { let message: String }
+
+  /// Brings the archived worktree `worktreeId` back: its first session, or why it could not (⌘K 历史 and the phone's
+  /// 恢复, which says the failure itself and passes `activate: false`). One restore of a worktree at a time: a second
+  /// one (a double tap, a retry after the phone gave up waiting, ⌘K at the same moment) would find the half-made folder.
+  func restoreArchived(_ worktreeId: String, activate: Bool = true) async -> Result<String?, RestoreFailure> {
+    guard restoring.insert(worktreeId).inserted else {
+      return .failure(RestoreFailure(message: String(ui: "正在恢复这个归档")))
+    }
+    defer { restoring.remove(worktreeId) }
     guard let worktree = store.file.worktrees.first(where: { $0.id == worktreeId }), let archived = worktree.archived,
       let project = store.file.projects.first(where: { $0.id == worktree.projectId })
-    else {
-      await restoreFailed(String(ui: "这个归档已经不在了"))
-      return
-    }
+    else { return .failure(RestoreFailure(message: String(ui: "这个归档已经不在了"))) }
     let request = JSONValue.object([
       "root": .string(project.rootPath), "worktree": .string(worktree.path), "branch": .string(worktree.branch),
       "id": .string(archived.id),
@@ -133,9 +146,9 @@ extension GitButtons {
       let ids = store.file.worktrees.filter {
         $0.projectId == worktree.projectId && $0.path == worktree.path && $0.archived != nil
       }.map(\.id)
-      if let first = store.unarchiveWorktrees(ids) { select(first) }
+      return .success(store.unarchiveWorktrees(ids, activate: activate))
     case .failed(let message):
-      await restoreFailed(message)
+      return .failure(RestoreFailure(message: message))
     }
   }
 

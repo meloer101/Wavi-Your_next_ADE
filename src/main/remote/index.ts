@@ -61,7 +61,8 @@ const M = defineMessages({
     noProject: '项目不存在',
     notRepo: '不是 git 仓库',
     noBase: '没有可对比的基线分支',
-    badAnswer: 'Mac 上的 Wavi 给了看不懂的回答'
+    badAnswer: 'Mac 上的 Wavi 给了看不懂的回答',
+    nativeOnly: '这个操作要用原生版 Wavi'
   },
   en: {
     noWindow: 'No window on the Mac has this session open',
@@ -75,7 +76,8 @@ const M = defineMessages({
     noProject: "The project doesn't exist",
     notRepo: 'Not a git repository',
     noBase: 'No base branch to compare with',
-    badAnswer: 'Wavi on the Mac gave an answer it could not read'
+    badAnswer: 'Wavi on the Mac gave an answer it could not read',
+    nativeOnly: 'This needs the native Wavi app'
   }
 })
 
@@ -347,6 +349,8 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
       return answer && answerGuiPrompt(gui.sessionId, answer) ? { ok: true } : remoteFail(pickLang(M).handled)
     }
     case 'answer': {
+      // 跳过 (no answers) came after the Electron app froze.
+      if (Object.keys(request.answers).length === 0) return remoteFail(pickLang(M).nativeOnly)
       const gui = guiPrompts.get(request.prompt)
       if (gui) {
         const answer = questionAnswer(gui.prompt, request.answers)
@@ -436,6 +440,29 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
       return knownSession(request.session) ? askWindow(mainWindow(), { type: 'ship', session: request.session, action: request.action }) : notFound()
     case 'archive':
       return knownSession(request.session) ? askWindow(mainWindow(), { type: 'archive', session: request.session }) : notFound()
+    // The phone's 标为已读, 重命名, 在 Mac 上打开 and 已归档 / 恢复 (PRD F22 v1.372 ④) came after the Electron app froze.
+    case 'mark-read':
+    case 'rename':
+    case 'show-on-mac':
+    case 'archived':
+    case 'restore':
+    case 'commands':
+    case 'schedules':
+    case 'schedule-save':
+    case 'schedule-act':
+    case 'mac-settings':
+    case 'mac-setting':
+    case 'instructions':
+    case 'instruction-read':
+    case 'instruction-write':
+    case 'port-base':
+    case 'agents':
+    case 'issue-rules':
+    case 'issue-project':
+    case 'issue-settings':
+    case 'files':
+    case 'review':
+      return remoteFail(pickLang(M).nativeOnly)
   }
 }
 

@@ -99,17 +99,13 @@ export const GLYPHS = {
 
 export type GlyphName = keyof typeof GLYPHS
 
-export const GLYPH_VIEW_BOX = '0 0 24 24'
-/** Hugeicons draws at 1.5; Wavi's icons are 2 (PRD v1.290). */
-export const GLYPH_STROKE_WIDTH = 2
-
 export type GlyphElement = { tag: 'path' | 'circle' | 'rect' | 'ellipse' | 'line' | 'polygon' | 'polyline'; attrs: Record<string, string> }
 
 const KINDS = new Set(['path', 'circle', 'rect', 'ellipse', 'line', 'polygon', 'polyline'])
 
 /**
- * The SVG children of a glyph, ready for an `<svg viewBox={GLYPH_VIEW_BOX} fill="none" stroke="currentColor"
- * strokeWidth={GLYPH_STROKE_WIDTH} strokeLinecap="round" strokeLinejoin="round">`: React keys and per-element stroke
+ * The SVG children of a glyph, ready for an `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+ * strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">`: React keys and per-element stroke
  * widths are dropped so the one width wins.
  */
 export function glyphElements(name: GlyphName): GlyphElement[] {

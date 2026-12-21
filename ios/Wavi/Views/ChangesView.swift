@@ -1,7 +1,9 @@
-// Git · 变更 (Figma 61E, states 63E1–63E6): what the session's worktree changed — 未提交 against HEAD, 已提交 against the
-// branch it left — each file with its line counts; a file opens its diff. Floating at the bottom, the exits Git · 变更 on
-// the Mac offers (PRD F16: 合并到 main 并推送 / 创建 PR / 推送到 PR #N / 打开 PR #N) and 归档 (F15); a blocked exit says
-// why when tapped; an exit's progress is a sheet.
+// Git · 变更 (PRD F22 v1.372, Figma D1 `2645:1781`, D3 `2645:1961`, D5 `2645:2180`, D6 `2645:2266`): what the session's
+// worktree changed, as an inset grouped list — the branch against its base, 未提交 against HEAD, 已提交 against the branch
+// it left, each file with its line counts (a file opens its diff), and the branch's PR. Floating at the bottom, the ship
+// bar (Ship Bar `2630:280`): a line that says where the branch stands, the one next exit as the main button (PRD F16:
+// 合并到 main 并推送 / 创建 PR / 推送到 PR #N / 打开 PR #N), and … with the other exit, the PR on GitHub and 归档 (F15).
+// A blocked exit says why when tapped; an exit's progress is a sheet.
 import SwiftUI
 
 struct ChangesView: View {
@@ -9,7 +11,6 @@ struct ChangesView: View {
   @Environment(AppModel.self) private var model
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
-  @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .caption) private var letterWidth: CGFloat = 12
   @State private var data: GitChanges?
   @State private var error: String?
@@ -39,7 +40,7 @@ struct ChangesView: View {
       ToolbarItem(placement: .principal) {
         VStack(spacing: 2) {
           Text("变更").font(.ui(.headline)).foregroundStyle(Color.textPrimary)
-          if let data { Text(subtitle(data)).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1) }
+          if let title = model.session(id)?.title { Text(title).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(1) }
         }
       }
     }
@@ -66,67 +67,86 @@ struct ChangesView: View {
   }
 
   private func changedFiles(_ data: GitChanges, _ all: [GitFileChange]) -> some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 0) {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text("+\(all.reduce(0) { $0 + ($1.added ?? 0) })").foregroundStyle(Color.diffAddFg)
-          Text("−\(all.reduce(0) { $0 + ($1.removed ?? 0) })").foregroundStyle(Color.diffDelFg)
-          Text("\(all.count) 个文件").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-        }
-        .font(.ui(.title3)).monospacedDigit()
-        .padding(.horizontal, Metric.margin)
-        .padding(.top, 8)
-        if !data.uncommitted.isEmpty {
-          GroupHeader(title: String(localized: "未提交"), count: data.uncommitted.count)
-          ForEach(data.uncommitted, id: \.path) { file($0, scope: "uncommitted") }
-        }
-        if !data.committed.isEmpty {
-          GroupHeader(title: String(localized: "已提交"), count: data.committed.count, countLabel: String(localized: "\(data.ahead) 个提交"))
-          ForEach(data.committed, id: \.path) { file($0, scope: "committed") }
-        }
-        if let exits, let pr = prLine(exits) {
-          HStack(spacing: 8) {
-            Icon("git-pull-request", size: 14)
-            Text(pr).font(.ui(.footnote)).lineLimit(1)
+    List {
+      Section {
+        HStack(spacing: 12) {
+          Image(systemName: "arrow.trianglehead.branch").font(.ui(.body)).foregroundStyle(Color.textPrimary).frame(width: 24)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(data.branch.map { b in data.base.map { "\(b) → \($0)" } ?? b } ?? String(localized: "变更")).font(.ui(.body)).lineLimit(1)
+            Text(aheadBehind(data)).font(.ui(.footnote)).foregroundStyle(Color.textSecondary)
           }
-          .foregroundStyle(Color.textSecondary)
-          .padding(.horizontal, Metric.margin)
-          .padding(.top, 20)
+          Spacer(minLength: 0)
+          Counts(added: all.reduce(0) { $0 + ($1.added ?? 0) }, removed: all.reduce(0) { $0 + ($1.removed ?? 0) })
+        }
+        if let exits, let pr = exits.pr, let url = URL(string: pr.url) {
+          Button { openURL(url) } label: {
+            HStack(spacing: 12) {
+              Image(systemName: "arrow.trianglehead.pull").foregroundStyle(Color.statusDone).frame(width: 24)
+              Text("PR #\(pr.number) · \(Self.prState[pr.state] ?? pr.state)").foregroundStyle(Color.textPrimary)
+              Spacer(minLength: 0)
+              Image(systemName: "arrow.up.forward.square").foregroundStyle(Color.textHint)
+            }
+          }
+        } else if let exits, let line = prLine(exits) {
+          Label(line, systemImage: "arrow.trianglehead.pull").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
         }
       }
-      .padding(.bottom, 24)
+      if !data.uncommitted.isEmpty {
+        Section(String(localized: "未提交 · \(data.uncommitted.count)")) {
+          ForEach(data.uncommitted, id: \.path) { file($0, scope: "uncommitted", in: data) }
+        }
+      }
+      if !data.committed.isEmpty {
+        Section(String(localized: "已提交 · \(data.ahead) 个提交")) {
+          ForEach(data.committed, id: \.path) { file($0, scope: "committed", in: data) }
+        }
+      }
     }
+    .listStyle(.insetGrouped)
     .refreshable { await load() }
-    .scrollEdgeEffectStyle(.hard, for: .top)
   }
 
-  private func file(_ f: GitFileChange, scope: String) -> some View {
+  private func aheadBehind(_ d: GitChanges) -> String {
+    String(localized: "领先 \(d.ahead) · 落后 \(d.behind)")
+  }
+
+  /// Every file a diff can open, in the page's order: the diff page steps through them (Figma D2).
+  private func diffFiles(_ data: GitChanges) -> [DiffFile] {
+    let all = data.uncommitted.map { ($0, "uncommitted") } + data.committed.map { ($0, "committed") }
+    return all.filter { $0.0.nested != true && $0.0.tooLarge != true }
+      .map { DiffFile(path: $0.0.path, scope: $0.1, oldPath: $0.0.oldPath, untracked: $0.0.untracked == true) }
+  }
+
+  private func file(_ f: GitFileChange, scope: String, in data: GitChanges) -> some View {
     let (name, dir) = splitPath(f.path)
     let status = f.untracked == true ? "A" : f.status
     let openable = f.nested != true && f.tooLarge != true
-    return NavigationLink(value: Route.diff(session: id, path: f.path, scope: scope, oldPath: f.oldPath, untracked: f.untracked == true)) {
+    let letter: Color = switch status {
+    case "A": .diffAddFg
+    case "D": .diffDelFg
+    default: .noticeWarning
+    }
+    let files = diffFiles(data)
+    let index = files.firstIndex { $0.path == f.path && $0.scope == scope } ?? 0
+    return NavigationLink(value: Route.diff(session: id, files: files, index: index)) {
       HStack(spacing: 12) {
-        Text(status).font(.mono(.caption, medium: true)).foregroundStyle(status == "A" ? Color.diffAddFg : status == "D" ? Color.diffDelFg : Color.textSecondary).frame(width: letterWidth)
+        Text(status).font(.mono(.caption, medium: true)).foregroundStyle(letter).frame(width: letterWidth)
         VStack(alignment: .leading, spacing: 2) {
-          Text(name).font(.ui(.callout)).foregroundStyle(Color.textPrimary).lineLimit(1)
-          if !dir.isEmpty { Text(dir).font(.mono(.caption)).foregroundStyle(Color.textSecondary).lineLimit(1) }
+          Text(name).font(.ui(.body)).foregroundStyle(Color.textPrimary).lineLimit(1)
+          if !dir.isEmpty { Text(dir).font(.ui(.footnote)).foregroundStyle(Color.textHint).lineLimit(1) }
         }
         Spacer(minLength: 0)
         Counts(added: f.added, removed: f.removed)
-        Icon("chevron-right", size: 14).foregroundStyle(Color.textSecondary).opacity(openable ? 1 : 0)
       }
-      .padding(.horizontal, Metric.margin)
-      .padding(.vertical, 8)
-      .contentShape(Rectangle())
     }
-    .buttonStyle(RowStyle())
     .disabled(!openable)
   }
 
   @ViewBuilder
   private func footer(_ ship: RemoteShip?) -> some View {
-    VStack(spacing: 8) {
+    VStack(alignment: .leading, spacing: 10) {
       if let ship {
+        // 出口进行中 (D4's bar): only the line, which opens the progress sheet.
         Button { sheet = true } label: {
           HStack(spacing: 8) {
             StatusGlyph(status: ship.error != nil ? .error : ship.stage == .glance ? .needsYou : .running)
@@ -135,47 +155,63 @@ struct ChangesView: View {
             Text(ship.error != nil ? String(localized: "没有完成") : ship.stage == .glance ? String(localized: "等你看一眼") : ship.steps.first { $0.state == .working }?.label ?? "")
               .font(.ui(.footnote)).foregroundStyle(ship.error != nil ? Color.statusError : Color.textSecondary).lineLimit(1)
           }
-          .padding(.horizontal, Metric.margin)
-          .frame(minHeight: Metric.control)
-          .glass(Metric.control / 2, interactive: true)
+          .frame(minHeight: Metric.touch)
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
       } else if let exits {
-        if let primary = exits.primary { exitButton(primary, primary: true) }
-        ButtonRow {
-          if let secondary = exits.secondary { exitButton(secondary) }
-          Button { exits.archive.blocker.map { alert = (String(localized: "现在不能归档"), $0) } ?? (archiving = true) } label: {
-            if busy == "archive" { Spinner(color: .textPrimary) } else { Text("归档") }
+        if let primary = exits.primary {
+          HStack(spacing: 6) {
+            StatusGlyph(status: primary.blocker == nil ? .doneUnread : .needsYou)
+            Text(primary.blocker ?? String(localized: "可以\(primary.label)")).font(.ui(.footnote)).foregroundStyle(Color.textSecondary).lineLimit(2)
           }
-          .buttonStyle(.wavi(floating: true))
-          .frame(maxWidth: exits.secondary == nil || typeSize.isAccessibilitySize ? .infinity : 96)
-          // On the button, so iOS 26 points the dialog at 归档.
-          .confirmationDialog("归档这个 worktree？", isPresented: $archiving, titleVisibility: .visible) {
-            Button("归档", role: .destructive) { Task { await archive() } }
-          } message: {
-            Text("停止它的 agent 并从列表里收起，文件夹留着，可以在 Mac 上恢复")
-          }
-          .opacity(exits.archive.blocker == nil ? 1 : 0.4)
+        }
+        HStack(spacing: 10) {
+          if let primary = exits.primary { exitButton(primary, primary: true) }
+          moreMenu(exits)
         }
       } else if let exitsError {
         Notice(tone: .warning, message: exitsError)
       }
     }
+    .padding(14)
+    .glass(30)
     .padding(.horizontal, Metric.margin)
     .padding(.top, 8)
+    .confirmationDialog("归档这个 worktree？", isPresented: $archiving, titleVisibility: .visible) {
+      Button("归档", role: .destructive) { Task { await archive() } }
+    } message: {
+      Text("停止它的 agent 并从列表里收起，文件夹留着，可以在 Mac 上恢复")
+    }
+  }
+
+  /// D3: the other exit, the PR on GitHub, 归档….
+  private func moreMenu(_ exits: RemoteExits) -> some View {
+    Menu {
+      if let secondary = exits.secondary {
+        Button(secondary.label, systemImage: secondary.kind == "pr" ? "arrow.trianglehead.pull" : "arrow.up") { Task { await go(secondary) } }
+      }
+      if let pr = exits.pr, let url = URL(string: pr.url) {
+        Button("在 GitHub 打开", systemImage: "arrow.up.forward.square") { openURL(url) }
+      }
+      Divider()
+      Button("归档…", systemImage: "archivebox", role: .destructive) {
+        if let blocker = exits.archive.blocker { alert = (String(localized: "现在不能归档"), blocker) } else { archiving = true }
+      }
+    } label: {
+      Image(systemName: "ellipsis").font(.ui(.body, medium: true)).foregroundStyle(Color.textPrimary)
+        .frame(width: Metric.control, height: Metric.control)
+        .background(Color.fillStrong, in: Circle())
+    }
+    .accessibilityLabel("其余出口")
   }
 
   private func exitButton(_ exit: RemoteExit, primary: Bool = false) -> some View {
     Button { Task { await go(exit) } } label: {
       if busy == exit.kind { Spinner(color: primary ? .solidOn : .textPrimary) } else { Text(exit.label).lineLimit(1) }
     }
-    .buttonStyle(.wavi(primary: primary, floating: true))
+    .buttonStyle(.wavi(primary: primary))
     .opacity(exit.blocker == nil ? 1 : 0.4)
-  }
-
-  private func subtitle(_ d: GitChanges) -> String {
-    [d.branch.map { b in d.base.map { "\(b) → \($0)" } ?? b }, d.ahead > 0 ? String(localized: "领先 \(d.ahead)") : nil, d.behind > 0 ? String(localized: "落后 \(d.behind)") : nil]
-      .compactMap { $0 }.joined(separator: " · ")
   }
 
   /// 45I's PR line: the branch's PR, or that there is none (and whether the base is protected).
@@ -283,7 +319,7 @@ struct ShipSheet: View {
       if ship.fields.contains("draft") && editable(ship) {
         Button { edit { $0.draft.toggle() } } label: {
           HStack(spacing: 8) {
-            Icon(texts.draft ? "square-check" : "square", size: 20)
+            Icon(texts.draft ? "checkmark.square" : "square", size: 20)
             Text("草稿").font(.ui(.subheadline))
           }
           .foregroundStyle(Color.textPrimary)
@@ -417,8 +453,8 @@ private struct StepMark: View {
   var body: some View {
     switch state {
     case .working: Spinner(color: .textSecondary)
-    case .done: Icon("check", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14)
-    case .failed: Icon("x", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14)
+    case .done: Icon("checkmark", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14, height: 14)
+    case .failed: Icon("xmark", size: 14).foregroundStyle(Color.statusError).frame(width: 14, height: 14)
     case .pending: Circle().strokeBorder(Color.textHint, lineWidth: 1.5).frame(width: 14, height: 14)
     }
   }

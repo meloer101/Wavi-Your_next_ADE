@@ -15,7 +15,7 @@ struct MemberFoldRow: View {
   var body: some View {
     Button(action: toggle) {
       HStack(spacing: 8) {
-        Icon(open ? "chevron-down" : "chevron-right", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14)
+        Icon(open ? "chevron.down" : "chevron.right", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14)
         Text("\(group.total) 个成员").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
         ForEach(Array(group.counts.enumerated()), id: \.offset) { _, count in
           HStack(spacing: 4) {
@@ -54,7 +54,7 @@ struct MemberLine: View {
       Spacer(minLength: 8)
       if let session = item.session {
         Text(rowTime(session, now: now)).font(.ui(.footnote)).monospacedDigit().foregroundStyle(meta)
-        Icon("chevron-right", size: 14).foregroundStyle(meta)
+        Icon("chevron.right", size: 14).foregroundStyle(meta)
       } else if let text = item.member.meta {
         Text(text).font(.ui(.footnote)).foregroundStyle(meta).lineLimit(1)
       }
@@ -69,7 +69,7 @@ struct MemberLine: View {
   private var meta: Color { tone.map(Color.cardMeta) ?? .textSecondary }
 }
 
-/// The members under a session in 会话: the fold row, and open, one level of members; a session member with a group of its
+/// The members under a session in 会话's list, as rows of the list: the fold row, and open, one level of members; a session member with a group of its
 /// own gets its fold row one step in. Folds nest no deeper than the Mac's two dispatch levels.
 struct FoldList: View {
   let session: RemoteSession
@@ -81,13 +81,15 @@ struct FoldList: View {
 
   var body: some View {
     if let group = session.group, depth < 3 {
-      MemberFoldRow(group: group, open: open.contains(session.id), leading: Metric.margin + 26 * CGFloat(depth + 1)) { toggle(session.id) }
+      // Indented to the row's text line (the glyph's 20 and 12 after it), one step per level.
+      let leading = 32 * CGFloat(depth + 1)
+      MemberFoldRow(group: group, open: open.contains(session.id), leading: leading, trailing: 0) { toggle(session.id) }
       if open.contains(session.id) {
         ForEach(foldMembers(of: session, in: list)) { item in
-          let leading = Metric.margin + 26 * CGFloat(depth + 1)
           if let child = item.session {
-            NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading) }
-              .buttonStyle(RowStyle())
+            // Its own chevron, not the list's: it tells a member that opens from one that does not.
+            NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, trailing: 0) }
+              .navigationLinkIndicatorVisibility(.hidden)
             FoldList(session: child, list: list, now: now, open: open, depth: depth + 1, toggle: toggle)
           } else {
             MemberLine(item: item, now: now, leading: leading)

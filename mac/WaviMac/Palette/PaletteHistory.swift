@@ -4,23 +4,42 @@
 import Foundation
 import WaviKit
 
+/// One archived worktree folder: ⌘K 历史's row and the phone's 搜索 · 已归档 (PRD F22 v1.372 ④).
+struct ArchivedWorktree {
+  let worktree: String
+  let title: String
+  let project: String
+  let branch: String
+  /// When it was archived (ms).
+  let at: Double
+  /// Its sessions' titles.
+  let sessions: [String]
+}
+
 extension WorkspaceFile {
-  func historyEntries(now: Double = Date().timeIntervalSince1970 * 1000, lang: Lang) -> [PaletteEntry] {
+  /// Newest first, one per folder, titled by its first session (else its branch).
+  func archivedWorktrees() -> [ArchivedWorktree] {
     var seen = Set<String>()
     let archived = worktrees.filter { $0.archived != nil }.sorted { ($0.archived?.at ?? 0) > ($1.archived?.at ?? 0) }
-    return archived.compactMap { worktree -> PaletteEntry? in
+    return archived.compactMap { worktree -> ArchivedWorktree? in
       guard let mark = worktree.archived, seen.insert("\(worktree.projectId)\u{0}\(worktree.path)").inserted else {
         return nil
       }
       let ids = Set(
         worktrees.filter { $0.projectId == worktree.projectId && $0.path == worktree.path }.map(\.id))
       let titles = sessions.filter { ids.contains($0.worktreeId) }.map(\.title)
-      let project = projects.first { $0.id == worktree.projectId }?.name ?? ""
-      let title = titles.first { !$0.isEmpty } ?? worktree.branch
-      let ago = Archive.archivedAgo(at: mark.at, now: now, lang: lang)
-      return PaletteEntry.history(
-        worktree: worktree.id, title: title, project: project, branch: worktree.branch, ago: ago,
-        sessions: titles.joined(separator: " "))
+      return ArchivedWorktree(
+        worktree: worktree.id, title: titles.first { !$0.isEmpty } ?? worktree.branch,
+        project: projects.first { $0.id == worktree.projectId }?.name ?? "", branch: worktree.branch, at: mark.at,
+        sessions: titles)
+    }
+  }
+
+  func historyEntries(now: Double = Date().timeIntervalSince1970 * 1000, lang: Lang) -> [PaletteEntry] {
+    archivedWorktrees().map { row in
+      PaletteEntry.history(
+        worktree: row.worktree, title: row.title, project: row.project, branch: row.branch,
+        ago: Archive.archivedAgo(at: row.at, now: now, lang: lang), sessions: row.sessions.joined(separator: " "))
     }
   }
 }
