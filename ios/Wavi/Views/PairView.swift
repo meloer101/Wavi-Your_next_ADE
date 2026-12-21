@@ -68,6 +68,20 @@ struct PairView: View {
         .padding(.bottom, 32)
       }
     }
+    // Over a pairing that stays (配对另一台 Mac, a link from elsewhere): ✕ goes back to it. Unpaired, this is the app's
+    // only screen and there is nothing behind it.
+    .overlay(alignment: .topLeading) {
+      if replacing != nil {
+        Button { dismiss() } label: { Image(systemName: "xmark") }
+          .accessibilityLabel("关闭")
+          .buttonStyle(.glass)
+          .buttonBorderShape(.circle)
+          .controlSize(.large)
+          .disabled(busy)
+          .padding(.leading, 16)
+          .padding(.top, 8)
+      }
+    }
     .environment(\.colorScheme, .dark)
     .sheet(isPresented: $typing) { typed }
     .onAppear { if startTyping { typing = true } }

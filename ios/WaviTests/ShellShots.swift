@@ -325,6 +325,7 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
       try await shot(Host { InstructionEditorView(file: instructionFiles[0], fixture: instructionText) }, style,
         named: "settings-instruction-edit-\(name)")
       try await shot(PairView(offer: .constant(nil)), style, named: "pair-\(name)")
+      try await shot(PairView(offer: .constant(nil), replacing: "MacBook Pro"), style, named: "pair-replacing-\(name)")
       try await shot(PairView(offer: .constant(nil), startTyping: true), style, named: "pair-code-\(name)")
     }
   }
