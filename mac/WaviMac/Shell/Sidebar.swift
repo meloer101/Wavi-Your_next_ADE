@@ -319,9 +319,11 @@ struct Sidebar: View {
     }
     switch section.kind {
     case .pinned:
-      SectionHeader(title: String(ui: "置顶"), count: nil, expanded: expanded, toggle: toggle)
-        .walkFrame("section:pinned")
-        .contextMenu { groupingMenu }
+      SectionHeader(
+        title: String(ui: "sidebar.pinned", defaultValue: "置顶"), count: nil, expanded: expanded, toggle: toggle
+      )
+      .walkFrame("section:pinned")
+      .contextMenu { groupingMenu }
     case .project(let group):
       SectionHeader(title: group.name, count: nil, expanded: expanded, toggle: toggle) {
         projectMenu(group)

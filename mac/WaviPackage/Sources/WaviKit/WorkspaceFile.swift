@@ -351,12 +351,10 @@ public struct WorkspaceFile: Hashable, Sendable {
   public static func isSafeAgentSessionId(_ value: String?) -> Bool { AgentLaunch.isSafeAgentSessionId(value) }
 
   /// Validates untrusted JSON into a workspace, dropping anything malformed or orphaned. Nil when `raw` is not a
-  /// version-2 workspace at all. `now` (epoch ms) fills in missing timestamps. Reading a file migrates each project's
-  /// main checkout to the front of its `worktrees` entries (`migrateMain`, PRD v1.378); saving the app's own current
-  /// order must pass false so a row the user dragged stays where it is.
-  public static func sanitize(_ raw: OrderedJSON?, now: Double, migrateMain: Bool = true) -> WorkspaceFile? {
+  /// version-2 workspace at all. `now` (epoch ms) fills in missing timestamps.
+  public static func sanitize(_ raw: OrderedJSON?, now: Double) -> WorkspaceFile? {
     guard let object = raw?.object, object["version"] == .number(Double(version)) else { return nil }
-    return sanitizeBody(object, now: now, migrateMain: migrateMain)
+    return sanitizeBody(object, now: now)
   }
 
   /// One-time migration of the pre-2a renderer storage: `tr.workspace.v1` (a workspace without timestamps or
@@ -374,7 +372,7 @@ public struct WorkspaceFile: Hashable, Sendable {
   }
 
   // One pass in the TS order: later fields read earlier ones.
-  static func sanitizeBody(_ value: JSONObject, now: Double, migrateMain: Bool = true) -> WorkspaceFile {
+  static func sanitizeBody(_ value: JSONObject, now: Double) -> WorkspaceFile {
     func list(_ v: OrderedJSON?) -> [JSONObject] { Array((v?.array ?? []).compactMap(\.object).prefix(500)) }
     func dedupe<T>(_ items: [T], _ id: (T) -> String) -> [T] {
       var seen = Set<String>()
@@ -404,7 +402,10 @@ public struct WorkspaceFile: Hashable, Sendable {
       }, \.id)
     // The array order is the sidebar's row order (PRD v1.378); an old file gets each project's main checkout moved to
     // the front of that project's entries once, as the sidebar always drew it.
-    let worktrees = migrateMain ? mainFirst(parsedWorktrees, projects: projects) : parsedWorktrees
+    // A file written after a row was dragged (`customRowOrder`) keeps its order; an older file gets each project's
+    // main checkout moved to the front of that project's entries once, as the sidebar always drew it (PRD v1.378).
+    let worktrees =
+      value["customRowOrder"] == nil ? mainFirst(parsedWorktrees, projects: projects) : parsedWorktrees
     let worktreeIds = Set(worktrees.map(\.id))
     let archivedWorktrees = Set(worktrees.filter { $0.archived != nil }.map(\.id))
 
@@ -573,6 +574,16 @@ public struct WorkspaceFile: Hashable, Sendable {
       windows: windows, dispatch: dispatch, leaderSessions: leaderSessions)
   }
 
+  /// Whether some project's main checkout is not first among that project's worktrees (PRD v1.378): written to the
+  /// file so a later load keeps the row order instead of migrating the main checkout to the front again.
+  public var customRowOrder: Bool {
+    projects.contains { project in
+      let slots = worktrees.indices.filter { worktrees[$0].projectId == project.id }
+      guard let first = slots.first else { return false }
+      return slots.dropFirst().contains { worktrees[$0].isMain }
+    }
+  }
+
   /// Each project's main checkout first among that project's worktrees, the rest keeping their order (PRD v1.378).
   private static func mainFirst(_ worktrees: [PersistedWorktree], projects: [Project]) -> [PersistedWorktree] {
     guard worktrees.contains(where: \.isMain) else { return worktrees }
@@ -641,6 +652,7 @@ public struct WorkspaceFile: Hashable, Sendable {
       ("expandedGroups", expandedGroups.isEmpty ? nil : .strings(expandedGroups)),
       ("pinnedWorktrees", pinnedWorktrees.isEmpty ? nil : .strings(pinnedWorktrees)),
       ("pinnedCollapsed", pinnedCollapsed ? .bool(true) : nil),
+      ("customRowOrder", customRowOrder ? .bool(true) : nil),
       ("worktreeTabs", worktreeTabs.isEmpty ? nil : worktreeTabs.json { .string($0) }),
       ("drafts", drafts.json { .string($0) }),
       ("recentProjects", recentProjects.isEmpty ? nil : .strings(recentProjects)),

@@ -433,7 +433,7 @@ final class WorkspaceStore {
       uis[project.id] = .string(ui.rawValue)
       json["newSessionUi"] = .object(uis)
     }
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now, migrateMain: false),
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now),
       next.sessions.contains(where: { $0.id == id })
     else { return nil }
     if make != nil { held.insert(id) }
@@ -465,7 +465,7 @@ final class WorkspaceStore {
     var tabs = json["worktreeTabs"]?.object ?? JSONObject()
     tabs[worktreeId] = .string(id)
     json["worktreeTabs"] = .object(tabs)
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now, migrateMain: false),
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now),
       next.sessions.contains(where: { $0.id == id })
     else { return nil }
     set(next)
@@ -537,7 +537,7 @@ final class WorkspaceStore {
     // A worktree whose last session closed disappears from the sidebar, so its pin goes with it (PRD v1.378).
     next.pinnedWorktrees.removeAll { id in !next.sessions.contains { $0.worktreeId == id } }
     // The sanitizer drops what pointed at them: tabs, panels, drafts, leaders, dispatch links.
-    guard let clean = WorkspaceFile.sanitize(next.json, now: now(), migrateMain: false) else { return }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
     for id in ids {
       requests[id] = nil
       held.remove(id)
@@ -557,7 +557,7 @@ final class WorkspaceStore {
     let sessions = Set(next.sessions.filter { gone.contains($0.worktreeId) }.map(\.id))
     next.sessions.removeAll { sessions.contains($0.id) }
     next.worktrees.removeAll { gone.contains($0.id) }
-    guard let clean = WorkspaceFile.sanitize(next.json, now: now(), migrateMain: false) else { return }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
     for id in sessions {
       requests[id] = nil
       held.remove(id)
@@ -587,14 +587,6 @@ final class WorkspaceStore {
     next.collapsedProjectIds = file.projects.map(\.id).filter(collapsed.contains)
     next.collapsedStatusGroups = WaviKit.SessionStatus.allCases.filter { collapsed.contains("status:" + $0.rawValue) }
     next.pinnedCollapsed = collapsed.contains(SidebarSection.pinnedId)
-    set(next)
-  }
-
-  /// Folds or unfolds the pinned group (PRD v1.378); the sidebar's grouping saves it with `noteSidebar`.
-  func setPinnedCollapsed(_ collapsed: Bool) {
-    guard !isPreview, file.pinnedCollapsed != collapsed else { return }
-    var next = file
-    next.pinnedCollapsed = collapsed
     set(next)
   }
 
@@ -642,7 +634,7 @@ final class WorkspaceStore {
     next.projects.removeAll { $0.id == id }
     next.worktrees.removeAll { worktrees.contains($0.id) }
     next.sessions.removeAll { sessions.contains($0.id) }
-    guard let clean = WorkspaceFile.sanitize(next.json, now: now(), migrateMain: false) else { return }
+    guard let clean = WorkspaceFile.sanitize(next.json, now: now()) else { return }
     for session in sessions {
       requests[session] = nil
       held.remove(session)
@@ -704,7 +696,7 @@ final class WorkspaceStore {
     if let active = file.sessions.first(where: { $0.id == file.activeSessionId }), hidden.contains(active.worktreeId) {
       json["activeSessionId"] = file.sessions.first { !hidden.contains($0.worktreeId) }.map { .string($0.id) } ?? .null
     }
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now(), migrateMain: false) else {
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now()) else {
       return file.activeSessionId
     }
     for session in file.sessions where marked.contains(session.worktreeId) {
@@ -774,7 +766,7 @@ final class WorkspaceStore {
           ("path", .string(path)), ("isMain", .bool(true)),
         ])
       ])
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now(), migrateMain: false),
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now()),
       next.projects.contains(where: { $0.id == id })
     else { return nil }
     set(next)
@@ -1023,7 +1015,7 @@ final class WorkspaceStore {
       ("lastActivityAt", .number(now)),
     ]
     json["sessions"] = .array((json["sessions"]?.array ?? []) + [Self.object(session + fields)])
-    guard let next = WorkspaceFile.sanitize(.object(json), now: now, migrateMain: false),
+    guard let next = WorkspaceFile.sanitize(.object(json), now: now),
       next.sessions.contains(where: { $0.id == id })
     else { return nil }
     held.insert(id)

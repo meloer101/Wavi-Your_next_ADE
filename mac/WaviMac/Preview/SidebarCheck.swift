@@ -267,6 +267,16 @@
             && unpinnedOrder == [mainWt, featWt],
           "appended \(appended), inserted \(inserted), pinned \(store.file.pinnedWorktrees), "
             + "order \(unpinnedOrder)")
+        // Dragging the main row below another keeps its order when the workspace is loaded from disk again.
+        store.moveWorktree(mainWt, to: 1)
+        let movedMain = store.file.worktrees.filter { $0.projectId == project }.map(\.id)
+        await store.flush()
+        let reloaded = await WorkspaceFileStore(path: savedPath).load()
+        let reloadedOrder = reloaded?.worktrees.filter { $0.projectId == project }.map(\.id) ?? []
+        check(
+          "dragging the main row below another keeps its order when the workspace loads from disk",
+          movedMain == [featWt, mainWt] && reloadedOrder == [featWt, mainWt],
+          "moved \(movedMain), reloaded \(reloadedOrder)")
         // The drop slots from row frames: into pinned, within the project, back out, and nowhere over nothing.
         let dragRows = [
           SidebarDragRowInfo(rowId: "p", worktreeId: mainWt, group: .pinned),

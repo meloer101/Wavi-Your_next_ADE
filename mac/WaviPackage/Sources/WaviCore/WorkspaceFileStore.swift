@@ -74,8 +74,8 @@ public actor WorkspaceFileStore {
 
   /// Validates `raw` (untrusted) and schedules a write; saves inside the window coalesce into one write of the latest.
   /// Payloads that are not a workspace are ignored.
-  public func save(_ raw: OrderedJSON, migrateMain: Bool = true) {
-    guard let file = WorkspaceFile.sanitize(raw, now: now(), migrateMain: migrateMain) else { return }
+  public func save(_ raw: OrderedJSON) {
+    guard let file = WorkspaceFile.sanitize(raw, now: now()) else { return }
     latest = file
     pending = file
     guard timer == nil else { return }
@@ -89,9 +89,8 @@ public actor WorkspaceFileStore {
     }
   }
 
-  /// A workspace built in Swift goes through the same sanitizer as one from anywhere else, keeping the row order the
-  /// app has now (a project's main checkout may have been dragged from the front, PRD v1.378).
-  public func save(_ file: WorkspaceFile) { save(file.json, migrateMain: false) }
+  /// A workspace built in Swift goes through the same sanitizer as one from anywhere else.
+  public func save(_ file: WorkspaceFile) { save(file.json) }
 
   /// Internal for tests: they fire a stale timer directly, since the timer task runs on this actor and the race
   /// cannot be timed from outside.

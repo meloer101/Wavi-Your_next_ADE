@@ -77,12 +77,39 @@ private func read(_ text: String) -> WorkspaceFile? {
   #expect(file.worktrees.filter { $0.projectId == "p1" }.map(\.id) == ["w1", "w2", "w5"])
 }
 
+@Test func customRowOrderRoundTrips() throws {
+  var file = try #require(read(base()))
+  let main = file.worktrees.removeFirst()
+  file.worktrees.append(main)
+  #expect(file.customRowOrder)
+  #expect(file.json.object?["customRowOrder"] == .bool(true))
+  let text = file.fileText
+  let again = try #require(read(text))
+  #expect(again.worktrees.map(\.id) == ["w2", "w3", "w1"])
+  #expect(again.fileText == text)
+}
+
+@Test func oldFileWithoutCustomRowOrderMigrates() throws {
+  let worktrees =
+    "[{\"id\":\"w2\",\"projectId\":\"p1\",\"branch\":\"feat\",\"path\":\"/one-feat\",\"isMain\":false},"
+    + "{\"id\":\"w1\",\"projectId\":\"p1\",\"branch\":\"main\",\"path\":\"/one\",\"isMain\":true},"
+    + "{\"id\":\"w3\",\"projectId\":\"p2\",\"branch\":\"main\",\"path\":\"/two\",\"isMain\":true}]"
+  let file = try #require(read(base(worktrees: worktrees)))
+  #expect(file.worktrees.filter { $0.projectId == "p1" }.map(\.id) == ["w1", "w2"])
+  #expect(!file.customRowOrder)
+  #expect(file.json.object?["customRowOrder"] == nil)
+  #expect(!file.fileText.contains("customRowOrder"))
+}
+
 @Test func oldFileReadsAsBefore() throws {
   let text = base()
   let file = try #require(read(text))
   #expect(file.worktrees.map(\.id) == ["w1", "w2", "w3"])
   #expect(file.pinnedWorktrees.isEmpty)
   #expect(!file.pinnedCollapsed)
+  #expect(!file.customRowOrder)
+  #expect(file.json.object?["customRowOrder"] == nil)
   #expect(!file.fileText.contains("pinnedWorktrees"))
   #expect(!file.fileText.contains("pinnedCollapsed"))
+  #expect(!file.fileText.contains("customRowOrder"))
 }
