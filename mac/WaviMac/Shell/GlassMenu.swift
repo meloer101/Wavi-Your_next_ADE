@@ -108,7 +108,8 @@ final class GlassMenu {
     panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     panel.isOpaque = false
     panel.backgroundColor = .clear
-    panel.hasShadow = true
+    // No window shadow: around glass AppKit draws it on the window's square frame; the glass is the menu's edge.
+    panel.hasShadow = false
     panel.isReleasedWhenClosed = false
     panel.hidesOnDeactivate = false
     panel.appearance = parent.effectiveAppearance

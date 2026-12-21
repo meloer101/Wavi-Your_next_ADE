@@ -53,6 +53,18 @@ if [ -n "$dangling" ]; then
   exit 1
 fi
 
+echo "== window shadows"
+# A borderless window with a clear background gets AppKit's shadow traced from its content's alpha; glass leaves none
+# to trace, so the shadow and its hairline go around the window's square frame (the menu bar task panel, 2026-12-21).
+# Glass panels leave `hasShadow` off and let the glass be the edge; one whose content is an opaque shape says so.
+shadows="$(grep -rnE 'hasShadow[[:space:]]*=[[:space:]]*true' --include='*.swift' WaviMac WaviPackage/Sources \
+  | grep -v '// shadow: ' || true)"
+if [ -n "$shadows" ]; then
+  echo "$shadows"
+  echo "window shadows: a borderless glass window keeps hasShadow = false; an opaque one ends the line with \`// shadow: <what opaque shape the shadow traces>\`"
+  exit 1
+fi
+
 echo "== libghostty-vt (WaviDaemon)"
 ./fetch-vendor.sh
 
