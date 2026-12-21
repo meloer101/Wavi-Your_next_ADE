@@ -1,6 +1,6 @@
-// The overview's 任务 page (PRD F9 「任务」 v1.249–v1.312, Figma 139P `2380:24794` / `2380:25141`): one endless canvas of
-// every project's notes, dotted, with the links from a card to its children; 「动态」 top right, 贴一张 · 适应窗口 at the
-// bottom, the zoom bottom right. Pan: drag empty space with Space held, the middle button, two fingers; zoom: ⌘ wheel or
+// The overview's 任务 · 画布 (PRD F9 「任务」 v1.249–v1.312, Figma 139P `2380:24794` / `2380:25141`): one endless canvas
+// of every project's notes, dotted, with the links from a card to its children; 「动态」 top right, 适应窗口 at the
+// bottom, the zoom bottom right. Since PRD v1.371 the canvas only shows cards: they are written in 列表 (TaskListPage). Pan: drag empty space with Space held, the middle button, two fingers; zoom: ⌘ wheel or
 // pinch. A drag on empty space draws a marquee; a card drags (the selection with it) after 3 pt. Behaviour as
 // src/renderer/tasks/TaskBoard.tsx; the keys are OverviewBoard's (it holds the keyboard) and the hidden buttons here.
 import AppKit
@@ -10,7 +10,7 @@ import WaviKit
 struct TaskCanvas: View {
   @Bindable var model: TaskBoardModel
   let cards: [TaskCardState]
-  /// The leaders the box and 派给主理人… offer.
+  /// The leaders 派给主理人… offers.
   let leaders: [CliAgent]
   /// The search field has the keyboard: ⌘A, ⌘Z are its own.
   let filterFocused: Bool
@@ -21,16 +21,13 @@ struct TaskCanvas: View {
   /// Starts a card's leader with the model and effort picked (nil: 默认).
   let dispatch: (TaskCard, CliAgent, LeaderOptions) -> Void
   let focusBoard: () -> Void
-  /// The agents that could lead a card but are not installed (the box's 没装).
-  var missing: [CliAgent] = []
-  /// An agent's models, for the box's model column.
+  /// An agent's models, for 派给主理人…'s remembered pick.
   var models: (CliAgent) async -> [GuiConfigValue] = { _ in [] }
   /// A card's model, branch and dispatcher for its detail.
   var detailInfo: (TaskCard) -> TaskDetailInfo = { _ in TaskDetailInfo() }
 
   @State private var probe = CanvasProbe.Box()
   @State private var wheel = MonitorBox()
-  @State private var hover = CGPoint.zero
   /// A drag on empty space: the last translation (pan) or the selection before it (marquee).
   @State private var panLast: CGSize?
   @State private var marqueeBase: Set<String>?
@@ -73,14 +70,6 @@ struct TaskCanvas: View {
           .allowsHitTesting(false)
       }
       panes
-      if let compose = model.compose {
-        TaskComposeBox(
-          model: model, state: compose, leaders: leaders, missing: missing, models: models,
-          onPasted: { card, agent, picked in
-            focusBoard()
-            if let agent { dispatch(card, agent, picked) }
-          })
-      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .clipped()
@@ -90,9 +79,6 @@ struct TaskCanvas: View {
       $0.size
     } action: {
       model.size = $0
-    }
-    .onContinuousHover(coordinateSpace: .named(Self.space)) { phase in
-      if case .active(let point) = phase { hover = point }
     }
     .background { shortcuts }
     .onAppear { watchWheel(true) }
@@ -156,8 +142,6 @@ struct TaskCanvas: View {
       focusBoard()
     }
     .contextMenu {
-      Button("在这里贴一张") { model.composeHere(hover) }
-        .keyboardShortcut("n", modifiers: [])
       Button("全选") { model.selectAll() }
         .keyboardShortcut("a", modifiers: .command)
       Divider()
@@ -313,9 +297,6 @@ struct TaskCanvas: View {
         model.detailEditsTitle = true
         model.detail = id
       }
-      if model.canAddChild(id) {
-        Button("加子任务") { model.addChild(id) }
-      }
       Divider()
       if card.task.pos != nil {
         Button("恢复自动排") { Task { await model.resetPlaces([id]) } }
@@ -375,7 +356,7 @@ struct TaskCanvas: View {
   // MARK: - Keys the window would take first (⌘Z ⌘A ⌘E ⌥D)
 
   private var shortcuts: some View {
-    let off = filterFocused || model.compose != nil || model.detail != nil
+    let off = filterFocused || model.detail != nil
     return Group {
       Button("") { Task { await model.undo() } }.keyboardShortcut("z", modifiers: .command)
       Button("") { model.selectAll() }.keyboardShortcut("a", modifiers: .command)
@@ -429,7 +410,7 @@ struct TaskCanvas: View {
 
 extension TaskBoardModel {
   /// A box or popover over the canvas keeps the wheel and the keys.
-  var blocksCanvas: Bool { compose != nil || detail != nil || redispatch != nil }
+  var blocksCanvas: Bool { detail != nil || redispatch != nil }
 }
 
 /// A view behind the canvas that says where a window event falls on it (top-left origin), or nil off it.
@@ -535,22 +516,12 @@ struct TaskActivityPane: View {
   }
 }
 
-/// 贴一张 N · 适应窗口 ⇧1 (Panes.tsx Toolbar).
+/// 适应窗口 ⇧1 (Panes.tsx Toolbar, without 贴一张 since PRD v1.371).
 private struct TaskToolbar: View {
   let model: TaskBoardModel
 
   var body: some View {
     HStack(spacing: 4) {
-      Button {
-        model.startCompose()
-      } label: {
-        HStack(spacing: 6) {
-          Image(systemName: "plus")
-          Text("贴一张")
-          Text(verbatim: "N").font(.system(size: 12)).foregroundStyle(.tertiary)
-        }
-      }
-      Divider().frame(height: 16)
       Button {
         model.fit()
       } label: {

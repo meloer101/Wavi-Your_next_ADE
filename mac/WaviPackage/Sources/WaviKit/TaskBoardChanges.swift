@@ -29,6 +29,8 @@ extension TasksFileData {
     card.followsSession = draft.followsSession
     card.pos = draft.pos
     card.attachments = attachments
+    card.kind = draft.kind
+    card.priority = draft.priority
     return (TasksFileData(nextSeq: nextSeq + 1, tasks: tasks + [card]), card)
   }
 
@@ -69,6 +71,8 @@ extension TasksFileData {
       next.pos = pos
     case nil: break
     }
+    if let kind = patch.kind { next.kind = kind.value }
+    if let priority = patch.priority { next.priority = priority.value }
     // `patch.parentId !== old.parentId`: a clear counts as a change even for a root (null is never undefined).
     let moves: Bool
     switch patch.parentId {

@@ -51,6 +51,14 @@ struct TaskComposeState: Equatable {
   var pos: TaskPos?
 }
 
+/// 任务 · 列表's new-task row (Figma 167B): what is typed and picked, kept while the app runs.
+struct TaskNewDraft: Equatable {
+  var text = ""
+  var project = ""
+  var kind = TaskKind.feature
+  var priority: TaskPriority?
+}
+
 @MainActor
 @Observable
 final class TaskBoardModel {
@@ -72,6 +80,7 @@ final class TaskBoardModel {
   /// Cards held by a drag in progress, in note coordinates (`PosOverrides`).
   var overrides: [String: TaskPos] = [:]
   var compose: TaskComposeState?
+  var newTask = TaskNewDraft()
   /// The card whose detail is open, and whether its title opens in editing (编辑 ⌘E).
   var detail: String?
   var detailEditsTitle = false

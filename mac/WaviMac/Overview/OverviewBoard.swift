@@ -3,8 +3,9 @@
 // in the Electron overview (src/renderer/overview/Overview.tsx): ↑ / ↓ move between the cards, a click or Space opens
 // the session over the board (SessionOverlay), ⏎ or a double-click enters it, ⌘ / ⇧ click pick cards for the batch
 // bar, / goes to the filter, ⏎ there enters the card it leaves selected, Esc closes the overlay, then the batch, then
-// goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskCanvas (its keys are
-// taken here, since the board holds the keyboard: N, ⇧1, ⌫, ⇥, ⏎, Esc, Space held to pan).
+// goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskListPage or TaskCanvas
+// (列表 | 画布 in the toolbar; their keys are taken here, since the board holds the keyboard: ⇧1, ⌫, ⏎, Esc, Space held
+// to pan).
 import AppKit
 import SwiftUI
 import WaviKit
@@ -105,13 +106,13 @@ struct OverviewBoard: View {
     .focusable()
     .focusEffectDisabled()
     .focused($boardFocused)
-    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "n", "!", .tab]) { press in
+    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "!"]) { press in
       handle(press, order: order)
     }
     // ⌫ comes as the delete command, not as a key press.
     .onDeleteCommand {
       let tasks = model.tasks
-      guard model.page == .tasks, tasks.compose == nil, !tasks.selected.isEmpty else { return }
+      guard model.page == .tasks, !Self.typing, !tasks.selected.isEmpty else { return }
       let ids = Array(tasks.selected)
       Task { await tasks.remove(ids) }
     }
@@ -130,6 +131,13 @@ struct OverviewBoard: View {
           .sharedBackgroundVisibility(.hidden)
       }
       ToolbarSpacer(.flexible)
+      // 任务's 列表 | 画布 beside the filter (Figma 167B).
+      if model.page == .tasks {
+        ToolbarItem(placement: .primaryAction) {
+          OverviewSegments(selection: $model.taskMode, items: TaskBoardMode.allCases, title: \.title)
+        }
+        .sharedBackgroundVisibility(.hidden)
+      }
     }
     .searchable(text: $model.filter, placement: .toolbar, prompt: Text(model.page.filterPrompt))
     .searchFocused($filterFocused)
@@ -244,32 +252,27 @@ struct OverviewBoard: View {
     return .handled
   }
 
-  /// The 任务 board's keys (TaskBoard.tsx onKey): N 贴一张, ⇧1 适应窗口, ⇥ 加子任务, ⏎ 打开, Esc drops the
-  /// selection, then leaves the board; Space held pans. While the new-card box is open its field has the keys (the
-  /// board sees them first and lets them through).
+  /// The 任务 page's keys (TaskBoard.tsx onKey, without N and ⇥ since PRD v1.371: cards are written in 列表):
+  /// ⇧1 适应窗口 and Space held to pan on the canvas, ⏎ 打开, Esc drops the selection, then leaves the board. While the
+  /// list's new-task field has the keyboard the keys are its own (the board sees them first and lets them through).
   private func handleTasks(_ press: KeyPress) -> KeyPress.Result {
     let tasks = model.tasks
-    guard tasks.compose == nil else { return .ignored }
+    guard !Self.typing else { return .ignored }
     let only = tasks.selected.count == 1 ? tasks.selected.first : nil
+    let canvas = model.taskMode == .canvas
     switch press.key {
     case .escape:
       if model.overlay != nil {
         model.overlay = nil
-      } else if tasks.compose != nil {
-        tasks.compose = nil
       } else if !tasks.selected.isEmpty {
         tasks.selected = []
       } else {
         selection = .session(selectedTab)
       }
     case "/": focusFilter()
-    case "n":
-      guard !press.modifiers.contains(.shift) else { return .ignored }
-      tasks.startCompose()
-    case "!": tasks.fit()
-    case .tab:
-      guard let only, tasks.canAddChild(only) else { return .ignored }
-      tasks.addChild(only)
+    case "!":
+      guard canvas else { return .ignored }
+      tasks.fit()
     case .return:
       if let id = model.overlay {
         enter(id)
@@ -279,12 +282,16 @@ struct OverviewBoard: View {
         return .ignored
       }
     case .space:
+      guard canvas else { return .ignored }
       tasks.spacePans = true
     default:
       return .ignored
     }
     return .handled
   }
+
+  /// A text view in the board's window has the keyboard (the list's new-task field, a card's detail).
+  private static var typing: Bool { NSApp.keyWindow?.firstResponder is NSTextView }
 
   /// `.searchFocused` alone did not reach the toolbar's search field (OverviewCheck, macOS 26): the field is made the
   /// window's first responder, which also works while the window is not in front; a field folded into its toolbar
@@ -441,23 +448,27 @@ struct OverviewBoard: View {
     }
     let projects: [(id: String, name: String)] =
       store.isPreview ? store.shell.groups.map { ($0.id, $0.name) } : store.file.projects.map { ($0.id, $0.name) }
-    return TaskCanvas(
-      model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
-      enterSession: enter, stopSession: stop,
-      dispatch: { card, agent, picked in
-        let store = store
-        Task { await tasks.dispatchLeader(card, agent: agent, options: picked, store: store) }
-      },
-      focusBoard: { boardFocused = true },
-      missing: store.isPreview
-        ? [.gemini, .qwen, .kimi] : LeaderPicks.agents(installed: Set(store.agents.agents)).missing,
-      models: { [guis, preview = store.isPreview] agent in
-        if preview { return TaskBoardPreview.models(agent) }
-        guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
-        return catalog.models
-      },
-      detailInfo: detailInfo
-    )
+    let dispatch: (TaskCard, CliAgent, LeaderOptions) -> Void = { [store] card, agent, picked in
+      Task { await tasks.dispatchLeader(card, agent: agent, options: picked, store: store) }
+    }
+    let models = { [guis, preview = store.isPreview] (agent: CliAgent) async -> [GuiConfigValue] in
+      if preview { return TaskBoardPreview.models(agent) }
+      guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
+      return catalog.models
+    }
+    return Group {
+      switch model.taskMode {
+      case .list:
+        TaskListPage(
+          model: tasks, cards: cards, leaders: leaders, open: openCard, enterSession: enter, stopSession: stop,
+          dispatch: dispatch, focusBoard: { boardFocused = true }, models: models, detailInfo: detailInfo)
+      case .canvas:
+        TaskCanvas(
+          model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
+          enterSession: enter, stopSession: stop, dispatch: dispatch, focusBoard: { boardFocused = true },
+          models: models, detailInfo: detailInfo)
+      }
+    }
     .task { await tasks.open(userData: AppProfile.dir) }
     .onChange(of: signature, initial: true) {
       tasks.noteActivity(cards)
@@ -529,42 +540,51 @@ struct OverviewBoard: View {
   }
 }
 
-/// 进度 · GitHub · 任务 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③):
-/// segments 28 high with 6 either side of the title; the selected one on a fill darker than the capsule in both
-/// appearances (the session tab's #E6E6E6 / #141414: a system fill is lighter than the glass in dark); a 20-high
-/// hairline only between two unselected neighbours.
+/// 进度 · GitHub · 任务 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③).
 private struct OverviewPagePicker: View {
   @Binding var page: OverviewPage
 
-  static let selectedFill = Color(
-    nsColor: .dynamic(
-      light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
-      dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)))
+  var body: some View {
+    OverviewSegments(selection: $page, items: OverviewPage.allCases, title: \.title)
+  }
+}
+
+private let segmentSelectedFill = Color(
+  nsColor: .dynamic(
+    light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
+    dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)))
+
+/// Segments in their own glass capsule (138G2; 任务's 列表 | 画布, 167B): 28 high with 6 either side of the title; the
+/// selected one on a fill darker than the capsule in both appearances (the session tab's #E6E6E6 / #141414: a system
+/// fill is lighter than the glass in dark); a 20-high hairline only between two unselected neighbours.
+private struct OverviewSegments<Item: Hashable>: View {
+  @Binding var selection: Item
+  let items: [Item]
+  let title: (Item) -> LocalizedStringKey
 
   var body: some View {
-    let pages = OverviewPage.allCases
     HStack(spacing: 0) {
-      ForEach(Array(pages.enumerated()), id: \.element) { index, item in
+      ForEach(Array(items.enumerated()), id: \.element) { index, item in
         if index > 0 {
           Rectangle()
             .fill(.primary.opacity(0.16))
             .frame(width: 1, height: 20)
-            .opacity(page != item && page != pages[index - 1] ? 1 : 0)
+            .opacity(selection != item && selection != items[index - 1] ? 1 : 0)
         }
         Button {
-          page = item
+          selection = item
         } label: {
-          Text(item.title)
+          Text(title(item))
             .font(.system(size: 13))
             .padding(.horizontal, 6)
             .frame(height: 28)
             .background {
-              if page == item { Capsule().fill(Self.selectedFill) }
+              if selection == item { Capsule().fill(segmentSelectedFill) }
             }
             .contentShape(.capsule)
         }
         .buttonStyle(.stateChip)
-        .accessibilityAddTraits(page == item ? [.isSelected] : [])
+        .accessibilityAddTraits(selection == item ? [.isSelected] : [])
       }
     }
     .padding(4)

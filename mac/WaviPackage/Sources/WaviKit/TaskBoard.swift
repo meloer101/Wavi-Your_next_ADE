@@ -14,6 +14,25 @@ public enum TaskManual: String, CaseIterable, Hashable, Sendable {
   case todo, done, canceled
 }
 
+/// What a card is (PRD v1.371, the task list's type glyph): absent in the file is `feature`.
+public enum TaskKind: String, CaseIterable, Hashable, Sendable {
+  case bug, feature
+}
+
+/// How soon a card should be done (PRD v1.371): 1 urgent … 4 low, as Linear numbers them; absent in the file (0) is none.
+/// The task list takes the todo cards in this order, none last.
+public enum TaskPriority: Int, CaseIterable, Hashable, Sendable, Comparable {
+  case urgent = 1, high, medium, low
+
+  /// A whole number 1…4, else nil (none, or a value the file should not hold).
+  public static func parse(_ raw: OrderedJSON?) -> TaskPriority? {
+    guard let n = raw?.number, JSCheck.isInteger(n), n >= 1, n <= 4 else { return nil }
+    return TaskPriority(rawValue: Int(n))
+  }
+
+  public static func < (a: TaskPriority, b: TaskPriority) -> Bool { a.rawValue < b.rawValue }
+}
+
 /// A card's place the user gave it (PRD F9 v1.250), in `note` (100 %) coordinates: a root's canvas position, a child's
 /// offset from its parent's top-left.
 public struct TaskPos: Hashable, Sendable {
@@ -61,7 +80,7 @@ public struct TaskCard: Hashable, Sendable {
   /// goes last), and `JSON.stringify` writes them in that order; the card tracks it so tasks.json comes out byte for
   /// byte as the TS app writes it.
   enum OptionalField: String, Sendable {
-    case parentId, sessionId, followsSession, note, attachments, pos
+    case parentId, sessionId, followsSession, note, attachments, pos, kind, priority
   }
 
   /// The order the optional fields were set in. Not part of a card's value: two cards with the same fields are equal.
@@ -106,17 +125,23 @@ public struct TaskCard: Hashable, Sendable {
   public var followsSession: Bool {
     didSet { order.track(.followsSession, from: oldValue, to: followsSession) }
   }
+  /// Bug or feature (v1.371); nil is a feature.
+  public var kind: TaskKind? { didSet { order.track(.kind, from: oldValue != nil, to: kind != nil) } }
+  /// Urgent … low (v1.371); nil is none.
+  public var priority: TaskPriority? {
+    didSet { order.track(.priority, from: oldValue != nil, to: priority != nil) }
+  }
   public var createdAt: Double
   public var updatedAt: Double
   var order: FieldOrder
 
   /// The optional fields given here count as set in the file's order (parentId, sessionId, followsSession, note,
-  /// attachments, pos); set them afterwards to give another order.
+  /// attachments, pos, kind, priority); set them afterwards to give another order.
   public init(
     id: String, seq: Double, projectId: String, parentId: String? = nil, title: String, body: String = "",
     createdBy: String = "user", sessionId: String? = nil, manual: TaskManual = .todo, note: String? = nil,
-    attachments: [String]? = nil, pos: TaskPos? = nil, followsSession: Bool = false, createdAt: Double,
-    updatedAt: Double
+    attachments: [String]? = nil, pos: TaskPos? = nil, followsSession: Bool = false, kind: TaskKind? = nil,
+    priority: TaskPriority? = nil, createdAt: Double, updatedAt: Double
   ) {
     self.id = id
     self.seq = seq
@@ -131,11 +156,14 @@ public struct TaskCard: Hashable, Sendable {
     self.attachments = attachments
     self.pos = pos
     self.followsSession = followsSession
+    self.kind = kind
+    self.priority = priority
     self.createdAt = createdAt
     self.updatedAt = updatedAt
     let present: [(Bool, OptionalField)] = [
       (parentId != nil, .parentId), (sessionId != nil, .sessionId), (followsSession, .followsSession),
-      (note != nil, .note), (attachments != nil, .attachments), (pos != nil, .pos),
+      (note != nil, .note), (attachments != nil, .attachments), (pos != nil, .pos), (kind != nil, .kind),
+      (priority != nil, .priority),
     ]
     order = FieldOrder(fields: present.filter(\.0).map(\.1))
   }
@@ -155,6 +183,8 @@ public struct TaskCard: Hashable, Sendable {
       case .note: object["note"] = note.map(OrderedJSON.string)
       case .attachments: object["attachments"] = attachments.map(OrderedJSON.strings)
       case .pos: object["pos"] = pos?.json
+      case .kind: object["kind"] = kind.map { .string($0.rawValue) }
+      case .priority: object["priority"] = priority.map { .number(Double($0.rawValue)) }
       }
     }
     return .object(object)
@@ -180,6 +210,9 @@ public struct TaskCard: Hashable, Sendable {
       .prefix(TaskLimits.attachments)
     if !attachments.isEmpty { task.attachments = Array(attachments) }
     if let pos = TaskPos.parse(r["pos"]) { task.pos = pos }
+    // Unknown or out-of-range values read as absent.
+    if let kind = r["kind"]?.string.flatMap(TaskKind.init(rawValue:)) { task.kind = kind }
+    if let priority = TaskPriority.parse(r["priority"]) { task.priority = priority }
     return task
   }
 }
@@ -199,10 +232,13 @@ public struct TaskDraft: Hashable, Sendable {
   public var attachments: [String]?
   /// Where it is pasted (在这里贴一张, v1.252), as `TaskCard.pos`; without it the tree places it.
   public var pos: TaskPos?
+  public var kind: TaskKind?
+  public var priority: TaskPriority?
 
   public init(
     projectId: String, title: String, parentId: String? = nil, body: String? = nil, createdBy: String? = nil,
-    sessionId: String? = nil, followsSession: Bool = false, attachments: [String]? = nil, pos: TaskPos? = nil
+    sessionId: String? = nil, followsSession: Bool = false, attachments: [String]? = nil, pos: TaskPos? = nil,
+    kind: TaskKind? = nil, priority: TaskPriority? = nil
   ) {
     self.projectId = projectId
     self.parentId = parentId
@@ -213,6 +249,8 @@ public struct TaskDraft: Hashable, Sendable {
     self.followsSession = followsSession
     self.attachments = attachments
     self.pos = pos
+    self.kind = kind
+    self.priority = priority
   }
 }
 
@@ -237,10 +275,15 @@ public struct TaskPatch: Hashable, Sendable {
   public var parentId: Change<String>?
   /// `.clear` puts the card back where the tree would place it.
   public var pos: Change<TaskPos>?
+  /// `.clear` makes it a feature again, without the field.
+  public var kind: Change<TaskKind>?
+  /// `.clear` is no priority.
+  public var priority: Change<TaskPriority>?
 
   public init(
     title: String? = nil, body: String? = nil, note: Change<String>? = nil, manual: TaskManual? = nil,
-    sessionId: Change<String>? = nil, parentId: Change<String>? = nil, pos: Change<TaskPos>? = nil
+    sessionId: Change<String>? = nil, parentId: Change<String>? = nil, pos: Change<TaskPos>? = nil,
+    kind: Change<TaskKind>? = nil, priority: Change<TaskPriority>? = nil
   ) {
     self.title = title
     self.body = body
@@ -249,6 +292,8 @@ public struct TaskPatch: Hashable, Sendable {
     self.sessionId = sessionId
     self.parentId = parentId
     self.pos = pos
+    self.kind = kind
+    self.priority = priority
   }
 }
 

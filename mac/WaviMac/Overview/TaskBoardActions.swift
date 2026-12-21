@@ -55,13 +55,6 @@ extension TaskBoardModel {
 
   func pan(_ dx: CGFloat, _ dy: CGFloat) { view = TaskLayout.panBy(view, dx, dy) }
 
-  /// The world point under a canvas point, in note coordinates (chip coordinates scale to note ones).
-  func notePoint(_ local: CGPoint) -> TaskPos {
-    let s = TaskLayout.scale(view.zoom)
-    let ratio = ratio
-    return TaskPos(x: (local.x - view.x) / s / ratio, y: (local.y - view.y) / s / ratio)
-  }
-
   /// Chip pitch over note pitch while chips are drawn.
   private var ratio: Double {
     TaskLayout.mode(view.zoom) == .chip ? TaskLayoutDims.of(.chip).pitch / TaskLayoutDims.of(.note).pitch : 1
@@ -137,33 +130,6 @@ extension TaskBoardModel {
   /// 派给主理人…: a root card that waits, with no leader on its way.
   func canRedispatch(_ card: TaskCardState) -> Bool {
     card.task.parentId == nil && card.session == nil && card.state == .idle && !dispatching.contains(card.id)
-  }
-
-  func canAddChild(_ id: String) -> Bool {
-    (TaskCards.depth(tasks, of: id) ?? TaskLimits.maxDepth) < TaskLimits.maxDepth
-  }
-
-  /// The new-card box: at a canvas point, else at the canvas's middle (N, 贴一张).
-  func startCompose(at point: CGPoint? = nil, parentId: String? = nil, pos: TaskPos? = nil) {
-    guard !projects.isEmpty || parentId != nil else { return }
-    detail = nil
-    compose = TaskComposeState(
-      at: point ?? CGPoint(x: size.width / 2, y: size.height / 2), parentId: parentId, pos: pos)
-  }
-
-  /// 在这里贴一张: the box at the click, the card pasted there.
-  func composeHere(_ local: CGPoint) {
-    let pos = notePoint(local)
-    let limit = TaskPos.limit
-    startCompose(at: local, pos: abs(pos.x) < limit && abs(pos.y) < limit ? pos : nil)
-  }
-
-  /// 加子任务 (⇥): the box under the card.
-  func addChild(_ id: String) {
-    guard canAddChild(id), let placed = layout(TaskLayout.mode(view.zoom)).cards.first(where: { $0.id == id })
-    else { return }
-    let rect = screenRect(placed)
-    startCompose(at: CGPoint(x: rect.midX, y: rect.maxY + 90), parentId: id)
   }
 
   /// 取消任务 / 恢复任务.

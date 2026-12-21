@@ -37,11 +37,13 @@ public enum TaskPayload {
       guard let parsed = TaskPos.parse(raw) else { return nil }
       pos = parsed
     }
+    guard let kind = optionalKind(v["kind"]), let priority = optionalPriority(v["priority"]) else { return nil }
     return TaskDraft(
       projectId: projectId, title: title, parentId: v["parentId"]?.string, body: v["body"]?.string,
       createdBy: v["createdBy"]?.string, sessionId: v["sessionId"]?.string,
       followsSession: JSCheck.isTrue(v["followsSession"]),
-      attachments: attachmentList(v["attachments"]).flatMap { $0.isEmpty ? nil : $0 }, pos: pos)
+      attachments: attachmentList(v["attachments"]).flatMap { $0.isEmpty ? nil : $0 }, pos: pos, kind: kind,
+      priority: priority)
   }
 
   /// `parseTaskPatch`. Empty strings are left to the store (`TasksFileData.updating`).
@@ -76,7 +78,30 @@ public enum TaskPayload {
       guard let change = clearable(pos, { TaskPos.parse($0) }) else { return nil }
       patch.pos = change
     }
+    if let kind = v["kind"] {
+      guard let change = clearable(kind, { $0.string.flatMap(TaskKind.init(rawValue:)) }) else { return nil }
+      patch.kind = change
+    }
+    if let priority = v["priority"] {
+      // 0 is none, as `null` is.
+      guard let change = priority.number == 0 ? .clear : clearable(priority, { TaskPriority.parse($0) }) else {
+        return nil
+      }
+      patch.priority = change
+    }
     return patch
+  }
+
+  /// A draft's or a card's `kind`: absent is nil inside; a value that is not one refuses the payload (outer nil).
+  private static func optionalKind(_ value: OrderedJSON?) -> TaskKind?? {
+    guard let value else { return .some(nil) }
+    return value.string.flatMap(TaskKind.init(rawValue:)).map { .some($0) }
+  }
+
+  /// A draft's or a card's `priority`: absent or 0 is nil inside; anything else but 1…4 refuses the payload.
+  private static func optionalPriority(_ value: OrderedJSON?) -> TaskPriority?? {
+    guard let value, value.number != 0 else { return .some(nil) }
+    return TaskPriority.parse(value).map { .some($0) }
   }
 
   /// `null` clears, anything else must be what `parse` takes.
@@ -129,10 +154,12 @@ public enum TaskPayload {
       guard let parsed = TaskPos.parse(raw) else { return nil }
       pos = parsed
     }
+    guard let kind = optionalKind(v["kind"]), let priority = optionalPriority(v["priority"]) else { return nil }
     return TaskCard(
       id: id, seq: seq, projectId: projectId, parentId: v["parentId"]?.string, title: title, body: body,
       createdBy: createdBy, sessionId: v["sessionId"]?.string, manual: manual, note: v["note"]?.string,
       attachments: attachmentList(v["attachments"]).flatMap { $0.isEmpty ? nil : $0 }, pos: pos,
-      followsSession: JSCheck.isTrue(v["followsSession"]), createdAt: createdAt, updatedAt: updatedAt)
+      followsSession: JSCheck.isTrue(v["followsSession"]), kind: kind, priority: priority, createdAt: createdAt,
+      updatedAt: updatedAt)
   }
 }

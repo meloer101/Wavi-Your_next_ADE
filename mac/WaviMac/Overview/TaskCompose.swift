@@ -402,6 +402,8 @@ struct TaskComposeField: NSViewRepresentable {
   let cancel: () -> Void
   /// Files pasted or dropped into the text (the composer's paste: Finder files, a picture as data).
   var attach: ([AttachmentState]) -> Void = { _ in }
+  /// The text view's identifier, for the checks.
+  var identifier = "taskBoard.compose"
 
   func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
@@ -412,7 +414,7 @@ struct TaskComposeField: NSViewRepresentable {
     scroll.autohidesScrollers = true
     scroll.borderType = .noBorder
     let view = ComposerTextView()
-    view.identifier = NSUserInterfaceItemIdentifier("taskBoard.compose")
+    view.identifier = NSUserInterfaceItemIdentifier(identifier)
     view.delegate = context.coordinator
     view.isRichText = false
     view.importsGraphics = false
