@@ -30,6 +30,11 @@
         TaskListCheck.run(store, defaults, out: path)
         return
       }
+      // 笔记 (PRD v1.371 ③) on the same profile.
+      if let path = defaults.string(forKey: "WaviNotebookCheck") {
+        NotebookCheck.run(store, defaults, out: path)
+        return
+      }
       guard let path = defaults.string(forKey: "WaviTaskBoardCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in

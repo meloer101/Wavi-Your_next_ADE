@@ -286,6 +286,7 @@ struct TaskComposeField: NSViewRepresentable {
     guard let view = scroll.documentView as? ComposerTextView else { return }
     context.coordinator.text = $text
     view.actions = actions
+    view.placeholder = placeholder
     if view.string != text, !view.hasMarkedText() { view.string = text }
   }
 

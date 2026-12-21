@@ -19678,6 +19678,294 @@
           }
         }
       }
+    },
+    "笔记" : {
+      "comment" : "overview tab / menu bar panel: the notebook (pages of plain markdown per project)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记"
+          }
+        }
+      }
+    },
+    "过滤 笔记" : {
+      "comment" : "overview 笔记 tab: filter field placeholder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 笔记"
+          }
+        }
+      }
+    },
+    "新建一页" : {
+      "comment" : "notebook: make a new page (page list, menu bar panel's page picker)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建一页"
+          }
+        }
+      }
+    },
+    "转成任务" : {
+      "comment" : "notebook: floating button over a text selection; makes it a 待办 task",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转成任务"
+          }
+        }
+      }
+    },
+    "无标题" : {
+      "comment" : "notebook: a page whose first line is empty",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无标题"
+          }
+        }
+      }
+    },
+    "已删除「%@」" : {
+      "comment" : "notebook: undo bar after deleting a page; page title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除「%@」"
+          }
+        }
+      }
+    },
+    "没能保存这一页" : {
+      "comment" : "notebook: the page could not be saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save this page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能保存这一页"
+          }
+        }
+      }
+    },
+    "没能新建这一页" : {
+      "comment" : "notebook: a new page could not be made",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not make a new page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能新建这一页"
+          }
+        }
+      }
+    },
+    "没能删除这一页" : {
+      "comment" : "notebook: the page could not be deleted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete this page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能删除这一页"
+          }
+        }
+      }
+    },
+    "没能记到这一页" : {
+      "comment" : "menu bar panel / notebook: the text could not be added to the page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not add to this page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能记到这一页"
+          }
+        }
+      }
+    },
+    "没能转成任务" : {
+      "comment" : "notebook: the selection could not become a task",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not make a task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能转成任务"
+          }
+        }
+      }
+    },
+    "已转成任务 #%lld" : {
+      "comment" : "notebook: after 转成任务; the new card's number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made task #%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已转成任务 #%lld"
+          }
+        }
+      }
+    },
+    "%@编辑" : {
+      "comment" : "notebook: when the open page was last edited; an age such as 刚刚 / 3 分钟前 / 昨天 / 12月16日",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edited %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@编辑"
+          }
+        }
+      }
+    },
+    "新笔记" : {
+      "comment" : "menu bar panel: text field placeholder with 笔记 picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New note"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新笔记"
+          }
+        }
+      }
+    },
+    "先添加一个项目，再记笔记" : {
+      "comment" : "menu bar panel: no project to put the note in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a project first, then write notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先添加一个项目，再记笔记"
+          }
+        }
+      }
+    },
+    "页" : {
+      "comment" : "menu bar panel: accessibility label of the page picker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

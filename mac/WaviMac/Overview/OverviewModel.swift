@@ -79,11 +79,12 @@ final class OverviewModel {
   /// 发送消息… for the picked cards.
   let batch = OverviewBatchSend()
   let tasks = TaskBoardModel.shared
+  let notes = NotebookModel.shared
   let github = GitHubBoardModel(preview: AppProfile.preview)
 
   init() {
     #if DEBUG
-      // `-WaviOverviewPage tasks|github` and `-WaviOverlaySession <id>`: the page and the overlay a launch shows.
+      // `-WaviOverviewPage tasks|github|notes` and `-WaviOverlaySession <id>`: the page and the overlay a launch shows.
       let defaults = UserDefaults.standard
       if let page = defaults.string(forKey: "WaviOverviewPage").flatMap(OverviewPage.init(rawValue:)) {
         self.page = page

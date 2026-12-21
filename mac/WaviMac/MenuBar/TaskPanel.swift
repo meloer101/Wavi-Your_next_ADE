@@ -4,12 +4,27 @@
 // below, the picked project's cards whose session runs or needs you, then its 待办 in the order they are taken, each
 // with 交给 agent… under the pointer. The picker takes the place of row 2 (agent · 模型 · 推理强度, then 「交给 agent」
 // and 「取消」); ⏎ there confirms and Esc puts row 2 back. A click on a row opens Wavi's window on that card. Fill
-// blocks only, no strokes and no lines between rows; every control 24 high. 笔记 (the segment, the page pill and its
-// section) is phase P4.
+// blocks only, no strokes and no lines between rows; every control 24 high. Row 1 starts with where the text goes,
+// 任务 | 笔记 (PRD v1.371 ③, 167D 「Panel · 笔记」 `2727:60731`): with 笔记 the options are 项目 · 页 (a page of the
+// project or 新建一页), the only button is 保存, and ⏎ (⌘⏎ too) puts the text at the end of that page and starts
+// nothing. Under the tasks, 「笔记」 lists the project's latest pages; a click opens Wavi's 笔记 on that page.
 import AppKit
 import SwiftUI
 import WaviCore
 import WaviKit
+
+/// Where the panel's text goes (167D's first segment).
+enum PanelDestination: Hashable, CaseIterable {
+  case task
+  case note
+
+  var title: LocalizedStringKey {
+    switch self {
+    case .task: "任务"
+    case .note: "笔记"
+    }
+  }
+}
 
 @MainActor
 @Observable
@@ -17,8 +32,15 @@ final class TaskPanelState {
   let store: WorkspaceStore
   let guis: GuiSessions
   let tasks = TaskBoardModel.shared
+  let notes = NotebookModel.shared
   /// What is typed and picked; kept while the app runs.
   var draft = TaskNewDraft()
+  /// 任务 or 笔记; kept while the app runs.
+  var destination = PanelDestination.task {
+    didSet { if destination == .note { handing = nil } }
+  }
+  /// The page 笔记 adds to (nil: 新建一页 — the first ⏎ makes it, the next ones add to it).
+  var notePage: String?
   /// The card the picker hands on (the one just saved by ⌘⏎, or a row's), nil: row 2 shows 交给 agent… and 保存.
   var handing: String?
   let pick = TaskAgentPick()
@@ -54,20 +76,37 @@ final class TaskPanelState {
     return TaskList.panel(board, project: draft.project)
   }
 
-  /// The project defaults to the last one a task went to.
+  /// The project defaults to the last one a task went to; the page to the project's latest.
   func opened() {
     let ids = projects.map(\.id)
     if !ids.contains(draft.project) { draft.project = TaskNewDraft.rememberedProject(ids) }
+    notes.open(userData: AppProfile.dir)
+    if notes.page(notePage)?.projectId != draft.project { notePage = notes.pages(of: draft.project).first?.id }
     problem = nil
   }
+
+  /// The 项目 pill: 笔记's page follows it, to that project's latest page.
+  func pickProject(_ id: String) {
+    guard id != draft.project else { return }
+    draft.project = id
+    notePage = notes.pages(of: id).first?.id
+  }
+
+  /// The project's latest pages, as 「笔记」 lists them (167D: two; three while the list is short).
+  func latestPages(_ count: Int = 3) -> [NotePage] { Array(notes.pages(of: draft.project).prefix(count)) }
 
   func closed() {
     handing = nil
     hovered = nil
   }
 
-  /// ⏎ / 保存: the card as 待办; nothing starts. While the picker is open ⏎ confirms it instead.
+  /// ⏎ / 保存: the card as 待办, or with 笔记 the text at the end of the page; nothing starts. While the picker is open
+  /// ⏎ confirms it instead.
   func save() {
+    if destination == .note {
+      saveNote()
+      return
+    }
     if handing != nil {
       confirm()
       return
@@ -75,8 +114,12 @@ final class TaskPanelState {
     Task { await saveCard() }
   }
 
-  /// ⌘⏎ / 交给 agent…: saves the card, then opens the picker for it.
+  /// ⌘⏎ / 交给 agent…: saves the card, then opens the picker for it (with 笔记: as ⏎).
   func saveAndHand() {
+    if destination == .note {
+      saveNote()
+      return
+    }
     Task {
       guard let card = await saveCard() else { return }
       hand(card.id)
@@ -133,6 +176,31 @@ final class TaskPanelState {
     return made
   }
 
+  /// 笔记's ⏎: the text on a line of its own at the end of the page picked (a new page with it for 新建一页).
+  private func saveNote() {
+    guard !draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+    guard !draft.project.isEmpty else {
+      problem = String(ui: "先添加一个项目，再记笔记")
+      return
+    }
+    guard let page = notes.append(draft.text, to: notePage, project: draft.project) else {
+      problem = String(ui: "没能记到这一页")
+      return
+    }
+    UserDefaults.standard.set(draft.project, forKey: TaskNewDraft.projectKey)
+    notePage = page.id
+    draft.text = ""
+    problem = nil
+  }
+
+  /// A 笔记 row's click: Wavi's window on that page (its 笔记 opens it).
+  func openNote(_ id: String) {
+    notes.openRequest = id
+    close()
+    NotificationClicks.shared.open(StatusRules.overviewTag)
+    NSApp.activate()
+  }
+
   /// A row's click: Wavi's window on that card (its 任务 · 列表 opens it).
   func open(_ id: String) {
     tasks.openRequest = id
@@ -169,8 +237,13 @@ struct TaskPanelView: View {
           }
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(maxHeight: 380)
+        .frame(maxHeight: 300)
         .fixedSize(horizontal: false, vertical: true)
+      }
+      let pages = state.latestPages()
+      if !pages.isEmpty {
+        notesSection
+        ForEach(pages) { page in noteRow(page) }
       }
     }
     .padding(.top, 12)
@@ -187,11 +260,13 @@ struct TaskPanelView: View {
   private var capture: some View {
     VStack(alignment: .leading, spacing: 10) {
       TaskComposeField(
-        text: $state.draft.text, placeholder: String(ui: "新任务"), send: state.save, cancel: state.escape,
+        text: $state.draft.text, placeholder: state.destination == .note ? String(ui: "新笔记") : String(ui: "新任务"),
+        send: state.save, cancel: state.escape,
         identifier: Self.fieldId, commandSend: state.saveAndHand
       )
       .frame(height: 38)
       HStack(spacing: 6) {
+        PanelSegments(selection: $state.destination)
         if !state.projects.isEmpty {
           TaskPill(
             label: state.projects.first { $0.id == state.draft.project }.map { Text(verbatim: $0.name) }
@@ -199,7 +274,7 @@ struct TaskPanelView: View {
           ) {
             ForEach(state.projects, id: \.id) { item in
               Toggle(
-                isOn: Binding(get: { state.draft.project == item.id }, set: { _ in state.draft.project = item.id })
+                isOn: Binding(get: { state.draft.project == item.id }, set: { _ in state.pickProject(item.id) })
               ) {
                 Text(verbatim: item.name)
               }
@@ -207,10 +282,17 @@ struct TaskPanelView: View {
           }
           .accessibilityLabel(Text("项目"))
         }
-        TaskKindPill(kind: $state.draft.kind, height: TaskListStyle.control)
-        TaskPriorityPill(priority: $state.draft.priority, height: TaskListStyle.control)
+        if state.destination == .note {
+          notePagePill
+        } else {
+          TaskKindPill(kind: $state.draft.kind, height: TaskListStyle.control)
+          TaskPriorityPill(priority: $state.draft.priority, height: TaskListStyle.control)
+        }
       }
-      if state.handing != nil {
+      if state.destination == .note {
+        Button("保存") { state.save() }
+          .buttonStyle(TaskFillButtonStyle(prominent: true))
+      } else if state.handing != nil {
         TaskAgentPills(pick: state.pick, agents: state.agents)
         HStack(spacing: 6) {
           Button("交给 agent") { state.confirm() }
@@ -232,6 +314,69 @@ struct TaskPanelView: View {
     .padding(Self.inset)
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(TaskListStyle.fill, in: .rect(cornerRadius: 12, style: .continuous))
+  }
+
+  /// 笔记's 页: the project's pages, latest first, then 新建一页.
+  private var notePagePill: some View {
+    let pages = state.notes.pages(of: state.draft.project)
+    let picked = state.notes.page(state.notePage)
+    return TaskPill(
+      label: picked.map { Text(verbatim: NotebookModel.shownTitle($0)) } ?? Text("新建一页"),
+      height: TaskListStyle.control
+    ) {
+      ForEach(pages) { page in
+        Toggle(isOn: Binding(get: { state.notePage == page.id }, set: { _ in state.notePage = page.id })) {
+          Text(verbatim: NotebookModel.shownTitle(page))
+        }
+      }
+      if !pages.isEmpty { Divider() }
+      Toggle(isOn: Binding(get: { state.notePage == nil }, set: { _ in state.notePage = nil })) {
+        Text("新建一页")
+      }
+    }
+    .frame(maxWidth: 150, alignment: .leading)
+    .accessibilityLabel(Text("页"))
+  }
+
+  /// 「笔记」 over the project's latest pages.
+  private var notesSection: some View {
+    Text("笔记")
+      .font(.system(size: 12, weight: .medium))
+      .foregroundStyle(.secondary)
+      .padding(.horizontal, Self.inset)
+      .padding(.top, 6)
+      .accessibilityAddTraits(.isHeader)
+  }
+
+  /// A page: its title and age; a click opens it in Wavi's 笔记.
+  private func noteRow(_ page: NotePage) -> some View {
+    let id = "note:" + page.id
+    let hovered = state.hovered == id
+    return HStack(spacing: 8) {
+      Image(systemName: "text.document")
+        .font(.system(size: 12))
+        .foregroundStyle(.secondary)
+      Text(verbatim: NotebookModel.shownTitle(page))
+        .font(.system(size: 13))
+        .lineLimit(1)
+      Spacer(minLength: 8)
+      Text(verbatim: state.notes.ageText(page))
+        .font(.system(size: 12))
+        .foregroundStyle(.tertiary)
+        .fixedSize()
+    }
+    .padding(.horizontal, Self.inset)
+    .frame(height: 28)
+    .background {
+      if hovered { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(TaskListStyle.fill) }
+    }
+    .contentShape(.rect(cornerRadius: 6))
+    .onHover { inside in
+      if inside { state.hovered = id } else if state.hovered == id { state.hovered = nil }
+    }
+    .onTapGesture { state.openNote(page.id) }
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isButton)
   }
 
   /// 「任务」 and how many run and wait.
@@ -276,5 +421,40 @@ struct TaskPanelView: View {
     .onTapGesture { state.open(id) }
     .accessibilityElement(children: .contain)
     .accessibilityAddTraits(.isButton)
+  }
+}
+
+/// 任务 | 笔记 (167D): a fill block 24 high with the picked one on a lighter block 20 high inside it; no strokes.
+private struct PanelSegments: View {
+  @Binding var selection: PanelDestination
+
+  static let picked = Color(
+    nsColor: .dynamic(light: .white, dark: .white.withAlphaComponent(0.16)))
+
+  var body: some View {
+    HStack(spacing: 0) {
+      ForEach(PanelDestination.allCases, id: \.self) { item in
+        let on = selection == item
+        Button {
+          selection = item
+        } label: {
+          Text(item.title)
+            .font(.system(size: 12, weight: on ? .medium : .regular))
+            .foregroundStyle(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .padding(.horizontal, 8)
+            .frame(height: 20)
+            .background {
+              if on { Capsule().fill(Self.picked) }
+            }
+            .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected] : [])
+      }
+    }
+    .padding(.horizontal, 2)
+    .frame(height: TaskListStyle.control)
+    .background(TaskListStyle.fill, in: .capsule)
+    .fixedSize()
   }
 }

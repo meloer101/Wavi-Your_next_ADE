@@ -1,11 +1,13 @@
-// The overview (Figma 138G, PRD F9): the toolbar carries the 进度 / GitHub / 任务 segmented control and the filter field.
+// The overview (Figma 138G, PRD F9): the toolbar carries the 进度 / GitHub / 任务 / 笔记 segmented control and the
+// filter field.
 // 进度: one column per status, 等你处理 first, each session a card with the turn's checks and its team's members. Keys as
 // in the Electron overview (src/renderer/overview/Overview.tsx): ↑ / ↓ move between the cards, a click or Space opens
 // the session over the board (SessionOverlay), ⏎ or a double-click enters it, ⌘ / ⇧ click pick cards for the batch
 // bar, / goes to the filter, ⏎ there enters the card it leaves selected, Esc closes the overlay, then the batch, then
 // goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskListPage or TaskCanvas
 // (列表 | 画布 in the toolbar; their keys are taken here, since the board holds the keyboard: ⇧1, ⌫, ⏎, Esc, Space held
-// to pan; in 列表 ↑ / ↓ move along the rows and ⌘⏎ is the selected card's 交给 agent…).
+// to pan; in 列表 ↑ / ↓ move along the rows and ⌘⏎ is the selected card's 交给 agent…). 笔记 is NotebookPage (PRD
+// v1.371 ③), whose editor keeps the keys it is typed into.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -14,6 +16,7 @@ enum OverviewPage: String, CaseIterable, Identifiable {
   case progress
   case github
   case tasks
+  case notes
 
   var id: Self { self }
 
@@ -22,6 +25,7 @@ enum OverviewPage: String, CaseIterable, Identifiable {
     case .progress: "进度"
     case .github: "GitHub"
     case .tasks: "任务"
+    case .notes: "笔记"
     }
   }
 
@@ -30,6 +34,7 @@ enum OverviewPage: String, CaseIterable, Identifiable {
     case .progress: "过滤 p:项目 s:状态"
     case .github: "过滤 #编号 标签"
     case .tasks: "过滤 标题 #编号 p:项目"
+    case .notes: "过滤 笔记"
     }
   }
 }
@@ -96,6 +101,8 @@ struct OverviewBoard: View {
         GitHubBoardPage(model: model.github, store: store, filter: model.filter, enterSession: enter)
       case .tasks:
         tasksPage
+      case .notes:
+        notesPage
       }
     }
     .onGeometryChange(for: CGSize.self) {
@@ -151,9 +158,12 @@ struct OverviewBoard: View {
       if !focused { boardFocused = true }
       watchDown(focused)
     }
-    // The menu bar panel's row opens its card: the 任务 page first, which then opens it.
+    // The menu bar panel's row opens its card: the 任务 page first, which then opens it; its 笔记 row, the 笔记 page.
     .onChange(of: model.tasks.openRequest, initial: true) { _, id in
       if id != nil { model.page = .tasks }
+    }
+    .onChange(of: model.notes.openRequest, initial: true) { _, id in
+      if id != nil { model.page = .notes }
     }
     .onAppear {
       if store.isPreview { status.facts.fillPreview() }
@@ -227,6 +237,8 @@ struct OverviewBoard: View {
     }
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     if model.page == .tasks { return handleTasks(press) }
+    // 笔记: the editor and the list keep their keys; Esc and / only when nothing is typed into.
+    if model.page == .notes, Self.typing || ![.escape, "/"].contains(press.key) { return .ignored }
     switch press.key {
     case .escape:
       // The overlay first, then the batch, then back to the session the board was opened from.
@@ -488,6 +500,15 @@ struct OverviewBoard: View {
 
   // MARK: - 任务
 
+  /// 笔记 (Figma 167E): the projects come from the workspace, in sidebar order.
+  private var notesPage: some View {
+    let notes = model.notes
+    let projects: [(id: String, name: String)] =
+      store.isPreview ? store.shell.groups.map { ($0.id, $0.name) } : store.file.projects.map { ($0.id, $0.name) }
+    return NotebookPage(model: notes, filter: model.filter)
+      .onChange(of: projects.map { "\($0.id)\t\($0.name)" }, initial: true) { notes.projects = projects }
+  }
+
   private var tasksPage: some View {
     let tasks = model.tasks
     let cards = tasks.cards(cardSession)
@@ -589,7 +610,7 @@ struct OverviewBoard: View {
   }
 }
 
-/// 进度 · GitHub · 任务 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③).
+/// 进度 · GitHub · 任务 · 笔记 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③).
 private struct OverviewPagePicker: View {
   @Binding var page: OverviewPage
 
