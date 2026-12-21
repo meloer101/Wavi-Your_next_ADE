@@ -626,24 +626,6 @@
         }
       }
     },
-    "%@ 的模型" : {
-      "comment" : "Task board new-card box: the leader menu's model column",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ models"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的模型"
-          }
-        }
-      }
-    },
     "%@ 要你确认" : {
       "comment" : "A permission prompt's title when the agent names no tool.",
       "localizations" : {
@@ -1736,6 +1718,24 @@
         }
       }
     },
+    "Bug" : {
+      "comment" : "task type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bug"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bug"
+          }
+        }
+      }
+    },
     "CLI 要先装 %@" : {
       "comment" : "New-session sheet (Figma 138F): what to install before the CLI works (a terminal UI)",
       "localizations" : {
@@ -2561,6 +2561,204 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 需要你"
+          }
+        }
+      }
+    },
+    "优先级" : {
+      "comment" : "task list new-task row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priority"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先级"
+          }
+        }
+      }
+    },
+    "先添加一个项目，再写任务" : {
+      "comment" : "task list problem",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a project first, then write the task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先添加一个项目，再写任务"
+          }
+        }
+      }
+    },
+    "列表" : {
+      "comment" : "task page view switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表"
+          }
+        }
+      }
+    },
+    "功能" : {
+      "comment" : "task type",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feature"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "功能"
+          }
+        }
+      }
+    },
+    "完成 · 取消" : {
+      "comment" : "task list closed group",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done · Canceled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成 · 取消"
+          }
+        }
+      }
+    },
+    "待办" : {
+      "comment" : "task list status",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To do"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待办"
+          }
+        }
+      }
+    },
+    "新任务" : {
+      "comment" : "task list new-task row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新任务"
+          }
+        }
+      }
+    },
+    "无优先级" : {
+      "comment" : "task priority",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No priority"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无优先级"
+          }
+        }
+      }
+    },
+    "画布" : {
+      "comment" : "task page view switch",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canvas"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画布"
+          }
+        }
+      }
+    },
+    "类型" : {
+      "comment" : "task list new-task row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型"
+          }
+        }
+      }
+    },
+    "紧急" : {
+      "comment" : "task priority",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Urgent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紧急"
           }
         }
       }
@@ -4153,24 +4351,6 @@
         }
       }
     },
-    "先添加一个项目，再贴卡片" : {
-      "comment" : "Task board: the new-card box with no project",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add a project first, then paste a card"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先添加一个项目，再贴卡片"
-          }
-        }
-      }
-    },
     "先让它跑起来，再让它跑对，最后让它跑快" : {
       "comment" : "Welcome quote",
       "extractionState" : "manual",
@@ -4341,7 +4521,8 @@
       }
     },
     "关" : {
-      "comment" : "Reasoning effort off (Pi's thinking off).",
+      "comment" : "task agent picker: Pi's effort level \"off\"",
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -4353,6 +4534,312 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关"
+          }
+        }
+      }
+    },
+    "%lld 进行中 · %lld 待办" : {
+      "comment" : "menu bar task panel: how many cards run and wait",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld running · %lld to do"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 进行中 · %lld 待办"
+          }
+        }
+      }
+    },
+    "笔记" : {
+      "comment" : "overview tab / menu bar panel: the notebook (pages of plain markdown per project)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "笔记"
+          }
+        }
+      }
+    },
+    "过滤 笔记" : {
+      "comment" : "overview 笔记 tab: filter field placeholder",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤 笔记"
+          }
+        }
+      }
+    },
+    "新建一页" : {
+      "comment" : "notebook: make a new page (page list, menu bar panel's page picker)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New Page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建一页"
+          }
+        }
+      }
+    },
+    "转成任务" : {
+      "comment" : "notebook: floating button over a text selection; makes it a 待办 task",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Make Task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转成任务"
+          }
+        }
+      }
+    },
+    "无标题" : {
+      "comment" : "notebook: a page whose first line is empty",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untitled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无标题"
+          }
+        }
+      }
+    },
+    "已删除「%@」" : {
+      "comment" : "notebook: undo bar after deleting a page; page title",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deleted “%@”"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除「%@」"
+          }
+        }
+      }
+    },
+    "没能保存这一页" : {
+      "comment" : "notebook: the page could not be saved",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save this page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能保存这一页"
+          }
+        }
+      }
+    },
+    "没能新建这一页" : {
+      "comment" : "notebook: a new page could not be made",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not make a new page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能新建这一页"
+          }
+        }
+      }
+    },
+    "没能删除这一页" : {
+      "comment" : "notebook: the page could not be deleted",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not delete this page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能删除这一页"
+          }
+        }
+      }
+    },
+    "没能记到这一页" : {
+      "comment" : "menu bar panel / notebook: the text could not be added to the page",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not add to this page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能记到这一页"
+          }
+        }
+      }
+    },
+    "没能转成任务" : {
+      "comment" : "notebook: the selection could not become a task",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not make a task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没能转成任务"
+          }
+        }
+      }
+    },
+    "已转成任务 #%lld" : {
+      "comment" : "notebook: after 转成任务; the new card's number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Made task #%lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已转成任务 #%lld"
+          }
+        }
+      }
+    },
+    "%@编辑" : {
+      "comment" : "notebook: when the open page was last edited; an age such as 刚刚 / 3 分钟前 / 昨天 / 12月16日",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edited %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@编辑"
+          }
+        }
+      }
+    },
+    "新笔记" : {
+      "comment" : "menu bar panel: text field placeholder with 笔记 picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New note"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新笔记"
+          }
+        }
+      }
+    },
+    "先添加一个项目，再记笔记" : {
+      "comment" : "menu bar panel: no project to put the note in",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a project first, then write notes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先添加一个项目，再记笔记"
+          }
+        }
+      }
+    },
+    "页" : {
+      "comment" : "menu bar panel: accessibility label of the page picker",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Page"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "页"
           }
         }
       }
@@ -5539,19 +6026,55 @@
       }
     },
     "加子任务" : {
-      "comment" : "task board context menu",
+      "comment" : "task list row menu: a new-task row under this card",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add Subtask"
+            "value" : "Add Sub-task"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "加子任务"
+          }
+        }
+      }
+    },
+    "新子任务" : {
+      "comment" : "task list: placeholder of the new sub-task row",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New sub-task"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新子任务"
+          }
+        }
+      }
+    },
+    "Agent" : {
+      "comment" : "task agent picker: the agent pill when none is picked",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent"
           }
         }
       }
@@ -6853,24 +7376,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在这个 worktree 新开标签"
-          }
-        }
-      }
-    },
-    "在这里贴一张" : {
-      "comment" : "task board context menu: paste a card at the click",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Note Here"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在这里贴一张"
           }
         }
       }
@@ -11465,24 +11970,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "智能体"
-          }
-        }
-      }
-    },
-    "暂不派发" : {
-      "comment" : "task board new-card box: no leader for now",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do not dispatch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂不派发"
           }
         }
       }
@@ -16265,42 +16752,6 @@
         }
       }
     },
-    "贴一张" : {
-      "comment" : "task board toolbar: open the new-card box",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Note"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "贴一张"
-          }
-        }
-      }
-    },
-    "贴上" : {
-      "comment" : "task board new-card box: make the card",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paste"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "贴上"
-          }
-        }
-      }
-    },
     "贴出" : {
       "comment" : "Task card detail: a recent event",
       "extractionState" : "manual",
@@ -18383,23 +18834,6 @@
         }
       }
     },
-    "默认推理强度" : {
-      "comment" : "The task board's new-card box: the effort button while no level is picked.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Default effort"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认推理强度"
-          }
-        }
-      }
-    },
     "（%@）" : {
       "comment" : "Scheduled tasks list and form (PRD F24)",
       "localizations" : {
@@ -19454,6 +19888,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出码 %lld"
+          }
+        }
+      }
+    },
+    "交给 agent…" : {
+      "comment" : "task list row / menu bar panel: hand the card to a worker agent (opens the agent picker)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand to Agent…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交给 agent…"
+          }
+        }
+      }
+    },
+    "把 #%lld 交给 agent" : {
+      "comment" : "task list: agent picker title; card number",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hand #%lld to an agent"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "把 #%lld 交给 agent"
           }
         }
       }

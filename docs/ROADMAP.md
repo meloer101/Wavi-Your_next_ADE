@@ -8,7 +8,7 @@
 
 ## 当前位置
 
-- 2026-12-21：WaviDaemon 原地升级（`execve` 新程序，终端 fd 和子进程不变），新版 app 发现旧 daemon 时无损换掉；设计见 [prd/2026-12-21-design-daemon-live-upgrade.md](prd/2026-12-21-design-daemon-live-upgrade.md)（PRD v1.371）。
+- 2026-12-21：WaviDaemon 原地升级（`execve` 新程序，终端 fd 和子进程不变），新版 app 发现旧 daemon 时无损换掉；设计见 [prd/2026-12-21-design-daemon-live-upgrade.md](prd/2026-12-21-design-daemon-live-upgrade.md)（PRD v1.379）。
 - 2026-12-20：派发（`wavi`）从 app 挪到常驻后台进程 `WaviDaemon`，关掉 Wavi 也照常派发和汇报，同 herdr-core 的分工；分 3 期，设计见 [prd/2026-12-20-design-dispatch-in-daemon.md](prd/2026-12-20-design-dispatch-in-daemon.md)（PRD v1.370）。WaviDaemon 将依赖 WaviCore。
 - 2026-12-19：项目按纯 Swift 项目推进（PRD v1.374）：Mac 端 `mac/`、手机端 `ios/`；Electron 版不再是备用版，只作参考实现，不做功能、不修 bug、不安装。由 TS 生成给 Swift 用的 vectors、wire samples 和手机资源暂时保留。
 - 2026-12-15：R0 / R1 / P14 并行推进：测试版在 `~/Applications/Wavi Native Test.app`（R0 3 天观察），`-WaviWalkCheck` 走查日用主流程（切会话、打字、回复、权限、分屏、重启），所有 `-Wavi…Check` 在真窗口里跑过一遍（`-ApplePersistenceIgnoreState YES`）。

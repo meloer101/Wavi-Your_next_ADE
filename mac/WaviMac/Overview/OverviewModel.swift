@@ -18,6 +18,8 @@ final class OverviewModel {
     }
   }
   var filter = ""
+  /// 任务's 列表 | 画布 (PRD v1.371), kept while the app runs as the page is.
+  var taskMode = TaskBoardMode.list
   /// The card ↑ / ↓ move and ⏎ enters; kept on a card that is shown (the first one otherwise).
   var selected: String?
   /// Whether the selection is drawn: only once a key or a click has moved it, so the board opens as 138G draws it.
@@ -77,16 +79,21 @@ final class OverviewModel {
   /// 发送消息… for the picked cards.
   let batch = OverviewBatchSend()
   let tasks = TaskBoardModel.shared
+  let notes = NotebookModel.shared
   let github = GitHubBoardModel(preview: AppProfile.preview)
 
   init() {
     #if DEBUG
-      // `-WaviOverviewPage tasks|github` and `-WaviOverlaySession <id>`: the page and the overlay a launch shows.
+      // `-WaviOverviewPage tasks|github|notes` and `-WaviOverlaySession <id>`: the page and the overlay a launch shows.
       let defaults = UserDefaults.standard
       if let page = defaults.string(forKey: "WaviOverviewPage").flatMap(OverviewPage.init(rawValue:)) {
         self.page = page
       }
       overlay = defaults.string(forKey: "WaviOverlaySession")
+      // `-WaviTaskMode list|canvas`: the 任务 page's view a launch shows.
+      if let mode = defaults.string(forKey: "WaviTaskMode").flatMap(TaskBoardMode.init(rawValue:)) {
+        taskMode = mode
+      }
     #endif
   }
 

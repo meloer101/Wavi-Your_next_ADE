@@ -1,15 +1,16 @@
-// Debug builds only: `-WaviTaskBoardCheck <out.json>` with `-WaviProfile <dir>`, `-WaviScreen overview`,
-// `-WaviOverviewPage tasks` and `-taskBoard.leader claude` drives the overview's 任务 page (Figma 139P, PRD F9) from
-// inside the app — keys sent to the window, the canvas's gestures through the calls they make — and writes what each
-// step did, then quits (0 when every check passed). The profile's workspace.json has two projects: `p1` a git
-// repository on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to
-// `<cwd>/.fake-argv`. It checks: N opens the box with the keyboard in it; ⏎ pastes the card (first paragraph the title,
-// the rest the body) into `<profile>/tasks.json`; the chosen leader starts as a new worktree session bound to the card
-// while the board stays, bound to the card before its worktree is made; a leader whose bind fails is not started and
-// leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the leader message on its
-// command line, and Esc closes it; a card in a folder that is not a git repository is not dispatched and says why on
-// the card and in 动态; the box's remembered effort reaches the leader's argv, and 派给主理人… uses the same picks;
-// ⇥ adds a sub-card; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
+// Debug builds only: `-WaviTaskBoardCheck <out.json>` with `-WaviProfile <dir>`, `-WaviScreen overview` and
+// `-WaviOverviewPage tasks` drives the overview's 任务 page (Figma 167B 列表 and 139P 画布, PRD F9 / v1.371) from inside
+// the app — keys sent to the window, the canvas's gestures through the calls they make — and writes what each step
+// did, then quits (0 when every check passed). The profile's workspace.json has two projects: `p1` a git repository
+// on main, `p2` a plain folder; `claude` on the login shell's PATH is a fake that writes its argv to `<cwd>/.fake-argv`.
+// It checks: the page opens on 列表; the list's new-task row takes the keyboard and ⏎ writes a 待办 card (first line
+// the title, the rest the body, with the type and priority picked) into `<profile>/tasks.json`, starting no session;
+// the card is on 画布, which offers no way to make one (N and ⇥ make nothing; 贴一张 and 在这里贴一张 are gone from the
+// string catalog); 派给主理人… starts the card's leader as
+// a new worktree session bound to the card while the board stays, bound before its worktree is made, with the
+// remembered effort on its argv; a leader whose bind fails is not started and leaves no worktree; ⏎ on the card opens its session over the board, whose terminal gets the
+// leader message on its command line, and Esc closes it; a card in a folder that is not a git repository is not
+// dispatched and says why on the card and in 动态; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -24,6 +25,16 @@
     }
 
     static func scheduleIfRequested(_ store: WorkspaceStore, _ defaults: UserDefaults = .standard) {
+      // 任务 · 列表's 交给 agent…, keys and the menu bar panel (PRD v1.371) on the same profile.
+      if let path = defaults.string(forKey: "WaviTaskListCheck") {
+        TaskListCheck.run(store, defaults, out: path)
+        return
+      }
+      // 笔记 (PRD v1.371 ③) on the same profile.
+      if let path = defaults.string(forKey: "WaviNotebookCheck") {
+        NotebookCheck.run(store, defaults, out: path)
+        return
+      }
       guard let path = defaults.string(forKey: "WaviTaskBoardCheck") else { return }
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
@@ -89,7 +100,7 @@
       func responder() -> String { window.firstResponder.map { "\(Swift.type(of: $0))" } ?? "none" }
       func onBoard() -> Bool { OverviewModel.shown === overview && overview.page == .tasks }
       func saved() -> String { (try? String(contentsOfFile: "\(profile)/tasks.json", encoding: .utf8)) ?? "" }
-      /// Types into the new-card box's field, which has the keyboard, and pastes with ⏎.
+      /// Types into the text view that has the keyboard and sends ⏎.
       @discardableResult
       func paste(_ text: String) async -> String? {
         guard await wait(seconds: 3, { window.firstResponder is ComposerTextView }),
@@ -102,24 +113,75 @@
         return typed
       }
 
-      // (1) The board opens on the profile's tasks.json (none yet) with the workspace's projects.
+      // (1) The board opens on 列表 with the profile's tasks.json (none yet) and the workspace's projects.
       _ = await wait(seconds: 10) { store.loaded && tasks.loaded && tasks.projects.count == 2 }
       check(
-        "the board opens empty with the workspace's two projects",
-        tasks.loaded && tasks.tasks.isEmpty && tasks.projects.map(\.id) == ["p1", "p2"],
-        "loaded \(tasks.loaded), cards \(tasks.tasks.count), projects \(tasks.projects.map(\.id))")
+        "the board opens on 列表, empty, with the workspace's two projects",
+        overview.taskMode == .list && tasks.loaded && tasks.tasks.isEmpty && tasks.projects.map(\.id) == ["p1", "p2"],
+        "mode \(overview.taskMode), loaded \(tasks.loaded), cards \(tasks.tasks.count), projects "
+          + "\(tasks.projects.map(\.id))")
 
-      // (2) N: the box, with the keyboard in its field. 高 is the effort remembered for Claude (Figma 146F).
+      // (2) The new-task row: its field takes the keyboard; ⏎ writes a 待办 card with the type and priority picked.
+      let sessionsBefore = store.file.sessions.count
+      let field = await wait(seconds: 3) { textView(in: window, id: "taskList.new") != nil }
+      if let view = textView(in: window, id: "taskList.new") { window.makeFirstResponder(view) }
+      tasks.newTask.kind = .bug
+      tasks.newTask.priority = .high
+      let typed = await paste("修复登录掉线\n刷新后保持登录")
+      _ = await wait(seconds: 5) { tasks.tasks.count == 1 }
+      let first = tasks.tasks.first
+      let json = OrderedJSON.parse(saved())?["tasks"]?.array?.first
+      check(
+        "the list's new-task row: ⏎ writes a 待办 card, the first line its title and the rest its body, with its type "
+          + "and priority, into tasks.json",
+        field && typed?.hasPrefix("taskList.new ") == true && first?.title == "修复登录掉线" && first?.body == "刷新后保持登录"
+          && first?.projectId == "p1" && first?.manual == .todo && json?["kind"] == .string("bug")
+          && json?["priority"] == .number(2) && tasks.newTask.text.isEmpty,
+        "typed \(typed ?? "nil"), card \(first.map { "\($0.title) / \($0.body) / \($0.projectId) / \($0.manual)" } ?? "none"), "
+          + "file kind \(json?["kind"]?.string ?? "none") priority \(json?["priority"]?.number.map { "\($0)" } ?? "none"), "
+          + "field after \(tasks.newTask.text.debugDescription)")
+      try? await Task.sleep(for: .seconds(2))
+      check(
+        "saving from the list starts no session", card(first?.id)?.sessionId == nil
+          && store.file.sessions.count == sessionsBefore,
+        "session \(card(first?.id)?.sessionId ?? "none"), sessions \(sessionsBefore) → \(store.file.sessions.count)")
+      let board = TaskList.board(
+        tasks.tasks, projects: tasks.projects.map(\.id), state: { _ in .idle }, hasSession: { _ in false })
+      check(
+        "the list shows it under its project as 待办 number 1",
+        board.groups.first?.projectId == "p1" && board.groups.first?.rows.first?.id == first?.id
+          && board.groups.first?.rows.first?.order == 1, "\(board.groups.map { "\($0.projectId) \($0.rows.map(\.order))" })")
+
+      // (3) 画布: the card is there, and nothing on it makes a card.
+      overview.taskMode = .canvas
+      await settle()
+      window.makeFirstResponder(nil)
+      let onCanvas = await wait(seconds: 3) { tasks.layout(.note).cards.contains { $0.id == first?.id } }
+      check("the card written in the list is on 画布", onCanvas, "cards \(tasks.layout(.note).cards.map(\.id))")
+      // SwiftUI builds no accessibility tree inside the app without an assistive client, so the menus' and the
+      // toolbar's words are checked in the string catalog: a word no view uses any more is gone from it.
+      // 加子任务 is 列表's row menu again since P2 (a new-task row under the card); the canvas still has none.
+      let catalog = ["贴一张", "在这里贴一张"].filter {
+        Bundle.main.localizedString(forKey: $0, value: "∅", table: nil) != "∅"
+      }
+      let kept = Bundle.main.localizedString(forKey: "适应窗口", value: "∅", table: nil) != "∅"
+      check(
+        "画布 has no 贴一张, and its menus no 在这里贴一张 (gone from the app)", overview.taskMode == .canvas && catalog.isEmpty && kept,
+        "still in the catalog \(catalog), catalog read \(kept)")
+      let countBefore = tasks.tasks.count
+      await key(45, "n")
+      tasks.selected = Set([first?.id ?? "-"])
+      await key(48, "\t")
+      try? await Task.sleep(for: .seconds(1))
+      check(
+        "N and ⇥ on 画布 make no card and open no field", tasks.tasks.count == countBefore
+          && !(window.firstResponder is NSTextView),
+        "cards \(countBefore) → \(tasks.tasks.count), responder \(responder())")
+
+      // (4) 派给主理人… (the board's own path, dispatchLeader with the picks remembered for Claude): a new worktree
+      // session bound to the card; the board stays. 高 is the effort remembered for Claude (Figma 146F).
       UserDefaults.standard.set(["claude": "high"], forKey: LeaderModels.effortsKey)
       defer { UserDefaults.standard.removeObject(forKey: LeaderModels.effortsKey) }
-      await key(45, "n")
-      let boxed = await wait(seconds: 3) { tasks.compose != nil && window.firstResponder is ComposerTextView }
-      let focused = window.firstResponder is ComposerTextView
-      check(
-        "N opens the new-card box and its field takes the keyboard", boxed && focused,
-        "box \(tasks.compose != nil), field focused \(focused)")
-
-      // (3) ⏎ pastes: the first paragraph is the title, the rest the body; saved, selected, the box gone.
       // What the leader's start looks like just before and just after it is bound to the card.
       var stages: [String] = []
       TaskBoardModel.leaderProbe = { stage, id in
@@ -128,23 +190,15 @@
         let bound = await tasks.list().contains { $0.sessionId == id }
         stages.append("\(stage == .bind ? "bind" : "bound") card \(bound) folder \(made) record \(!path.isEmpty)")
       }
-      let pasted = await paste("修复登录掉线\n刷新后保持登录")
-      _ = await wait(seconds: 5) { tasks.tasks.count == 1 }
-      let first = tasks.tasks.first
-      check(
-        "⏎ pastes the card into tasks.json, the first paragraph its title and the rest its body",
-        pasted != nil && first?.title == "修复登录掉线" && first?.body == "刷新后保持登录" && first?.projectId == "p1"
-          && tasks.selected == Set([first?.id ?? "-"]) && tasks.compose == nil && saved().contains("修复登录掉线"),
-        "typed \(pasted ?? "nil"), card \(first.map { "\($0.title) / \($0.body) / \($0.projectId)" } ?? "none"), "
-          + "selected \(tasks.selected.sorted()), box \(tasks.compose != nil)")
-
-      // (4) The leader (-taskBoard.leader claude): a new worktree session bound to the card; the board stays.
+      let remembered = TaskAgentPick()
+      remembered.start([.claude])
+      if let first { await tasks.dispatchLeader(first, agent: .claude, options: remembered.options, store: store) }
       let bound = await wait(seconds: 30) { card(first?.id)?.sessionId != nil }
       let sessionId = card(first?.id)?.sessionId
       let session = sessionId.flatMap(store.session)
       let worktree = sessionId.flatMap(store.worktree(of:))
       check(
-        "the chosen leader starts as a new worktree session bound to the card, and the board stays",
+        "派给主理人… starts the leader as a new worktree session bound to the card, and the board stays",
         bound && session?.kind == .agent(.claude) && worktree?.isMain == false
           && worktree?.path.contains("/.tr/worktrees/") == true && card(first?.id)?.note == nil && onBoard(),
         "session \(sessionId ?? "none") \(session?.kind.rawValue ?? ""), worktree \(worktree?.path ?? "none"), "
@@ -173,13 +227,19 @@
         "overlay \(overview.overlay ?? "none"), started \(started), argv \(argv)")
       let effortAt = argv.firstIndex(of: "--effort")
       check(
-        "the effort remembered in the box (高) reaches the leader's command line",
+        "the effort remembered for the agent (高) reaches the leader's command line",
         effortAt.map { $0 + 1 < argv.count && argv[$0 + 1] == "high" } == true, "argv \(argv)")
-      // 派给主理人…: the same remembered model and effort (Redispatch.tsx through `optionsOf`).
+      // 派给主理人…: a model its menu no longer lists is 默认 (Redispatch.tsx through `optionsOf`).
       let models = UserDefaults.standard.object(forKey: LeaderModels.key)
       UserDefaults.standard.set(["claude": "opus"], forKey: LeaderModels.key)
-      let again = LeaderOptions.remembered(.claude, models: ["opus", "sonnet"])
-      let stale = LeaderOptions.remembered(.claude, models: ["sonnet"])
+      func picked(_ listed: [String]) async -> LeaderOptions {
+        let pick = TaskAgentPick()
+        pick.start([.claude])
+        await pick.load(.claude) { _ in listed.map { GuiConfigValue(value: $0, label: $0) } }
+        return pick.options
+      }
+      let again = await picked(["opus", "sonnet"])
+      let stale = await picked(["sonnet"])
       UserDefaults.standard.set(models, forKey: LeaderModels.key)
       check(
         "派给主理人… starts the agent with its remembered model and effort; a model its menu no longer lists is 默认",
@@ -202,17 +262,8 @@
         "card \(refused.map { "\($0.title) session \($0.sessionId ?? "none") note \($0.note ?? "none")" } ?? "none"), "
           + "event \(event.map { "\($0.kind) \($0.reason?.rawValue ?? "")" } ?? "none")")
 
-      // (7) ⇥ on the selected card: the box under it, the card pasted as its child.
-      tasks.selected = Set([first?.id ?? "-"])
-      await key(48, "\t")
-      let childBox = tasks.compose?.parentId == first?.id
-      let typed = await paste("写回归测试")
-      _ = await wait(seconds: 5) { tasks.tasks.contains { $0.parentId == first?.id } }
-      let child = tasks.tasks.first { $0.parentId == first?.id }
-      check(
-        "⇥ adds a sub-card under the selected card", childBox && child?.title == "写回归测试",
-        "box for \(tasks.compose?.parentId ?? "none"), child \(child?.title ?? "none"), problem \(tasks.problem ?? "none"), responder \(responder()), box after \(tasks.compose != nil), typed \(typed ?? "nil"), overlay \(overview.overlay ?? "none")"
-      )
+      // (7) A sub-card as an agent adds one (`wavi task add`), for the delete below.
+      let child = await tasks.add(TaskDraft(projectId: "p1", title: "写回归测试", parentId: first?.id, createdBy: sessionId))
 
       // (8) A drag: the card follows the pointer (overrides), and its place is saved when it is let go.
       if let plain {
@@ -287,6 +338,16 @@
         "session \(lost?.id ?? "none") path \(lost?.path ?? "none") leftover \(leftover.map { "\($0)" } ?? "none"), "
           + "event \(unbound.map { "\($0.kind) \($0.reason?.rawValue ?? "")" } ?? "none")")
       return results
+    }
+
+    /// The text view with this identifier in the window.
+    private static func textView(in window: NSWindow, id: String) -> NSTextView? {
+      func find(_ view: NSView) -> NSTextView? {
+        if let text = view as? NSTextView, text.identifier?.rawValue == id { return text }
+        for sub in view.subviews { if let found = find(sub) { return found } }
+        return nil
+      }
+      return window.contentView.flatMap(find)
     }
 
     private static func settle() async { try? await Task.sleep(for: .milliseconds(300)) }

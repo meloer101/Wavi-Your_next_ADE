@@ -41,14 +41,23 @@ struct TaskNoteCue: Equatable {
   let count: Int
 }
 
-/// The new-card box: where it opens and what it adds to (PRD F9 v1.250 / v1.252).
-struct TaskComposeState: Equatable {
-  /// Screen point of the box's centre in the canvas.
-  var at: CGPoint
-  /// 加子任务: the card the new one goes under (no leader row then).
-  var parentId: String?
-  /// Where a root card lands, in note coordinates; nil lets the automatic layout place it.
-  var pos: TaskPos?
+/// 任务 · 列表's new-task row (Figma 167B) and the menu bar panel's card (167D): what is typed and picked, kept while
+/// the app runs.
+struct TaskNewDraft: Equatable {
+  var text = ""
+  var project = ""
+  var kind = TaskKind.feature
+  var priority: TaskPriority?
+
+  /// The project the last task went to, remembered on this Mac (the canvas box's key before PRD v1.371); the list and
+  /// the menu bar panel share it.
+  static let projectKey = "taskBoard.project"
+
+  /// The remembered project while it is still there, else the first.
+  static func rememberedProject(_ ids: [String]) -> String {
+    let remembered = UserDefaults.standard.string(forKey: projectKey)
+    return remembered.flatMap { ids.contains($0) ? $0 : nil } ?? ids.first ?? ""
+  }
 }
 
 @MainActor
@@ -71,12 +80,25 @@ final class TaskBoardModel {
   }
   /// Cards held by a drag in progress, in note coordinates (`PosOverrides`).
   var overrides: [String: TaskPos] = [:]
-  var compose: TaskComposeState?
+  var newTask = TaskNewDraft()
   /// The card whose detail is open, and whether its title opens in editing (编辑 ⌘E).
   var detail: String?
   var detailEditsTitle = false
   /// The card 派给主理人… is asked for.
   var redispatch: String?
+  /// The card 交给 agent… is asked for (its picker is open).
+  var handOff: String?
+  /// The open picker's agent, model and effort (交给 agent… or 派给主理人…; one is open at a time).
+  let agentPick = TaskAgentPick()
+  /// 列表's row under the pointer.
+  var hovered: String?
+  /// 列表's rows top to bottom, as drawn (↑ / ↓ move along them).
+  var listOrder: [String] = []
+  /// 加子任务: the card whose new-task row is open below it, and what is typed there.
+  var subParent: String?
+  var newSubtask = TaskNewDraft()
+  /// A card the main window is asked to open (the menu bar panel's rows); its 任务 page takes it.
+  var openRequest: String?
   /// The undo bar: what was deleted, shown for 6 s.
   private(set) var undoText: String?
   /// Removed cards, the last delete last; ⌘Z puts them back (at most 20).

@@ -1,10 +1,13 @@
-// The overview (Figma 138G, PRD F9): the toolbar carries the 进度 / GitHub / 任务 segmented control and the filter field.
+// The overview (Figma 138G, PRD F9): the toolbar carries the 进度 / GitHub / 任务 / 笔记 segmented control and the
+// filter field.
 // 进度: one column per status, 等你处理 first, each session a card with the turn's checks and its team's members. Keys as
 // in the Electron overview (src/renderer/overview/Overview.tsx): ↑ / ↓ move between the cards, a click or Space opens
 // the session over the board (SessionOverlay), ⏎ or a double-click enters it, ⌘ / ⇧ click pick cards for the batch
 // bar, / goes to the filter, ⏎ there enters the card it leaves selected, Esc closes the overlay, then the batch, then
-// goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskCanvas (its keys are
-// taken here, since the board holds the keyboard: N, ⇧1, ⌫, ⇥, ⏎, Esc, Space held to pan).
+// goes back to the session the board was opened from. GitHub is GitHubBoardPage, 任务 is TaskListPage or TaskCanvas
+// (列表 | 画布 in the toolbar; their keys are taken here, since the board holds the keyboard: ⇧1, ⌫, ⏎, Esc, Space held
+// to pan; in 列表 ↑ / ↓ move along the rows and ⌘⏎ is the selected card's 交给 agent…). 笔记 is NotebookPage (PRD
+// v1.371 ③), whose editor keeps the keys it is typed into.
 import AppKit
 import SwiftUI
 import WaviKit
@@ -13,6 +16,7 @@ enum OverviewPage: String, CaseIterable, Identifiable {
   case progress
   case github
   case tasks
+  case notes
 
   var id: Self { self }
 
@@ -21,6 +25,7 @@ enum OverviewPage: String, CaseIterable, Identifiable {
     case .progress: "进度"
     case .github: "GitHub"
     case .tasks: "任务"
+    case .notes: "笔记"
     }
   }
 
@@ -29,6 +34,7 @@ enum OverviewPage: String, CaseIterable, Identifiable {
     case .progress: "过滤 p:项目 s:状态"
     case .github: "过滤 #编号 标签"
     case .tasks: "过滤 标题 #编号 p:项目"
+    case .notes: "过滤 笔记"
     }
   }
 }
@@ -95,6 +101,8 @@ struct OverviewBoard: View {
         GitHubBoardPage(model: model.github, store: store, filter: model.filter, enterSession: enter)
       case .tasks:
         tasksPage
+      case .notes:
+        notesPage
       }
     }
     .onGeometryChange(for: CGSize.self) {
@@ -105,13 +113,13 @@ struct OverviewBoard: View {
     .focusable()
     .focusEffectDisabled()
     .focused($boardFocused)
-    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "n", "!", .tab]) { press in
+    .onKeyPress(keys: [.upArrow, .downArrow, .return, .space, .escape, "/", "!"]) { press in
       handle(press, order: order)
     }
     // ⌫ comes as the delete command, not as a key press.
     .onDeleteCommand {
       let tasks = model.tasks
-      guard model.page == .tasks, tasks.compose == nil, !tasks.selected.isEmpty else { return }
+      guard model.page == .tasks, !Self.typing, !tasks.selected.isEmpty else { return }
       let ids = Array(tasks.selected)
       Task { await tasks.remove(ids) }
     }
@@ -130,6 +138,13 @@ struct OverviewBoard: View {
           .sharedBackgroundVisibility(.hidden)
       }
       ToolbarSpacer(.flexible)
+      // 任务's 列表 | 画布 beside the filter (Figma 167B).
+      if model.page == .tasks {
+        ToolbarItem(placement: .primaryAction) {
+          OverviewSegments(selection: $model.taskMode, items: TaskBoardMode.allCases, title: \.title)
+        }
+        .sharedBackgroundVisibility(.hidden)
+      }
     }
     .searchable(text: $model.filter, placement: .toolbar, prompt: Text(model.page.filterPrompt))
     .searchFocused($filterFocused)
@@ -142,6 +157,13 @@ struct OverviewBoard: View {
       // Esc in the filter field clears it and leaves the field (AppKit's search field); the keys come back here.
       if !focused { boardFocused = true }
       watchDown(focused)
+    }
+    // The menu bar panel's row opens its card: the 任务 page first, which then opens it; its 笔记 row, the 笔记 page.
+    .onChange(of: model.tasks.openRequest, initial: true) { _, id in
+      if id != nil { model.page = .tasks }
+    }
+    .onChange(of: model.notes.openRequest, initial: true) { _, id in
+      if id != nil { model.page = .notes }
     }
     .onAppear {
       if store.isPreview { status.facts.fillPreview() }
@@ -210,8 +232,13 @@ struct OverviewBoard: View {
   }
 
   private func handle(_ press: KeyPress, order: [String]) -> KeyPress.Result {
+    if model.page == .tasks, model.taskMode == .list, press.key == .return, press.modifiers == .command {
+      return handOffSelected()
+    }
     guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
     if model.page == .tasks { return handleTasks(press) }
+    // 笔记: the editor and the list keep their keys; Esc and / only when nothing is typed into.
+    if model.page == .notes, Self.typing || ![.escape, "/"].contains(press.key) { return .ignored }
     switch press.key {
     case .escape:
       // The overlay first, then the batch, then back to the session the board was opened from.
@@ -244,34 +271,34 @@ struct OverviewBoard: View {
     return .handled
   }
 
-  /// The 任务 board's keys (TaskBoard.tsx onKey): N 贴一张, ⇧1 适应窗口, ⇥ 加子任务, ⏎ 打开, Esc drops the
-  /// selection, then leaves the board; Space held pans. While the new-card box is open its field has the keys (the
-  /// board sees them first and lets them through).
+  /// The 任务 page's keys (TaskBoard.tsx onKey, without N and ⇥ since PRD v1.371: cards are written in 列表):
+  /// ⇧1 适应窗口 and Space held to pan on the canvas, ⏎ 打开, Esc drops the selection, then leaves the board. While the
+  /// list's new-task field has the keyboard the keys are its own (the board sees them first and lets them through).
   private func handleTasks(_ press: KeyPress) -> KeyPress.Result {
     let tasks = model.tasks
-    guard tasks.compose == nil else { return .ignored }
+    guard !Self.typing else { return .ignored }
     let only = tasks.selected.count == 1 ? tasks.selected.first : nil
+    let canvas = model.taskMode == .canvas
     switch press.key {
     case .escape:
-      if model.overlay != nil {
+      if tasks.handOff != nil || tasks.redispatch != nil {
+        tasks.handOff = nil
+        tasks.redispatch = nil
+      } else if model.overlay != nil {
         model.overlay = nil
-      } else if tasks.compose != nil {
-        tasks.compose = nil
       } else if !tasks.selected.isEmpty {
         tasks.selected = []
       } else {
         selection = .session(selectedTab)
       }
     case "/": focusFilter()
-    case "n":
-      guard !press.modifiers.contains(.shift) else { return .ignored }
-      tasks.startCompose()
-    case "!": tasks.fit()
-    case .tab:
-      guard let only, tasks.canAddChild(only) else { return .ignored }
-      tasks.addChild(only)
+    case "!":
+      guard canvas else { return .ignored }
+      tasks.fit()
     case .return:
-      if let id = model.overlay {
+      if tasks.handOff != nil || tasks.redispatch != nil {
+        confirmPick()
+      } else if let id = model.overlay {
         enter(id)
       } else if let only {
         openCard(only)
@@ -279,12 +306,52 @@ struct OverviewBoard: View {
         return .ignored
       }
     case .space:
+      guard canvas else { return .ignored }
       tasks.spacePans = true
+    case .upArrow, .downArrow:
+      guard !canvas, let next = TaskList.step(tasks.listOrder, from: only, by: press.key == .upArrow ? -1 : 1)
+      else { return .ignored }
+      tasks.selected = [next]
     default:
       return .ignored
     }
     return .handled
   }
+
+  /// ⏎ while a card's agent picker is open and the board has the keyboard (the popover holds no control that takes it):
+  /// its 交给 agent / 派发.
+  private func confirmPick() {
+    let tasks = model.tasks
+    let worker = tasks.handOff != nil
+    guard let id = tasks.handOff ?? tasks.redispatch, let card = tasks.tasks.first(where: { $0.id == id }),
+      let agent = tasks.agentPick.agent
+    else { return }
+    tasks.agentPick.remember()
+    let options = tasks.agentPick.options
+    tasks.handOff = nil
+    tasks.redispatch = nil
+    Task {
+      if worker {
+        await tasks.handOff(card, agent: agent, options: options, store: store)
+      } else {
+        await tasks.dispatchLeader(card, agent: agent, options: options, store: store)
+      }
+    }
+  }
+
+  /// ⌘⏎ in 列表: the selected card's 交给 agent…, when it waits.
+  private func handOffSelected() -> KeyPress.Result {
+    let tasks = model.tasks
+    guard !Self.typing, tasks.selected.count == 1, let id = tasks.selected.first,
+      let card = tasks.cards(cardSession).first(where: { $0.id == id }), tasks.canHandOff(card), !leaders.isEmpty
+    else { return .ignored }
+    tasks.detail = nil
+    tasks.handOff = id
+    return .handled
+  }
+
+  /// A text view in the board's window has the keyboard (the list's new-task field, a card's detail).
+  private static var typing: Bool { NSApp.keyWindow?.firstResponder is NSTextView }
 
   /// `.searchFocused` alone did not reach the toolbar's search field (OverviewCheck, macOS 26): the field is made the
   /// window's first responder, which also works while the window is not in front; a field folded into its toolbar
@@ -433,6 +500,15 @@ struct OverviewBoard: View {
 
   // MARK: - 任务
 
+  /// 笔记 (Figma 167E): the projects come from the workspace, in sidebar order.
+  private var notesPage: some View {
+    let notes = model.notes
+    let projects: [(id: String, name: String)] =
+      store.isPreview ? store.shell.groups.map { ($0.id, $0.name) } : store.file.projects.map { ($0.id, $0.name) }
+    return NotebookPage(model: notes, filter: model.filter)
+      .onChange(of: projects.map { "\($0.id)\t\($0.name)" }, initial: true) { notes.projects = projects }
+  }
+
   private var tasksPage: some View {
     let tasks = model.tasks
     let cards = tasks.cards(cardSession)
@@ -441,29 +517,42 @@ struct OverviewBoard: View {
     }
     let projects: [(id: String, name: String)] =
       store.isPreview ? store.shell.groups.map { ($0.id, $0.name) } : store.file.projects.map { ($0.id, $0.name) }
-    return TaskCanvas(
-      model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
-      enterSession: enter, stopSession: stop,
-      dispatch: { card, agent, picked in
-        let store = store
-        Task { await tasks.dispatchLeader(card, agent: agent, options: picked, store: store) }
-      },
-      focusBoard: { boardFocused = true },
-      missing: store.isPreview
-        ? [.gemini, .qwen, .kimi] : LeaderPicks.agents(installed: Set(store.agents.agents)).missing,
-      models: { [guis, preview = store.isPreview] agent in
-        if preview { return TaskBoardPreview.models(agent) }
-        guard case .ok(let catalog) = await guis.catalog.models(agent) else { return [] }
-        return catalog.models
-      },
-      detailInfo: detailInfo
-    )
+    let dispatch: (TaskCard, CliAgent, LeaderOptions) -> Void = { [store] card, agent, picked in
+      Task { await tasks.dispatchLeader(card, agent: agent, options: picked, store: store) }
+    }
+    let handOff: (TaskCard, CliAgent, LeaderOptions) -> Void = { [store] card, agent, picked in
+      Task { await tasks.handOff(card, agent: agent, options: picked, store: store) }
+    }
+    let models = TaskBoardModel.models(store, guis)
+    return Group {
+      switch model.taskMode {
+      case .list:
+        TaskListPage(
+          model: tasks, cards: cards, leaders: leaders, open: openCard, enterSession: enter, stopSession: stop,
+          dispatch: dispatch, handOff: handOff, focusBoard: { boardFocused = true }, models: models,
+          detailInfo: detailInfo)
+      case .canvas:
+        TaskCanvas(
+          model: tasks, cards: cards, leaders: leaders, filterFocused: filterFocused, open: openCard,
+          enterSession: enter, stopSession: stop, dispatch: dispatch, focusBoard: { boardFocused = true },
+          models: models, detailInfo: detailInfo)
+      }
+    }
     .task { await tasks.open(userData: AppProfile.dir) }
     .onChange(of: signature, initial: true) {
       tasks.noteActivity(cards)
       tasks.tall = Set(cards.filter(Self.failsLong).map(\.id))
     }
     .onChange(of: projects.map { "\($0.id)\t\($0.name)" }, initial: true) { tasks.projects = projects }
+    // The menu bar panel's row: the card in 列表, opened.
+    .onChange(of: tasks.openRequest, initial: true) { _, id in
+      guard let id else { return }
+      tasks.openRequest = nil
+      model.taskMode = .list
+      tasks.selected = [id]
+      openCard(id)
+      boardFocused = true
+    }
     .onChange(of: model.filter, initial: true) { _, filter in
       let trimmed = filter.trimmingCharacters(in: .whitespaces)
       tasks.matching =
@@ -484,10 +573,8 @@ struct OverviewBoard: View {
     return failed && text.count > 22
   }
 
-  /// The CLIs that can lead a card (the preview offers the two it draws).
-  private var leaders: [CliAgent] {
-    store.isPreview ? [.claude, .codex] : TaskBoardModel.leaders(store.agents)
-  }
+  /// The CLIs that can take a card (the preview offers the two it draws).
+  private var leaders: [CliAgent] { TaskBoardModel.agents(store) }
 
   /// A card's detail: its session's model and branch, and the session that pasted it (the preview's are drawn).
   private func detailInfo(_ card: TaskCard) -> TaskDetailInfo {
@@ -498,14 +585,8 @@ struct OverviewBoard: View {
       dispatcher: card.createdBy == "user" ? nil : store.session(card.createdBy)?.title)
   }
 
-  /// What a card shows of its bound session: its live status and line (the preview's are drawn).
   private func cardSession(_ id: String) -> CardSession? {
-    if store.isPreview { return TaskBoardPreview.session(id) }
-    guard let session = store.session(id) else { return nil }
-    let live = status.live(id)
-    return CardSession(
-      status: status.state(id)?.status ?? .idle, agent: AgentMarkKind(session.kind), action: live.action,
-      since: live.since)
+    TaskBoardModel.cardSession(id, store: store, status: status)
   }
 
   /// ↵, a double-click, 打开: a card whose session is still on the board opens that session over the board
@@ -529,42 +610,51 @@ struct OverviewBoard: View {
   }
 }
 
-/// 进度 · GitHub · 任务 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③):
-/// segments 28 high with 6 either side of the title; the selected one on a fill darker than the capsule in both
-/// appearances (the session tab's #E6E6E6 / #141414: a system fill is lighter than the glass in dark); a 20-high
-/// hairline only between two unselected neighbours.
+/// 进度 · GitHub · 任务 · 笔记 in the toolbar's glass capsule (Figma 138G2 `2361:20130` / `2361:20219`, PRD v1.326 ③).
 private struct OverviewPagePicker: View {
   @Binding var page: OverviewPage
 
-  static let selectedFill = Color(
-    nsColor: .dynamic(
-      light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
-      dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)))
+  var body: some View {
+    OverviewSegments(selection: $page, items: OverviewPage.allCases, title: \.title)
+  }
+}
+
+private let segmentSelectedFill = Color(
+  nsColor: .dynamic(
+    light: NSColor(srgbRed: 0xE6 / 255, green: 0xE6 / 255, blue: 0xE6 / 255, alpha: 1),
+    dark: NSColor(srgbRed: 0x14 / 255, green: 0x14 / 255, blue: 0x14 / 255, alpha: 1)))
+
+/// Segments in their own glass capsule (138G2; 任务's 列表 | 画布, 167B): 28 high with 6 either side of the title; the
+/// selected one on a fill darker than the capsule in both appearances (the session tab's #E6E6E6 / #141414: a system
+/// fill is lighter than the glass in dark); a 20-high hairline only between two unselected neighbours.
+private struct OverviewSegments<Item: Hashable>: View {
+  @Binding var selection: Item
+  let items: [Item]
+  let title: (Item) -> LocalizedStringKey
 
   var body: some View {
-    let pages = OverviewPage.allCases
     HStack(spacing: 0) {
-      ForEach(Array(pages.enumerated()), id: \.element) { index, item in
+      ForEach(Array(items.enumerated()), id: \.element) { index, item in
         if index > 0 {
           Rectangle()
             .fill(.primary.opacity(0.16))
             .frame(width: 1, height: 20)
-            .opacity(page != item && page != pages[index - 1] ? 1 : 0)
+            .opacity(selection != item && selection != items[index - 1] ? 1 : 0)
         }
         Button {
-          page = item
+          selection = item
         } label: {
-          Text(item.title)
+          Text(title(item))
             .font(.system(size: 13))
             .padding(.horizontal, 6)
             .frame(height: 28)
             .background {
-              if page == item { Capsule().fill(Self.selectedFill) }
+              if selection == item { Capsule().fill(segmentSelectedFill) }
             }
             .contentShape(.capsule)
         }
         .buttonStyle(.stateChip)
-        .accessibilityAddTraits(page == item ? [.isSelected] : [])
+        .accessibilityAddTraits(selection == item ? [.isSelected] : [])
       }
     }
     .padding(4)

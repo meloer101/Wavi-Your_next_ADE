@@ -1,23 +1,24 @@
-// The cards of Figma 139P (任务看板), for `-WaviPreview`: titles, actions and times are drawn data, not interface text.
-// The bound sessions are the preview's sessions where 138 draws one (cookie, login-tests, storage, middleware), so
-// opening a card shows that session.
+// The cards of Figma 139P (任务看板) and 167B (任务 · 列表), for `-WaviPreview`: titles, actions and times are drawn
+// data, not interface text. The bound sessions are the preview's sessions where 138 draws one (cookie, login-tests,
+// storage, middleware), so opening a card shows that session; 167B's sessions exist only on its cards.
 import Foundation
 import WaviCore
 import WaviKit
 
 enum TaskBoardPreview {
   private static func card(
-    _ seq: Double, _ title: String, parent: Double? = nil, session: String? = nil, pos: TaskPos? = nil,
-    manual: TaskManual = .todo
+    _ seq: Double, _ title: String, project: String = "acme-web", parent: Double? = nil, session: String? = nil,
+    pos: TaskPos? = nil, manual: TaskManual = .todo, kind: TaskKind? = nil, priority: TaskPriority? = nil
   ) -> TaskCard {
     TaskCard(
-      id: "t\(Int(seq))", seq: seq, projectId: "acme-web", parentId: parent.map { "t\(Int($0))" }, title: title,
-      sessionId: session, manual: manual, pos: pos, createdAt: seq, updatedAt: seq)
+      id: "t\(Int(seq))", seq: seq, projectId: project, parentId: parent.map { "t\(Int($0))" }, title: title,
+      sessionId: session, manual: manual, pos: pos, kind: kind, priority: priority, createdAt: seq, updatedAt: seq)
   }
 
   /// 139P at 100 %, the canvas origin at the canvas's top left: each root where the frame draws it.
+  /// 167B's cards sit below 139P's on the canvas.
   static let file = TasksFileData(
-    nextSeq: 19,
+    nextSeq: 56,
     tasks: [
       card(12, "登录改成 Cookie 会话", session: "cookie", pos: TaskPos(x: 24, y: 160)),
       card(13, "改 refresh 接口写 Set-Cookie", parent: 12, session: "login-tests", pos: TaskPos(x: 290, y: -120)),
@@ -26,6 +27,18 @@ enum TaskBoardPreview {
       card(16, "修首页 LCP", session: "lcp", pos: TaskPos(x: 24, y: 480)),
       card(17, "定价页默认年付", pos: TaskPos(x: 24, y: 600)),
       card(18, "补 refresh 的回归测试", parent: 13, session: "middleware", pos: TaskPos(x: 290, y: 30)),
+      card(
+        52, "登录页在 Safari 下无法保持会话", session: "safari", pos: TaskPos(x: 24, y: 760), kind: .bug,
+        priority: .urgent),
+      card(47, "README 的安装步骤过时", session: "readme", pos: TaskPos(x: 290, y: 760), priority: .high),
+      card(55, "刷新 token 偶发 401", pos: TaskPos(x: 556, y: 760), kind: .bug, priority: .high),
+      card(51, "暗色模式下表格边框看不见", pos: TaskPos(x: 822, y: 760), kind: .bug, priority: .low),
+      card(
+        49, "设置页加导出配置", project: "terminal-reborn", session: "export", pos: TaskPos(x: 24, y: 900),
+        priority: .medium),
+      card(54, "侧栏会话行支持拖动排序", project: "terminal-reborn", pos: TaskPos(x: 290, y: 900), priority: .medium),
+      card(50, "定时任务历史支持按结果筛选", project: "terminal-reborn", pos: TaskPos(x: 556, y: 900)),
+      card(40, "去掉旧的设置导入", project: "terminal-reborn", pos: TaskPos(x: 822, y: 900), manual: .done),
     ])
 
   /// The sessions 139P draws on the cards.
@@ -47,6 +60,12 @@ enum TaskBoardPreview {
     case "lcp":
       CardSession(
         status: .error, agent: .gemini, action: "vite build 失败", since: minutes(2))
+    case "safari":
+      CardSession(status: .running, agent: .claude, action: "修 Safari 登录态", since: minutes(5))
+    case "readme":
+      CardSession(status: .doneUnread, agent: .codex, action: "+42 −8", since: minutes(12))
+    case "export":
+      CardSession(status: .needsYou, agent: .claude, action: "运行 pnpm lint", since: minutes(1))
     default: nil
     }
   }

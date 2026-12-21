@@ -13,7 +13,8 @@
 // - the task board: an agent session gets its own card, `wavi run` puts the child's under it, closing the session takes
 //   its card off the board, a card's files are copied with it, one whose files cannot be copied is refused with why.
 // `-WaviGitBoardsShots <dir>`: the 146 frames drawn off screen (commit card, worktree card, the GitHub page, an issue's
-// detail, the header's chip, the new-card box, a card's detail) in both appearances.
+// detail, the header's chip, a card's detail) in both appearances. 146F (the canvas's new-card box) is gone since PRD
+// v1.371: cards are written in the task list.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -49,7 +50,7 @@
           var results = await live(store, buttons, terminals, guis)
           if let shots {
             let written = await shoot(shots, services, buttons, automation)
-            results.append(Result(check: "the 146 frames are drawn", pass: written.count == 14, detail: "\(written)"))
+            results.append(Result(check: "the 146 frames are drawn", pass: written.count == 12, detail: "\(written)"))
           }
           results.append(Result(check: "the check ran to its end", pass: true, detail: ""))
           let encoder = JSONEncoder()
@@ -408,11 +409,6 @@
       let item = GitHubBoardModel.OpenItem(root: GitHubBoardPreview.projects[0].root, kind: .issue, number: 48)
       await github.openItem(item, gh: services.gh)
       let tasks = TaskBoardModel(preview: true)
-      tasks.size = CGSize(width: 492, height: 220)
-      // 146F shows 高 picked for the leader (the box reads it when it is made).
-      let efforts = UserDefaults.standard.object(forKey: LeaderModels.effortsKey)
-      UserDefaults.standard.set(["claude": "high"], forKey: LeaderModels.effortsKey)
-      defer { UserDefaults.standard.set(efforts, forKey: LeaderModels.effortsKey) }
       let frames: [(String, CGSize, AnyView)] = [
         ("146A-commit", CGSize(width: 384, height: 300), AnyView(commitShot)),
         ("146B-worktree", CGSize(width: 384, height: 330), AnyView(worktreeShot)),
@@ -427,14 +423,6 @@
         (
           "146E-chip", CGSize(width: 220, height: 52),
           AnyView(AutoClaimedChip(claimed: AutoClaimed(number: 48, root: "", open: {})).padding(12))
-        ),
-        (
-          "146F-compose", CGSize(width: 492, height: 220),
-          AnyView(
-            TaskComposeBox(
-              model: tasks, state: TaskComposeState(at: .zero, parentId: nil, pos: TaskPos(x: 0, y: 0)),
-              leaders: [.claude, .codex], missing: [.gemini], models: { TaskBoardPreview.models($0) },
-              onPasted: { _, _, _ in }))
         ),
         ("146G-card", CGSize(width: 672, height: 460), AnyView(cardShot(tasks))),
       ]

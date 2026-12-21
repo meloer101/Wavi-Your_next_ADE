@@ -317,6 +317,24 @@ private func draft(
     #expect(await t.open().list().first?.pos == TaskPos(x: 4, y: -5))
     #expect(await board.create(draft("t", project: "p", pos: TaskPos(x: .nan, y: 0))) == nil)
   }
+
+  // Type and priority (任务列表, PRD v1.371).
+
+  @Test func takesKindAndPriorityOnCreateAndUpdateAndKeepsThemOnDisk() async throws {
+    let t = try Setup()
+    let board = t.open()
+    let made = try #require(
+      await board.handleCreate(OrderedJSON.parse(#"{"projectId":"p","title":"t","kind":"bug","priority":2}"#)))
+    #expect(made.kind == .bug && made.priority == .high)
+    let saved = await t.open().list().first
+    #expect(saved?.kind == .bug && saved?.priority == .high)
+    let changed = try #require(
+      try await board.handleUpdate(id: .string(made.id), OrderedJSON.parse(#"{"kind":"feature","priority":null}"#)))
+    #expect(changed.kind == .feature && changed.priority == nil)
+    let resaved = await t.open().list().first
+    #expect(resaved?.kind == .feature && resaved?.priority == nil)
+    #expect(await board.handleCreate(OrderedJSON.parse(#"{"projectId":"p","title":"t","priority":9}"#)) == nil)
+  }
 }
 
 // MARK: - Restore (undo of a delete, PRD F9 v1.252)

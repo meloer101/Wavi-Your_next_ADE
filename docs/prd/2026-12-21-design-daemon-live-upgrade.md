@@ -1,6 +1,6 @@
 # 设计：后台进程无损升级（L 档）
 
-> 2026-12-21 · 作者：「先做无损升级」· 原生版 `mac/` · 改 WaviDaemon 的生命周期（ROADMAP 2026-12-21 一行，PRD v1.371）
+> 2026-12-21 · 作者：「先做无损升级」· 原生版 `mac/` · 改 WaviDaemon 的生命周期（ROADMAP 2026-12-21 一行，PRD v1.379）
 
 ## 问题
 - WaviDaemon 拿着所有终端和 GUI agent 进程，app 退出、升级都不重启它（`WaviDaemon/Daemon.swift:1-4`）；新版 app 也不换掉旧的 daemon：握手里的 `buildId`（`Daemon.swift:290`，可执行文件的 SHA1）app 从不比较。结果：作者机器上的 daemon 是 12-13 从 `/Applications/Wavi.app` 起的，之后所有 daemon 改动都没生效；要生效只能杀掉它，所有会话随之结束。

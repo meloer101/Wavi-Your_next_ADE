@@ -298,4 +298,18 @@ extension TaskCardText {
     ]
     return parts.joined(separator: "\n\n")
   }
+
+  /// 交给 agent (PRD v1.371): what a card's worker reads as its first message — the card itself as the task (its title,
+  /// its body, its files), then which card it is. The user wrote it, so it is the task, not material; unlike the
+  /// leader's message it asks for no splitting and no dispatching.
+  public static func workerMessage(seq: Double, title: String, body: String, attachments: [String]?) -> String {
+    var parts = [title]
+    let trimmed = body.jsTrimmed
+    if !trimmed.isEmpty { parts.append(trimmed) }
+    if let attachments, !attachments.isEmpty {
+      parts.append((["Attached files:"] + attachments).joined(separator: "\n"))
+    }
+    parts.append("This is card #\(JSNumber.string(seq)) on the Wavi task board.")
+    return parts.joined(separator: "\n\n")
+  }
 }
