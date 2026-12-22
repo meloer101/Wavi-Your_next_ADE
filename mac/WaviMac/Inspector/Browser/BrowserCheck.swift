@@ -488,6 +488,21 @@
         "notice \(pages.notice(tree) ?? "-"), \(pages.state(tree))")
       pages.setNotice(tree, nil)
 
+      pages.navigate(tree, "\(base)/slow")
+      let loading = await wait(ms: 3000) { pages.state(tree).loading && pages.progress(tree) > 0 }
+      pages.stop(tree)
+      let halted = await at("\(base)/b")
+      check("× stops a load and the page before it stays", loading && halted, "\(loading), \(pages.state(tree))")
+      pages.newTab(tree)
+      pages.navigate(tree, "\(base)/slow")
+      _ = await wait(ms: 3000) { pages.state(tree).loading }
+      pages.stop(tree)
+      _ = await wait(ms: 3000) { !pages.state(tree).loading }
+      pages.reload(tree)
+      let resumed = await at("\(base)/slow")
+      check("a new tab's first load that was stopped loads again with reload", resumed, "\(pages.state(tree))")
+      pages.closeTab(tree, pages.tabs(tree).current)
+
       let dead = "http://127.0.0.1:1023/"
       pages.navigate(tree, dead)
       let failed = await wait(ms: 5000) { pages.state(tree).loadError != nil }
@@ -582,7 +597,7 @@
       "/": "<!doctype html><title>Home</title><h1>home</h1>",
       "/b": "<!doctype html><title>Page B</title><h1>b</h1>",
       "/c": "<!doctype html><title>Page C</title><h1>c</h1>",
-      "/file": "bytes",
+      "/file": "bytes", "/slow": "<!doctype html><title>Slow</title>",
       "/phone":
         "<!doctype html><meta name=viewport content=\"width=device-width, initial-scale=1\"><title>Phone</title><h1>p</h1>",
     ]
@@ -628,9 +643,11 @@
           "HTTP/1.1 \(body == nil ? "404 Not Found" : "200 OK")\r\nContent-Type: "
           + (path == "/file" ? "application/octet-stream" : "text/html; charset=utf-8") + "\r\n"
           + "Content-Length: \(text.utf8.count)\r\nConnection: close\r\n\r\n"
-        connection.send(
-          content: Data((head + text).utf8),
-          completion: .contentProcessed { _ in connection.cancel() })
+        DispatchQueue.global().asyncAfter(deadline: .now() + (path == "/slow" ? 1.5 : 0)) {
+          connection.send(
+            content: Data((head + text).utf8),
+            completion: .contentProcessed { _ in connection.cancel() })
+        }
       }
     }
   }

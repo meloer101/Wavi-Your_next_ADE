@@ -10400,6 +10400,24 @@
         }
       }
     },
+    "停止载入" : {
+      "comment" : "Right panel browser view (PRD F17)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop loading"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止载入"
+          }
+        }
+      }
+    },
     "拦下了页面自己打开的新窗口" : {
       "comment" : "Right panel browser view (PRD F17)",
       "extractionState" : "manual",

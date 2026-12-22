@@ -53,6 +53,8 @@ final class BrowserPages {
   @MainActor @Observable
   final class TabState {
     var value: BrowserPageState
+    /// How far the load is, 0…1: apart from `value`, since it moves many times a load and only the line reads it.
+    var progress = 0.0
     init(_ value: BrowserPageState) { self.value = value }
   }
 
@@ -263,6 +265,17 @@ final class BrowserPages {
 
   func notice(_ worktree: String) -> String? { notices[worktree] }
 
+  /// How far the worktree's current page has loaded, 0…1.
+  func progress(_ worktree: String) -> Double { states[current(worktree)]?.progress ?? 0 }
+
+  func progressed(_ page: BrowserPage, _ progress: Double) {
+    guard owns(page), let box = states[page.tab], box.progress != progress else { return }
+    box.progress = progress
+  }
+
+  /// × in the toolbar while the page loads: what has arrived stays; before anything did, the page before.
+  func stop(_ worktree: String) { pages[current(worktree)]?.stop() }
+
   /// The live view of the worktree's current page, if it has one.
   func webView(_ worktree: String) -> WKWebView? { pages[current(worktree)]?.webView }
 
@@ -320,8 +333,8 @@ final class BrowserPages {
       return
     }
     let state = state(tab: tab)
-    // After a failed load the view has no committed address to reload: load the address again.
-    if state.loadError != nil, !state.url.isEmpty {
+    // After a failed load, or a first one that was stopped, the view has no document of this address to reload.
+    if state.loadError != nil || page.committedUrl == nil, !state.url.isEmpty {
       load(page, state.url)
     } else if hard {
       page.webView.reloadFromOrigin()

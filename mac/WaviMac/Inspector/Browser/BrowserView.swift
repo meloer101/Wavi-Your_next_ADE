@@ -1,6 +1,6 @@
 // The right panel's 浏览器 view (PRD F17 · 浏览器, v1.359, Figma 138J / 145A / 145C / 160E; src/renderer/panels/browser/
 // BrowserView.tsx, BrowserBar.tsx): the panel's title row is the worktree's tabs (BrowserTabStrip: the tabs · + · ×),
-// under it the toolbar (back · forward · reload · the address field with the host in primary and the rest in tertiary
+// under it the toolbar (back · forward · reload, × while it loads · the address field with the host in primary and the rest in tertiary
 // text · 标注 · the 375 phone viewport · 用系统浏览器打开), then the current tab's page in a rounded well, and at the
 // bottom one notice line, or the console row (errors and warnings since the page loaded, and 「发给 <agent>」 for the
 // errors), or, while 标注 is on, its bar (BrowserAnnotateView). Nothing more sits above the page: with the session's
@@ -144,6 +144,10 @@ struct BrowserWorktreeView: View {
     .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
     .clipShape(.rect(cornerRadius: 8))
     .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator, lineWidth: 1))
+    .overlay(alignment: .top) {
+      if state.loading && draws { LoadLine(worktree: worktree).transition(.opacity) }
+    }
+    .animation(.easeOut(duration: 0.2), value: state.loading)
   }
 
   private var sendLabel: String { BrowserSend.label(store.session(session)?.kind) }
@@ -200,6 +204,33 @@ struct BrowserWorktreeView: View {
   #endif
 }
 
+/// How far the page has loaded, along the well's top edge (Figma 172A2). A page that loads at once shows none.
+private struct LoadLine: View {
+  let worktree: String
+  @Environment(BrowserPages.self) private var pages
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @State private var late = false
+
+  var body: some View {
+    let progress = pages.progress(worktree)
+    GeometryReader { place in
+      Capsule()
+        .fill(.tint)
+        .frame(width: place.size.width * min(1, max(0, progress)))
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: progress)
+    }
+    .frame(height: 2)
+    .padding(.horizontal, 10)
+    .opacity(late ? 1 : 0)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+    .task {
+      try? await Task.sleep(for: .milliseconds(150))
+      late = true
+    }
+  }
+}
+
 /// The toolbar (Figma 138J; BrowserBar.tsx). The address field shows the host in primary and the rest in tertiary
 /// text; focused, it is a plain field, and Return opens what was typed or searches for it (`addressOrSearch`), or puts the reason in the
 /// notice line.
@@ -218,7 +249,11 @@ private struct BrowserBar: View {
     HStack(spacing: 4) {
       BarButton(title: "后退", symbol: "chevron.left", disabled: !state.canGoBack) { pages.back(worktree) }
       BarButton(title: "前进", symbol: "chevron.right", disabled: !state.canGoForward) { pages.forward(worktree) }
-      BarButton(title: "刷新", symbol: "arrow.clockwise", disabled: state.url.isEmpty) { pages.reload(worktree) }
+      if state.loading {
+        BarButton(title: "停止载入", symbol: "xmark") { pages.stop(worktree) }
+      } else {
+        BarButton(title: "刷新", symbol: "arrow.clockwise", disabled: state.url.isEmpty) { pages.reload(worktree) }
+      }
       address
         .padding(.leading, 6)
       BrowserPageActions(worktree: worktree, state: state, annotating: annotating)

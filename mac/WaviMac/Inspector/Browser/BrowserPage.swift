@@ -48,6 +48,8 @@ final class BrowserPage: NSObject {
   /// Loads begun / ended (finished or failed) since the page was made, for `waitLoaded`.
   private var loadsStarted = 0
   private var loadsEnded = 0
+  /// Stopped before WebKit began the load.
+  private var stopsAtStart = false
   /// The last main-frame load's failure, for the agent ("Could not load …").
   private var loadFailure: String?
   private var requestIndex: [String: Int] = [:]
@@ -104,7 +106,13 @@ final class BrowserPage: NSObject {
     observations = [
       webView.observe(\.url) { view, _ in changed(view) },
       webView.observe(\.title) { view, _ in changed(view) },
-      webView.observe(\.isLoading) { view, _ in changed(view) },
+      webView.observe(\.isLoading) { [weak self] view, _ in
+        MainActor.assumeIsolated { if !view.isLoading { self?.stopsAtStart = false } }
+        changed(view)
+      },
+      webView.observe(\.estimatedProgress) { [weak self] view, _ in
+        MainActor.assumeIsolated { if let self { self.owner?.progressed(self, view.estimatedProgress) } }
+      },
       webView.observe(\.canGoBack) { view, _ in changed(view) },
       webView.observe(\.canGoForward) { view, _ in changed(view) },
     ]
@@ -119,6 +127,12 @@ final class BrowserPage: NSObject {
   func setAside() {
     if let pendingDialog { finish(pendingDialog, nil) }
     webView.removeFromSuperview()
+  }
+
+  /// Stops the load. One WebKit has not begun yet is stopped as it begins: `stopLoading` before that leaves the view
+  /// loading for good (measured 2026-12-22, macOS 26.3).
+  func stop() {
+    if webView.isLoading && loadsEnded >= loadsStarted { stopsAtStart = true } else { webView.stopLoading() }
   }
 
   /// The address of the document the view holds, while a failed load's reason shows in its place.
@@ -393,6 +407,10 @@ extension BrowserPage: WKNavigationDelegate {
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
     loadsStarted += 1
     loadFailure = nil
+    if stopsAtStart {
+      stopsAtStart = false
+      webView.stopLoading()
+    }
     report(loadError: .some(nil))
   }
 
