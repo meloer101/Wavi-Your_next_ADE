@@ -162,11 +162,13 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
     }
   }
 
-  /// A leader's own launch flags while dispatch is off (`launch` carries them when it is on): those that need no
-  /// session folder.
-  public func leaderArgs(agent: CliAgent) -> [String] {
-    let args = Dispatch.leaderLaunchArgs(.agent(agent))
-    return agent == .codex ? args + Dispatch.codexLeaderSandboxArgs(leaderCheck()) : args
+  /// What a leader gets while dispatch is off (`launch` carries it when it is on): its limit flags, those that need no
+  /// session folder; an agent without such flags is told instead, typed once its TUI is up.
+  public func leaderWithoutDispatch(agent: CliAgent) -> (args: [String], typedPrompt: String?) {
+    var args = Dispatch.leaderLaunchArgs(.agent(agent))
+    guard !args.isEmpty else { return ([], Dispatch.leaderPromptInstructionOnly) }
+    if agent == .codex { args += Dispatch.codexLeaderSandboxArgs(leaderCheck()) }
+    return (args, nil)
   }
 
   /// Read each time it is asked: the user may change the file between two new sessions. A missing file sets nothing.

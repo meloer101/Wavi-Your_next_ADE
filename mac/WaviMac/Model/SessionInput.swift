@@ -172,17 +172,21 @@ struct SessionInput {
     return now - state.phaseSince >= Double(SessionStateMachine.startupTimeoutMs)
   }
 
-  /// Types a session's first message once its agent is up, for an agent whose command line cannot carry it.
-  func deliver(_ text: String, to id: String, status: StatusStore?) {
+  /// Types a session's first message once its agent is up, for an agent whose command line cannot carry it. The task's
+  /// value: whether the message went in.
+  @discardableResult
+  func deliver(_ text: String, to id: String, status: StatusStore?) -> Task<Bool, Never> {
     Task {
       guard await whenReady(id, status: status) else {
         print("[session] the task did not reach the agent: the agent didn't start within a minute")
-        return
+        return false
       }
       do {
         try await submit(id, text)
+        return true
       } catch {
         print("[session] the task did not reach the agent: \(error)")
+        return false
       }
     }
   }

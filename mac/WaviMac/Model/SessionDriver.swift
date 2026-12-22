@@ -47,8 +47,7 @@ struct SessionDriver {
           return
         }
       } else if let request = store.spawnRequest(id) {
-        terminals.startHeadless(id, request)
-        return
+        if terminals.startHeadless(id, request) { return }
       }
       try? await Task.sleep(for: .milliseconds(100))
     }

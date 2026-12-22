@@ -193,19 +193,22 @@ final class DispatchHub {
     if let launch = service.launch(
       sessionId: id, agent: agent, child: child, leader: leader, continues: continues)
     {
-      // A leader whose agent has no launch channel gets its instructions typed once the TUI is up, before anything
-      // else; a continued conversation already has them.
-      if let typed = launch.typedLeaderPrompt, !continues {
-        SessionInput(store: store, terminals: terminals, guis: guis).deliver(
-          typed, to: id, status: terminals.hooks.status)
-      }
+      typeLeaderPrompt(launch.typedLeaderPrompt, to: id, continues: continues)
       return DispatchExtra(env: launch.env, pathPrefix: launch.pathPrefix, extraArgs: launch.extraArgs)
     }
-    // Dispatch off: a leader still gets the launch flags that need no `wavi` folder.
+    // Dispatch off: a leader keeps its limits.
     guard !gui, leader else { return nil }
-    let leaderArgs = service.leaderArgs(agent: agent)
-    guard !leaderArgs.isEmpty else { return nil }
-    return DispatchExtra(env: [:], pathPrefix: nil, extraArgs: leaderArgs)
+    let off = service.leaderWithoutDispatch(agent: agent)
+    typeLeaderPrompt(off.typedPrompt, to: id, continues: continues)
+    guard !off.args.isEmpty else { return nil }
+    return DispatchExtra(env: [:], pathPrefix: nil, extraArgs: off.args)
+  }
+
+  /// A leader whose agent takes its instructions by no launch flag gets them typed once the TUI is up; a continued
+  /// conversation already has them.
+  private func typeLeaderPrompt(_ prompt: String?, to id: String, continues: Bool) {
+    guard let prompt, !continues else { return }
+    SessionInput(store: store, terminals: terminals, guis: guis).deliver(prompt, to: id, status: terminals.hooks.status)
   }
 
   /// `wavi`: WaviCli, shipped next to the app's own executable (Embed WaviCli in mac/project.yml), so dispatch works

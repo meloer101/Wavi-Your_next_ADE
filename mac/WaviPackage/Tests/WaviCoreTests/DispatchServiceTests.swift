@@ -419,6 +419,12 @@ private func recordedArgs(_ dir: String) -> [String] {
     #expect(leader?.extraArgs.contains(Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPrompt) == true)
     #expect(leader?.extraArgs.contains("--disallowedTools") == true)
     #expect(leader?.typedLeaderPrompt == nil)
+    let codexLeader = svc.launch(sessionId: "s-codex", agent: .codex, child: false, leader: true)
+    let codexDir = try #require(codexLeader?.env["WAVI_DIR"])
+    #expect(
+      codexLeader?.extraArgs.contains(
+        "permissions.wavi-leader={extends=\":read-only\", filesystem={\(AgentLaunch.tomlString(codexDir))=\"write\"}}")
+        == true)
     let piLeader = svc.launch(sessionId: "s-pi", agent: .pi, child: false, leader: true)
     #expect(piLeader?.extraArgs.contains("--exclude-tools") == true)
     #expect(piLeader?.extraArgs.contains("edit,write") == true)
@@ -443,14 +449,20 @@ private func recordedArgs(_ dir: String) -> [String] {
     let config = tempDir() + "/config.toml"
     let (svc, _) = service(userData: tempDir(), tmp: tempDir(), codexConfig: config)
     #expect(svc.leaderCheck() == LeaderCheck(codexSandboxMode: false))
-    #expect(Array(svc.leaderArgs(agent: .codex).suffix(2)) != ["--sandbox", "read-only"])
+    #expect(Array(svc.leaderWithoutDispatch(agent: .codex).args.suffix(2)) != ["--sandbox", "read-only"])
     try Data("sandbox_mode = \"workspace-write\"\n".utf8).write(to: URL(fileURLWithPath: config))
     #expect(svc.leaderCheck() == LeaderCheck(codexSandboxMode: true))
-    #expect(Array(svc.leaderArgs(agent: .codex).suffix(2)) == ["--sandbox", "read-only"])
-    #expect(svc.leaderArgs(agent: .claude).first == "--permission-mode")
-    #expect(svc.leaderArgs(agent: .pi) == ["--exclude-tools", "edit,write"])
-    #expect(svc.leaderArgs(agent: .grok) == ["--deny", "Edit", "--deny", "Write"])
-    #expect(svc.leaderArgs(agent: .gemini).isEmpty)
+    #expect(Array(svc.leaderWithoutDispatch(agent: .codex).args.suffix(2)) == ["--sandbox", "read-only"])
+    #expect(svc.leaderWithoutDispatch(agent: .claude).args.first == "--permission-mode")
+    #expect(svc.leaderWithoutDispatch(agent: .pi).args == ["--exclude-tools", "edit,write"])
+    #expect(svc.leaderWithoutDispatch(agent: .grok).args == ["--deny", "Edit", "--deny", "Write"])
+    // With dispatch off, an agent has its limit flags or is told: never neither.
+    for agent in CliAgent.allCases {
+      let off = svc.leaderWithoutDispatch(agent: agent)
+      #expect(off.args.isEmpty == (off.typedPrompt != nil), "\(agent)")
+      if off.args.isEmpty { #expect(off.typedPrompt == Dispatch.leaderPromptInstructionOnly, "\(agent)") }
+    }
+    #expect(svc.leaderWithoutDispatch(agent: .kimi).typedPrompt != nil)
   }
 
   @Test func deliversThroughEachAgentsOwnChannel() async throws {

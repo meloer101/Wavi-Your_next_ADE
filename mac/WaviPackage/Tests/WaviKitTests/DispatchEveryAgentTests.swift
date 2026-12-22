@@ -88,7 +88,7 @@ private let hardLimited: Set<CliAgent> = [
       case .qwen:
         #expect(args == ["--exclude-tools", "edit,write_file,notebook_edit"])
       case .codebuddy:
-        #expect(args == ["--disallowedTools", "Edit", "Write", "NotebookEdit", "MultiEdit"])
+        #expect(args == ["--disallowedTools=Edit,Write,NotebookEdit,MultiEdit"])
       case .copilot:
         #expect(args == ["--deny-tool=write"])
       case .auggie:
@@ -152,6 +152,8 @@ private let hardLimited: Set<CliAgent> = [
     #expect(Dispatch.withFirstMessageHint("Do the work", agent: .claude, ui: .gui) == "Do the work")
     #expect(Dispatch.withFirstMessageHint("Do the work", agent: .codex, ui: .gui) == "Do the work")
     #expect(Dispatch.withFirstMessageHint("/code-review main", agent: .gemini) == "/code-review main")
+    #expect(Dispatch.withFirstMessageHint("", agent: .gemini) == "")
+    #expect(Dispatch.withFirstMessageHint(" \n ", agent: .gemini) == " \n ")
   }
 
   @Test func onlyAContinuedConversationKeepsItsLeaderPrompt() {
@@ -161,6 +163,36 @@ private let hardLimited: Set<CliAgent> = [
     #expect(!AgentLaunch.continuesConversation(.droid, resume: AgentLaunch.continueLatest))
     #expect(AgentLaunch.continuesConversation(.gemini, resume: "0f3a"))
     #expect(!AgentLaunch.continuesConversation(.gemini, resume: nil))
+  }
+
+  /// The whole command line of every agent's leader with a first message, dispatch on and off: the message is the last
+  /// word and no flag that takes several words is still reading when it comes.
+  @Test func aLeadersFirstMessageIsItsOwnArgument() throws {
+    let message = "Fix the form"
+    let takesSeveral: [CliAgent: String] = [
+      .claude: "--disallowedTools", .codebuddy: "--disallowedTools", .copilot: "--deny-tool", .qwen: "--exclude-tools",
+    ]
+    for agent in CliAgent.allCases {
+      for dispatchOn in [true, false] {
+        let extra =
+          dispatchOn
+          ? Dispatch.instructionLaunch(agent, text: sample, leader: true, waviDir: dir).args
+          : Dispatch.leaderLaunchArgs(.agent(agent))
+        let argv = try AgentLaunch.argv(
+          agent, realCwd: "/code/acme", options: AgentLaunchOptions(initialPrompt: message, extraArgs: extra))
+        let label = "\(agent) dispatch \(dispatchOn)"
+        guard AgentLaunch.promptOnCommandLine(agent) else {
+          #expect(!argv.contains(message), "\(label)")
+          continue
+        }
+        #expect(argv.last == message, "\(label)")
+        let before = argv.dropLast()
+        guard before.last != "--", let flag = takesSeveral[agent] else { continue }
+        for index in before.indices where before[index] == flag {
+          #expect(before[(index + 1)...].contains { $0.hasPrefix("-") }, "\(label)")
+        }
+      }
+    }
   }
 
   @Test func canLeadEveryTerminalAgentNotGui() {

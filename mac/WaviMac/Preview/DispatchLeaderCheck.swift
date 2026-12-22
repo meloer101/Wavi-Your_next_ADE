@@ -259,6 +259,23 @@
         "leader \(ampLeader ?? "none") delivered \(delivered) got \(got.prefix(160).debugDescription) argv "
           + "\(ampArgv.prefix(200))")
       if let ampLeader { closeLeader(ampLeader) }
+
+      // Dispatch off: the same leader is still told not to change files.
+      func setTools(_ on: Bool) async {
+        await SettingsFile.shared.update(
+          .object(JSONObject([("dispatch", .object(JSONObject([("tools", .bool(on))])))])))
+      }
+      await setTools(false)
+      try? FileManager.default.removeItem(atPath: messageFile)
+      let offLeader = makeLeader(.amp)
+      let told = await wait(seconds: 60) { FileManager.default.fileExists(atPath: messageFile) }
+      let offGot = (try? String(contentsOfFile: messageFile, encoding: .utf8)) ?? ""
+      check(
+        "with dispatch off, an amp leader is typed the instruction-only leader prompt",
+        offLeader != nil && told && offGot == Dispatch.leaderPromptInstructionOnly,
+        "leader \(offLeader ?? "none") told \(told) got \(offGot.prefix(160).debugDescription)")
+      if let offLeader { closeLeader(offLeader) }
+      await setTools(true)
     }
 
     /// Finished turns read on the user's behalf (status/bridge.ts `finishReported`, PRD F21 回报 · 不打扰人 and v1.198):

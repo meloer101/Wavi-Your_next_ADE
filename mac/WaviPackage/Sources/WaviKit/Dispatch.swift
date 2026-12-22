@@ -439,7 +439,7 @@ public enum Dispatch {
       break
     }
     // The limits first: `--disallowedTools` takes every word up to the next flag, so the instruction flag ends it.
-    let limits = leader ? leaderLaunchArgs(.agent(agent)) : []
+    let limits = leader ? leaderLaunchArgs(.agent(agent), waviDir: waviDir) : []
     return InstructionLaunch(args: limits + args, env: env, files: files)
   }
 
@@ -479,9 +479,10 @@ public enum Dispatch {
     // qwen github.com/QwenLM/qwen-code packages/core/src/tools/tool-names.ts.
     case .qwen:
       return ["--exclude-tools", "edit,write_file,notebook_edit"]
-    // codebuddy codebuddy.ai/docs/cli/cli-reference and tools-reference.
+    // codebuddy codebuddy.ai/docs/cli/cli-reference and tools-reference. The `=` form: its parser (commander) lets the
+    // spaced one take every word that follows, the first message among them.
     case .codebuddy:
-      return ["--disallowedTools", "Edit", "Write", "NotebookEdit", "MultiEdit"]
+      return ["--disallowedTools=Edit,Write,NotebookEdit,MultiEdit"]
     // copilot docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference.
     case .copilot:
       return ["--deny-tool=write"]
@@ -504,7 +505,7 @@ public enum Dispatch {
   public static func withFirstMessageHint(_ text: String, agent: CliAgent, ui: SessionUi = .cli) -> String {
     let channel = instructionChannel(agent)
     let flagsLost = ui == .gui && agent.gui?.guiProtocol == .acp && (channel == .args || channel == .file)
-    guard channel == .firstMessage || flagsLost, !text.hasPrefix("/") else { return text }
+    guard channel == .firstMessage || flagsLost, !text.hasPrefix("/"), !text.jsTrimmed.isEmpty else { return text }
     return firstMessageHint + "\n\n" + text
   }
 
