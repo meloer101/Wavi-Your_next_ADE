@@ -59,9 +59,8 @@ struct SetupStrip: View {
     .frame(height: 44)
     .background(Color(nsColor: .quinarySystemFill), in: .rect(cornerRadius: 10))
     .accessibilityElement(children: .contain)
-    .padding(.horizontal, 20)
-    .padding(.top, -8)
-    .padding(.bottom, 16)
+    .padding(.horizontal, 12)
+    .padding(.bottom, 8)
   }
 }
 

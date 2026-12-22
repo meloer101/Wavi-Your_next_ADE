@@ -102,7 +102,7 @@ public struct AppSettings: Hashable, Sendable {
 
   public static let defaults = AppSettings(
     appearance: Appearance(
-      language: .system, theme: .system, latinFont: "JetBrains Mono Variable", cjkFont: "PingFang SC", fontSize: 13,
+      language: .system, theme: .system, latinFont: "JetBrains Mono Variable", cjkFont: "PingFang SC", fontSize: 12,
       // xterm multiplies the font's own line height: 1 is what a normal terminal shows.
       lineHeight: 1, ligatures: false, screenReader: false, chat: Chat(width: .narrow, fontWeight: 400, fontSize: 13)),
     portBase: defaultPortBase, archiveAfterMerge: false, usageAlerts: true,

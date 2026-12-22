@@ -91,7 +91,7 @@
       sizes.append(TerminalZoom.size(id))
       TerminalZoom.step(id, .reset)
       check(
-        "⌘+ stops at 28, ⌘0 is back at 13, ⌘- stops at 9", sizes == [28, 13, 9] && TerminalZoom.size(id) == 13,
+        "⌘+ stops at 28, ⌘0 is back at 12, ⌘- stops at 9", sizes == [28, 12, 9] && TerminalZoom.size(id) == 12,
         "\(sizes)")
 
       let rows = ShortcutsPane.groups.flatMap(\.rows)
@@ -246,9 +246,9 @@
       TerminalZoom.step(shell, .reset)
       let reset = (terminalFontSize(shell), terminalColumns(shell))
       check(
-        "⌘+ makes that terminal bigger (fewer columns), the other session keeps 13, ⌘0 brings it back",
-        before.0 == 13 && bigger.0 == 15 && (bigger.1 ?? 0) < (before.1 ?? 0) && TerminalZoom.size(tab ?? "") == 13
-          && reset.0 == 13 && reset.1 == before.1,
+        "⌘+ makes that terminal bigger (fewer columns), the other session keeps 12, ⌘0 brings it back",
+        before.0 == 12 && bigger.0 == 14 && (bigger.1 ?? 0) < (before.1 ?? 0) && TerminalZoom.size(tab ?? "") == 12
+          && reset.0 == 12 && reset.1 == before.1,
         "before \(before), bigger \(bigger), reset \(reset)")
 
       window.close()

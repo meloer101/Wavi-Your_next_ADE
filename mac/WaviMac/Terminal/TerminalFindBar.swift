@@ -72,7 +72,7 @@ struct TerminalFindBar: View {
         Button("完成") { find.close() }
       }
       .controlSize(.regular)
-      .padding(.horizontal, 20)
+      .padding(.horizontal, 12)
       // 140G: the field 12 under the bar's top and 11 over its hairline.
       .frame(height: 47)
       Divider()
