@@ -242,7 +242,8 @@ public enum WaviArgv: Hashable, Sendable {
   ]
   /// Flags without a value.
   private static let switchNames: [String: [String]] = [
-    "ls": ["all"], "task ls": ["all", "todo"], "task update": ["done", "cancel"], "browser": ["gone", "full", "landscape"],
+    "ls": ["all"], "task ls": ["all", "todo"], "task update": ["done", "cancel"],
+    "browser": ["gone", "full", "landscape"],
   ]
   /// The browser's switches are switches only after `wavi browser`; elsewhere `--full` stays a flag (with a value).
   private static let browserSwitches = Set(switchNames["browser"] ?? [])

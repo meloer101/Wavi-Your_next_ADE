@@ -124,10 +124,12 @@ import Testing
     var held = JSRecord<[HeldItem]>()
     held["run"] = [.message(key: "send:1", title: "t", text: "x")]
     #expect(
-      !ScheduleWindow.awaitsChildren([done], parent: "run", dispatch: SavedDispatch(confirms: [], queues: JSRecord(), held: held)))
+      !ScheduleWindow.awaitsChildren(
+        [done], parent: "run", dispatch: SavedDispatch(confirms: [], queues: JSRecord(), held: held)))
     held["run"] = [.report(report)]
     #expect(
-      ScheduleWindow.awaitsChildren([done], parent: "run", dispatch: SavedDispatch(confirms: [], queues: JSRecord(), held: held)))
+      ScheduleWindow.awaitsChildren(
+        [done], parent: "run", dispatch: SavedDispatch(confirms: [], queues: JSRecord(), held: held)))
     let adopt = PendingStart.adopt(
       PendingStart.Ids(callId: "c", parentId: "run", childId: "k"), agent: .claude, title: "t", branch: "b", task: "x")
     #expect(
