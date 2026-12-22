@@ -160,7 +160,7 @@ import WaviKit
     }
   }
 
-  // MARK: Input (the screen and the header's buttons)
+  // MARK: Input (the screen and the toolbar's buttons)
 
   func touch(_ touch: SimTouch) { send { $0.touch($1, touch) } }
 

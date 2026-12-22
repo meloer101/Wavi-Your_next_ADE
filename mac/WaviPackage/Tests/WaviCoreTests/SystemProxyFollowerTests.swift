@@ -115,6 +115,21 @@ struct PacFailed: Error {}
   #expect(AppEnvironment.sessionIdentity.filter { env[$0] != nil }.isEmpty)
 }
 
+// Opened from inside a Claude Code session (install-test.sh's waiter does), the app carries that session's variables; a
+// GUI launch sends its environment both as the base and as its own variables, so they must be gone before that.
+@Test func theAppsEnvironmentCarriesNoOuterClaudeSession() {
+  let outer = [
+    "CLAUDECODE": "1", "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1", "CLAUDE_CODE_CHILD_SESSION": "1",
+    "CLAUDE_CONFIG_DIR": "/c", "TR_SESSION_ID": "s-1", "HOME": "/h",
+  ]
+  let env = AppEnvironment.inherited(outer)
+  #expect(env == ["CLAUDE_CONFIG_DIR": "/c", "HOME": "/h"])
+  #expect(buildPtyEnv(env, env)["CLAUDE_CODE_DISABLE_TERMINAL_TITLE"] == nil)
+  // Outside a Claude session the variable is the user's own setting.
+  let own = ["CLAUDE_CODE_DISABLE_TERMINAL_TITLE": "1", "HOME": "/h"]
+  #expect(AppEnvironment.inherited(own) == own)
+}
+
 @Test func theDaemonStartsWithTheAppsEnvironment() async throws {
   let dir = FileManager.default.temporaryDirectory.appendingPathComponent("wavi-daemon-env-\(UUID().uuidString)").path
   try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)

@@ -1,8 +1,7 @@
 // The right panel's iOS 模拟器 view (PRD F17; Figma 138M, states from 76C / 76D; src/renderer/panels/simulator/
-// SimulatorView.tsx): one simulator for the window, not per worktree. Under the pane header a pop-up of the devices
-// grouped by runtime (Figma 138M), then one of: 需要 Xcode · 选择设备 (the list, 启动 / 打开 on hover) · the screen,
-// with the Device Hub row when Xcode 27 holds the device's input. The header carries 主屏幕 and 旋转
-// (SimulatorPaneActions).
+// SimulatorView.tsx): one simulator for the window, not per worktree. One of: 需要 Xcode · 选择设备 (the list, 启动 / 打开 on hover) · the screen,
+// with the Device Hub row when Xcode 27 holds the device's input. The toolbar carries the pop-up
+// of the devices grouped by runtime (SimulatorPicker), 主屏幕 and 旋转 (SimulatorPaneActions).
 import SwiftUI
 import WaviKit
 
@@ -12,7 +11,6 @@ struct SimulatorView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      if case .devices = model.listing { SimulatorPicker(model: model) }
       if model.current?.inputBlocked == true { notice }
       switch model.listing {
       case .loading: Spacer(minLength: 0)
@@ -113,7 +111,7 @@ struct SimulatorView: View {
 /// The device pop-up (Figma 138M Pop-Up Button): the chosen device · runtime, or 选择设备; its menu lists the devices
 /// by runtime with the chosen one ticked. The list is read again when the pointer comes over it (Electron reads it when
 /// the picker opens), so a device booted since shows its state.
-private struct SimulatorPicker: View {
+struct SimulatorPicker: View {
   let model: SimulatorPanelModel
 
   var body: some View {
@@ -130,14 +128,13 @@ private struct SimulatorPicker: View {
         }
       }
     } label: {
-      if let device = model.device {
-        Text(verbatim: "\(device.name) · \(device.runtime)")
-      } else {
-        Text("选择设备")
-      }
+      PanePopUpLabel(
+        text: model.device.map { Text(verbatim: "\($0.name) · \($0.runtime)") } ?? Text("选择设备"))
     }
     .menuStyle(.button)
-    .frame(maxWidth: .infinity)
+    .buttonStyle(.stateChip)
+    .menuIndicator(.hidden)
+    .glassEffect(.regular, in: .capsule)
     .disabled(model.runtimes.isEmpty)
     .onHover { if $0 { model.refresh() } }
   }
@@ -204,16 +201,14 @@ private struct SimulatorDeviceRow: View {
   }
 }
 
-/// 主屏幕 and 旋转 in the pane header, while a device is chosen; they act once its frames come.
+/// 主屏幕 and 旋转 in the toolbar, while a device is chosen; they act once its frames come.
 struct SimulatorPaneActions: View {
   let model: SimulatorPanelModel
 
   var body: some View {
-    if model.device != nil {
-      PaneAction(title: "主屏幕", symbol: "circle", action: model.home)
-        .disabled(!model.live)
-      PaneAction(title: "旋转", symbol: "arrow.clockwise", action: model.rotate)
-        .disabled(!model.live)
-    }
+    PaneAction(title: "主屏幕", symbol: "circle", action: model.home)
+      .disabled(!model.live)
+    PaneAction(title: "旋转", symbol: "arrow.clockwise", action: model.rotate)
+      .disabled(!model.live)
   }
 }

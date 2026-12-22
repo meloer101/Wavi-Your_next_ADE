@@ -24,7 +24,7 @@
       var well: String
       var mobile: Bool
       var notice: String
-      /// The title row's tabs, by title.
+      /// The toolbar's tabs, by title.
       var tabs: [String]
       /// 标注 is on.
       var annotating: Bool

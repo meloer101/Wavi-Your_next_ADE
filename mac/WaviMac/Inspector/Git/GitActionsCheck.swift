@@ -1,5 +1,5 @@
 // Debug builds only: `-WaviGitActionsCheck <out.json>` with `-WaviProfile <dir>` and `-WaviInspector git` checks the
-// Git 图谱's worktree pills, its 切换到会话 and the pane header's 拉取 on a throwaway repository, then quits (0 when
+// Git 图谱's worktree pills, its 切换到会话 and the toolbar's 拉取 on a throwaway repository, then quits (0 when
 // every check passed). The profile's workspace.json has one project: the main checkout on `main` with session s-main
 // (shown), a linked worktree on `feature` with sessions s-feat1 (its tab) and s-feat2. The repository's `origin` is a
 // bare repository next to it that has a branch `fetched` the repository has not fetched yet. It checks: (1) both
