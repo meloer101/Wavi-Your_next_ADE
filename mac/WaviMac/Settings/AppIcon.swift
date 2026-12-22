@@ -40,7 +40,9 @@ struct AppIconPicker: View {
   var body: some View {
     HStack(spacing: 12) {
       ForEach(AppIconStyle.allCases) { style in
-        Button { choice = style } label: {
+        Button {
+          choice = style
+        } label: {
           VStack(spacing: 6) {
             if let image = style.image {
               Image(nsImage: image).resizable().frame(width: 64, height: 64)
