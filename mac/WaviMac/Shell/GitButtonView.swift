@@ -12,6 +12,7 @@ struct GitSplitButton: View {
   let place: GitPlace?
   @Environment(GitButtons.self) private var buttons
   @Environment(Overlays.self) private var overlays
+  @Environment(\.toolbarRoom) private var room
   /// Made once the button is on screen: a class instance as `@State`'s initial value would differ every time the
   /// toolbar makes this view and run it again each switch.
   @State private var anchor: MenuAnchor.Box?
@@ -29,7 +30,7 @@ struct GitSplitButton: View {
         } label: {
           Label {
             HStack(spacing: 5) {
-              Text(verbatim: GitMenu.title(shown))
+              if room == .full { Text(verbatim: GitMenu.title(shown)) }
               if running == nil, let count = shown.count {
                 Text(verbatim: GitMenu.countText(count)).foregroundStyle(.secondary)
               }
@@ -48,6 +49,7 @@ struct GitSplitButton: View {
         // Not behind an open ⌘K palette.
         .keyboardShortcut(overlays.palette ? nil : KeyboardShortcut("m", modifiers: [.command, .shift]))
         .help(Text(verbatim: state.primary.blocker ?? state.primary.hint))
+        .accessibilityLabel(Text(verbatim: GitMenu.title(shown)))
         Button {
           open(state, place)
         } label: {

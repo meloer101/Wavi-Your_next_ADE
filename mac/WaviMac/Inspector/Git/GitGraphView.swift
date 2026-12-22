@@ -25,9 +25,7 @@ struct GitGraphView: View {
     let state = root.map(store.state) ?? RootGraph()
     let _ = root.map { store.prefetch($0, known: known, sessions: sessions) }
     VStack(alignment: .leading, spacing: 12) {
-      GraphBar(state: state) { scope in
-        if let root { store.setScope(root, scope) }
-      }
+      if let error = state.fetchError { FetchFailure(error: error) }
       if context.preview {
         GraphList(data: GitGraphPreview.data, loadingMore: false, root: nil) { _ in }
       } else {
@@ -100,32 +98,17 @@ struct GitGraphView: View {
   }
 }
 
-/// Figma 138H Graph Bar: the scope pop-up button (120 wide) and, after a failed 拉取, git's first line.
-private struct GraphBar: View {
-  let state: RootGraph
-  let setScope: @MainActor (GitScope) -> Void
+/// After a failed 拉取, git's first line.
+private struct FetchFailure: View {
+  let error: String
 
   var body: some View {
-    HStack(spacing: 12) {
-      Picker(selection: Binding(get: { state.scope }, set: { setScope($0) })) {
-        ForEach(GitScope.allCases) { Text($0.title).tag($0) }
-      } label: {
-        EmptyView()
-      }
-      .pickerStyle(.menu)
-      .labelsHidden()
-      .frame(width: 120)
-      if let error = state.fetchError {
-        Text("拉取失败：\(error.components(separatedBy: "\n").first ?? "")")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-          .lineLimit(1)
-          .truncationMode(.tail)
-          .help(error)
-      }
-      Spacer(minLength: 0)
-    }
-    .frame(height: 24)
+    Text("拉取失败：\(error.components(separatedBy: "\n").first ?? "")")
+      .font(.caption)
+      .foregroundStyle(.secondary)
+      .lineLimit(1)
+      .truncationMode(.tail)
+      .help(error)
   }
 }
 

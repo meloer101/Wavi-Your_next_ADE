@@ -37,7 +37,7 @@ enum SidebarPanelStyle {
 }
 
 extension NSColor {
-  /// A text box drawn on a panel (其他… on a question card, 138D2; the browser's address, 138J): white with a #E5E5E5
+  /// A text box drawn on a panel (其他… on a question card, 138D2): white with a #E5E5E5
   /// hairline in light, #2B2B2B without one in dark.
   static let textBoxFill = NSColor.dynamic(
     light: .white, dark: NSColor(srgbRed: 0x2B / 255, green: 0x2B / 255, blue: 0x2B / 255, alpha: 1))

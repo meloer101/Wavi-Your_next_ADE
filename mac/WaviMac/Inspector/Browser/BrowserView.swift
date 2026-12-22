@@ -1,10 +1,10 @@
 // The right panel's 浏览器 view (PRD F17 · 浏览器, v1.359, Figma 138J / 145A / 145C / 160E; src/renderer/panels/browser/
-// BrowserView.tsx, BrowserBar.tsx): the panel's title row is the worktree's tabs (BrowserTabStrip: the tabs · + · ×),
-// under it the toolbar (back · forward · reload, × while it loads · the address field with the host in primary and the rest in tertiary
+// BrowserView.tsx, BrowserBar.tsx): the worktree's tabs are in the window's toolbar (BrowserTabStrip, Figma 174D); the
+// panel's block starts with the page's bar (back · forward · reload, × while it loads · the address field with the host in primary and the rest in tertiary
 // text · 标注 · the 375 phone viewport · 用系统浏览器打开), then the current tab's page in a rounded well, and at the
 // bottom one notice line, or the console row (errors and warnings since the page loaded, and 「发给 <agent>」 for the
 // errors), or, while 标注 is on, its bar (BrowserAnnotateView). Nothing more sits above the page: with the session's
-// toolbar three rows (v1.359). A session's agent tab carries its agent's mark, and an agent's handoff takes the bottom
+// toolbar two rows (Figma 174D). A session's agent tab carries its agent's mark, and an agent's handoff takes the bottom
 // line as a card with 继续 (v1.365, Figma 165). A new tab's well is empty; a failed load shows its reason. The tabs are per worktree
 // (BrowserPages): a session switch shows the other worktree's, and coming back finds them as they were; two windows
 // showing one worktree's page draw it in the window that showed it last, the other's well empty (BrowserPages.host).
@@ -45,7 +45,7 @@ struct BrowserWorktreeView: View {
     let state = pages.state(worktree)
     let canAnnotate = pages.canAnnotate(worktree)
     let current = pages.tabs(worktree).current
-    VStack(alignment: .leading, spacing: 12) {
+    VStack(alignment: .leading, spacing: 6) {
       BrowserBar(
         worktree: worktree, state: state, annotating: shot != nil, canAnnotate: canAnnotate, toggleAnnotate: toggle)
       well(state)
@@ -141,9 +141,8 @@ struct BrowserWorktreeView: View {
         Color.clear
       }
     }
-    .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: 8))
-    .clipShape(.rect(cornerRadius: 8))
-    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator, lineWidth: 1))
+    .background(Color(nsColor: .textBackgroundColor), in: .rect(cornerRadius: InspectorPanel.wellRadius))
+    .clipShape(.rect(cornerRadius: InspectorPanel.wellRadius))
     .overlay(alignment: .top) {
       if state.loading && draws { LoadLine(worktree: worktree).transition(.opacity) }
     }
@@ -245,6 +244,8 @@ private struct BrowserBar: View {
   @State private var draft = ""
   @FocusState private var editing: Bool
 
+  static let fieldFill = NSColor.dynamic(light: .black.withAlphaComponent(0.05), dark: .white.withAlphaComponent(0.08))
+
   var body: some View {
     HStack(spacing: 4) {
       BarButton(title: "后退", symbol: "chevron.left", disabled: !state.canGoBack) { pages.back(worktree) }
@@ -259,7 +260,8 @@ private struct BrowserBar: View {
       BrowserPageActions(worktree: worktree, state: state, annotating: annotating)
         .padding(.leading, 6)
     }
-    .frame(height: 24)
+    .padding(.horizontal, 4)
+    .frame(height: 28)
     // ⇧⌘E while the panel has the keyboard; its button is at the toolbar's end (BrowserPageActions).
     .background {
       Button("") { toggleAnnotate() }
@@ -276,16 +278,12 @@ private struct BrowserBar: View {
     return TextField(text: $draft, prompt: Text("输入地址或端口号，如 5173")) {
       Text("地址")
     }
-    // A white box with a hairline (PRD v1.325 ⑥, 138J: 24 high), not the bezel's grey.
+    // A fill with no edge (Figma 174D: 28 high, radius 8), not the bezel's grey.
     .textFieldStyle(.plain)
     .labelsHidden()
-    .padding(.horizontal, 6)
-    .frame(height: 24)
-    .background {
-      let box = RoundedRectangle(cornerRadius: 6)
-      box.fill(Color(nsColor: .textBoxFill))
-        .overlay(box.strokeBorder(Color(nsColor: .textBoxEdge), lineWidth: 1))
-    }
+    .padding(.horizontal, 10)
+    .frame(height: 28)
+    .background(Color(nsColor: Self.fieldFill), in: .rect(cornerRadius: 8))
     .focused($editing)
     .foregroundStyle(editing || state.url.isEmpty ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
     .overlay(alignment: .leading) {
@@ -298,7 +296,7 @@ private struct BrowserBar: View {
         }
         .lineLimit(1)
         .truncationMode(.tail)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, 10)
         .allowsHitTesting(false)
       }
     }
@@ -406,80 +404,21 @@ private struct DeviceMenu: View {
   }
 }
 
-/// The 浏览器 view's title row (Figma 160E, PRD v1.359): the worktree's tabs, then + (a new tab). The current tab is on
-/// the selected background with its ×; another shows its × while the pointer is on it. Too many to fit scroll sideways.
+/// The browser's tabs in the toolbar (Figma 160E, 174D, PRD v1.359): the worktree's pages, then +.
 struct BrowserTabStrip: View {
   let worktree: String
   @Environment(BrowserPages.self) private var pages
 
   var body: some View {
     let list = pages.tabs(worktree)
-    HStack(spacing: 4) {
-      ScrollView(.horizontal) {
-        HStack(spacing: 2) {
-          ForEach(list.ids, id: \.self) { tab in
-            BrowserTabItem(
-              title: pages.title(tab: tab), current: tab == list.current,
-              agent: pages.owners[tab].flatMap { pages.agentOf($0) },
-              select: { pages.selectTab(worktree, tab) }, close: { pages.closeTab(worktree, tab) })
-          }
-        }
-      }
-      .scrollIndicators(.never)
-      Spacer(minLength: 0)
-      PaneAction(title: "新建标签页", symbol: "plus") { pages.newTab(worktree) }
-        .disabled(list.ids.count >= BrowserRules.maxTabs)
-    }
-  }
-}
-
-private struct BrowserTabItem: View {
-  let title: String
-  let current: Bool
-  /// An agent tab's session agent (PRD v1.365): its mark before the title.
-  let agent: AgentKind?
-  let select: () -> Void
-  let close: () -> Void
-  @State private var hover = false
-
-  var body: some View {
-    HStack(spacing: 4) {
-      if let agent { AgentMark(agent: AgentMarkKind(agent), size: 14) }
-      Text(verbatim: title)
-        .lineLimit(1)
-        .truncationMode(.tail)
-        .foregroundStyle(current ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-        .frame(maxWidth: 140, alignment: .leading)
-      if current || hover {
-        Button(action: close) {
-          Image(systemName: "xmark")
-            .font(.system(size: 9, weight: .semibold))
-            .foregroundStyle(.secondary)
-            .frame(width: 12, height: 12)
-            .contentShape(.rect)
-        }
-        .buttonStyle(StateButtonStyle(minSide: 18))
-        .help(Text("关闭标签页"))
-        .accessibilityLabel(Text("关闭标签页"))
-      }
-    }
-    .font(.callout)
-    .padding(.leading, 8)
-    .padding(.trailing, current || hover ? 4 : 8)
-    .frame(height: 22)
-    .background {
-      if current {
-        RoundedRectangle(cornerRadius: 6).fill(.quaternary)
-      } else if hover {
-        StatePane(shape: .rounded(6))
-      }
-    }
-    .contentShape(.rect)
-    .onTapGesture(perform: select)
-    .onHover { hover = $0 }
-    .help(Text(verbatim: title))
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(current ? [.isButton, .isSelected] : .isButton)
+    PaneTabs(
+      tabs: list.ids.map { tab in
+        PaneTabItem(id: tab, title: pages.title(tab: tab), agent: pages.owners[tab].flatMap { pages.agentOf($0) })
+      },
+      current: list.current, newTitle: "新建标签页", closeTitle: "关闭标签页",
+      canAdd: list.ids.count < BrowserRules.maxTabs,
+      select: { pages.selectTab(worktree, $0) }, close: { pages.closeTab(worktree, $0) },
+      add: { pages.newTab(worktree) })
   }
 }
 
