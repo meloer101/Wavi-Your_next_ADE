@@ -1774,7 +1774,7 @@
         "lastExternalAt": 0,
         "now": 5000
       },
-      "out": "external"
+      "out": "new-tab"
     },
     {
       "input": {
@@ -1873,7 +1873,7 @@
         "lastExternalAt": 0,
         "now": 5000
       },
-      "out": "external"
+      "out": "new-tab"
     }
   ],
   "remembered": [

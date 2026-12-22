@@ -217,6 +217,8 @@ private struct MoreButton: View {
     let open = InspectorPanels.shared.view(panes.current)
     Button {
       MoreBar.show(slots(), from: anchor.view)
+      // Its 浏览器 is one click away.
+      BrowserPages.shared.warmUp()
     } label: {
       Label("更多", systemImage: "ellipsis")
     }

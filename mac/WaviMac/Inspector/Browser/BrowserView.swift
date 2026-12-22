@@ -201,7 +201,7 @@ struct BrowserWorktreeView: View {
 }
 
 /// The toolbar (Figma 138J; BrowserBar.tsx). The address field shows the host in primary and the rest in tertiary
-/// text; focused, it is a plain field, and Return opens what was typed (`parseAddress`) or puts the reason in the
+/// text; focused, it is a plain field, and Return opens what was typed or searches for it (`addressOrSearch`), or puts the reason in the
 /// notice line.
 private struct BrowserBar: View {
   let worktree: String
@@ -289,7 +289,7 @@ private struct BrowserBar: View {
   }
 
   private func submit() {
-    switch BrowserRules.parseAddress(draft, lang: WorktreeGit.lang) {
+    switch BrowserRules.addressOrSearch(draft, lang: WorktreeGit.lang) {
     case .url(let url):
       pages.setNotice(worktree, nil)
       pages.navigate(worktree, url)
@@ -536,13 +536,15 @@ final class PageContainer: NSView {
   weak var pages: BrowserPages?
   var frozen = false {
     didSet {
+      guard frozen != oldValue else { return }
       for view in subviews { view.autoresizingMask = frozen ? [] : [.width, .height] }
       if !frozen { for view in subviews { view.frame = bounds } }
     }
   }
 
   func show(_ webView: WKWebView) {
-    guard webView.superview !== self else { return }
+    // In full screen WebKit has the view in its own window and puts it back here after.
+    guard webView.superview !== self, webView.fullscreenState == .notInFullscreen else { return }
     for view in subviews { view.removeFromSuperview() }
     webView.removeFromSuperview()
     webView.frame = bounds

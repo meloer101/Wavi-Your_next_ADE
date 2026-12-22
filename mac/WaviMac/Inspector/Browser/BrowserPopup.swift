@@ -66,7 +66,7 @@ final class BrowserPopup: NSObject {
   }
 
   private static func allowed(_ url: String) -> Bool {
-    url == "about:blank" || (BrowserRules.isAllowedUrl(url) && !BrowserRules.isFileUrl(url))
+    url.isEmpty || url == "about:blank" || (BrowserRules.isAllowedUrl(url) && !BrowserRules.isFileUrl(url))
   }
 }
 

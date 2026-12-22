@@ -28,10 +28,18 @@ enum BrowserScripts {
       const flush = () => { const items = queue; queue = []; if (items.length) send({ k: 'batch', items }) }
       const post = (m) => { if (queue.push(m) === 1) queueMicrotask(flush); else if (queue.length >= 200) flush() }
       const cut = (s) => { s = String(s); return s.length > 2000 ? s.slice(0, 2000) : s }
+      const large = {}
       const text = (v) => {
         if (typeof v === 'string') return v
         if (v instanceof Error) return v.stack && v.stack.indexOf(v.message) >= 0 ? `${v.name}: ${v.message}` : String(v)
-        try { const j = JSON.stringify(v); if (j !== undefined) return j } catch (e) {}
+        // A large object by its first keys: writing all of it out for 2000 characters held up the page that logs it.
+        let left = 500
+        try {
+          const j = JSON.stringify(v, (k, x) => { if (left-- <= 0) throw large; return x })
+          if (j !== undefined) return j
+        } catch (e) {
+          if (e === large) try { return Array.isArray(v) ? `[… ${v.length} items]` : `{${Object.keys(v).slice(0, 20).join(', ')}, …}` } catch (e2) {}
+        }
         try { return String(v) } catch (e) { return typeof v }
       }
       // The caller of console.*: the first stack frame with a page address ("fn@http://host/file.js:12:3").
@@ -43,12 +51,14 @@ enum BrowserScripts {
         }
         return { url: '', line: 0 }
       }
+      // Reading the stack is most of what an entry costs: only errors and warnings say where they were logged.
+      const nowhere = { url: '', line: 0 }
       const levels = { error: 'error', warn: 'warning', info: 'info', log: 'info', debug: 'debug', trace: 'debug' }
       for (const name of Object.keys(levels)) {
         const original = console[name]
         if (typeof original !== 'function') continue
         console[name] = function (...args) {
-          try { const at = caller(); post({ k: 'console', level: levels[name], text: cut(args.map(text).join(' ')), url: cut(at.url), line: at.line }) } catch (e) {}
+          try { const at = name === 'error' || name === 'warn' ? caller() : nowhere; post({ k: 'console', level: levels[name], text: cut(args.map(text).join(' ')), url: cut(at.url), line: at.line }) } catch (e) {}
           return original.apply(this, args)
         }
       }
