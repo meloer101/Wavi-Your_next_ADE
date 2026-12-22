@@ -594,7 +594,7 @@
       ]
       FilesStore.shared.showPreview(repo, "src/renderer/tabs.ts", line: 19)
       for (suffix, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-        let insets = EdgeInsets(top: 20, leading: 34, bottom: 28, trailing: 34)
+        let insets = EdgeInsets(top: 12, leading: 20, bottom: 16, trailing: 20)
         let drop = ZStack {
           Color(nsColor: .sessionColumn)
           CheckTerminal(id: "shot-\(suffix)", text: sample.joined(separator: "\r\n")).padding(insets)

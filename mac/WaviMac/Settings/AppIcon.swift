@@ -50,9 +50,8 @@ struct AppIconPicker: View {
           .frame(width: 84)
           .padding(.vertical, 8)
           .background(Color.primary.opacity(style == choice ? 0.11 : 0), in: .rect(cornerRadius: 8))
-          .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.stateRow(radius: 8))
         .accessibilityIdentifier("appearance.appIcon.\(style.rawValue)")
         .accessibilityAddTraits(style == choice ? .isSelected : [])
       }
