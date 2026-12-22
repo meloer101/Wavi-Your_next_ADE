@@ -1,10 +1,9 @@
-"""Draws the Wavi app icons: a W-shaped wave between a pale sky and deep water (PRD v1.383).
+"""Draws the Wavi app icons: a W-shaped wave between a teal sky and deep water (PRD v1.384).
 
   python3 scripts/app-icon/render.py appicon   writes the Mac AppIcon.appiconset and the iPhone icon.png
   python3 scripts/app-icon/render.py OUT.png   writes one 1024 px PNG
 
-The picture is three layers, lighter to darker from the top: pale sea mist, a teal band that is the W, near-black
-water. On the Mac it lies under one slab of glass seen from above: flat in the middle, a round bevel toward the edge
+The picture is three layers from the top: a teal sky, a band of pale sea mist that is the W, near-black water. On the Mac it lies under one slab of glass seen from above: flat in the middle, a round bevel toward the edge
 that bends the picture inward (a little more for blue than for red), a thin bright lip on the lit (upper-left) edge,
 a cool glow where light leaves the far edge, and a soft drop shadow. The tile follows the macOS template: 824 px
 rounded square, 100 px margin, corner 185. The iPhone icon is the picture alone, cropped to the tile and full bleed:
@@ -33,8 +32,8 @@ K2 = S / 1024                                 # 1024-unit coordinates to render 
 W = [(20, 500, 70), (232, 350, 94), (372, 696, 68), (512, 440, 94), (652, 696, 68), (792, 350, 94), (1004, 500, 70)]
 HALF = 54                                     # half the width of the W
 # (offset from the centre line, gradient top, gradient bottom), back to front; SKY lies behind both
-LAYERS = [(-HALF, "#537a8f", "#2f5266"), (HALF, "#181b22", "#0e0f12")]
-SKY = ("#dae3e1", "#d3dddc")
+LAYERS = [(-HALF, "#dae3e1", "#d3dddc"), (HALF, "#181b22", "#0e0f12")]
+SKY = ("#537a8f", "#2f5266")
 BEVEL = 150                                   # glass bevel width (1024 units)
 BEND = 70                                     # refraction strength (1024 units)
 
