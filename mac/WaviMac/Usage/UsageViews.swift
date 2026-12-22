@@ -48,6 +48,7 @@ struct UsageMeter: View {
         }
         .labelStyle(.titleAndIcon)
         .help(Text("额度"))
+        .accessibilityLabel(Text(verbatim: spoken(face, now: now)))
         .popover(isPresented: $open, arrowEdge: .bottom) {
           UsagePopover(session: session, kind: kind)
         }
@@ -95,6 +96,14 @@ struct UsageMeter: View {
   private func windowName(_ face: MeterFace) -> String {
     guard case .window(let w, let vendor) = face else { return "" }
     return UsageDisplay.windowLabel(vendor, minutes: w.minutes, scope: w.scope, lang: model.lang)
+  }
+
+  /// The whole face in words, whatever the row has room for.
+  private func spoken(_ face: MeterFace, now: Double) -> String {
+    if case .context(let context) = face {
+      return "\(UsageDisplay.percentText(context.percent)) \(String(ui: "上下文"))"
+    }
+    return faceText(face, now: now)
   }
 
   private func faceText(_ face: MeterFace, now: Double) -> String {

@@ -2,6 +2,7 @@
 // pages, the panel's shells), pop-up (Git's scope, the simulator's device) or title at the leading edge, then the
 // view's actions and ×. One toolbar item, so it is in the same row in a window and in full screen, where the system
 // draws the toolbar in a window of its own. The toolbar's … column is the only switcher between views.
+import AppKit
 import SwiftUI
 import WaviKit
 
@@ -11,10 +12,13 @@ struct InspectorBar: View {
   let frame: InspectorFrame
   let panes: PaneLayout
   let close: () -> Void
+  @Environment(Terminals.self) private var terminals
 
   var body: some View {
     HStack(spacing: 8) {
-      leading
+      HStack(spacing: 0) { leading }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(view.title))
         .frame(maxWidth: .infinity, alignment: .leading)
       actions
       PaneCapsule {
@@ -22,14 +26,19 @@ struct InspectorBar: View {
       }
     }
     .frame(width: frame.shownWidth(panes), height: PaneCapsule<EmptyView>.height)
+    .background(ToolbarItemPriority())
+    #if DEBUG
+      .background(MenuAnchor(box: InspectorBarCheck.bar))
+    #endif
   }
 
   @ViewBuilder
   private var leading: some View {
     switch view {
     case .browser:
-      if let worktree = context.worktreePath { BrowserTabStrip(worktree: worktree) }
-    case .terminal: PanelTerminalTabs(context: context)
+      if let worktree = context.worktreePath { BrowserTabStrip(worktree: worktree) } else { title }
+    case .terminal:
+      if let worktree = terminals.panel.worktree(for: context) { PanelTerminalTabs(worktree: worktree) } else { title }
     case .git: GitScopePicker(root: context.preview ? nil : context.worktreePath)
     case .simulator:
       if case .devices = frame.simulator.listing { SimulatorPicker(model: frame.simulator) } else { title }
@@ -52,6 +61,38 @@ struct InspectorBar: View {
     case .simulator where frame.simulator.device != nil:
       PaneCapsule { SimulatorPaneActions(model: frame.simulator) }
     case .browser, .terminal, .files, .worktree, .simulator: EmptyView()
+    }
+  }
+}
+
+/// Keeps its toolbar item in the row when the row is too full: the system then moves other items into the » menu
+/// first (by default the trailing one, this bar, goes first). SwiftUI has no way to say so.
+private struct ToolbarItemPriority: NSViewRepresentable {
+  func makeNSView(context: Context) -> Marker {
+    let marker = Marker()
+    // SwiftUI puts the view in its item, and the item in the toolbar, some turns later; made in a full row, it never
+    // comes into a window by itself.
+    Task { [weak marker] in
+      for _ in 0..<40 where marker?.mark() == false { try? await Task.sleep(for: .milliseconds(50)) }
+    }
+    return marker
+  }
+
+  func updateNSView(_ marker: Marker, context: Context) {}
+
+  final class Marker: NSView {
+    /// A toolbar item SwiftUI made anew has the default priority again: marked as the view comes into it, or leaves
+    /// the window with it.
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      DispatchQueue.main.async { [weak self] in _ = self?.mark() }
+    }
+
+    func mark() -> Bool {
+      let items = NSApp.windows.lazy.compactMap(\.toolbar).flatMap(\.items)
+      guard let item = items.first(where: { $0.view.map(self.isDescendant(of:)) == true }) else { return false }
+      if item.visibilityPriority != .high { item.visibilityPriority = .high }
+      return true
     }
   }
 }
@@ -173,12 +214,20 @@ private struct PaneTab: View {
 
   var body: some View {
     HStack(spacing: 4) {
-      if let agent { AgentMark(agent: AgentMarkKind(agent), size: 14) }
-      Text(verbatim: title)
-        .lineLimit(1)
-        .truncationMode(.tail)
-        .foregroundStyle(current ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-        .frame(maxWidth: 140, alignment: .leading)
+      Button(action: select) {
+        HStack(spacing: 4) {
+          if let agent { AgentMark(agent: AgentMarkKind(agent), size: 14) }
+          Text(verbatim: title)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .foregroundStyle(current ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+            .frame(maxWidth: 140, alignment: .leading)
+        }
+        .frame(maxHeight: .infinity)
+        .contentShape(.rect)
+      }
+      .buttonStyle(.plain)  // plain: the tab around it draws its hover (StatePane)
+      .accessibilityAddTraits(current ? .isSelected : [])
       if current || hover {
         Button(action: close) {
           Image(systemName: "xmark")
@@ -207,7 +256,5 @@ private struct PaneTab: View {
     .onTapGesture(perform: select)
     .onHover { hover = $0 }
     .help(Text(verbatim: title))
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(current ? [.isButton, .isSelected] : .isButton)
   }
 }

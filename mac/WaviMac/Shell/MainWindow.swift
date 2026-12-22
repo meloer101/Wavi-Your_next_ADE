@@ -1,6 +1,6 @@
 // The main window (Figma 138A / 138B / 138G / 138H): NavigationSplitView with the floating glass sidebar, the session
-// screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel
-// floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
+// screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel's
+// block in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
 // session screen is split into panes (PaneLayout, PRD F20); with no session to show, the welcome page (PRD F18).
 // A secondary window (PRD F20 · 多窗口, `key` other than the main window's) is the same layout over its own panes: the
 // sidebar lists only its project and folds on its own, its overview shows that project's sessions, it has its own
@@ -690,6 +690,12 @@ struct MainWindow: View {
     toolbar.startTab = { id, kind, ui in startTab(like: id, kind: kind, ui: ui) }
     toolbar.inspector = { inspectorContext }
     toolbar.inspectorActions = inspectorActions
+    toolbar.room = { id in
+      guard InspectorPanels.shared.view(id) != nil else { return .full }
+      return ToolbarRoom.of(
+        id, tabs: sessionTabs.open(state.worktree(of: id).tabs), claimed: autoClaimed(id) != nil, panes: panes,
+        store: store, status: status, dispatch: dispatch)
+    }
     return toolbar
   }
 

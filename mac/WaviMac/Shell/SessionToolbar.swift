@@ -26,6 +26,8 @@ final class ToolbarSource {
   /// What the right panel's views work on, and what they may ask of the window (InspectorBar).
   var inspector: () -> InspectorContext? = { nil }
   var inspectorActions = InspectorActions()
+  /// How much of a session's items fits beside the right panel's; full while the panel is closed.
+  var room: (String) -> ToolbarRoom = { _ in .full }
 }
 
 /// The toolbar's content. Its inputs stay the same across switches and its body reads no session: each item reads the
@@ -59,7 +61,7 @@ struct SessionToolbar: ToolbarContent {
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
     // The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
-    ShownRunScript(panes: panes, store: store)
+    ShownRunScript(panes: panes, source: source, store: store)
     ToolbarItem(placement: .primaryAction) {
       MoreButton(panes: panes, source: source)
     }
@@ -72,24 +74,38 @@ extension EnvironmentValues {
   @Entry var toolbarRoom = ToolbarRoom.full
 }
 
-/// Gives a session item its `toolbarRoom`: full while the right panel is closed, since the row is then the session's
-/// alone; else what fits over the session column.
+/// Gives a session item its `toolbarRoom`.
 private struct SessionRoom: ViewModifier {
   let panes: PaneLayout
   let source: ToolbarSource
-  @Environment(SessionTabs.self) private var sessions
 
   func body(content: Content) -> some View {
-    content.environment(\.toolbarRoom, room)
+    content.environment(\.toolbarRoom, source.room(panes.current))
   }
+}
 
-  private var room: ToolbarRoom {
-    guard InspectorPanels.shared.view(panes.current) != nil else { return .full }
-    let tabs = sessions.open(source.state().worktree(of: panes.current).tabs)
+extension ToolbarRoom {
+  /// What a session's items have room for while its right panel is open: the row over the session column.
+  @MainActor
+  static func of(
+    _ id: String, tabs: [SessionTabState], claimed: Bool, panes: PaneLayout, store: WorkspaceStore,
+    status: StatusStore, dispatch: DispatchHub
+  ) -> ToolbarRoom {
     let font = NSFont.systemFont(ofSize: 13, weight: .medium)
-    // Each tab is its title and 44 (glyph 16, gap 6, sides 10 and 12); + is 32, the strip's sides 4.
-    let strip = tabs.reduce(36.0) { $0 + 44 + Double(($1.title as NSString).size(withAttributes: [.font: font]).width) }
-    return ToolbarRoom.fitting(width: Double(panes.outer.width), tabs: strip)
+    let titles = tabs.map { ($0.id, Double(($0.title as NSString).size(withAttributes: [.font: font]).width)) }
+    // A tab is its title and 44 (glyph 16, gap 6, sides 10 and 12), 36 without one; + is 32, the strip's sides 4.
+    let strip = titles.reduce(36) { $0 + 44 + $1.1 }
+    let short = titles.reduce(36) { $0 + ($1.0 == id ? 44 + $1.1 : 36) }
+    // About 138 each with its gap (/compact, measured).
+    let chips = [
+      claimed, UsageModel.shared.armed[id] != nil, UltracodeMarks.shared.on.contains(id), dispatch.isLeader(id),
+      store.session(id)?.dispatchedBy != nil, status.facts.todos[id]?.isEmpty == false, CompactButton.shows(id),
+      store.worktree(of: id).flatMap { ScriptRuns.shared.info($0.path)?.scripts.run } != nil,
+    ].count { $0 }
+    // With the sidebar hidden the window's own buttons and the sidebar's toggle are over the column too.
+    let window = panes.outer.minX < 1 ? 130 + (status.attention > 0 ? 138 : 0) : 0
+    return fitting(
+      width: Double(panes.outer.width), tabs: strip, shortTabs: short, chips: Double(chips * 138 + window))
   }
 }
 
@@ -121,7 +137,7 @@ private struct ShownChips: ToolbarContent {
   let source: ToolbarSource
 
   var body: some ToolbarContent {
-    if let claimed = source.claimed(panes.current) {
+    if source.room(panes.current) > .bare, let claimed = source.claimed(panes.current) {
       ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
     }
   }
@@ -174,6 +190,11 @@ private struct ShownMeters: ToolbarContent {
   let dispatch: DispatchHub
 
   var body: some ToolbarContent {
+    if source.room(panes.current) > .bare { meters }
+  }
+
+  @ToolbarContentBuilder
+  private var meters: some ToolbarContent {
     let id = panes.current
     let kind = shownKind(id, store)
     let now = Date().timeIntervalSince1970 * 1000
@@ -222,11 +243,14 @@ private struct ShownGitButton: View {
 /// The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
 private struct ShownRunScript: ToolbarContent {
   let panes: PaneLayout
+  let source: ToolbarSource
   let store: WorkspaceStore
 
   var body: some ToolbarContent {
     let id = panes.current
-    if let path = store.worktree(of: id)?.path, ScriptRuns.shared.info(path)?.scripts.run != nil {
+    if source.room(id) > .bare, let path = store.worktree(of: id)?.path,
+      ScriptRuns.shared.info(path)?.scripts.run != nil
+    {
       ToolbarItem(placement: .primaryAction) {
         RunScriptButton(session: id) { [panes] in panes.current = $0 }
       }
@@ -538,8 +562,8 @@ private struct SessionTab: View {
 
   private func close(_ ids: [String]) { actions.close(ids) }
 
-  /// Its title is drawn: always the selected tab's, the others' while there is room.
-  private var titled: Bool { selected || room > .glyphs }
+  /// Its title is drawn: the selected tab's gives way last.
+  private var titled: Bool { room > (selected ? .bare : .glyphs) }
 
   private var button: some View {
     Button { [actions, id = tab.id] in

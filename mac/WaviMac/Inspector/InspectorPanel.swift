@@ -20,8 +20,11 @@ final class InspectorFrame {
   var width: CGFloat = 320
   /// The block's trailing edge in the window; nil before it is laid out.
   var trailing: CGFloat?
-  /// The window's iOS 模拟器 view: its device and feed.
-  let simulator = SimulatorPanelModel()
+  /// The window's iOS 模拟器 view: its device and feed live as long as the panel is open.
+  private(set) var simulator = SimulatorPanelModel()
+
+  /// The panel closed: opened again, the simulator view lists the devices afresh and shows a booted one.
+  func closed() { simulator = SimulatorPanelModel() }
 
   /// The widest the panel can be: from the panes' leading edge to its own trailing one, less the panes' least width
   /// (one session 320, split panes their own least width and insets). A narrower window narrows the panel for as long
@@ -67,6 +70,10 @@ struct InspectorPanel: View {
     } action: {
       frame.trailing = $0
     }
+    .onDisappear { frame.closed() }
+    #if DEBUG
+      .background(MenuAnchor(box: InspectorBarCheck.block))
+    #endif
   }
 
   /// Each view's distance from the block's edges: the page's well and the terminal come close to them.

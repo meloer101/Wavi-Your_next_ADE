@@ -42,17 +42,15 @@ struct PanelTerminalView: View {
 /// The panel's shells in the toolbar, then + (Electron's 新建终端): a new shell in the worktree, shown and given the
 /// keyboard.
 struct PanelTerminalTabs: View {
-  let context: InspectorContext
+  let worktree: PanelWorktree
   @Environment(Terminals.self) private var terminals
 
   var body: some View {
     let panel = terminals.panel
-    if let worktree = panel.worktree(for: context) {
-      let tabs = panel.tabs(worktree.id)
-      PaneTabs(
-        tabs: tabs.ids.map { PaneTabItem(id: $0, title: panel.title($0)) }, current: tabs.active,
-        newTitle: "新建终端", closeTitle: "关闭终端",
-        select: { panel.select($0) }, close: { panel.close($0) }, add: { panel.open(worktree, focus: true) })
-    }
+    let tabs = panel.tabs(worktree.id)
+    PaneTabs(
+      tabs: tabs.ids.map { PaneTabItem(id: $0, title: panel.title($0)) }, current: tabs.active,
+      newTitle: "新建终端", closeTitle: "关闭终端",
+      select: { panel.select($0) }, close: { panel.close($0) }, add: { panel.open(worktree, focus: true) })
   }
 }
