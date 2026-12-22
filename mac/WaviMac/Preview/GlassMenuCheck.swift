@@ -1,4 +1,4 @@
-// Debug builds only: `-WaviGlassMenuCheck <out.json>` (with `-WaviPreview`) opens the toolbar's glass menu
+// Debug builds only: `-WaviGlassMenuCheck <out.json>` (with `-WaviPreview`) opens the toolbar's git menu
 // (GlassMenu.swift, Figma 150A / 150B) from inside the app with test rows and quits (0 when every check passed):
 // where it sits under a leading and the trailing toolbar item, ↑ / ↓ skipping a greyed row and wrapping, ⏎ running
 // the highlighted row, a row's own shortcut, Esc, a click outside, the pointer highlighting and a click running a row,

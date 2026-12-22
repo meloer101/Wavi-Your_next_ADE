@@ -1,6 +1,6 @@
 // The git split button in the session toolbar (Figma 138A, 139H menu, 139I conflict state, 139O result line; the
 // Electron app's src/renderer/session-header/GitButton.tsx): the label is the worktree's next git step and runs it
-// (also ⇧⌘M); ⌄ opens every step in a fixed order in the toolbar's glass menu (GlassMenu.swift, Figma 150A), those
+// (also ⇧⌘M); ⌄ opens every step in a fixed order in the toolbar's git menu (GlassMenu.swift, Figma 150A), those
 // that cannot run greyed with why. While a step runs the button keeps its name with the running glyph. The result is
 // one line under the toolbar, right-aligned with the button.
 import AppKit
@@ -138,7 +138,7 @@ enum GitMenu {
     }
   }
 
-  /// The rows as the glass menu's (Figma 150A): each with its step's symbol, the primary with ⇧⌘M, the others
+  /// The rows as the git menu's (Figma 150A): each with its step's symbol, the primary with ⇧⌘M, the others
   /// with their ↑N / ↓N; `run` gets the row picked.
   static func glassItems(_ groups: [[GitMenuItem]], run: @escaping (GitStepId) -> Void) -> [[GlassMenuItem]] {
     groups.map { group in
