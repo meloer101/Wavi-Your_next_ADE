@@ -10,6 +10,9 @@
 // worktree with a first message; 交给 agent's title and link), the session push (会话设置, context, plan usage, an
 // exit's ending), send with a photo (GUI and terminal), Esc, a GUI ask answered from the phone, 会话设置 (a GUI picker;
 // Claude's terminal permission, model and effort), 新建会话's 模型 row, the exits, 合并 and 归档.
+// With `-WaviRemoteAgents codex,dsh,…` it runs the agents installed on this Mac instead of the fakes, one after another
+// (they answer a few short prompts, on the user's own accounts): opened, talked to, asked, stopped and started again from
+// the phone; with `-WaviRemoteFakes YES` too, stand-ins of them, installed or not (`RemoteAgentsCheck`; docs/prd/2026-12-22-design-phone-every-agent.md).
 #if DEBUG
   import AppKit
   import Darwin
@@ -32,6 +35,8 @@
     }
 
     private static var activity: NSObjectProtocol?
+    /// The statuses of a run without its main window.
+    private static var headless: StatusStore?
     /// Replaces the saved photos' paths before a terminal send uses them (a photo that cannot go into the input line).
     static var photoPaths: (([String]) -> [String])?
     private static var bin: String { NodePath.join(AppProfile.dir, "check-bin") }
@@ -74,10 +79,14 @@
       for file in [".zshenv", ".zprofile", ".zshrc"] {
         try? rc.write(toFile: NodePath.join(zdot, file), atomically: true, encoding: .utf8)
       }
-      let env = ProcessEnvironment.current
-      env.set("ZDOTDIR", zdot)
-      env.set("PATH", "\(bin):\(path)")
-      env.set("CLAUDE_CONFIG_DIR", config)
+      RemoteAgentsCheck.writeFakes(bin: bin, node: node, fixtures: NodePath.join(repoRoot, "src/main/gui/fixtures"))
+      RemoteTerminalsCheck.writeFakes(bin: bin, node: node)
+      if RemoteAgentsCheck.agents.isEmpty || RemoteAgentsCheck.fakes || RemoteTerminalsCheck.asked {
+        let env = ProcessEnvironment.current
+        env.set("ZDOTDIR", zdot)
+        env.set("PATH", "\(bin):\(path)")
+        env.set("CLAUDE_CONFIG_DIR", config)
+      }
       // An empty workspace of its own: nothing is imported from the installed app, so no session of the user's starts.
       let workspace = NodePath.join(AppProfile.dir, "workspace.json")
       if !fm.fileExists(atPath: workspace) {
@@ -128,6 +137,14 @@
         NSApp.activate()
         shown = await waitFor(20) { guis.status != nil }
       }
+      if !shown, !RemoteAgentsCheck.agents.isEmpty {
+        // A locked Mac draws no window: GUI sessions need only the statuses one keeps.
+        let status = store.makeStatus()
+        headless = status
+        terminals.hooks.status = status
+        guis.status = status
+        shown = true
+      }
       check("the main window appears (the window side needs it)", shown, "windows \(NSApp.windows.count)")
       guard shown else { return results }
 
@@ -165,6 +182,19 @@
         list["projects"]?.array?.contains { $0.object?["id"] == .string(project) } == true
       }
       check("the session push lists the project", listed, "list \(phone.lastSessions?.stringify() ?? "none")")
+
+      if RemoteTerminalsCheck.asked {
+        for agent in RemoteAgentsCheck.agents {
+          await RemoteTerminalsCheck.run(agent, project: project, phone: phone, store, terminals, check)
+        }
+        return results
+      }
+      if !RemoteAgentsCheck.agents.isEmpty {
+        for agent in RemoteAgentsCheck.agents {
+          await RemoteAgentsCheck.run(agent, project: project, repo: realRepo, phone: phone, guis: guis, check: check)
+        }
+        return results
+      }
 
       // 新建会话 (当前目录): Claude has a GUI, so a GUI session.
       let created = await phone.request(
@@ -520,7 +550,7 @@
       return String(decoding: data, as: UTF8.self)
     }
 
-    private static func waitFor(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+    static func waitFor(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
       let end = Date().addingTimeInterval(seconds)
       while Date() < end {
         if condition() { return true }
@@ -677,11 +707,18 @@
       private var answers: [Int: OrderedJSON] = [:]
       @MainActor private(set) var lastSessions: OrderedJSON?
       @MainActor private(set) var lastPrompts: [OrderedJSON] = []
+      /// The watched conversation as the phone keeps it: its items (from the first the phone has), and the last push's
+      /// other fields. `lives` counts the pushes that carried words still being written.
+      @MainActor private(set) var feed: (start: Int, items: [OrderedJSON], last: JSONObject) = (0, [], JSONObject())
+      @MainActor private(set) var lives = 0
       private let lock = NSLock()
 
       init(port: UInt16) {
         let parameters = NWParameters.tcp
-        parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
+        let socket = NWProtocolWebSocket.Options()
+        // As a phone's URLSession does: a peer that leaves the server's pings unanswered is dropped.
+        socket.autoReplyPing = true
+        parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
         nw = NWConnection(to: .url(URL(string: "ws://127.0.0.1:\(port)/")!), using: parameters)
       }
 
@@ -740,8 +777,40 @@
             lastSessions = o["data"]
           } else if o["event"] == .string("prompts") {
             lastPrompts = o["data"]?.array ?? []
+          } else if o["event"] == .string("feed"), let data = o["data"]?.object {
+            take(data, reset: data["reset"] == .bool(true))
+          } else if o["event"] == .string("terminal"), let data = o["data"]?.object {
+            takeTerminal(data)
           }
         }
+      }
+
+      /// The shown terminal's rows by number, as text, and the last push (ios Model/Terminal.swift `applying`).
+      @MainActor private(set) var terminal: (rows: [Int: String], last: JSONObject) = ([:], JSONObject())
+
+      @MainActor func forgetTerminal() { terminal = ([:], JSONObject()) }
+
+      @MainActor private func takeTerminal(_ data: JSONObject) {
+        let range = Int(data["start"]?.number ?? 0)..<Int(data["end"]?.number ?? 0)
+        var rows = data["reset"] == .bool(true) ? [:] : terminal.rows.filter { range.contains($0.key) }
+        for row in (data["rows"]?.array ?? []).compactMap(\.object) {
+          let text = (row["runs"]?.array ?? []).compactMap { $0.object?["t"]?.string }.joined()
+          rows[Int(row["at"]?.number ?? -1)] = text
+        }
+        terminal = (rows, data)
+      }
+
+      /// A page or a push, as the phone applies it (ios Format.swift `applyFeed`).
+      @MainActor func take(_ data: JSONObject, reset: Bool) {
+        let start = Int(data["start"]?.number ?? 0)
+        let items = data["items"]?.array ?? []
+        let end = feed.start + feed.items.count
+        if reset || start > end || start < feed.start {
+          feed = (start, items, data)
+        } else {
+          feed = (feed.start, Array(feed.items.prefix(start - feed.start)) + items, data)
+        }
+        if data["live"]?.object?["kind"] == .string("text") { lives += 1 }
       }
 
       /// A request and its answer (a failure after 90 s).

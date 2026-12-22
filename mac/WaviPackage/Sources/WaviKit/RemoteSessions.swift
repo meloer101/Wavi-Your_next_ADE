@@ -257,6 +257,8 @@ public struct RemoteSession: Hashable, Sendable {
   public var usageVendor: CliAgent?
   public var group: RemoteGroup?
   public var context: RemoteContext?
+  /// A terminal session with no conversation to read: the phone shows its terminal.
+  public var terminal = false
 
   public static func == (a: Self, b: Self) -> Bool { a.json == b.json }
   public func hash(into hasher: inout Hasher) { hasher.combine(json) }
@@ -274,7 +276,7 @@ public struct RemoteSession: Hashable, Sendable {
         stat.map { .fields([("added", .number(Double($0.added))), ("removed", .number(Double($0.removed)))]) }
       ),
       ("github", github?.remoteJSON), ("usageVendor", str(usageVendor?.rawValue)), ("group", group?.json),
-      ("context", context?.json),
+      ("context", context?.json), ("terminal", terminal ? .bool(true) : nil),
     ])
   }
 }
@@ -505,6 +507,7 @@ extension Remote {
     if s["stat"] != nil { out.stat = windowStat(s["stat"]) }
     if s["github"] != nil { out.github = GitHubLink.parse(s["github"]) }
     out.usageVendor = s["usageVendor"]?.string.flatMap(CliAgent.init(rawValue:)).flatMap { $0.isUsageVendor ? $0 : nil }
+    out.terminal = s["terminal"] == .bool(true)
     if s["group"] != nil { out.group = windowGroup(s["group"]) }
     if s["context"] != nil { out.context = windowContext(s["context"]) }
     return out

@@ -14,7 +14,9 @@ struct SessionView: View {
   var body: some View {
     let session = model.session(id)
     Group {
-      if let session {
+      if let session, session.terminal == true {
+        TerminalFeed(session: session)
+      } else if let session {
         feed(session)
       } else if model.isOpen {
         EmptyState(title: String(localized: "这个会话已经不在 Mac 上"), action: String(localized: "回到会话列表")) { model.showList() }
@@ -76,7 +78,8 @@ struct SessionView: View {
     return ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
         if conversation?.loading == true { Spinner(color: .textSecondary).frame(maxWidth: .infinity).accessibilityLabel("正在读取更早的消息") }
-        let items = conversation?.feed.items ?? []
+        let now = conversation?.now ?? FeedNow()
+        let items = (conversation?.feed.items ?? []) + writing(now)
         let blocks = transcriptBlocks(items, receipts: model.receipts[id] ?? [],
           turnOpen: session.status == .running || session.status == .needsYou, waiting: waitingToolId(items, prompts: prompts))
         let runCall = runRowCall(items, running: session.status == .running, action: session.action)
@@ -89,16 +92,23 @@ struct SessionView: View {
           }
           .onAppear { if index == 0 { Task { await model.loadOlder() } } }
         }
-        let sending = model.sending[id] ?? []
-        let run = runRow(session: session, turnStart: model.turnStarts[id], sending: sending, lastIsUser: blocks.last.map(isUser) ?? true)
+        let sending = (model.sending[id] ?? []).filter { !$0.over || items.isEmpty }
+        // Away while the agent writes: its words are the sign (the Mac's `runRow`).
+        let run = now.live?.kind == "text" ? nil : runRow(session: session, turnStart: model.turnStarts[id],
+          sending: sending.filter { !$0.over }.map(\.item), lastIsUser: blocks.last.map(isUser) ?? true)
         // A running turn's row ends its turn, above messages sent meanwhile (they wait on the Mac); a message that
         // starts a turn has the row under it.
         if session.status == .running, let run { RunTurn(run: run, agent: session.agent) }
-        ForEach(sending) { item in
+        ForEach(now.queued) { waiting in
+          UserRow(item: ChatItem(kind: "user", id: waiting.id, at: 0, text: waiting.text), session: id).opacity(0.6)
+        }
+        ForEach(sending) { out in
+          let item = out.item
           SendingRow(item: item, session: id, flying: flight?.item.id == item.id,
                      land: model.launch?.id == item.id || flight?.item.id == item.id ? { land(item, words: $0) } : nil)
         }
         if session.status != .running, let run { RunTurn(run: run, agent: session.agent) }
+        if now.starting { StartingRow(agent: session.agent) }
       }
       .padding(.horizontal, Metric.margin)
       .padding(.vertical, 8)
@@ -115,24 +125,19 @@ struct SessionView: View {
     .scrollEdgeEffectStyle(.hard, for: .top)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaBar(edge: .top) {
-      // Without a link the conversation stays as it was, under a line that says so (62F).
-      if !model.isOpen {
-        Group {
-          if model.link == .connecting {
-            Notice(tone: .info, message: model.connection.text)
-          } else {
-            Notice(tone: .warning, message: model.connection.text, action: String(localized: "重试")) { model.wake() }
-          }
-        }
-        .padding(.horizontal, Metric.margin)
-        .padding(.bottom, 4)
-      }
+      LinkNotice()
     }
     .safeAreaBar(edge: .bottom) {
       VStack(spacing: 8) {
         // While the turn runs or waits: a list the agent left unfinished when it stopped is not a live one.
         if session.status == .running || session.status == .needsYou, let todos = openTodos(conversation?.feed.items ?? []) {
           TodoBar(todos: todos)
+        }
+        if model.isOpen, let failure = conversation?.now.failure {
+          Notice(tone: .danger, message: failure, action: String(localized: "重试")) {
+            Task { _ = await model.call(.restart(session: id)) }
+          }
+          .padding(.horizontal, Metric.margin)
         }
         PromptBar(prompts: prompts)
         Composer(remote: session)
@@ -150,6 +155,13 @@ struct SessionView: View {
     }
   }
 
+  /// What the agent is writing as the conversation's last item, so it folds the steps before it as the finished words will.
+  /// A thought still running is the run row's 思考中.
+  private func writing(_ now: FeedNow) -> [ChatItem] {
+    guard let live = now.live, live.kind == "text", !live.text.isEmpty else { return [] }
+    return [ChatItem(kind: "text", id: "live", at: Date().timeIntervalSince1970 * 1000, text: live.text)]
+  }
+
   /// Figma 98′ / 98D: where the message just sent landed (its words, global points). The first time, it flies in from
   /// where it was in the composer or fades in; while it flies, the place it lands moves with the conversation.
   private func land(_ item: ChatItem, words: CGRect) {
@@ -162,6 +174,25 @@ struct SessionView: View {
     let line = UIFont.preferredFont(forTextStyle: .callout).lineHeight + 5
     if case .fly(let dx, let dy) = Flight.of(from: launch.from, to: words.origin, height: words.height, line: line, reduced: reduceMotion) {
       flight = Shot(item: item, words: words, dx: dx, dy: dy)
+    }
+  }
+}
+
+/// Without a link the page stays as it was, under a line that says so (62F, T4).
+struct LinkNotice: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if !model.isOpen {
+      Group {
+        if model.link == .connecting {
+          Notice(tone: .info, message: model.connection.text)
+        } else {
+          Notice(tone: .warning, message: model.connection.text, action: String(localized: "重试")) { model.wake() }
+        }
+      }
+      .padding(.horizontal, Metric.margin)
+      .padding(.bottom, 4)
     }
   }
 }
@@ -311,6 +342,19 @@ private func startsTurn(_ blocks: [TranscriptBlock], at index: Int) -> Bool {
   if case .receipt = blocks[index] { return false }
   guard !isUser(blocks[index]) else { return false }
   return index == 0 || isUser(blocks[index - 1])
+}
+
+/// The session's agent is starting on the Mac.
+struct StartingRow: View {
+  let agent: String
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Spinner(color: .textSecondary)
+      Text("正在启动 \(Shared.agent(agent).name)").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
+    }
+    .accessibilityElement(children: .combine)
+  }
 }
 
 /// The agent's mark (20, in its colours), alone on its row where its turn starts.
@@ -510,7 +554,7 @@ private struct StepsRow: View {
     let summary = words.summary(run, runCall: runCall)
     // `+N −M` and the failures stay at the trailing edge, on the words' first line.
     return HStack(alignment: .firstTextBaseline, spacing: 6) {
-      SummaryWords(summary: summary, sweepHead: run.running && run.calls.count == 1, chevron: run.openable ? (open ? "chevron-down" : "chevron-right") : nil)
+      SummaryWords(summary: summary, sweepHead: run.running && run.calls.count == 1, chevron: run.openable ? (open ? "chevron.down" : "chevron.right") : nil)
         .frame(maxWidth: .infinity, alignment: .leading)
       Counts(added: run.added, removed: run.removed).fixedSize()
       if let failed = summary.failed { Text(failed).font(.ui(.subheadline)).foregroundStyle(Color.statusError).fixedSize() }

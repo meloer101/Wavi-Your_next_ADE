@@ -330,6 +330,8 @@ final class Terminals {
       // The process keeps the size it was drawn at: the attach resizes it only to a size that differs from its screen.
       terminal.onScreenSize = { [weak terminal] cols, rows in
         guard cols > 0, rows > 0 else { return }
+        // A phone took it before this came: this is the size it goes back to.
+        if mirror.ownSize != nil { mirror.ownSize = (cols, rows) }
         terminal?.resize(cols: cols, rows: rows)
         mirror.terminal.resize(cols: cols, rows: rows)
       }
@@ -341,6 +343,60 @@ final class Terminals {
       terminal.start(request, held: true, prepared: false)
       headless.insert(id)
     }
+  }
+
+  // MARK: - On a phone (RemoteWindowSide)
+
+  /// The session's terminal at the phone's size, with a view or none; nil while it has neither (its agent is starting).
+  func onPhone(_ id: String, cols: Int, rows: Int) -> Terminal? {
+    if let terminal = pinTerminalView(id, cols: cols, rows: rows) { return terminal }
+    guard let mirror = mirrors[id] else { return nil }
+    resizeMirror(id, mirror, cols: cols, rows: rows, keep: true)
+    return mirror.terminal
+  }
+
+  /// The phone left it: the size it had before.
+  func offPhone(_ id: String) {
+    unpinTerminalView(id)
+    if let mirror = mirrors[id], let size = mirror.ownSize {
+      resizeMirror(id, mirror, cols: size.cols, rows: size.rows, keep: false)
+    }
+  }
+
+  private func resizeMirror(_ id: String, _ mirror: HeadlessScreen, cols: Int, rows: Int, keep: Bool) {
+    let now = (cols: mirror.terminal.cols, rows: mirror.terminal.rows)
+    if keep, mirror.ownSize == nil { mirror.ownSize = now }
+    if !keep { mirror.ownSize = nil }
+    guard now != (cols, rows), case .ready(let daemon) = phase else { return }
+    daemon.terminal(id).resize(cols: cols, rows: rows)
+    mirror.terminal.resize(cols: cols, rows: rows)
+  }
+
+  /// Keys pressed on the phone; false when the terminal does not run.
+  func typeFromPhone(_ id: String, _ text: String) -> Bool {
+    if typeInTerminalView(id, text) { return true }
+    guard mirrors[id] != nil, case .ready(let daemon) = phase else { return false }
+    TerminalInput.typing.noteInput(id, text, now: TerminalInput.nowMs)
+    daemon.terminal(id).write(text)
+    return true
+  }
+
+  /// What a full-screen program gets for `rows` rows of the wheel (up when negative), as TerminalWheel sends them: a
+  /// report per row in the encoding it asked for, at the middle of the screen; ↑ / ↓ when it asked for none.
+  func wheel(_ id: String, _ terminal: Terminal, rows: Int) -> Bool {
+    guard terminal.mouseMode != .off, terminal.mouseMode != .x10 else {
+      let arrow = (rows < 0 ? TerminalKey.up : .down).bytes(application: terminal.applicationCursor)
+      return typeFromPhone(id, String(repeating: arrow, count: abs(rows)))
+    }
+    // A terminal with a view sends through it; one with none answers its program nothing but this.
+    let mirror = mirrors[id]
+    var sent = ""
+    mirror?.answer = { sent += $0 }
+    let flags = terminal.encodeButton(
+      button: rows < 0 ? 4 : 5, release: false, shift: false, meta: false, control: false)
+    for _ in 0..<abs(rows) { terminal.sendEvent(buttonFlags: flags, x: terminal.cols / 2, y: terminal.rows / 2) }
+    mirror?.answer = nil
+    return sent.isEmpty || typeFromPhone(id, sent)
   }
 
   /// A session with no pane: its live screen and up to `scrollback` lines above it (`terminalLiveText`), and whether
@@ -464,6 +520,8 @@ struct TerminalDropOutline: View {
 @MainActor
 private final class HeadlessScreen: TerminalDelegate {
   private(set) var terminal: Terminal!
+  /// Its size before a phone showed it at the phone's.
+  var ownSize: (cols: Int, rows: Int)?
 
   init(cols: Int, rows: Int) {
     terminal = Terminal(delegate: self, options: TerminalOptions(cols: cols, rows: rows))
@@ -471,5 +529,10 @@ private final class HeadlessScreen: TerminalDelegate {
 
   func feed(_ text: String) { terminal.feed(text: text) }
 
-  nonisolated func send(source: Terminal, data: ArraySlice<UInt8>) {}
+  /// Set while the phone's wheel is turned into reports.
+  var answer: ((String) -> Void)?
+
+  nonisolated func send(source: Terminal, data: ArraySlice<UInt8>) {
+    MainActor.assumeIsolated { answer?(String(decoding: data, as: UTF8.self)) }
+  }
 }

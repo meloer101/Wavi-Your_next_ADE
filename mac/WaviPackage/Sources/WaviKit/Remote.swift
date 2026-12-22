@@ -229,6 +229,13 @@ public enum PhoneCommand: Hashable, Sendable {
   case snapshot
   /// The phone opened a session (nil: left it).
   case watch(session: String?)
+  /// The phone shows the watched session's terminal at this size, until it leaves the session.
+  case terminal(session: String, cols: Int, rows: Int)
+  case terminalKey(session: String, key: TerminalKey)
+  /// Rows a full-screen program's own view scrolls by, up when negative.
+  case terminalScroll(session: String, rows: Int)
+  /// Starts a GUI session's agent again, after it could not start or ended (`RemoteGuiFeed.failure`).
+  case restart(session: String)
   /// A page of the session's conversation ending before item `before` (the newest page without it).
   case feed(session: String, before: Int?)
   case send(session: String, text: String, photos: [RemotePhoto])
@@ -345,6 +352,15 @@ public struct PhoneRequest: Hashable, Sendable {
     switch command {
     case .snapshot: return of("snapshot")
     case .watch(let session): return of("watch", [("session", session.map(OrderedJSON.string) ?? .null)])
+    case .terminal(let session, let cols, let rows):
+      return of(
+        "terminal",
+        [("session", .string(session)), ("cols", .number(Double(cols))), ("rows", .number(Double(rows)))])
+    case .terminalKey(let session, let key):
+      return of("terminal-key", [("session", .string(session)), ("key", .string(key.name))])
+    case .terminalScroll(let session, let rows):
+      return of("terminal-scroll", [("session", .string(session)), ("rows", .number(Double(rows)))])
+    case .restart(let session): return of("restart", [("session", .string(session))])
     case .feed(let session, let before):
       return of("feed", [("session", .string(session)), ("before", before.map { .number(Double($0)) })])
     case .send(let session, let text, let photos):
@@ -620,6 +636,19 @@ extension Remote {
     case "watch":
       if v["session"] == .null { return .watch(session: nil) }
       return session.map { .watch(session: $0) }
+    case "terminal":
+      guard let session, let cols = RemoteTerminal.size(v["cols"]), let rows = RemoteTerminal.size(v["rows"]) else {
+        return nil
+      }
+      return .terminal(session: session, cols: cols, rows: rows)
+    case "terminal-key":
+      guard let session, let key = v["key"]?.string.flatMap(TerminalKey.init(name:)) else { return nil }
+      return .terminalKey(session: session, key: key)
+    case "terminal-scroll":
+      guard let session, let rows = RemoteTerminal.whole(v["rows"]), rows != 0, (-100...100).contains(rows)
+      else { return nil }
+      return .terminalScroll(session: session, rows: rows)
+    case "restart": return session.map { .restart(session: $0) }
     case "feed":
       guard let session else { return nil }
       guard let before = v["before"] else { return .feed(session: session, before: nil) }

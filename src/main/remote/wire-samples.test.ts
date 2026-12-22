@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import type { CliAgent } from '@shared/agents'
 import { formatTokens, windowLabel } from '@shared/session-meta'
 import type { BoardDetailResult, BoardProject, BoardStart } from '@shared/github-board'
-import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteInstructionFile, type RemoteAgentInfo, type RemoteIssueRules, type RemoteIssueProject, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
+import { parsePhoneRequest, type PhoneCommand, type PhoneEvent, type RemoteAgentModels, type RemoteArchived, type RemoteCommand, type RemoteExits, type RemoteFeedNow, type RemoteInstructionFile, type RemoteAgentInfo, type RemoteIssueRules, type RemoteIssueProject, type MacSwitch, type RemotePrompt, type RemoteSchedule, type RemoteSession, type RemoteSessionList, type RemoteShipAction } from '@shared/remote'
 import type { ChatItem } from '@shared/transcript-chat'
 import type { FilePreview } from '@shared/worktree-files'
 import type { changes, fileDiff } from '../git-graph'
@@ -28,8 +28,8 @@ type Events = { [K in PhoneEvent['event']]: Extract<PhoneEvent, { event: K }> }
 interface Results {
   snapshot: RemoteSessionList & { prompts: RemotePrompt[] }
   /** FeedHub.page; its items have been through forPhone (a tool's `input` stays on the Mac). */
-  watch: NonNullable<Awaited<ReturnType<FeedHub['page']>>>
-  feed: NonNullable<Awaited<ReturnType<FeedHub['page']>>>
+  watch: NonNullable<Awaited<ReturnType<FeedHub['page']>>> & RemoteFeedNow
+  feed: NonNullable<Awaited<ReturnType<FeedHub['page']>>> & RemoteFeedNow
   /** The whole NewSessionInfo goes to the phone as main reads it. */
   'new-session-info': { info: Awaited<ReturnType<typeof newSessionInfo>>; agents: CliAgent[] }
   'agent-models': RemoteAgentModels
@@ -75,6 +75,10 @@ const shipActions: ShipActions = {
 const commands: Commands = {
   snapshot: { type: 'snapshot' },
   watch: { type: 'watch', session: 's1' },
+  restart: { type: 'restart', session: 's1' },
+  terminal: { type: 'terminal', session: 's1', cols: 51, rows: 42 },
+  'terminal-key': { type: 'terminal-key', session: 's1', key: 'shift-tab' },
+  'terminal-scroll': { type: 'terminal-scroll', session: 's1', rows: -3 },
   feed: { type: 'feed', session: 's1', before: 120 },
   send: { type: 'send', session: 's1', text: '看看这个 bug', photos: [PHONE_PHOTO] },
   interrupt: { type: 'interrupt', session: 's1' },
@@ -172,6 +176,7 @@ const session: RemoteSession = {
   stat: { added: 12, removed: 3 },
   context: { percent: 86, usedTokens: 172_000, windowTokens: 200_000, markPercent: 92, high: true },
   usageVendor: 'claude',
+  terminal: true,
   group: {
     total: 5,
     counts: [{ status: 'needs_you', count: 1 }, { status: 'running', count: 3 }, { status: 'done_unread', count: 1 }],
@@ -279,12 +284,19 @@ const events: Events = {
   hello: { event: 'hello', data: { name: 'MacBook Pro', version: '1.2.3', protocol: 1, urls: ['ws://100.64.0.2:7429', 'ws://192.168.1.5:7429'] } },
   sessions: { event: 'sessions', data: sessions },
   prompts: { event: 'prompts', data: prompts },
-  feed: { event: 'feed', data: { session: 's1', items, start: 40, reset: true } }
+  feed: { event: 'feed', data: { session: 's1', items, start: 40, reset: true, live: { kind: 'text', text: '先看' }, queued: [{ id: 'q1', text: '再跑一遍测试' }] } },
+  terminal: {
+    event: 'terminal',
+    data: {
+      session: 's1', start: 120, end: 162, cols: 51, reset: true, full: true, cursor: { at: 160, col: 2 },
+      rows: [{ at: 120, runs: [{ t: 'Edit ', f: 4, s: 1 }, { t: '续期', f: '#6b50ff', b: 0, s: 64 }] }, { at: 121, runs: [] }]
+    }
+  }
 }
 
 const results: Results = {
   snapshot: { ...sessions, prompts },
-  watch: { items, start: 40, total: 47 },
+  watch: { items, start: 40, total: 47, failure: '没能启动 dsh', starting: true },
   feed: { items, start: 0, total: 47 },
   'new-session-info': {
     info: {

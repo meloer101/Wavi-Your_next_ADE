@@ -22,6 +22,8 @@ final class GuiSessions {
   @ObservationIgnored private let chats: ChatStore
   @ObservationIgnored private let prompts: PromptStore
   @ObservationIgnored private var entries: [String: GuiEntry] = [:]
+  /// Bumped when a session's agent is opened, moved or could not start (`feed` follows it: the entries are not observed).
+  private var openings = 0
   /// The daemon once connected; nil when it could not be (agents then run as the app's children).
   @ObservationIgnored private var daemon: DaemonTerminals?
   @ObservationIgnored private var settled = false
@@ -115,6 +117,7 @@ final class GuiSessions {
     entry.chat?.agentChoices = agentChoices(agent)
     entry.chat?.cwd = worktree.path
     entries[id] = entry
+    openings += 1
     follow(entry)
     Task { [weak entry] in
       guard case .ok(let models) = await self.catalog.models(agent), let entry else { return }
@@ -128,17 +131,23 @@ final class GuiSessions {
     // A reattach's replayed options are no choice (store.ts saves on `config` events, which its snapshot is not).
     entry.config = held ? session.state.config : []
     apply(entry)
+    started(entry, opened, fresh: fresh)
+    firstMessages[id] = nil
+    entry.opened = true
+  }
+
+  /// How a start ended, in the status and the chat.
+  private func started(_ entry: GuiEntry, _ opened: GuiOpenResult, fresh: Bool) {
     switch opened {
     case .ok(_, let exited):
       // Up: no screen or title says so for a GUI session (controller.ts `opened`); a saved one counts as reattached.
-      status?.signal(id, fresh ? .opened : .reattached(exited: exited))
+      status?.signal(entry.id, fresh ? .opened : .reattached(exited: exited))
     case .failed(let reason):
       entry.failure = reason
+      openings += 1
       apply(entry)
-      status?.signal(id, .launchFailed)
+      status?.signal(entry.id, .launchFailed)
     }
-    firstMessages[id] = nil
-    entry.opened = true
   }
 
   /// The launch for a session (launch.ts `guiLaunch`): its conversation, 权限 and 计划 once it has run; a new one the
@@ -486,6 +495,33 @@ final class GuiSessions {
 
   /// Whether `id` is a GUI session (open or saved).
   func isGui(_ id: String) -> Bool { entries[id] != nil || store.session(id)?.gui == true }
+
+  /// The session's conversation for a phone looking at it: what its chat draws, the same for every agent. Nil when `id`
+  /// is not a GUI session.
+  func feed(_ id: String) -> RemoteGuiFeed? {
+    _ = openings
+    guard isGui(id) else { return nil }
+    guard let entry = entries[id], let session = entry.session else {
+      // No folder to open it in: `open` starts nothing.
+      guard store.worktree(of: id) != nil else { return RemoteGuiFeed(failure: GuiHostTextUnavailable.reason) }
+      return RemoteGuiFeed(starting: true)
+    }
+    let state = session.state
+    let failure = entry.failure ?? state.failure
+    return RemoteGuiFeed(
+      items: state.items, live: state.live, queued: state.queued, failure: failure,
+      starting: failure == nil && (session.phase == .new || session.phase == .starting))
+  }
+
+  /// Starts the agent of a session that could not start, or ended, on its conversation; nothing while it runs.
+  func restart(_ id: String) async {
+    guard let entry = entries[id], let session = entry.session else { return await open(id) }
+    guard entry.opened, session.phase == .ended else { return }
+    entry.failure = nil
+    openings += 1
+    status?.signal(id, .launch)
+    started(entry, await session.start(), fresh: true)
+  }
 
   /// The session's agent, for the checks.
   func session(_ id: String) -> GuiSession? { entries[id]?.session }
