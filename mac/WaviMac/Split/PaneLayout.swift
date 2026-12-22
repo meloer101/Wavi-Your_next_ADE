@@ -92,9 +92,9 @@ final class PaneLayout {
   /// Watches for Esc while a drag is on.
   @ObservationIgnored private var escape: Any?
 
-  /// Figma 139K: split panes start 20 right of the sidebar and 8 below the toolbar, and end 16 from the window's
-  /// trailing edge and 8 above its bottom; one session fills the column.
-  static let insets = EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 16)
+  /// Figma 139K, tightened in PRD v1.385: split panes start 12 right of the sidebar and 4 below the toolbar, and end 8
+  /// from the window's trailing edge and 4 above its bottom; one session fills the column.
+  static let insets = EdgeInsets(top: 4, leading: 12, bottom: 4, trailing: 8)
 
   /// The insets the panes are laid out in now.
   var insets: EdgeInsets { split == nil ? EdgeInsets() : Self.insets }

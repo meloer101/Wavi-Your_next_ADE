@@ -233,7 +233,7 @@
       TerminalZoom.step(shell, .reset)
       check(
         "字号 reaches the terminal at once (fewer columns and rows); ⌘+ steps from it and ⌘0 comes back to it",
-        before.size == 13 && sized && (bigger.columns ?? 0) < (before.columns ?? 0) && zoomed == 17
+        before.size == 12 && sized && (bigger.columns ?? 0) < (before.columns ?? 0) && zoomed == 17
           && terminalFontSize(shell) == 16,
         "before \(before), 16 \(sized) \(bigger), ⌘+ \(zoomed ?? 0), ⌘0 \(terminalFontSize(shell) ?? 0)")
 

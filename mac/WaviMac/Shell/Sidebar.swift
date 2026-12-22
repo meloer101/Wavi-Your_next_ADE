@@ -179,8 +179,10 @@ struct Sidebar: View {
       }
     }
     .listStyle(.sidebar)
-    // 138A2: 总览 at y 44 of the sidebar, 4 above where the system starts the list.
+    // 138A2: 总览 at y 44 of the sidebar, 4 above where the system starts the list. Out 8 on each side (PRD v1.385): the
+    // system's list leaves the pills 18 from the panel's edges, 138A2 has them 10 in.
     .padding(.top, -4)
+    .padding(.horizontal, -8)
     .overlay(alignment: .topLeading) {
       Isolated { SidebarDropLine(model: dragModel) }
     }
@@ -265,8 +267,8 @@ struct Sidebar: View {
     return keys
   }
 
-  /// 额度, 定时任务 and 设置 (141C), on the 总览 row's icon column (138A2: the symbol's 20 pt box at x 27 of the
-  /// sidebar, each item 32 high, the last 10 above the sidebar's bottom).
+  /// 额度, 定时任务 and 设置 (141C), on the 总览 row's icon column (138A2: each item 32 high, the last 10 above the
+  /// sidebar's bottom; 8 further out than the frame since PRD v1.385, with the list).
   private var footer: some View {
     VStack(spacing: 0) {
       footerItem("额度", symbol: "gauge.with.needle", value: usage) {
@@ -277,8 +279,8 @@ struct Sidebar: View {
       footerItem("定时任务", symbol: "clock", value: scheduled > 0 ? "\(scheduled)" : nil) { overlays.schedules = true }
       footerItem("设置", symbol: "gearshape", value: nil) { overlays.settings = true }
     }
-    .padding(.leading, 26)
-    .padding(.trailing, 18)
+    .padding(.leading, 18)
+    .padding(.trailing, 10)
     .padding(.bottom, 9)
   }
 

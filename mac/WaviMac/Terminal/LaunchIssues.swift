@@ -217,8 +217,8 @@ struct LaunchIssueBar: View {
     .padding(.vertical, 12)
     .background(Color(nsColor: .controlBackgroundColor), in: .rect(cornerRadius: 10))
     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08), lineWidth: 1))
-    .padding(.horizontal, 20)
-    .padding(.bottom, 16)
+    .padding(.horizontal, 12)
+    .padding(.bottom, 8)
     .accessibilityElement(children: .contain)
   }
 

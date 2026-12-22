@@ -632,7 +632,7 @@ struct MainWindow: View {
   }
 
   /// A session's screen: its terminal (the launch-issue bar under it) or its chat. In a split pane the terminal sits
-  /// 4 pt inside the pane with its text 14 / 12 pt inside that (Figma 139K), and only the focused pane's takes the
+  /// 4 pt inside the pane with its text 8 pt inside that (Figma 139K, PRD v1.385), and only the focused pane's takes the
   /// keyboard.
   @ViewBuilder
   private func sessionContent(_ id: String, inPane: Bool, shown: Bool) -> some View {
@@ -646,13 +646,13 @@ struct MainWindow: View {
           TerminalPane(
             session: id, request: request,
             inPane: inPane
-              ? (EdgeInsets(top: 12, leading: 18, bottom: 16, trailing: 18), id == selectedTab && !panes.picking) : nil)
+              ? (EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12), id == selectedTab && !panes.picking) : nil)
         } else if terminals.isHeld(id), let attach = store.attachRequest(id) {
           // Held across the relaunch: its screen comes back at once; the launch is prepared behind it.
           TerminalPane(
             session: id, request: attach, prepared: false,
             inPane: inPane
-              ? (EdgeInsets(top: 12, leading: 18, bottom: 16, trailing: 18), id == selectedTab && !panes.picking) : nil
+              ? (EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12), id == selectedTab && !panes.picking) : nil
           )
           // Its preparation gave up: the attach that waited for it ends, and the launch issue shows as before.
           .task(id: id) { if await store.prepare(id) { terminals.launchGaveUp(id) } }
@@ -666,14 +666,13 @@ struct MainWindow: View {
         SetupStrip(session: id)
         // Claude's agent team under the lead's terminal (Figma 142E).
         TeamStrip(session: id)
-          .padding(.horizontal, 20)
-          .padding(.bottom, 12)
+          .padding(.horizontal, 12)
+          .padding(.bottom, 8)
         // Dispatch's confirm bar and held messages (139M): 8 under the terminal surface, at its width.
         DispatchBars(session: id, agent: agent(id))
           .id(id)
-          .padding(.horizontal, 20)
-          .padding(.top, -8)
-          .padding(.bottom, 16)
+          .padding(.horizontal, 12)
+          .padding(.bottom, 8)
       }
     } else if store.isPreview || store.session(id) != nil {
       // Kept off screen (SplitArea), a chat is laid out for its own right panel, as it will be when shown again.
