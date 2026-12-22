@@ -39,9 +39,6 @@ public final class NoteStore: Sendable {
     return NoteText.ordered(projects.filter(NoteText.isSafeName).flatMap(listUnordered))
   }
 
-  /// One project's pages, last changed first.
-  public func list(project: String) -> [NotePage] { NoteText.ordered(listUnordered(project)) }
-
   private func listUnordered(_ project: String) -> [NotePage] {
     guard NoteText.isSafeName(project) else { return [] }
     let names = (try? FileManager.default.contentsOfDirectory(atPath: folder(project))) ?? []
@@ -116,7 +113,9 @@ public final class NoteStore: Sendable {
 
   /// Writes the page's text, then gives its file the page's time: the order is the store's clock, not the disk's.
   private func write(_ page: NotePage) -> NotePage? {
-    guard NoteText.isSafeName(page.projectId), page.text.utf16.count <= NoteText.maxText else { return nil }
+    guard NoteText.isSafeName(page.projectId), page.text.utf16.count <= NoteText.maxText,
+      !page.text.utf16.contains(0)
+    else { return nil }
     let path = file(page.id, page.projectId)
     do {
       try AtomicFile.makeParent(of: path)
