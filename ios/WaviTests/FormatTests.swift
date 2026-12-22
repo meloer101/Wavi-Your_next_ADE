@@ -167,6 +167,26 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     #expect(runRow(session: session(status: .idle), turnStart: nil, sending: [], lastIsUser: true) == nil)
   }
 
+  @Test func aSentMessageIsWaitedForUntilTheMacShowsIt() {
+    func mine(_ id: String, _ text: String) -> ChatItem { ChatItem(kind: "user", id: id, at: 0, text: text) }
+    let a = Outgoing(item: mine("sending-a", "继续"), known: ["old", "q0"])
+    let b = Outgoing(item: mine("sending-b", "再跑测试"), known: ["old", "q0"])
+    // The same words said before are not this message; a new one is, whatever follows its words.
+    #expect(stillSending([a], items: [mine("old", "继续")], queued: []).count == 1)
+    #expect(stillSending([a], items: [mine("new", "继续\n\n/tmp/a.png")], queued: []).isEmpty)
+    // A message of someone at the Mac takes none; one arrival takes one, however often it is pushed.
+    #expect(stillSending([a, b], items: [mine("mac", "在 Mac 上说的")], queued: []).count == 2)
+    let again = Outgoing(item: mine("sending-c", "继续"), known: ["old", "q0"])
+    let left = stillSending([a, again], items: [], queued: [.init(id: "q1", text: "继续")])
+    #expect(left.map(\.id) == ["sending-c"])
+    #expect(stillSending(left, items: [], queued: [.init(id: "q1", text: "继续")]).count == 1)
+    // Sent before the conversation was read: its history is not the message, unless it ends with it.
+    let early = Outgoing(item: mine("sending-d", "继续"), known: nil)
+    let waits = stillSending([early], items: [mine("h1", "继续"), mine("h2", "别的")], queued: [])
+    #expect(waits.first?.known == ["h1", "h2"])
+    #expect(stillSending([early], items: [mine("h1", "继续"), mine("h2", "继续")], queued: []).isEmpty)
+  }
+
   @Test func turnStartHoldsThroughAnAnswerAndEndsWithTheTurn() {
     var starts = nextTurnStarts([:], sessions: [session(status: .running, since: 1000)])
     #expect(starts == ["s": 1000])

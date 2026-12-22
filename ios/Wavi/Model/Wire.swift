@@ -82,9 +82,11 @@ struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   /// The members folded under this session, counted on the Mac; the phone never counts. A group this phone cannot read
   /// is left off (decoded with `try?`): the session still shows.
   var group: RemoteGroup? = nil
+  /// A terminal session with no conversation to read: its page is its terminal.
+  var terminal: Bool? = nil
 
   private enum CodingKeys: String, CodingKey {
-    case id, projectId, title, agent, status, action, since, activity, branch, reply, ship, shipNotice, settings, checks, stat, github, context, usageVendor, group
+    case id, projectId, title, agent, status, action, since, activity, branch, reply, ship, shipNotice, settings, checks, stat, github, context, usageVendor, group, terminal
   }
 }
 
@@ -111,6 +113,7 @@ extension RemoteSession {
     context = try c.decodeIfPresent(RemoteContext.self, forKey: .context)
     usageVendor = try c.decodeIfPresent(String.self, forKey: .usageVendor)
     group = try? c.decodeIfPresent(RemoteGroup.self, forKey: .group)
+    terminal = try c.decodeIfPresent(Bool.self, forKey: .terminal)
   }
 }
 
@@ -554,11 +557,91 @@ struct Hello: Codable, Sendable {
   let urls: [String]?
 }
 
+/// What a GUI session's conversation holds besides its items, whole in every page and push: what is absent is not so any
+/// more. Never there for a conversation the Mac reads from a transcript.
+struct FeedNow: Equatable, Sendable {
+  struct Live: Codable, Equatable, Sendable {
+    /// text / thinking
+    let kind: String
+    let text: String
+  }
+  struct Queued: Codable, Equatable, Sendable, Identifiable {
+    let id: String
+    let text: String
+  }
+  /// What the agent is writing, not an item yet.
+  var live: Live?
+  /// Messages waiting on the Mac for the running turn to end, oldest first.
+  var queued: [Queued] = []
+  /// Why the agent could not start, or ended.
+  var failure: String?
+  /// The agent is starting (or reading its conversation back).
+  var starting = false
+}
+
 struct FeedUpdate: Codable, Sendable {
   let session: String
   let items: [ChatItem]
   let start: Int
   let reset: Bool?
+  var live: FeedNow.Live? = nil
+  var queued: [FeedNow.Queued]? = nil
+  var failure: String? = nil
+  var starting: Bool? = nil
+
+  var now: FeedNow { FeedNow(live: live, queued: queued ?? [], failure: failure, starting: starting ?? false) }
+}
+
+/// A piece of a terminal row in one style (src/shared/remote.ts `RemoteTerminalRun`).
+struct TerminalRun: Codable, Equatable, Sendable {
+  enum Color: Codable, Equatable, Sendable {
+    /// ANSI, 0–255
+    case ansi(Int)
+    /// `#rrggbb`
+    case hex(String)
+
+    init(from decoder: Decoder) throws {
+      let value = try decoder.singleValueContainer()
+      if let code = try? value.decode(Int.self) { self = .ansi(code) } else { self = .hex(try value.decode(String.self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+      var value = encoder.singleValueContainer()
+      switch self {
+      case .ansi(let code): try value.encode(code)
+      case .hex(let hex): try value.encode(hex)
+      }
+    }
+  }
+
+  let t: String
+  var f: Color? = nil
+  var b: Color? = nil
+  /// 1 bold, 2 dim, 4 italic, 8 underline, 16 inverse, 32 struck through, 64 every character two cells wide
+  var s: Int? = nil
+
+  func has(_ bit: Int) -> Bool { (s ?? 0) & bit != 0 }
+}
+
+/// A terminal's screen and recent lines, the rows this phone does not have (src/shared/remote.ts `RemoteTerminal`).
+struct TerminalUpdate: Codable, Sendable {
+  struct Row: Codable, Sendable {
+    let at: Int
+    let runs: [TerminalRun]
+  }
+  struct Cursor: Codable, Equatable, Sendable {
+    let at: Int
+    let col: Int
+  }
+  let session: String
+  let start: Int
+  let end: Int
+  let cols: Int
+  var reset: Bool? = nil
+  let rows: [Row]
+  var cursor: Cursor? = nil
+  /// A full-screen program: it scrolls its own view.
+  var full: Bool? = nil
 }
 
 struct RemotePhoto: Codable, Hashable, Sendable {
@@ -785,6 +868,13 @@ enum ShipAction: Sendable {
 enum PhoneCommand: Sendable {
   case snapshot
   case watch(session: String?)
+  /// Shows the watched session's terminal at this phone's size, until the phone leaves the session.
+  case terminal(session: String, cols: Int, rows: Int)
+  case terminalKey(session: String, key: String)
+  /// Rows a full-screen program's own view scrolls by, up when negative.
+  case terminalScroll(session: String, rows: Int)
+  /// Starts a GUI session's agent again, after it could not start or ended (`FeedNow.failure`).
+  case restart(session: String)
   case feed(session: String, before: Int)
   case send(session: String, text: String, photos: [RemotePhoto])
   case interrupt(session: String)
@@ -862,6 +952,12 @@ enum PhoneCommand: Sendable {
   var fields: [String: JSONValue] {
     switch self {
     case .snapshot: return ["type": .string("snapshot")]
+    case .terminal(let s, let cols, let rows):
+      return ["type": .string("terminal"), "session": .string(s), "cols": .number(Double(cols)), "rows": .number(Double(rows))]
+    case .terminalKey(let s, let key): return ["type": .string("terminal-key"), "session": .string(s), "key": .string(key)]
+    case .terminalScroll(let s, let rows):
+      return ["type": .string("terminal-scroll"), "session": .string(s), "rows": .number(Double(rows))]
+    case .restart(let s): return ["type": .string("restart"), "session": .string(s)]
     case .watch(let s): return ["type": .string("watch"), "session": s.map { .string($0) } ?? .null]
     case .feed(let s, let before): return ["type": .string("feed"), "session": .string(s), "before": .number(Double(before))]
     case .send(let s, let text, let photos): return ["type": .string("send"), "session": .string(s), "text": .string(text), "photos": .from(photos)]

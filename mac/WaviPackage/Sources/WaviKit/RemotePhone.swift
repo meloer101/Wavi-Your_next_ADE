@@ -44,6 +44,47 @@ extension TranscriptChat {
   }
 }
 
+/// A GUI session's conversation as the window has it (remote.ts `RemoteFeedNow` with its items): the same for every
+/// agent, whatever protocol drives it.
+public struct RemoteGuiFeed: Hashable, Sendable {
+  public var items: [ChatItem]
+  /// What the agent is writing, not an item yet.
+  public var live: GuiLive?
+  /// Messages waiting for the running turn to end, oldest first.
+  public var queued: [GuiQueued]
+  /// Why the agent could not start, or ended.
+  public var failure: String?
+  /// The agent is starting (or reading its conversation back).
+  public var starting: Bool
+
+  public init(
+    items: [ChatItem] = [], live: GuiLive? = nil, queued: [GuiQueued] = [], failure: String? = nil,
+    starting: Bool = false
+  ) {
+    self.items = items
+    self.live = live
+    self.queued = queued
+    self.failure = failure
+    self.starting = starting
+  }
+
+  /// All but the items, as every page and push carries it: what is absent is not so any more.
+  public var now: [(String, OrderedJSON)] {
+    var out: [(String, OrderedJSON)] = []
+    if let live {
+      out.append(
+        ("live", .object(JSONObject([("kind", .string(live.kind.rawValue)), ("text", .string(live.text))]))))
+    }
+    if !queued.isEmpty {
+      let list = queued.map { OrderedJSON.object(JSONObject([("id", .string($0.id)), ("text", .string($0.text))])) }
+      out.append(("queued", .array(list)))
+    }
+    if let failure, !failure.isEmpty { out.append(("failure", .string(failure))) }
+    if starting { out.append(("starting", .bool(true))) }
+    return out
+  }
+}
+
 // MARK: - Photos
 
 public enum PhotoType: String, Hashable, Sendable {

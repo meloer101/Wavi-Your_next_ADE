@@ -124,6 +124,10 @@ public enum RemoteWindowCommand: Hashable, Sendable {
   case setSetting(session: String, kind: SettingKind, value: String)
   /// The phone opened the session: it counts as shown, so a restored one starts (its 会话设置 come from the agent).
   case open(session: String)
+  case terminalKey(session: String, key: TerminalKey)
+  case terminalScroll(session: String, rows: Int)
+  /// Starts a GUI session's agent again, after it could not start or ended.
+  case restart(session: String)
   case markRead(session: String)
   case rename(session: String, title: String)
   case showOnMac(session: String)
@@ -155,7 +159,9 @@ public enum RemoteWindowCommand: Hashable, Sendable {
     case .agentModels, .exits, .ship, .send, .setSetting: 30_000
     case .archive, .restore: 120_000
     case .newSession, .review: 60_000
-    case .interrupt, .open, .markRead, .rename, .showOnMac, .archived, .commands: Remote.Limits.windowAnswerMs
+    case .interrupt, .open, .restart, .terminalKey, .terminalScroll, .markRead, .rename, .showOnMac, .archived,
+      .commands:
+      Remote.Limits.windowAnswerMs
     }
   }
 }

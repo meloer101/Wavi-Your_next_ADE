@@ -133,6 +133,8 @@ public final class DaemonTerminal {
 
   private let connection: DaemonConnection
   private var spawnRequest: HostSpawnRequest?
+  /// The size the process was asked for with.
+  private var spawnedSize: (cols: Int, rows: Int)?
   /// Attached before its launch was prepared (a relaunch shows a held session at once): an attach that misses waits
   /// for `launchPrepared`, since `spawnRequest` only names the session then.
   private var launchPending = false
@@ -276,6 +278,10 @@ public final class DaemonTerminal {
     switch event {
     case .spawned(_, let pid):
       set(.running(pid: pid))
+      // Resized while it was being spawned.
+      if let request = spawnRequest, let size = spawnedSize, size != (request.cols, request.rows) {
+        connection.post(.resize(id: id, cols: request.cols, rows: request.rows))
+      }
     case .spawnError(_, let message):
       set(.failed(message))
     case .data(_, let data, let seq):
@@ -338,6 +344,7 @@ public final class DaemonTerminal {
     }
     covered = 0
     set(.spawning)
+    spawnedSize = (request.cols, request.rows)
     connection.post(.spawn(request))
   }
 
