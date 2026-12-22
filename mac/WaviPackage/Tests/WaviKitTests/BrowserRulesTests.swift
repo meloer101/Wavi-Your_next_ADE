@@ -128,6 +128,9 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
     #expect(url("天气") == search + "%E5%A4%A9%E6%B0%94")
     #expect(url("123456") == search + "123456")
     #expect(url("what?") == search + "what%3F")
+    for words in ["node.js是什么", "TCP/IP协议", "Error: fetch https://x failed"] {
+      #expect(url(words)?.hasPrefix(search) == true, "\(words)")
+    }
     // Addresses stay addresses.
     #expect(url("localhost") == "http://localhost/")
     #expect(url("5173") == "http://localhost:5173/")
@@ -136,6 +139,7 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
     #expect(url("nas:8080") == "https://nas:8080/")
     #expect(url("[::1]:3000") == "http://[::1]:3000/")
     #expect(url("中文.com") == "https://xn--fiq228c.com/")
+    #expect(url("example.com/中文") == "https://example.com/%E4%B8%AD%E6%96%87")
     // Refused ones stay refused.
     for text in ["", "99999", "javascript:alert(1)", "file:///etc/passwd", "http://a b"] { #expect(url(text) == nil) }
   }

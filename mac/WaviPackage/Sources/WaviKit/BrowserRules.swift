@@ -134,6 +134,7 @@ public enum BrowserRules {
   private static let whitespace = JSRegex(#"\s"#)
   private static let schemePrefix = JSRegex(#"^([a-z][a-z\d+.-]*):"#, ignoreCase: true)
   private static let hostLike = JSRegex(#"^[\w.-]+:\d"#)
+  private static let schemeSlashes = JSRegex(#"^[a-z][a-z\d+.-]*:\/\/"#, ignoreCase: true)
   private static let hostEnd = JSRegex(#"[/?#]"#)
 
   /// What the user typed in the address field, as a URL to load (`parseAddress`): `5173` / `:5173` →
@@ -178,11 +179,16 @@ public enum BrowserRules {
     let hostRange = units[..<(hostEnd.firstMatch(units, from: 0)?.lowerBound ?? units.count)]
     let host = JSText.string(hostRange)
     let spaced = whitespace.test(text)
-    if schemePrefix.test(text) && !hostLike.test(text) && (!spaced || text.contains("://")) { return parsed }
+    if schemePrefix.test(text) && !hostLike.test(text) && (!spaced || schemeSlashes.test(text)) { return parsed }
     let word =
       !host.contains(".") && !host.contains(":") && !localHost.test(host)
-      && !(units.count > hostRange.count && units[hostRange.count] == UInt16(UInt8(ascii: "/")))
-    if spaced || word { return .url("https://www.google.com/search?q=\(WebURL.encodeComponent(text))") }
+      && !(units.count > hostRange.count && units[hostRange.count] == UInt16(UInt8(ascii: "/"))
+        && text.allSatisfy(\.isASCII))
+    let search = Address.url("https://www.google.com/search?q=\(WebURL.encodeComponent(text))")
+    if spaced || word { return search }
+    // A top-level domain is written in one script: `node.js是什么` is words.
+    let top = host.split(separator: ".").last ?? ""
+    if top.contains(where: \.isASCII) && !top.allSatisfy(\.isASCII) { return search }
     if case .error = parsed, !text.allSatisfy(\.isASCII), let url = URL(string: "https://\(text)"),
       let address = WebURL.parse(url.absoluteString)
     {

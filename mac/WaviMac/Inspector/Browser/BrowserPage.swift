@@ -48,6 +48,10 @@ final class BrowserPage: NSObject {
   /// Loads begun / ended (finished or failed) since the page was made, for `waitLoaded`.
   private var loadsStarted = 0
   private var loadsEnded = 0
+  /// A load the app asked for that WebKit has not begun.
+  private var asked = false
+  /// Its load goes on in the other data store's view (`BrowserPages.cross`).
+  var crossing = false
   /// Stopped before WebKit began the load.
   private var stopsAtStart = false
   /// The last main-frame load's failure, for the agent ("Could not load …").
@@ -107,7 +111,7 @@ final class BrowserPage: NSObject {
       webView.observe(\.url) { view, _ in changed(view) },
       webView.observe(\.title) { view, _ in changed(view) },
       webView.observe(\.isLoading) { [weak self] view, _ in
-        MainActor.assumeIsolated { if !view.isLoading { self?.stopsAtStart = false } }
+        MainActor.assumeIsolated { if !view.isLoading { self?.settled() } }
         changed(view)
       },
       webView.observe(\.estimatedProgress) { [weak self] view, _ in
@@ -132,7 +136,18 @@ final class BrowserPage: NSObject {
   /// Stops the load. One WebKit has not begun yet is stopped as it begins: `stopLoading` before that leaves the view
   /// loading for good (measured 2026-12-22, macOS 26.3).
   func stop() {
-    if webView.isLoading && loadsEnded >= loadsStarted { stopsAtStart = true } else { webView.stopLoading() }
+    if webView.isLoading && asked { stopsAtStart = true } else { webView.stopLoading() }
+  }
+
+  /// A load the app starts, for `stop`.
+  func ask(_ load: (WKWebView) -> Void) {
+    asked = true
+    load(webView)
+  }
+
+  private func settled() {
+    asked = false
+    stopsAtStart = false
   }
 
   /// The address of the document the view holds, while a failed load's reason shows in its place.
@@ -406,6 +421,7 @@ extension BrowserPage: WKNavigationDelegate {
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
     loadsStarted += 1
+    asked = false
     loadFailure = nil
     if stopsAtStart {
       stopsAtStart = false
@@ -449,13 +465,18 @@ extension BrowserPage: WKNavigationDelegate {
   private func failed(_ error: any Error) {
     loadsEnded = loadsStarted
     let error = error as NSError
-    // Cancelled (another navigation took over): nothing failed.
-    if error.code == NSURLErrorCancelled || Self.playedByWebKit(error) { return }
+    if Self.playedByWebKit(error) { return }
+    // Cancelled (stopped, or another navigation took over): nothing failed.
+    if error.code == NSURLErrorCancelled {
+      owner?.nothingArrived(self)
+      return
+    }
     // "Frame load interrupted": a policy said no (a download, the other data store). The page before stays.
     if error.domain == Self.webKitErrors && error.code == 102 {
       let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString ?? ""
       loadFailure = "Could not load \(url): \(error.localizedDescription)"
       report()
+      owner?.nothingArrived(self)
       return
     }
     let url =

@@ -537,6 +537,27 @@
         "back from a web site returns to the local page the tab left", canReturn && there && returned,
         "can \(canReturn), there \(there), url \(pages.state(tree).url)")
 
+      // The other way: a web site stays behind a local address that does not answer, and comes back after a download.
+      pages.newTab(tree)
+      let onSite = await go(site)
+      pages.navigate(tree, dead)
+      _ = await wait(ms: 5000) { pages.state(tree).loadError != nil }
+      let offered = pages.state(tree).canGoBack
+      pages.back(tree)
+      let kept = await at(site)
+      pages.navigate(tree, "\(base)/file")
+      _ = await wait(ms: 5000) { pages.notice(tree) != nil }
+      let unmoved = await at(site)
+      pages.navigate(tree, "\(base)/slow")
+      _ = await wait(ms: 3000) { pages.state(tree).loading }
+      pages.stop(tree)
+      let halfway = await at(site)
+      check(
+        "a web page stays when a local address does not answer, downloads or is stopped",
+        onSite && offered && kept && unmoved && halfway,
+        "site \(onSite), back \(offered) \(kept), download \(unmoved), stop \(halfway) \(pages.state(tree).url)")
+      pages.closeTab(tree, pages.tabs(tree).current)
+
       // More tabs than live pages: the first is closed and comes back with its history.
       _ = await go("\(base)/c")
       let tab = pages.tabs(tree).current

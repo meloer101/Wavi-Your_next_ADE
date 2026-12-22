@@ -95,6 +95,14 @@ extension BrowserPopup: WKUIDelegate {
     return nil
   }
 
+  /// Camera and microphone: refused, as in the page (BrowserPage).
+  func webView(
+    _ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+    initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType
+  ) async -> WKPermissionDecision {
+    .deny
+  }
+
   func webViewDidClose(_ webView: WKWebView) { close() }
 }
 
