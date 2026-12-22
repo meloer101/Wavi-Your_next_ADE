@@ -124,6 +124,7 @@
       let chat = c.chats.session(id)
       let second = await switchBeforeFirstMessage(c, chat)
       await switchRaces(c)
+      await rememberedModel(c)
 
       chat.draft.text = "hello there"
       chat.send()
@@ -343,6 +344,42 @@
         c.guis.close(busy)
         c.store.remove([busy])
       }
+    }
+
+    /// The composer before the agent has listed its models (PRD F23 v1.158): a new session shows the model it will start
+    /// with from the moment it is made, never another agent's or a sample's; a model list kept from an older CLI is
+    /// replaced by the one the agent lists, the picks beside it kept.
+    private static func rememberedModel(_ c: Context) async {
+      let key = CliAgent.claude.rawValue
+      guard let project = c.store.project(of: session)?.id, var picks = c.store.file.guiPicks[key],
+        let model = picks.model, let listed = picks.models
+      else { return c.check("the remembered model", false, "no picks for Claude Code") }
+      picks.models = listed.map { GuiPicks.Model(value: $0.value, label: "Old \($0.label)") }
+      c.store.noteGuiPicks(.claude, picks)
+      guard
+        let id = c.guis.create(
+          NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .gui, task: nil))
+      else { return c.check("the remembered model", false, "no session") }
+      let chat = c.chats.session(id)
+      func label() -> String { chat.models.first { $0.value == chat.picks.model }?.label ?? "none" }
+      let kept = "Old \(listed.first { $0.value == model }?.label ?? "")"
+      let made = label()
+      var seen = [chat.picks.model]
+      Task { await c.guis.open(id) }
+      let ready = await wait(seconds: 30) {
+        if seen.last != chat.picks.model { seen.append(chat.picks.model) }
+        return c.guis.session(id)?.phase == .ready && !label().hasPrefix("Old ")
+      }
+      c.check(
+        "a new session shows the model it starts with from the moment it is made, and no other before its agent is up",
+        made == kept && ready && seen == [model], "made \(made) (kept \(kept)), ready \(ready), shown \(seen)")
+      let after = c.store.file.guiPicks[key]
+      c.check(
+        "the models the agent lists replace the kept ones; the remembered picks stay",
+        after?.models == listed && after?.model == model && after?.effort == picks.effort,
+        "models \(after?.models?.map(\.label) ?? []), model \(after?.model ?? "none")")
+      c.guis.close(id)
+      c.store.remove([id])
     }
 
     /// Every GUI agent but Claude through 创建: saved as a GUI session, started with its first message, asks, is

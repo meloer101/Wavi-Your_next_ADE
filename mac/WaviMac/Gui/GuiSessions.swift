@@ -83,6 +83,14 @@ final class GuiSessions {
   func create(_ request: NewSessionRequest) -> String? {
     guard let id = store.createGui(request) else { return nil }
     created.insert(id)
+    // The chat is drawn before its agent is attached (`open`, which can wait for the worktree).
+    if let saved = store.session(id), case .agent(let agent) = saved.kind,
+      let known = remembered(agent, launch(saved, agent: agent, cwd: "").model)
+    {
+      let chat = chats.session(id)
+      chat.models = known.models.map { PickOption(value: $0.value, label: $0.label) }
+      chat.picks.model = known.current ?? ""
+    }
     if let task = request.task, !task.isEmpty {
       let agent = request.agent.agent
       firstMessages[id] = agent.map { Dispatch.withFirstMessageHint(task, agent: $0, ui: .gui) } ?? task
@@ -105,8 +113,10 @@ final class GuiSessions {
       let worktree = store.worktree(of: id)
     else { return }
     let entry = GuiEntry(id: id, agent: agent, owner: self)
-    let session = GuiSession(launch: launch(saved, agent: agent, cwd: worktree.path), deps: deps(entry))
+    let launch = launch(saved, agent: agent, cwd: worktree.path)
+    let session = GuiSession(launch: launch, deps: deps(entry))
     entry.session = session
+    entry.catalog = remembered(agent, launch.model)
     entry.chat = chats.attach(id, backend: entry)
     entry.chat?.switching = false
     entry.chat?.project = store.project(of: id)?.name
@@ -117,13 +127,16 @@ final class GuiSessions {
     entries[id] = entry
     follow(entry)
     Task { [weak entry] in
-      guard case .ok(let models) = await self.catalog.models(agent), let entry else { return }
+      guard case .ok(var models) = await self.catalog.models(agent), let entry else { return }
+      // The model it starts with, not the agent's default.
+      if let model = launch.model, models.models.contains(where: { $0.value == model }) { models.current = model }
       entry.catalog = models
       self.apply(entry)
     }
     let fresh = created.remove(id) != nil
     if fresh { status?.signal(id, .launch) }
     let held = await durableLink()?.list().contains { $0.id == id } == true
+    entry.reattached = held
     let opened = await session.start()
     // A reattach's replayed options are no choice (store.ts saves on `config` events, which its snapshot is not).
     entry.config = held ? session.state.config : []
@@ -157,6 +170,15 @@ final class GuiSessions {
       dispatched: saved.dispatchedBy != nil ? true : nil,
       permission: saved.guiPermission ?? given?.permission ?? picks?.permission, plan: plan ? true : nil,
       effort: given?.effort ?? picks?.effort, fast: picks?.fast)
+  }
+
+  /// What the composer shows until the agent lists its models: `model`, the one it starts with, named as the agent last
+  /// listed it; nil when it never listed it.
+  private func remembered(_ agent: CliAgent, _ model: String?) -> GuiModelCatalog? {
+    guard let model, let models = store.file.guiPicks[agent.rawValue]?.models,
+      models.contains(where: { $0.value == model })
+    else { return nil }
+    return GuiModelCatalog(models: models.map { GuiConfigValue(value: $0.value, label: $0.label) }, current: model)
   }
 
   private func deps(_ entry: GuiEntry) -> GuiSessionDeps {
@@ -263,6 +285,14 @@ final class GuiSessions {
     // Figma 65: what the user just chose is what the agent's next new session starts with.
     if let at = entry.pickedAt, Date().timeIntervalSince(at) < 10, !state.config.isEmpty {
       store.noteGuiPicks(entry.agent, picks)
+    } else if !entry.reattached, let listed = picks.models, var kept = store.file.guiPicks[entry.agent.rawValue],
+      kept.models != listed
+    {
+      // A newer CLI names newer models (`opus` → Opus 5.6): the next new session shows them at once. Not from an agent
+      // the daemon kept, which may be of an older CLI.
+      kept.models = listed
+      kept.modelsFrom = picks.modelsFrom
+      store.noteGuiPicks(entry.agent, kept)
     }
   }
 
@@ -549,6 +579,8 @@ final class GuiEntry: ChatBackend {
   var pending: [String: String] = [:]
   /// The agent's options last saved on the session; nil until it has opened.
   var config: [GuiConfigOption]?
+  /// Its agent was already running in the daemon when it opened.
+  var reattached = false
   /// Its open has finished (started or failed): from then on it may switch agent or project (Figma 147K).
   var opened = false
   private weak var owner: GuiSessions?
