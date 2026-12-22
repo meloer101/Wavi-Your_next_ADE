@@ -1,4 +1,4 @@
-// The toolbar's git ⌄ menu as a Liquid Glass panel (Figma 150A; … was one too until PRD v1.350): rows with an SF
+// The toolbar's git ⌄ menu (Figma 150A) on the … column's surface (ToolbarPanelSurface): rows with an SF
 // Symbol, the label and a shortcut or ↑N / ↓N, groups split by a hairline, a row that cannot run greyed with why as its
 // tooltip.
 // It opens on the toolbar's bottom edge, on the button's leading edge or, at the window's trailing edge, its trailing
@@ -108,7 +108,7 @@ final class GlassMenu {
     panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
     panel.isOpaque = false
     panel.backgroundColor = .clear
-    // No window shadow: around glass AppKit draws it on the window's square frame; the glass is the menu's edge.
+    // No window shadow: AppKit draws it on the window's square frame; the rim is the menu's edge.
     panel.hasShadow = false
     panel.isReleasedWhenClosed = false
     panel.hidesOnDeactivate = false
@@ -281,7 +281,11 @@ private struct GlassMenuView: View {
     .padding(.vertical, GlassMenu.padding)
     .frame(minWidth: 180, alignment: .leading)
     .fixedSize()
-    .glassEffect(.regular, in: .rect(cornerRadius: GlassMenu.radius))
+    .background(Color(nsColor: ToolbarPanelSurface.fill), in: .rect(cornerRadius: GlassMenu.radius))
+    .overlay {
+      RoundedRectangle(cornerRadius: GlassMenu.radius)
+        .strokeBorder(Color(nsColor: ToolbarPanelSurface.rim), lineWidth: 0.5)
+    }
     .accessibilityElement(children: .contain)
   }
 }

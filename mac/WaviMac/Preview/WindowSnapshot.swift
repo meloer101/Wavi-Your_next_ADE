@@ -1,5 +1,5 @@
 // Debug builds only: `-WaviSnapshot <path.png>` brings the main window (the settings window while it is open) forward,
-// writes it with any sheet or glass menu on it, as the window server composites it, to a PNG and quits (`-WaviSnapshotDark <path>`:
+// writes it with any sheet or git menu on it, as the window server composites it, to a PNG and quits (`-WaviSnapshotDark <path>`:
 // then once more in dark). Screenshots for the Figma comparison without Screen Recording permission or
 // clicks: an app may always capture its own windows. `-WaviKeys down,down,up` first sends those keys to the window
 // from inside the app (no system-wide input), to check keyboard navigation; `panel` is ⇧⌘B, `sidebar` ⌃⌘S. `-WaviType 'ls\n'` then
@@ -137,7 +137,7 @@
       guard let window = shotWindow else { return false }
       let shoot = { (shown: NSWindow) in image(of: shown) }
       guard var image = shoot(window) else { return false }
-      // A sheet and a glass menu (GlassMenu, a child window) are windows of their own: each drawn over the window
+      // A sheet and a git menu (GlassMenu, a child window) are windows of their own: each drawn over the window
       // where it sits, in the window's pixels.
       let above = ([window.attachedSheet].compactMap { $0 } + (window.childWindows ?? [])).filter(\.isVisible)
       for sheet in above {

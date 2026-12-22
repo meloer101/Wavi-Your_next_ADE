@@ -1,5 +1,5 @@
 // Where a toolbar menu opens and how ↑ / ↓ move through its rows (Figma 150A / 150B): the git ⌄ menu and the … menu
-// are the same glass menu, so they follow one rule. Window coordinates, y up (AppKit's).
+// are the same menu, so they follow one rule. Window coordinates, y up (AppKit's).
 import CoreGraphics
 
 public enum MenuPlacement {
