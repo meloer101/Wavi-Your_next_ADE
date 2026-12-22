@@ -3,7 +3,7 @@
 // every numeric form, IPv6), port, path (dot segments, backslashes), query and fragment percent-encoded as Node does;
 // other schemes with an opaque host (`wavi-file://<id>/…`) or an opaque path (`javascript:…`). Not covered: hosts that
 // are not ASCII after percent-decoding (the TS punycodes them; here they fail to parse) and `file:` URLs beyond their
-// scheme. Replayed against Vectors/browser-rules.json (src/shared/browser-rules.vectors.test.ts).
+// scheme. Checked against Vectors/browser-rules.json.
 import Foundation
 
 public struct WebURL: Equatable, Sendable {

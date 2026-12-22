@@ -1,12 +1,12 @@
 // One worktree's page in the built-in browser (PRD F17 · 浏览器; host.ts `create`): a WKWebView in the worktree's own
 // data store (this machine and the LAN) or the shared one (every other site). A view's data store is fixed, so a main
-// frame navigation into the other kind of address is cancelled here and loaded by BrowserPages in a new view
+// frame navigation into the other kind of address is cancelled here and loaded by BrowserPages in the other store's view
 // (`rescope`). Only http(s) and, in the local store, the worktree's own `wavi-file:` pages load; a page never reaches a
 // file of the worktree from a subframe unless it is a `wavi-file:` page of that worktree itself. Self-signed
 // certificates are accepted for this machine's host names only (v1.298); every other host keeps WebKit's check.
 // Pop-ups follow `decidePopup`: right after the user (or an agent's `wavi browser click`) pressed a key or the mouse, a
 // sized pop-up (a sign-in window) opens as an in-app window that keeps `window.opener` (BrowserPopup), another site in
-// the system browser. Downloads and permission requests are refused, with a notice for the first two; the page's
+// a new tab. Downloads and permission requests are refused, with a notice for the first two; the page's
 // JavaScript dialogs and file chooser are sheets on the app's window while the page is on screen, and an agent answers
 // them with `wavi browser dialog` / `upload` (PRD v1.364). The page's
 // console entries, uncaught errors and requests are recorded for the console row and `wavi browser console` /
@@ -41,11 +41,19 @@ final class BrowserPage: NSObject {
   private(set) var popups: [BrowserPopup] = []
   /// The JavaScript dialog the page waits on (PRD v1.364 ⑥): answered by the user's sheet or `wavi browser dialog`.
   private(set) var pendingDialog: PendingDialog?
+  /// The user name and password sheet of an HTTP sign-in, while it is up.
+  private weak var signIn: NSWindow?
   /// Files `wavi browser upload` hands the next file chooser (PRD v1.364 ④).
   var upload: UploadRequest?
   /// Loads begun / ended (finished or failed) since the page was made, for `waitLoaded`.
   private var loadsStarted = 0
   private var loadsEnded = 0
+  /// A load the app asked for that WebKit has not begun.
+  private var asked = false
+  /// Its load goes on in the other data store's view (`BrowserPages.cross`).
+  var crossing = false
+  /// Stopped before WebKit began the load.
+  private var stopsAtStart = false
   /// The last main-frame load's failure, for the agent ("Could not load …").
   private var loadFailure: String?
   private var requestIndex: [String: Int] = [:]
@@ -70,6 +78,8 @@ final class BrowserPage: NSObject {
     configuration.applicationNameForUserAgent = Self.applicationName
     // Every `window.open` reaches `decidePopup`, which wants a recent key or mouse press for anything leaving the view.
     configuration.preferences.javaScriptCanOpenWindowsAutomatically = true
+    // A video's own full-screen button (YouTube's) does nothing without it.
+    configuration.preferences.isElementFullscreenEnabled = true
     // 检查元素 in the page's menu is WebKit's Web Inspector, behind a private preference; a WebKit without it keeps
     // `isInspectable` (Safari's Develop menu) and the menu item stays disabled, never an exception.
     if configuration.preferences.responds(to: NSSelectorFromString("_setDeveloperExtrasEnabled:")) {
@@ -100,7 +110,13 @@ final class BrowserPage: NSObject {
     observations = [
       webView.observe(\.url) { view, _ in changed(view) },
       webView.observe(\.title) { view, _ in changed(view) },
-      webView.observe(\.isLoading) { view, _ in changed(view) },
+      webView.observe(\.isLoading) { [weak self] view, _ in
+        MainActor.assumeIsolated { if !view.isLoading { self?.settled() } }
+        changed(view)
+      },
+      webView.observe(\.estimatedProgress) { [weak self] view, _ in
+        MainActor.assumeIsolated { if let self { self.owner?.progressed(self, view.estimatedProgress) } }
+      },
       webView.observe(\.canGoBack) { view, _ in changed(view) },
       webView.observe(\.canGoForward) { view, _ in changed(view) },
     ]
@@ -110,8 +126,36 @@ final class BrowserPage: NSObject {
     owner?.pageChanged(self, loadError: loadError)
   }
 
+  /// The tab moved on to a page of the other data store and may come back to this one (BrowserPages.behind): it stays
+  /// loaded, out of the window.
+  func setAside() {
+    if let pendingDialog { finish(pendingDialog, nil) }
+    webView.removeFromSuperview()
+  }
+
+  /// Stops the load. One WebKit has not begun yet is stopped as it begins: `stopLoading` before that leaves the view
+  /// loading for good (measured 2026-12-22, macOS 26.3).
+  func stop() {
+    if webView.isLoading && asked { stopsAtStart = true } else { webView.stopLoading() }
+  }
+
+  /// A load the app starts, for `stop`.
+  func ask(_ load: (WKWebView) -> Void) {
+    asked = true
+    load(webView)
+  }
+
+  private func settled() {
+    asked = false
+    stopsAtStart = false
+  }
+
+  /// The address of the document the view holds, while a failed load's reason shows in its place.
+  var committedUrl: String? { webView.backForwardList.currentItem?.url.absoluteString }
+
   func close() {
     if let pendingDialog { finish(pendingDialog, nil) }
+    if let signIn, let parent = signIn.sheetParent { parent.endSheet(signIn) }
     observations = []
     for popup in popups { popup.close() }
     popups = []
@@ -276,7 +320,9 @@ final class BrowserPage: NSObject {
     menu.removeAllItems()
     let worktree = self.worktree
     menu.addItem(
-      ActionItem(String(ui: "后退"), key: "[", enabled: webView.canGoBack) { [weak self] in self?.webView.goBack() })
+      ActionItem(String(ui: "后退"), key: "[", enabled: owner?.state(tab: tab).canGoBack ?? false) { [weak self] in
+        self?.owner?.back(worktree)
+      })
     menu.addItem(ActionItem(String(ui: "刷新"), key: "r") { [weak self] in self?.owner?.reload(worktree) })
     menu.addItem(.separator())
     menu.addItem(Self.reuse(find("WKMenuItemIdentifierCopy"), String(ui: "复制"), key: "c"))
@@ -339,7 +385,7 @@ extension BrowserPage: WKNavigationDelegate {
   ) async -> (WKNavigationActionPolicy, WKWebpagePreferences) {
     let url = action.request.url?.absoluteString ?? ""
     if action.shouldPerformDownload {
-      owner?.downloadRefused(worktree, file: action.request.url?.lastPathComponent)
+      owner?.downloadRefused(self, file: action.request.url?.lastPathComponent)
       return (.cancel, preferences)
     }
     guard action.targetFrame?.isMainFrame ?? true else {
@@ -369,13 +415,18 @@ extension BrowserPage: WKNavigationDelegate {
         id: nil, BrowserAgent.RequestLine(method: "GET", url: url, status: status, failed: nil, type: "document"))
     }
     guard response.isForMainFrame, !response.canShowMIMEType else { return .allow }
-    owner?.downloadRefused(worktree, file: response.response.suggestedFilename)
+    owner?.downloadRefused(self, file: response.response.suggestedFilename)
     return .cancel
   }
 
   func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
     loadsStarted += 1
+    asked = false
     loadFailure = nil
+    if stopsAtStart {
+      stopsAtStart = false
+      webView.stopLoading()
+    }
     report(loadError: .some(nil))
   }
 
@@ -396,15 +447,38 @@ extension BrowserPage: WKNavigationDelegate {
     failed(error)
   }
 
+  /// The document was already showing: what arrived of it stays, with the reason in the notice line.
   func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: any Error) {
-    failed(error)
+    loadsEnded = loadsStarted
+    let error = error as NSError
+    if error.code == NSURLErrorCancelled || Self.playedByWebKit(error) { return }
+    let url = webView.url?.absoluteString ?? ""
+    loadFailure = "Could not load \(url): \(error.localizedDescription)"
+    owner?.loadCutShort(self, text: Self.loadErrorText(error, url: url))
   }
+
+  /// WebKit's own error domain has no public name (`WKErrorDomain` is another one).
+  private static let webKitErrors = "WebKitErrorDomain"
+  /// "Plug-in handled load": an audio or video address, which WebKit's player took over.
+  private static func playedByWebKit(_ error: NSError) -> Bool { error.domain == webKitErrors && error.code == 204 }
 
   private func failed(_ error: any Error) {
     loadsEnded = loadsStarted
     let error = error as NSError
-    // Cancelled (another navigation took over, or a policy said no): nothing failed.
-    if error.code == NSURLErrorCancelled || (error.domain == WKErrorDomain && error.code == 102) { return }
+    if Self.playedByWebKit(error) { return }
+    // Cancelled (stopped, or another navigation took over): nothing failed.
+    if error.code == NSURLErrorCancelled {
+      owner?.nothingArrived(self)
+      return
+    }
+    // "Frame load interrupted": a policy said no (a download, the other data store). The page before stays.
+    if error.domain == Self.webKitErrors && error.code == 102 {
+      let url = (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString ?? ""
+      loadFailure = "Could not load \(url): \(error.localizedDescription)"
+      report()
+      owner?.nothingArrived(self)
+      return
+    }
     let url =
       (error.userInfo[NSURLErrorFailingURLErrorKey] as? URL)?.absoluteString ?? webView.url?.absoluteString
       ?? owner?.state(tab: tab).url ?? ""
@@ -432,7 +506,41 @@ extension BrowserPage: WKNavigationDelegate {
   func webView(_ webView: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (
     URLSession.AuthChallengeDisposition, URLCredential?
   ) {
-    BrowserTrust.decide(challenge)
+    let space = challenge.protectionSpace
+    let methods = [NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest]
+    if methods.contains(space.authenticationMethod), !space.isProxy() {
+      guard let credential = await askSignIn(space, again: challenge.previousFailureCount > 0) else {
+        // No answer: the server's own 401 page shows.
+        return (.performDefaultHandling, nil)
+      }
+      return (.useCredential, credential)
+    }
+    return BrowserTrust.decide(challenge)
+  }
+
+  /// HTTP sign-in (Basic, Digest): the user name and password as a sheet, kept by WebKit until the app quits. Only on
+  /// the user's own tab while it is on screen, and one sheet at a time (a page's other requests go without).
+  private func askSignIn(_ space: URLProtectionSpace, again: Bool) async -> URLCredential? {
+    guard signIn == nil, let window = owner?.signInWindow(self) else { return nil }
+    let alert = NSAlert()
+    alert.messageText = String(ui: "登录 \(space.port == 0 ? space.host : "\(space.host):\(space.port)")")
+    if again { alert.informativeText = String(ui: "用户名或密码不对") }
+    alert.addButton(withTitle: String(ui: "登录"))
+    alert.addButton(withTitle: String(ui: "取消"))
+    let user = NSTextField(frame: NSRect(x: 0, y: 32, width: 280, height: 24))
+    user.placeholderString = String(ui: "用户名")
+    let password = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 280, height: 24))
+    password.placeholderString = String(ui: "密码")
+    user.nextKeyView = password
+    let fields = NSView(frame: NSRect(x: 0, y: 0, width: 280, height: 56))
+    fields.addSubview(user)
+    fields.addSubview(password)
+    alert.accessoryView = fields
+    alert.window.initialFirstResponder = user
+    signIn = alert.window
+    defer { signIn = nil }
+    guard await alert.beginSheetModal(for: window) == .alertFirstButtonReturn else { return nil }
+    return URLCredential(user: user.stringValue, password: password.stringValue, persistence: .forSession)
   }
 }
 
@@ -492,8 +600,8 @@ extension BrowserPage: WKUIDelegate {
 
   /// Camera and microphone: refused, like every other permission (host.ts `ALLOWED_PERMISSIONS`).
   func webView(
-    _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
-    initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType
+    _ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+    initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType
   ) async -> WKPermissionDecision {
     .deny
   }

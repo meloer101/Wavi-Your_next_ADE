@@ -3,8 +3,8 @@
 // worktree's id), src/main/browser/file-scheme.ts's pure parts (`wavi-file:` addresses, the inside-the-worktree check,
 // Content-Type, Range, which requests get files), src/main/browser/remembered.ts's `sanitizeRemembered`, the view-model's
 // port tags (src/renderer/panels/browser/view-model.ts) and the terminal's `openableUrl` (src/renderer/terminal/links.ts).
-// URLs are read with WebURL (`new URL`), regexes run by JSRegex, as JavaScript does. Replayed against
-// Vectors/browser-rules.json (src/shared/browser-rules.vectors.test.ts).
+// URLs are read with WebURL (`new URL`), regexes run by JSRegex, as JavaScript does. The rules are Swift's own since
+// 2026-12-22: Vectors/browser-rules.json, once written by the TS, is now a hand-kept test table.
 import CryptoKit
 import Foundation
 
@@ -134,6 +134,7 @@ public enum BrowserRules {
   private static let whitespace = JSRegex(#"\s"#)
   private static let schemePrefix = JSRegex(#"^([a-z][a-z\d+.-]*):"#, ignoreCase: true)
   private static let hostLike = JSRegex(#"^[\w.-]+:\d"#)
+  private static let schemeSlashes = JSRegex(#"^[a-z][a-z\d+.-]*:\/\/"#, ignoreCase: true)
   private static let hostEnd = JSRegex(#"[/?#]"#)
 
   /// What the user typed in the address field, as a URL to load (`parseAddress`): `5173` / `:5173` →
@@ -167,6 +168,35 @@ public enum BrowserRules {
     return .url(url.href)
   }
 
+  /// What the user typed in the panel's address field: an address as `parseAddress` reads it, else a web search for it.
+  /// Searched: words with spaces, and one word that is no host of this machine and has no dot, port or path
+  /// (`youtube`). A host outside ASCII is punycoded. An agent's `wavi browser open` keeps `parseAddress`.
+  public static func addressOrSearch(_ input: String, lang: Lang) -> Address {
+    let text = input.jsTrimmed
+    let parsed = parseAddress(text, lang: lang)
+    if text.isEmpty || text.utf16.count > maxUrlLength || portInput.test(text) { return parsed }
+    let units = Array(text.utf16)
+    let hostRange = units[..<(hostEnd.firstMatch(units, from: 0)?.lowerBound ?? units.count)]
+    let host = JSText.string(hostRange)
+    let spaced = whitespace.test(text)
+    if schemePrefix.test(text) && !hostLike.test(text) && (!spaced || schemeSlashes.test(text)) { return parsed }
+    let word =
+      !host.contains(".") && !host.contains(":") && !localHost.test(host)
+      && !(units.count > hostRange.count && units[hostRange.count] == UInt16(UInt8(ascii: "/"))
+        && text.allSatisfy(\.isASCII))
+    let search = Address.url("https://www.google.com/search?q=\(WebURL.encodeComponent(text))")
+    if spaced || word { return search }
+    // A top-level domain is written in one script: `node.js是什么` is words.
+    let top = host.split(separator: ".").last ?? ""
+    if top.contains(where: \.isASCII) && !top.allSatisfy(\.isASCII) { return search }
+    if case .error = parsed, !text.allSatisfy(\.isASCII), let url = URL(string: "https://\(text)"),
+      let address = WebURL.parse(url.absoluteString)
+    {
+      return .url(address.href)
+    }
+    return parsed
+  }
+
   /// The address field's two parts: host (primary colour) and the rest (tertiary) (`splitUrl`). Not a URL → all host.
   public static func splitUrl(_ url: String) -> (host: String, path: String) {
     if url.isEmpty { return ("", "") }
@@ -191,7 +221,7 @@ public enum BrowserRules {
   public enum PopupDecision: String, Sendable {
     case sameView = "same-view"
     case window
-    case external
+    case newTab = "new-tab"
     case blocked
   }
 
@@ -204,14 +234,17 @@ public enum BrowserRules {
   public static func decidePopup(
     url: String, pageUrl: String, disposition: String?, lastInputAt: Double, lastExternalAt: Double, now: Double
   ) -> PopupDecision {
-    if !isAllowedUrl(url) { return .blocked }
-    if isFileUrl(url) { return sameOrigin(url, pageUrl) ? .sameView : .blocked }
     let gesture = now - lastInputAt <= popupGestureMs
     let rested = now - lastExternalAt >= popupIntervalMs
+    // Opened empty and given its address after (sign-in pages do, to keep the press that allows it): it needs the
+    // window the page holds on to.
+    if url.isEmpty || url == "about:blank" { return gesture && rested ? .window : .blocked }
+    if !isAllowedUrl(url) { return .blocked }
+    if isFileUrl(url) { return sameOrigin(url, pageUrl) ? .sameView : .blocked }
     if disposition == "new-window" && gesture && rested { return .window }
     if sameOrigin(url, pageUrl) { return .sameView }
     if let target = WebURL.parse(url), localHost.test(target.hostAndPort) { return .sameView }
-    return gesture && rested ? .external : .blocked
+    return gesture && rested ? .newTab : .blocked
   }
 
   /// An http(s) link's normalised URL, or nil (`openableUrl`, src/renderer/terminal/links.ts).

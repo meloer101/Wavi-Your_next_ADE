@@ -1,6 +1,6 @@
 // The built-in browser's pages (PRD F17 · 浏览器, v1.359; src/main/browser/host.ts, remembered.ts, store.ts and
 // state/link-actions.ts): each worktree has its tabs (at most `BrowserRules.maxTabs`), one of them current; at most four
-// pages are live across every tab (the least recently shown one beyond that is closed and only its address kept), and
+// pages are live across every tab (the least recently shown one beyond that is closed; its address, history and scroll position are kept), and
 // each worktree's tabs and phone toggle are remembered in `<profile>/browser.json`. Everything that names a worktree
 // (the address field, 创建 PR / 打开 PR (PrPage), a link in a session's terminal, `wavi browser`) works on its current
 // tab, and the last three post `showRequest`, which the window showing the session (else the one with the keyboard)
@@ -47,8 +47,24 @@ struct BrowserTabs: Equatable {
 final class BrowserPages {
   static let shared = BrowserPages()
 
-  /// Each tab's page as last reported.
-  private(set) var states: [UUID: BrowserPageState] = [:]
+  /// Each tab's page as last reported, each in its own box: a tab that changes redraws only what reads that tab.
+  private var states: [UUID: TabState] = [:]
+
+  @MainActor @Observable
+  final class TabState {
+    var value: BrowserPageState
+    /// How far the load is, 0…1: apart from `value`, since it moves many times a load and only the line reads it.
+    var progress = 0.0
+    init(_ value: BrowserPageState) { self.value = value }
+  }
+
+  private func setState(_ tab: UUID, _ state: BrowserPageState) {
+    guard let box = states[tab] else {
+      states[tab] = TabState(state)
+      return
+    }
+    if box.value != state { box.value = state }
+  }
   /// Each worktree's tabs once one of them changed; before that they are read from browser.json (`tabs(_:)`).
   private(set) var tabLists: [String: BrowserTabs] = [:]
   /// One line at the bottom per worktree: a refused address, a blocked pop-up or download.
@@ -113,6 +129,12 @@ final class BrowserPages {
   }
 
   @ObservationIgnored private var pages: [UUID: BrowserPage] = [:]
+  /// The page a tab left for one in the other data store (a sign-in, mostly): the tab comes back to it, not to a new
+  /// view, which would have lost its sessionStorage and history.
+  @ObservationIgnored private var behind: [UUID: BrowserPage] = [:]
+  /// What a closed page had (its history and scroll position), for the address it was on.
+  @ObservationIgnored private var closed: [UUID: (url: String, state: Any)] = [:]
+  @ObservationIgnored private var warmed: WKWebView?
   /// Tabs read from browser.json and not changed since: their worktree and address (`state(tab:)` before a load).
   @ObservationIgnored private var restored: [String: BrowserTabs] = [:]
   @ObservationIgnored private var restoredUrls: [UUID: String] = [:]
@@ -164,7 +186,8 @@ final class BrowserPages {
   /// The tab's title: the page's, else its host, else 新标签页.
   func title(tab: UUID) -> String {
     let state = state(tab: tab)
-    if !state.title.isEmpty { return state.title }
+    // After a failed load the title is still the page before its.
+    if !state.title.isEmpty && state.loadError == nil { return state.title }
     if let host = WebURL.parse(state.url)?.hostAndPort, !host.isEmpty { return host }
     return state.url.isEmpty ? String(ui: "新标签页") : state.url
   }
@@ -175,7 +198,7 @@ final class BrowserPages {
     guard list.ids.count < BrowserRules.maxTabs else { return }
     let id = UUID()
     worktreeOfTab[id] = worktree
-    states[id] = BrowserPageState(viewport: state(worktree).viewport)
+    setState(id, BrowserPageState(viewport: state(worktree).viewport))
     list.ids.insert(id, at: (list.ids.firstIndex(of: list.current) ?? list.ids.count - 1) + 1)
     list.current = id
     setTabs(worktree, list)
@@ -195,7 +218,9 @@ final class BrowserPages {
     var list = tabs(worktree)
     guard let index = list.ids.firstIndex(of: tab) else { return }
     let viewport = state(tab: tab).viewport
-    if let page = pages.removeValue(forKey: tab) { page.close() }
+    pages.removeValue(forKey: tab)?.close()
+    behind.removeValue(forKey: tab)?.close()
+    closed[tab] = nil
     owners[tab] = nil
     appearances[tab] = nil
     if let handoff = handoffs.removeValue(forKey: tab) { handoffEnded(handoff, false) }
@@ -206,7 +231,7 @@ final class BrowserPages {
     if list.ids.isEmpty {
       let id = UUID()
       worktreeOfTab[id] = worktree
-      states[id] = BrowserPageState(viewport: viewport)
+      setState(id, BrowserPageState(viewport: viewport))
       list.ids = [id]
     }
     if list.current == tab { list.current = list.ids[min(index, list.ids.count - 1)] }
@@ -233,12 +258,23 @@ final class BrowserPages {
   func state(_ worktree: String) -> BrowserPageState { state(tab: current(worktree)) }
 
   func state(tab: UUID) -> BrowserPageState {
-    if let state = states[tab] { return state }
+    if let state = states[tab]?.value { return state }
     let worktree = worktreeOfTab[tab] ?? ""
     return BrowserPageState(url: restoredUrls[tab] ?? "", viewport: remembered(worktree)?.viewport)
   }
 
   func notice(_ worktree: String) -> String? { notices[worktree] }
+
+  /// How far the worktree's current page has loaded, 0…1.
+  func progress(_ worktree: String) -> Double { states[current(worktree)]?.progress ?? 0 }
+
+  func progressed(_ page: BrowserPage, _ progress: Double) {
+    guard owns(page), let box = states[page.tab], box.progress != progress else { return }
+    box.progress = progress
+  }
+
+  /// × in the toolbar while the page loads: what has arrived stays; before anything did, the page before.
+  func stop(_ worktree: String) { pages[current(worktree)]?.stop() }
 
   /// The live view of the worktree's current page, if it has one.
   func webView(_ worktree: String) -> WKWebView? { pages[current(worktree)]?.webView }
@@ -263,7 +299,19 @@ final class BrowserPages {
       _ = reopen(tab)
       return
     }
-    if page.webView.canGoBack { page.webView.goBack() }
+    var state = state(tab: tab)
+    if state.loadError != nil, let shown = page.committedUrl, shown != state.url {
+      // The page before the failed load is still there, under the reason.
+      state.url = shown
+      state.loadError = nil
+      state.canGoBack = page.webView.canGoBack || behind[tab] != nil
+      setState(tab, state)
+      remember(worktree)
+    } else if page.webView.canGoBack {
+      page.ask { $0.goBack() }
+    } else if behind[tab] != nil {
+      comeBack(page)
+    }
   }
 
   func forward(_ worktree: String) {
@@ -272,7 +320,7 @@ final class BrowserPages {
       _ = reopen(tab)
       return
     }
-    if page.webView.canGoForward { page.webView.goForward() }
+    if page.webView.canGoForward { page.ask { $0.goForward() } }
   }
 
   /// `hard` (⇧⌘R): past the cache.
@@ -285,13 +333,13 @@ final class BrowserPages {
       return
     }
     let state = state(tab: tab)
-    // After a failed load the view has no committed address to reload: load the address again.
-    if state.loadError != nil, !state.url.isEmpty {
+    // After a failed load, or a first one that was stopped, the view has no document of this address to reload.
+    if state.loadError != nil || page.committedUrl == nil, !state.url.isEmpty {
       load(page, state.url)
     } else if hard {
-      page.webView.reloadFromOrigin()
+      page.ask { $0.reloadFromOrigin() }
     } else {
-      page.webView.reload()
+      page.ask { $0.reload() }
     }
   }
 
@@ -329,14 +377,14 @@ final class BrowserPages {
       var state = state(tab: tab)
       let agentChanged = state.viewport?.device.userAgent != viewport?.device.userAgent
       state.viewport = viewport
-      states[tab] = state
+      setState(tab, state)
       guard let page = pages[tab] else { continue }
       // A page off screen (parked for an agent, or in no window) takes the device's width as park gives it.
       if page.webView.superview == nil || page.webView.superview === parkWindow?.contentView {
         page.webView.frame.size = Self.parkedSize(viewport, parkSize)
       }
       page.applyViewport()
-      if agentChanged, page.webView.url != nil { page.webView.reload() }
+      if agentChanged, page.webView.url != nil { page.ask { $0.reload() } }
     }
   }
 
@@ -437,7 +485,7 @@ final class BrowserPages {
     guard list.ids.count < BrowserRules.maxTabs else { return nil }
     let id = UUID()
     worktreeOfTab[id] = worktree
-    states[id] = BrowserPageState(url: url, viewport: state(worktree).viewport)
+    setState(id, BrowserPageState(url: url, viewport: state(worktree).viewport))
     owners[id] = session
     list.ids.append(id)
     setTabs(worktree, list)
@@ -451,7 +499,11 @@ final class BrowserPages {
   func hasTab(_ tab: UUID) -> Bool { worktreeOfTab[tab] != nil }
 
   /// The tab's page: live, else its address opened again; nil when it has none. Never shown.
-  func agentPage(tab: UUID) -> BrowserPage? { pages[tab] ?? reopen(tab) }
+  func agentPage(tab: UUID) -> BrowserPage? {
+    let page = pages[tab] ?? reopen(tab)
+    page?.lastShown = Date().timeIntervalSince1970
+    return page
+  }
 
   /// A page for `url` in the tab, in the right data store (made if there is none); its load starts with `agentLoad`.
   func agentPrepare(tab: UUID, worktree: String, url: String) -> BrowserPage {
@@ -597,16 +649,31 @@ final class BrowserPages {
     var state = state(tab: page.tab)
     let view = page.webView
     let before = state.url
-    if let url = view.url?.absoluteString, BrowserRules.isAllowedUrl(url) { state.url = url }
+    if let loadError { state.loadError = loadError }
+    // After a failed load the view is back on the page before; the address stays the one that failed.
+    if state.loadError == nil, let url = view.url?.absoluteString, url != before, BrowserRules.isAllowedUrl(url) {
+      state.url = url
+    }
     state.title = view.title ?? ""
     state.loading = view.isLoading
-    state.canGoBack = view.canGoBack
+    state.canGoBack = canGoBack(page, state)
     state.canGoForward = view.canGoForward
     state.live = ObjectIdentifier(view)
-    if let loadError { state.loadError = loadError }
-    if states[page.tab] != state { states[page.tab] = state }
+    setState(page.tab, state)
     // A route the page changed itself (pushState, a hash) is remembered too (host.ts `did-navigate-in-page`).
     if state.url != before { remember(page.worktree) }
+  }
+
+  /// Back has somewhere to go: the page's history, the page under a failed load, or the local page the tab left.
+  private func canGoBack(_ page: BrowserPage, _ state: BrowserPageState) -> Bool {
+    if page.webView.canGoBack || behind[page.tab] != nil { return true }
+    guard state.loadError != nil, let shown = page.committedUrl else { return false }
+    return shown != state.url
+  }
+
+  /// The window for an HTTP sign-in's sheet: the user's own tabs only (an agent's command would wait on it).
+  func signInWindow(_ page: BrowserPage) -> NSWindow? {
+    owns(page) && owners[page.tab] == nil ? sheetWindow(page) : nil
   }
 
   /// The window a page's dialog or file chooser is a sheet on: the one showing it, never the park window.
@@ -623,16 +690,25 @@ final class BrowserPages {
     state.loading = false
     state.console = BrowserAgent.ConsoleSummary()
     state.documents += 1
-    states[page.tab] = state
+    state.canGoBack = canGoBack(page, state)
+    setState(page.tab, state)
     if isCurrent(page) { setAnnotations(page.worktree, []) }
     // The address is still what the user wants here: a server that is not up yet will be.
     remember(page.worktree)
+  }
+
+  /// A page that stopped arriving part way: what is there stays.
+  func loadCutShort(_ page: BrowserPage, text: String) {
+    guard owns(page) else { return }
+    pageChanged(page, loadError: nil)
+    if isCurrent(page) { setNotice(page.worktree, text) }
   }
 
   func remember(_ page: BrowserPage) { remember(page.worktree) }
 
   /// A main-frame navigation into the other data store: the same address in a new view of that store.
   func cross(_ page: BrowserPage, to url: String) {
+    page.crossing = true
     Task { @MainActor in
       if self.owns(page) { self.load(page, url) }
     }
@@ -640,6 +716,7 @@ final class BrowserPages {
 
   /// Where a `window.open` / `target=_blank` goes (`decidePopup`); `.window` is the page's to open (BrowserPopup).
   func popup(_ page: BrowserPage, url: String, sized: Bool) -> BrowserRules.PopupDecision {
+    guard owns(page) else { return .blocked }
     let now = Date().timeIntervalSince1970 * 1000
     let decision = BrowserRules.decidePopup(
       url: url, pageUrl: page.webView.url?.absoluteString ?? "", disposition: sized ? "new-window" : "foreground-tab",
@@ -652,13 +729,31 @@ final class BrowserPages {
       }
     case .window:
       lastExternalAt = now
-    case .external:
+    case .newTab:
       lastExternalAt = now
-      if let link = URL(string: url) { openOutside(link) }
+      openLinkTab(page, url)
     case .blocked:
       if isCurrent(page) { setNotice(page.worktree, String(ui: "拦下了页面自己打开的新窗口")) }
     }
     return decision
+  }
+
+  /// Another site's `target=_blank` link: a tab after the page's own, shown, or behind it when an agent's page asked
+  /// (the user keeps the tab they look at). The system browser when the worktree has `maxTabs`.
+  private func openLinkTab(_ page: BrowserPage, _ url: String) {
+    var list = tabs(page.worktree)
+    guard list.ids.count < BrowserRules.maxTabs, let index = list.ids.firstIndex(of: page.tab) else {
+      if let link = URL(string: url) { openOutside(link) }
+      return
+    }
+    let id = UUID()
+    worktreeOfTab[id] = page.worktree
+    setState(id, BrowserPageState(url: url, viewport: state(tab: page.tab).viewport))
+    list.ids.insert(id, at: index + 1)
+    if owners[page.tab] == nil { list.current = id }
+    setTabs(page.worktree, list)
+    // Next turn: WebKit is still asking the page that opened it. A tab behind loads when it is shown.
+    if list.current == id { Task { @MainActor in self.shown(page.worktree) } }
   }
 
   /// A console entry of the page: errors and warnings count in the console row.
@@ -666,7 +761,7 @@ final class BrowserPages {
     guard owns(page), entry.level == .error || entry.level == .warning else { return }
     var state = state(tab: page.tab)
     state.console = BrowserAgent.addConsoleEntry(state.console, entry)
-    states[page.tab] = state
+    setState(page.tab, state)
   }
 
   /// A new document: its console starts empty, and the 标注 of the old one go.
@@ -675,13 +770,14 @@ final class BrowserPages {
     var state = state(tab: page.tab)
     state.console = BrowserAgent.ConsoleSummary()
     state.documents += 1
-    states[page.tab] = state
+    setState(page.tab, state)
     if isCurrent(page) { setAnnotations(page.worktree, []) }
   }
 
-  func downloadRefused(_ worktree: String, file: String?) {
+  func downloadRefused(_ page: BrowserPage, file: String?) {
+    guard isCurrent(page) else { return }
     let name = file.flatMap { $0.isEmpty ? nil : $0 } ?? String(ui: "一个文件")
-    setNotice(worktree, String(ui: "页面想下载 \(name)，已拦下；需要的话用系统浏览器打开这个页面"))
+    setNotice(page.worktree, String(ui: "页面想下载 \(name)，已拦下；需要的话用系统浏览器打开这个页面"))
   }
 
   #if DEBUG
@@ -705,27 +801,90 @@ final class BrowserPages {
     state.url = url
     state.loadError = nil
     state.live = ObjectIdentifier(page.webView)
-    states[page.tab] = state
-    page.webView.load(URLRequest(url: link))
+    setState(page.tab, state)
+    page.ask { $0.load(URLRequest(url: link)) }
   }
 
-  /// The tab's page from its address; nil when it never had one.
+  /// The tab's page from its address; nil when it never had one. An agent's tab loads the address plainly: its command
+  /// waits on that load.
   private func reopen(_ tab: UUID) -> BrowserPage? {
     let url = state(tab: tab).url
     guard let worktree = worktreeOfTab[tab], BrowserRules.isAllowedUrl(url) else { return nil }
     let page = create(worktree, tab: tab, scope: BrowserRules.pageScope(url))
-    load(page, url)
+    if let was = closed.removeValue(forKey: tab), was.url == url, owners[tab] == nil {
+      page.ask { $0.interactionState = was.state }
+    } else {
+      load(page, url)
+    }
     return page
   }
 
-  /// The same tab's page in the other data store (history does not carry over).
+  /// The same tab's page in the other data store: the one waiting behind, else a new one. The page left waits behind in
+  /// its turn, except a web site left for the local page it came from (that page's own history leads on).
   private func rescope(_ page: BrowserPage, _ scope: BrowserRules.PageScope) -> BrowserPage {
+    let waiting = behind.removeValue(forKey: page.tab)
     pages[page.tab] = nil
-    page.close()
+    if page.committedUrl != nil, page.scope == .local || waiting == nil {
+      behind[page.tab] = page
+      page.setAside()
+    } else {
+      page.close()
+    }
+    if let waiting {
+      show(waiting, lastShown: page.lastShown)
+      return waiting
+    }
     let next = create(page.worktree, tab: page.tab, scope: scope)
     next.lastShown = page.lastShown
     return next
   }
+
+  /// The page waiting behind the tab's, as it was left; the one over it is closed.
+  private func comeBack(_ page: BrowserPage) {
+    guard let waiting = behind.removeValue(forKey: page.tab) else { return }
+    page.close()
+    show(waiting, lastShown: page.lastShown)
+  }
+
+  /// A page that waited is its tab's again.
+  private func show(_ page: BrowserPage, lastShown: Double) {
+    pages[page.tab] = page
+    page.lastShown = lastShown
+    page.crossing = false
+    let agent = page.webView.customUserAgent
+    page.applyViewport()
+    applyAppearance(page)
+    documentChanged(page)
+    pageChanged(page, loadError: .some(nil))
+    // Another device was chosen meanwhile: the site has to see its User-Agent.
+    if page.webView.customUserAgent != agent { page.ask { $0.reload() } }
+  }
+
+  /// A load ended with nothing shown (a download, or stopped): a view made for it holds no page, so the one the tab
+  /// left comes back. Not while the load goes on in the other data store (`cross`).
+  func nothingArrived(_ page: BrowserPage) {
+    Task { @MainActor in
+      guard self.owns(page), page.committedUrl == nil, !page.crossing, !page.webView.isLoading else { return }
+      self.comeBack(page)
+    }
+  }
+
+  /// WebKit's processes started before the first page (the right panel's … column opened): the first page then shows
+  /// in about a fifth of the time. An empty view in memory, dropped once a page is made or after `warmMs`.
+  func warmUp() {
+    guard pages.isEmpty, warmed == nil else { return }
+    let configuration = WKWebViewConfiguration()
+    configuration.websiteDataStore = .nonPersistent()
+    let view = WKWebView(frame: .zero, configuration: configuration)
+    view.loadHTMLString("", baseURL: nil)
+    warmed = view
+    Task { @MainActor [weak self, weak view] in
+      try? await Task.sleep(for: .milliseconds(Self.warmMs))
+      if let self, self.warmed === view { self.warmed = nil }
+    }
+  }
+
+  static let warmMs = 30_000
 
   private func create(_ worktree: String, tab: UUID, scope: BrowserRules.PageScope) -> BrowserPage {
     evict(keeping: tab)
@@ -733,31 +892,41 @@ final class BrowserPages {
     let page = BrowserPage(worktree: worktree, tab: tab, scope: scope, store: dataStore(worktree, scope), owner: self)
     page.lastShown = Date().timeIntervalSince1970
     pages[tab] = page
+    warmed = nil
     var state = state(tab: tab)
     state.live = ObjectIdentifier(page.webView)
-    states[tab] = state
+    setState(tab, state)
     // The device's User-Agent before the first request: a reopened tab on a device loads the site's phone page.
     page.applyViewport()
     applyAppearance(page)
     return page
   }
 
-  /// At most `maxPages` live across every tab: the least recently shown other one is closed; its address is kept. A
-  /// page a window's panel shows is never the one (nothing would load it again while it stays on screen).
+  /// At most `maxPages` live across every tab, the ones waiting behind a web site included: the least recently shown
+  /// other tab's are closed; its address, history and scroll position are kept. A page a window's panel shows is never
+  /// the one (nothing would load it again while it stays on screen), nor one an agent's command is working on.
   private func evict(keeping tab: UUID) {
-    guard pages.count >= BrowserRules.maxPages else { return }
+    guard pages.count + behind.count >= BrowserRules.maxPages else { return }
     let candidates = pages.values.filter {
       $0.tab != tab && ($0.webView.window == nil || $0.webView.window === parkWindow)
+        && (owners[$0.tab] == nil || agentRunning[$0.worktree] == nil)
     }
-    guard let oldest = candidates.min(by: { $0.lastShown < $1.lastShown }) else { return }
+    // A tab with a page waiting behind goes last: that page's sessionStorage would go with it.
+    let order = { (page: BrowserPage) in (self.behind[page.tab] == nil ? 0.0 : 1.0, page.lastShown) }
+    guard let oldest = candidates.min(by: { order($0) < order($1) }) else { return }
     pages[oldest.tab] = nil
-    oldest.close()
     var state = state(tab: oldest.tab)
+    // Closed before its new address arrived, its history is still the page before's: the address loads again.
+    if state.loadError == nil, oldest.committedUrl == state.url, let kept = oldest.webView.interactionState {
+      closed[oldest.tab] = (state.url, kept)
+    }
+    oldest.close()
+    behind.removeValue(forKey: oldest.tab)?.close()
     state.live = nil
     state.loading = false
     state.canGoBack = false
     state.canGoForward = false
-    states[oldest.tab] = state
+    setState(oldest.tab, state)
   }
 
   /// The worktree's own data store for this machine and the LAN, one shared store for the web (partition.ts), each
