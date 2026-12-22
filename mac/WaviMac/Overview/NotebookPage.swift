@@ -215,7 +215,7 @@ struct NotebookPage: View {
             .background(Color.accentColor, in: .capsule)
             .contentShape(.capsule)
           }
-          .buttonStyle(.stateChip)
+          .buttonStyle(StateButtonStyle(onFill: true))
           .accessibilityIdentifier(NoteEditor.toTaskId)
         }
       }

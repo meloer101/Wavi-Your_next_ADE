@@ -409,7 +409,7 @@ struct AnnotateBar: View {
           .foregroundStyle(.white)
           .background(Color.accentColor.opacity(count == 0 || busy ? 0.4 : 1), in: .rect(cornerRadius: 6))
       }
-      .buttonStyle(StateButtonStyle(shape: .rounded(8), bleed: EdgeInsets(top: 2, leading: 2, bottom: 2, trailing: 2)))
+      .buttonStyle(StateButtonStyle(shape: .rounded(6), onFill: true))
       .disabled(count == 0 || busy)
     }
     .font(.callout)

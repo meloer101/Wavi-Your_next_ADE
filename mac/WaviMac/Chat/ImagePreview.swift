@@ -314,7 +314,7 @@ struct ImagePreviewView: View {
         .background(.background, in: .circle)
         .overlay(Circle().strokeBorder(.separator))
     }
-    .buttonStyle(StateButtonStyle(minSide: 38))
+    .buttonStyle(StateButtonStyle(onFill: true))
   }
 
   private func step(_ delta: Int) -> KeyPress.Result {
