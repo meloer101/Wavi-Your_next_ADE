@@ -322,6 +322,10 @@ public enum Dispatch {
     "Bring the user only what needs their decision, with `wavi tell \"<what to decide>\"`, then end your turn. Run `wavi --skill` first.",
   ].joined(separator: " ")
 
+  /// What a leader without limit flags is typed while dispatch is off: there is no `wavi` for it to run.
+  public static let leaderPromptWithoutDispatch =
+    "You are this project's leader session. Do not change code or files yourself."
+
   /// Claude Code's file-changing tools, off for a leader.
   public static let leaderClaudeDisallowed = ["Edit", "Write", "NotebookEdit", "MultiEdit"]
   /// The Codex permission profile a leader runs with.
@@ -479,10 +483,11 @@ public enum Dispatch {
     // qwen github.com/QwenLM/qwen-code packages/core/src/tools/tool-names.ts.
     case .qwen:
       return ["--exclude-tools", "edit,write_file,notebook_edit"]
-    // codebuddy codebuddy.ai/docs/cli/cli-reference and tools-reference. The `=` form: its parser (commander) lets the
-    // spaced one take every word that follows, the first message among them.
+    // codebuddy codebuddy.ai/docs/cli/cli-reference and tools-reference. One `=` form per tool: its parser (commander,
+    // dist/codebuddy.js of @tencent-ai/codebuddy-code 2.191.3) adds each to the list, while the spaced form takes every
+    // word that follows, the first message among them.
     case .codebuddy:
-      return ["--disallowedTools=Edit,Write,NotebookEdit,MultiEdit"]
+      return ["Edit", "Write", "NotebookEdit", "MultiEdit"].map { "--disallowedTools=\($0)" }
     // copilot docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference.
     case .copilot:
       return ["--deny-tool=write"]

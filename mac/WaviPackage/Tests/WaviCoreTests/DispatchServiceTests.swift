@@ -460,9 +460,10 @@ private func recordedArgs(_ dir: String) -> [String] {
     for agent in CliAgent.allCases {
       let off = svc.leaderWithoutDispatch(agent: agent)
       #expect(off.args.isEmpty == (off.typedPrompt != nil), "\(agent)")
-      if off.args.isEmpty { #expect(off.typedPrompt == Dispatch.leaderPromptInstructionOnly, "\(agent)") }
+      if off.args.isEmpty { #expect(off.typedPrompt == Dispatch.leaderPromptWithoutDispatch, "\(agent)") }
     }
     #expect(svc.leaderWithoutDispatch(agent: .kimi).typedPrompt != nil)
+    #expect(!Dispatch.leaderPromptWithoutDispatch.lowercased().contains("wavi"))
   }
 
   @Test func deliversThroughEachAgentsOwnChannel() async throws {
