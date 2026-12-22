@@ -122,6 +122,9 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [zh-Hans, en]
         CFBundleDevelopmentRegion: en
+        # The built-in browser opens plain http sites too, as browsers do; the app's own requests keep https.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoadsInWebContent: true
         # What programs in Wavi's terminals ask for (WaviMac.entitlements); English in InfoPlist.xcstrings.
         NSAppleEventsUsageDescription: 在 Wavi 中运行的程序请求控制其他应用。
         NSMicrophoneUsageDescription: 在 Wavi 中运行的程序请求使用麦克风。

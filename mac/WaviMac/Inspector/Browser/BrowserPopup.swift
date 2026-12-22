@@ -66,7 +66,7 @@ final class BrowserPopup: NSObject {
   }
 
   private static func allowed(_ url: String) -> Bool {
-    url == "about:blank" || (BrowserRules.isAllowedUrl(url) && !BrowserRules.isFileUrl(url))
+    url.isEmpty || url == "about:blank" || (BrowserRules.isAllowedUrl(url) && !BrowserRules.isFileUrl(url))
   }
 }
 
@@ -93,6 +93,14 @@ extension BrowserPopup: WKUIDelegate {
   ) -> WKWebView? {
     if let url = action.request.url, Self.allowed(url.absoluteString) { webView.load(URLRequest(url: url)) }
     return nil
+  }
+
+  /// Camera and microphone: refused, as in the page (BrowserPage).
+  func webView(
+    _ webView: WKWebView, decideMediaCapturePermissionsFor origin: WKSecurityOrigin,
+    initiatedBy frame: WKFrameInfo, type: WKMediaCaptureType
+  ) async -> WKPermissionDecision {
+    .deny
   }
 
   func webViewDidClose(_ webView: WKWebView) { close() }

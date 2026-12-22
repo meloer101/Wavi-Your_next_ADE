@@ -79,6 +79,8 @@
       func check(_ name: String, _ pass: Bool, _ detail: String) {
         results.append(Result(check: name, pass: pass, detail: detail))
         progress = results
+        // On disk as it goes: a run that is stopped (the screen locked, nothing drawn) still leaves what it found.
+        if let path = UserDefaults.standard.string(forKey: "WaviBrowserCheck") { write(results, to: path) }
       }
       _ = await wait(ms: 15000) { store.loaded }
       guard let main = store.worktree(of: "s-main")?.path, let other = store.worktree(of: "s-a")?.path else {
@@ -116,6 +118,8 @@
           return "error: \(error.localizedDescription)"
         }
       }
+
+      await loads(pages, other, base: base, port: server.port, js: js, check: check)
 
       // 1. 创建 PR's page (a fake PR on the local https server) opens the panel's 浏览器 view on the worktree.
       if let tls {
@@ -447,6 +451,153 @@
       return results
     }
 
+    /// What needs no drawn view (it runs with the screen locked too): where a tab goes after a download, a failed load,
+    /// a web site and back, an eviction, and what a new-tab link opens.
+    private static func loads(
+      _ pages: BrowserPages, _ tree: String, base: String, port: UInt16, js: (String, String) async -> String,
+      check: (String, Bool, String) -> Void
+    ) async {
+      // `at`: the current tab is on `url`, loaded.
+      func at(_ url: String) async -> Bool {
+        await wait(ms: 8000) {
+          let state = pages.state(tree)
+          return state.url == url && !state.loading && state.loadError == nil
+            && pages.webView(tree)?.url?.absoluteString == url
+        }
+      }
+      func go(_ url: String) async -> Bool {
+        pages.navigate(tree, url)
+        return await at(url)
+      }
+      // `-WaviBrowserWarm YES`: as when the … column was opened first.
+      if UserDefaults.standard.bool(forKey: "WaviBrowserWarm") {
+        pages.warmUp()
+        try? await Task.sleep(for: .milliseconds(1500))
+      }
+      let start = ContinuousClock.now
+      let first = await go("\(base)/b")
+      check("the first page loads", first, "\((ContinuousClock.now - start) / .milliseconds(1)) ms")
+      let full = await js(tree, "return document.webkitFullscreenEnabled === true")
+      check("a page may go full screen", full == "true", full)
+
+      pages.navigate(tree, "\(base)/file")
+      let refused = await wait(ms: 5000) { pages.notice(tree) != nil }
+      let stayed = await at("\(base)/b")
+      check(
+        "a download leaves the page as it was, with the notice", refused && stayed,
+        "notice \(pages.notice(tree) ?? "-"), \(pages.state(tree))")
+      pages.setNotice(tree, nil)
+
+      pages.navigate(tree, "\(base)/slow")
+      let loading = await wait(ms: 3000) { pages.state(tree).loading && pages.progress(tree) > 0 }
+      pages.stop(tree)
+      let halted = await at("\(base)/b")
+      check("× stops a load and the page before it stays", loading && halted, "\(loading), \(pages.state(tree))")
+      pages.newTab(tree)
+      pages.navigate(tree, "\(base)/slow")
+      _ = await wait(ms: 3000) { pages.state(tree).loading }
+      let unseen = pages.webView(tree)?.alphaValue == 0
+      pages.stop(tree)
+      _ = await wait(ms: 3000) { !pages.state(tree).loading }
+      pages.reload(tree)
+      let resumed = await at("\(base)/slow")
+      let seen = pages.webView(tree)?.alphaValue == 1
+      check(
+        "the web view shows only once it has a document", unseen && seen, "before \(unseen), after \(seen)")
+      check("a new tab's first load that was stopped loads again with reload", resumed, "\(pages.state(tree))")
+      pages.closeTab(tree, pages.tabs(tree).current)
+
+      let dead = "http://127.0.0.1:1023/"
+      pages.navigate(tree, dead)
+      let failed = await wait(ms: 5000) { pages.state(tree).loadError != nil }
+      try? await Task.sleep(for: .milliseconds(200))
+      let named = pages.state(tree)
+      let title = pages.title(tab: pages.tabs(tree).current)
+      pages.back(tree)
+      let under = await at("\(base)/b")
+      check(
+        "a failed load keeps its address, and back returns to the page before it",
+        failed && named.url == dead && title == "127.0.0.1:1023" && named.canGoBack && under,
+        "failed \(named), after back \(pages.state(tree).url)")
+
+      // An IPv4-mapped address of this machine is no host the rules call local: a web site without the network.
+      let site = WebURL.parse("http://[::ffff:127.0.0.1]:\(port)/c")?.href ?? ""
+      _ = await js(tree, "sessionStorage.setItem('verifier', 'v1'); window.kept = 'yes'; return 1")
+      let away = await go(site)
+      let canReturn = pages.state(tree).canGoBack
+      let jar = await js(tree, "return sessionStorage.getItem('verifier') ?? 'none'")
+      let home = await go("\(base)/c")
+      let verifier = await js(tree, "return sessionStorage.getItem('verifier') ?? 'none'")
+      check(
+        "a local page that went to a web site and came back has its sessionStorage and history",
+        away && jar == "\"none\"" && home && verifier == "\"v1\"" && pages.state(tree).canGoBack,
+        "away \(away) \(site), there \(jar), back \(home) \(verifier)")
+      pages.back(tree)
+      _ = await at("\(base)/b")
+      let there = await go(site)
+      pages.back(tree)
+      let returned = await at("\(base)/b")
+      check(
+        "back from a web site returns to the local page the tab left", canReturn && there && returned,
+        "can \(canReturn), there \(there), url \(pages.state(tree).url)")
+
+      // The other way: a web site stays behind a local address that does not answer, and comes back after a download.
+      pages.newTab(tree)
+      let onSite = await go(site)
+      pages.navigate(tree, dead)
+      _ = await wait(ms: 5000) { pages.state(tree).loadError != nil }
+      let offered = pages.state(tree).canGoBack
+      pages.back(tree)
+      let kept = await at(site)
+      pages.navigate(tree, "\(base)/file")
+      _ = await wait(ms: 5000) { pages.notice(tree) != nil }
+      let unmoved = await at(site)
+      pages.navigate(tree, "\(base)/slow")
+      _ = await wait(ms: 3000) { pages.state(tree).loading }
+      pages.stop(tree)
+      let halfway = await at(site)
+      check(
+        "a web page stays when a local address does not answer, downloads or is stopped",
+        onSite && offered && kept && unmoved && halfway,
+        "site \(onSite), back \(offered) \(kept), download \(unmoved), stop \(halfway) \(pages.state(tree).url)")
+      pages.closeTab(tree, pages.tabs(tree).current)
+
+      // More tabs than live pages: the first is closed and comes back with its history.
+      _ = await go("\(base)/c")
+      let tab = pages.tabs(tree).current
+      for _ in 0..<BrowserRules.maxPages {
+        pages.newTab(tree)
+        _ = await go("\(base)/b")
+      }
+      let gone = pages.livePage(tab: tab) == nil
+      pages.selectTab(tree, tab)
+      let again = await at("\(base)/c")
+      let history = pages.state(tree).canGoBack
+      pages.back(tree)
+      let earlier = await at("\(base)/b")
+      check(
+        "a page closed for room comes back with its history", gone && again && history && earlier,
+        "closed \(gone), again \(again), can go back \(history), earlier \(earlier)")
+      for id in pages.tabs(tree).ids where id != tab { pages.closeTab(tree, id) }
+
+      pages.livePage(tab: tab)?.lastInputAt = Date().timeIntervalSince1970 * 1000
+      _ = await js(tree, "window.open(\(quoted(site)), '_blank'); return 1")
+      let opened = await at(site)
+      check(
+        "another site's new-tab link opens in a tab after the page's", opened && pages.tabs(tree).ids.count == 2,
+        "tabs \(pages.tabs(tree).ids.count), url \(pages.state(tree).url)")
+      if pages.tabs(tree).ids.count == 2 { pages.closeTab(tree, pages.tabs(tree).current) }
+      pages.selectTab(tree, tab)
+
+      let log = await js(
+        tree,
+        "const o = {}; for (let i = 0; i < 20000; i++) o['k' + i] = { a: i, b: 'text' + i };"
+          + " let t = performance.now(); for (let i = 0; i < 5000; i++) console.log('x', i);"
+          + " const short = performance.now() - t; t = performance.now(); for (let i = 0; i < 20; i++) console.log(o);"
+          + " return [short, performance.now() - t]")
+      check("logging (5000 short lines, a 20 000-key object 20 times)", log.hasPrefix("["), "ms \(log)")
+    }
+
     private static func quoted(_ text: String) -> String {
       String(data: try! JSONEncoder().encode(text), encoding: .utf8)!
     }
@@ -471,6 +622,7 @@
       "/": "<!doctype html><title>Home</title><h1>home</h1>",
       "/b": "<!doctype html><title>Page B</title><h1>b</h1>",
       "/c": "<!doctype html><title>Page C</title><h1>c</h1>",
+      "/file": "bytes", "/slow": "<!doctype html><title>Slow</title>",
       "/phone":
         "<!doctype html><meta name=viewport content=\"width=device-width, initial-scale=1\"><title>Phone</title><h1>p</h1>",
     ]
@@ -513,11 +665,14 @@
         let body = pages[path]
         let text = body ?? "not found"
         let head =
-          "HTTP/1.1 \(body == nil ? "404 Not Found" : "200 OK")\r\nContent-Type: text/html; charset=utf-8\r\n"
+          "HTTP/1.1 \(body == nil ? "404 Not Found" : "200 OK")\r\nContent-Type: "
+          + (path == "/file" ? "application/octet-stream" : "text/html; charset=utf-8") + "\r\n"
           + "Content-Length: \(text.utf8.count)\r\nConnection: close\r\n\r\n"
-        connection.send(
-          content: Data((head + text).utf8),
-          completion: .contentProcessed { _ in connection.cancel() })
+        DispatchQueue.global().asyncAfter(deadline: .now() + (path == "/slow" ? 1.5 : 0)) {
+          connection.send(
+            content: Data((head + text).utf8),
+            completion: .contentProcessed { _ in connection.cancel() })
+        }
       }
     }
   }

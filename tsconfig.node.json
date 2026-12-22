@@ -44,11 +44,9 @@
     "src/renderer/gui/ansi.ts",
     "src/renderer/new-session/model.ts",
     "src/renderer/ui/menu-model.ts",
-    // The browser rules the native app replays (src/main/browser/browser-rules.vectors.test.ts, browser-agent.vectors.test.ts),
+    // The browser rules the native app replays (src/main/browser/browser-agent.vectors.test.ts),
     // and what they import.
     "src/renderer/panels/browser/view-model.ts",
-    "src/renderer/panels/browser/annotate/model.ts",
-    "src/renderer/terminal/links.ts",
-    "src/renderer/terminal/file-links.ts"
+    "src/renderer/panels/browser/annotate/model.ts"
   ]
 }

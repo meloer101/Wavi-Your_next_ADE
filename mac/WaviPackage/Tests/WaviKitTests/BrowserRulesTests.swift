@@ -1,6 +1,6 @@
-// Replays Vectors/browser-rules.json (src/main/browser/browser-rules.vectors.test.ts): which URLs load, the address
+// Checks the rules against Vectors/browser-rules.json (once written by the TS, kept by hand since 2026-12-22): which URLs load, the address
 // field, page scopes, pop-ups, `wavi-file:` addresses and their Content-Type / Range / request rules, the remembered
-// pages, the worktree id and the port tags, as the TS computes them.
+// pages, the worktree id and the port tags.
 import Foundation
 import Testing
 
@@ -113,6 +113,46 @@ private func int(_ value: JSONValue?) -> Int? { value?.number.map { Int($0) } }
           ? .url(out?["url"]?.string ?? "") : .error(out?["error"]?.string ?? "")
         #expect(BrowserRules.parseAddress(input, lang: lang) == expected, "\(key) \(input.prefix(40))")
       }
+    }
+  }
+
+  @Test func theAddressFieldSearchesWhatIsNoAddress() {
+    func url(_ text: String) -> String? {
+      if case .url(let url) = BrowserRules.addressOrSearch(text, lang: .en) { return url }
+      return nil
+    }
+    let search = "https://www.google.com/search?q="
+    #expect(url("youtube") == search + "youtube")
+    #expect(url(" swift url session ") == search + "swift%20url%20session")
+    #expect(url("error: no such file") == search + "error%3A%20no%20such%20file")
+    #expect(url("天气") == search + "%E5%A4%A9%E6%B0%94")
+    #expect(url("123456") == search + "123456")
+    #expect(url("what?") == search + "what%3F")
+    for words in ["node.js是什么", "TCP/IP协议", "Error: fetch https://x failed"] {
+      #expect(url(words)?.hasPrefix(search) == true, "\(words)")
+    }
+    // Addresses stay addresses.
+    #expect(url("localhost") == "http://localhost/")
+    #expect(url("5173") == "http://localhost:5173/")
+    #expect(url("youtube.com") == "https://youtube.com/")
+    #expect(url("nas/photos") == "https://nas/photos")
+    #expect(url("nas:8080") == "https://nas:8080/")
+    #expect(url("[::1]:3000") == "http://[::1]:3000/")
+    #expect(url("中文.com") == "https://xn--fiq228c.com/")
+    #expect(url("example.com/中文") == "https://example.com/%E4%B8%AD%E6%96%87")
+    // Refused ones stay refused.
+    for text in ["", "99999", "javascript:alert(1)", "file:///etc/passwd", "http://a b"] { #expect(url(text) == nil) }
+  }
+
+  @Test func aPopupOpenedEmptyAfterAPressKeepsItsWindow() {
+    for url in ["", "about:blank"] {
+      func decide(_ input: Double) -> BrowserRules.PopupDecision {
+        BrowserRules.decidePopup(
+          url: url, pageUrl: "https://a.com/", disposition: "foreground-tab", lastInputAt: input, lastExternalAt: 0,
+          now: 5000)
+      }
+      #expect(decide(4500) == .window)
+      #expect(decide(0) == .blocked)
     }
   }
 
