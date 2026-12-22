@@ -496,10 +496,14 @@
       pages.newTab(tree)
       pages.navigate(tree, "\(base)/slow")
       _ = await wait(ms: 3000) { pages.state(tree).loading }
+      let unseen = pages.webView(tree)?.alphaValue == 0
       pages.stop(tree)
       _ = await wait(ms: 3000) { !pages.state(tree).loading }
       pages.reload(tree)
       let resumed = await at("\(base)/slow")
+      let seen = pages.webView(tree)?.alphaValue == 1
+      check(
+        "the web view shows only once it has a document", unseen && seen, "before \(unseen), after \(seen)")
       check("a new tab's first load that was stopped loads again with reload", resumed, "\(pages.state(tree))")
       pages.closeTab(tree, pages.tabs(tree).current)
 

@@ -103,6 +103,9 @@ final class BrowserPage: NSObject {
     webView.uiDelegate = self
     webView.allowsBackForwardNavigationGestures = true
     webView.underPageBackgroundColor = .textBackgroundColor
+    // Before its first document WebKit draws a white sheet that keeps the size it began with: a panel made wider while
+    // a slow site answers showed it beside the well. The well alone shows until there is a page.
+    webView.alphaValue = 0
     webView.isInspectable = true
     let changed: @Sendable (WKWebView) -> Void = { [weak self] _ in
       MainActor.assumeIsolated { self?.report() }
@@ -431,6 +434,7 @@ extension BrowserPage: WKNavigationDelegate {
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    webView.alphaValue = 1
     newDocument()
     report(loadError: .some(nil))
     owner?.remember(self)
