@@ -213,6 +213,14 @@ private struct VersionSwitch: View {
   }
 }
 
+extension NSColor {
+  /// Figma 175A: your bubble, a neutral grey that stands clear of the column; the system's quinary fill is all but
+  /// the background's colour.
+  fileprivate static let yourBubbleFill = NSColor.dynamic(
+    light: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.06),
+    dark: NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.10))
+}
+
 /// Figma 147F: the bubble; a message whose words would hide 3 lines or more past 10 (model.ts `foldsMessage`) opens
 /// folded to its first 10, the last two fading, over 「展开 ⌄」; opened, 「收起 ⌃」 folds it again.
 private struct FoldedBubble: View {
@@ -284,7 +292,7 @@ private struct FoldedBubble: View {
     }
     .padding(.vertical, 8)
     .padding(.horizontal, 12)
-    .background(.fill.quinary, in: .rect(cornerRadius: 16))
+    .background(Color(nsColor: .yourBubbleFill), in: .rect(cornerRadius: 16))
   }
 
   private func probe(_ text: String) -> some View {
