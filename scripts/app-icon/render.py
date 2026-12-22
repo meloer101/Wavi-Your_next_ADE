@@ -1,15 +1,16 @@
-"""Draws the Wavi app icon: three layered sea swells under a slab of liquid glass (PRD v1.352).
+"""Draws the Wavi app icons: a W-shaped wave between a pale sky and deep water (PRD v1.383).
 
-  python3 scripts/app-icon/render.py appicon   writes mac/WaviMac/Assets.xcassets/AppIcon.appiconset
+  python3 scripts/app-icon/render.py appicon   writes the Mac AppIcon.appiconset and the iPhone icon.png
   python3 scripts/app-icon/render.py OUT.png   writes one 1024 px PNG
 
-The picture is three swells across the whole square, darkest nearest: pale sea mist at the top, then ink blues. Over it
-lies the tile as one slab of glass seen from above: flat in the middle, a round bevel toward the edge that bends the
-picture inward (a little more for blue than for red), a thin bright lip on the lit (upper-left) edge, a cool glow
-where light leaves the far edge, and a soft drop shadow. The tile follows the macOS template: 824 px rounded square,
-100 px margin, corner 185.
+The picture is three layers, lighter to darker from the top: pale sea mist, a teal band that is the W, near-black
+water. On the Mac it lies under one slab of glass seen from above: flat in the middle, a round bevel toward the edge
+that bends the picture inward (a little more for blue than for red), a thin bright lip on the lit (upper-left) edge,
+a cool glow where light leaves the far edge, and a soft drop shadow. The tile follows the macOS template: 824 px
+rounded square, 100 px margin, corner 185. The iPhone icon is the picture alone, cropped to the tile and full bleed:
+iOS adds the mask and the glass.
 
-The swells are drawn as SVG and rasterised with rsvg-convert (brew install librsvg); the glass is computed per pixel
+The layers are drawn as SVG and rasterised with rsvg-convert (brew install librsvg); the glass is computed per pixel
 at 2048 px and scaled down for antialiasing. Needs Python 3 with numpy and Pillow.
 """
 import json
@@ -29,57 +30,75 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 S = 2048
 K2 = S / 1024                                 # 1024-unit coordinates to render pixels
 
-SKY = "#dde8e6"
-# base y, amplitude, wavelength, phase (1024 units), colour; back to front
-SWELLS = [(390, 26, 760, 0.9, "#36637a"), (520, 44, 680, 5.6, "#0e1c2c"), (650, 52, 820, 4.6, "#070b12")]
+# The W's centre line, 1024 units: x, y and the length of the level handle at each extreme
+W = [(20, 500, 70), (232, 350, 94), (372, 696, 68), (512, 440, 94), (652, 696, 68), (792, 350, 94), (1004, 500, 70)]
+HALF = 54                                     # half the width of the W
+# (offset from the centre line, gradient top, gradient bottom), back to front; SKY lies behind both
+LAYERS = [(-HALF, "#537a8f", "#2f5266"), (HALF, "#181b22", "#0e0f12")]
+SKY = ("#dae3e1", "#d3dddc")
 BEVEL = 150                                   # glass bevel width (1024 units)
 BEND = 70                                     # refraction strength (1024 units)
 
 
-def crest(base, amp, lam, phase):
-    """A trochoid crest line across the square: rounded tops, wide troughs."""
-    k = 2 * math.pi / lam
+def centre_line():
     pts = []
-    for i in range(241):
-        s = -80 + i * (1184 / 240)
-        pts.append((s - 0.3 / k * math.sin(k * s + phase), base - amp * math.cos(k * s + phase)))
+    for (x1, y1, h1), (x2, y2, h2) in zip(W, W[1:]):
+        for i in range(1 if pts else 0, 161):
+            t = i / 160
+            u = 1 - t
+            pts.append((u**3 * x1 + 3 * u * u * t * (x1 + h1) + 3 * u * t * t * (x2 - h2) + t**3 * x2,
+                        (u**3 + 3 * u * u * t) * y1 + (3 * u * t * t + t**3) * y2))
     return pts
 
 
-def path(pts, close=True):
-    d = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in pts)
-    return d + (" L 1104 1104 L -80 1104 Z" if close else "")
+def parallel(line, h):
+    """The curve h units below `line` (above for h < 0); the loops of tight bends are cut away."""
+    pts = np.array(line)
+    step = np.gradient(pts, axis=0)
+    step /= np.linalg.norm(step, axis=1, keepdims=True)
+    moved = pts + h * np.stack([-step[:, 1], step[:, 0]], -1)
+    keep = ((moved[:, None, :] - pts[None, :, :]) ** 2).sum(-1).min(axis=1) >= (abs(h) - 0.6) ** 2
+    return moved[keep]
 
 
-def painting_svg():
-    defs, body = [], []
-    for i, (base, amp, lam, phase, col) in enumerate(SWELLS):
-        pts = crest(base, amp, lam, phase)
-        defs.append(
-            f'<linearGradient id="v{i}" x1="0" y1="{base - amp}" x2="0" y2="{base + 200}" gradientUnits="userSpaceOnUse">'
-            '<stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".5" stop-color="#000" stop-opacity="0"/>'
-            '<stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>')
-        if i > 0:   # the swell in front shades the one behind it
-            body.append(f'<path d="{path(pts)}" fill="#000" opacity=".45" transform="translate(0 -14)" filter="url(#sh)"/>')
-        body.append(f'<path d="{path(pts)}" fill="{col}"/><path d="{path(pts)}" fill="url(#v{i})"/>')
-        body.append(f'<path d="{path(pts, False)}" fill="none" stroke="#3146e6" stroke-width="5" opacity=".55" '
+def path(pts):
+    return "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in pts)
+
+
+def gradient(name, top, bottom):
+    return (f'<linearGradient id="{name}" x1="0" y1="200" x2="0" y2="924" gradientUnits="userSpaceOnUse">'
+            f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>')
+
+
+def painting_svg(size, view="0 0 1024 1024"):
+    line = centre_line()
+    defs, body = [gradient("sky", *SKY)], []
+    for i, (h, top, bottom) in enumerate(LAYERS):
+        pts = parallel(line, h)
+        edge = path(pts)
+        area = f"{edge} L 1004 1104 L 20 1104 Z"
+        defs.append(gradient(f"v{i}", top, bottom))
+        # the layer in front shades the one behind it
+        body.append(f'<path d="{area}" fill="#000" opacity=".36" transform="translate(0 -10)" filter="url(#sh)"/>')
+        body.append(f'<path d="{area}" fill="url(#v{i})"/>')
+        body.append(f'<path d="{edge}" fill="none" stroke="#3146e6" stroke-width="5" opacity=".55" '
                     'transform="translate(-3 -4)" filter="url(#fr)"/>')
-        body.append(f'<path d="{path(pts, False)}" fill="none" stroke="#fff" stroke-width="2.2" opacity="{0.35 + 0.24 * i:.2f}"/>')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{S}" height="{S}" viewBox="0 0 1024 1024"><defs>{"".join(defs)}'
-            '<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="16"/></filter>'
+        body.append(f'<path d="{edge}" fill="none" stroke="#fff" stroke-width="2.6" opacity="{0.55 + 0.1 * i:.2f}"/>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="{view}"><defs>{"".join(defs)}'
+            '<filter id="sh" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="12"/></filter>'
             '<filter id="fr" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="3"/></filter>'
-            f'</defs><rect width="1024" height="1024" fill="{SKY}"/>{"".join(body)}</svg>')
+            f'</defs><rect width="1024" height="1024" fill="url(#sky)"/>{"".join(body)}</svg>')
 
 
-def painting():
+def rasterise(svg_text):
     if not shutil.which("rsvg-convert"):
         sys.exit("rsvg-convert not found: brew install librsvg")
     with tempfile.TemporaryDirectory() as tmp:
         svg, png = os.path.join(tmp, "p.svg"), os.path.join(tmp, "p.png")
         with open(svg, "w") as f:
-            f.write(painting_svg())
+            f.write(svg_text)
         subprocess.run(["rsvg-convert", svg, "-o", png], check=True)
-        return (np.asarray(Image.open(png).convert("RGB")).astype(np.float32) / 255) ** 2.2
+        return Image.open(png).convert("RGB")
 
 
 def sample(img, sx, sy):
@@ -92,7 +111,7 @@ def sample(img, sx, sy):
 
 
 def render():
-    lin = painting()
+    lin = (np.asarray(rasterise(painting_svg(S))).astype(np.float32) / 255) ** 2.2
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) + 0.5
     c, half, rad = S / 2, 412 * K2, 185 * K2
     qx, qy = np.abs(xx - c) - (half - rad), np.abs(yy - c) - (half - rad)
@@ -105,7 +124,7 @@ def render():
     # refraction: the bevel pulls the picture inward, blue a little more than red
     m0 = 1.04
     out = np.zeros((S, S, 3), np.float32)
-    for ch, m in ((0, 0.93), (1, 1.0), (2, 1.1)):
+    for ch, m in ((0, 0.98), (1, 1.0), (2, 1.03)):
         out[..., ch] = sample(lin[..., ch], c + (xx - c) / m0 - n[..., 0] * BEND * K2 * m,
                               c + (yy - c) / m0 - n[..., 1] * BEND * K2 * m)
 
@@ -143,6 +162,12 @@ def render():
     return icon.resize((1024, 1024), Image.LANCZOS)
 
 
+def write_phone_icon():
+    file = os.path.join(ROOT, "ios/Wavi/Assets.xcassets/AppIcon.appiconset/icon.png")
+    rasterise(painting_svg(1024, "100 100 824 824")).save(file)
+    print("wrote", file)
+
+
 def write_appiconset(icon):
     folder = os.path.join(ROOT, "mac/WaviMac/Assets.xcassets/AppIcon.appiconset")
     os.makedirs(folder, exist_ok=True)
@@ -162,6 +187,7 @@ if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "appicon"
     if what == "appicon":
         write_appiconset(render())
+        write_phone_icon()
     elif what.endswith(".png"):
         render().save(what)
         print("wrote", what)
