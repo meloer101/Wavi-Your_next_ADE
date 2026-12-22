@@ -205,6 +205,8 @@ public final class GuiSession {
   /// `stop` was called: a wake in progress starts nothing.
   @ObservationIgnored private var closed = false
   @ObservationIgnored private var dormant = false
+  /// The model `pickEarly` holds for the agent.
+  public private(set) var earlyModel: String?
   @ObservationIgnored private var contextSeen = false
   /// The prompts last handed to `deps.prompts`.
   @ObservationIgnored private var reportedPrompts: [GuiPrompt] = []
@@ -379,6 +381,10 @@ public final class GuiSession {
     if wasDormant, !(await whenReady(run)) { return false }
     return await setConfigNow(optionId, value, run)
   }
+
+  /// A model picked before the agent has listed its models: set once it is up, ahead of its first message. The last one
+  /// picked counts; `earlyModel` is nil again once the agent took or refused it.
+  public func pickEarly(model: String) { earlyModel = model }
 
   /// Ends the session: its process is killed and nothing more comes from it. `start` may begin a new process later.
   public func stop() {
@@ -691,7 +697,7 @@ public final class GuiSession {
     updateIdle(run)
     started(run)
     // A reattached agent has its picks already.
-    if run.reattached {
+    if run.reattached, earlyModel == nil {
       sendInitial(run)
       return
     }
@@ -714,6 +720,15 @@ public final class GuiSession {
   /// Figma 65: the effort and 快速 last used with this agent (the launch carries them). Applied once its pickers are in,
   /// before the first message is sent; a value the current model does not offer is left alone.
   private func applyPicks(_ run: Run) async {
+    // The model first: the efforts are the model's.
+    while let model = earlyModel {
+      if let option = self.model.config.first(where: { $0.category == .model }), option.current != model {
+        _ = await setConfigNow(option.id, model, run)
+      }
+      flush()
+      if earlyModel == model { earlyModel = nil }
+    }
+    if run.reattached { return }
     if let effort = launch.effort, !effort.isEmpty,
       let option = model.config.first(where: { $0.category == .thoughtLevel }), option.current != effort,
       option.values.contains(where: { $0.value == effort })

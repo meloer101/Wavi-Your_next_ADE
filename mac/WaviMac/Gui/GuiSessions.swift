@@ -28,12 +28,17 @@ final class GuiSessions {
   @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
   /// Sessions 创建 made in this run: their agent starts (`launch`), a saved one's is reattached or resumed.
   @ObservationIgnored private var created: Set<String> = []
+  /// Sessions whose composer shows a model before their agent is attached: another one picked there is taken by `open`.
+  @ObservationIgnored private var drawnEarly: Set<String> = []
   /// 创建's first message, by session, sent once its agent is up.
   @ObservationIgnored private var firstMessages: [String: String] = [:]
   /// Sessions moving to another agent or project (Figma 147K): opened again only once the old agent is gone.
   @ObservationIgnored private var retargeting: Set<String> = []
   /// The agents' models before a session's agent lists its own (Figma 65B).
   @ObservationIgnored let catalog: GuiCatalogProbe
+  /// What each agent last answered `catalog` in this run: its `current` is the agent's own recommended model.
+  @ObservationIgnored private var asked: [CliAgent: GuiModelCatalog] = [:]
+  @ObservationIgnored private var refreshedAt: Date?
 
   init(store: WorkspaceStore, terminals: Terminals, chats: ChatStore, prompts: PromptStore) {
     let env = AppEnvironment.current()
@@ -53,6 +58,43 @@ final class GuiSessions {
       // An agent in the daemon goes on (PRD §6.8); one that is the app's own child would be left without its app.
       MainActor.assumeIsolated { self?.stopChildren() }
     }
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated { _ = Task { await self?.refreshModels() } }
+    }
+  }
+
+  // MARK: - Models
+
+  /// Asks the installed agents for their models, one after another, so a new session names the current ones from its
+  /// first frame: as the app starts, and when it is brought to the front an hour or more later.
+  private func refreshModels() async {
+    if let refreshedAt, Date().timeIntervalSince(refreshedAt) < 3600 { return }
+    refreshedAt = Date()
+    while !(store.loaded && store.agentsKnown) { try? await Task.sleep(for: .milliseconds(100)) }
+    for agent in CliAgent.allCases where GuiCatalog.agents.contains(agent) && store.agents.agents.contains(agent) {
+      _ = await ask(agent)
+    }
+  }
+
+  /// The agent's models, asked of it; they replace the ones kept with its picks.
+  private func ask(_ agent: CliAgent) async -> GuiModelCatalog? {
+    guard case .ok(let found) = await catalog.models(agent) else { return nil }
+    asked[agent] = found
+    // Only where a session lists the same ids (Cursor's and Grok's sessions list over ACP).
+    if [.claude, .codex, .pi].contains(agent) {
+      keep(found.models.map { GuiPicks.Model(value: $0.value, label: $0.label) }, of: agent)
+    }
+    return found
+  }
+
+  /// A newer CLI names newer models (`opus` → Opus 5.6): the next new session shows them at once. The picks stay.
+  private func keep(_ models: [GuiPicks.Model], of agent: CliAgent) {
+    guard var kept = store.file.guiPicks[agent.rawValue], kept.models != models else { return }
+    kept.models = models
+    kept.modelsFrom = "live"
+    store.noteGuiPicks(agent, kept)
   }
 
   // MARK: - Starting
@@ -61,6 +103,7 @@ final class GuiSessions {
   /// GUI sessions whose agent the daemon still holds are reattached, so their status flows before they are shown; a
   /// held agent of no GUI session (closed while the app was away) is ended (launch.ts `adoptGuiSessions`).
   func connected() async {
+    if !store.isPreview { Task { await refreshModels() } }
     if case .ready(let daemon) = terminals.phase { self.daemon = daemon }
     settled = true
     for continuation in waiting { continuation.resume() }
@@ -85,11 +128,12 @@ final class GuiSessions {
     created.insert(id)
     // The chat is drawn before its agent is attached (`open`, which can wait for the worktree).
     if let saved = store.session(id), case .agent(let agent) = saved.kind,
-      let known = remembered(agent, launch(saved, agent: agent, cwd: "").model)
+      let known = startModels(launch(saved, agent: agent, cwd: ""))
     {
       let chat = chats.session(id)
       chat.models = known.models.map { PickOption(value: $0.value, label: $0.label) }
       chat.picks.model = known.current ?? ""
+      drawnEarly.insert(id)
     }
     if let task = request.task, !task.isEmpty {
       let agent = request.agent.agent
@@ -116,7 +160,10 @@ final class GuiSessions {
     let launch = launch(saved, agent: agent, cwd: worktree.path)
     let session = GuiSession(launch: launch, deps: deps(entry))
     entry.session = session
-    entry.catalog = remembered(agent, launch.model)
+    entry.catalog = startModels(launch)
+    // Picked while the worktree was being made, before there was an agent to take it.
+    let drawn = chats.session(id).picks.model
+    let early = drawnEarly.remove(id) != nil && entry.catalog?.current != drawn ? drawn : nil
     entry.chat = chats.attach(id, backend: entry)
     entry.chat?.switching = false
     entry.chat?.project = store.project(of: id)?.name
@@ -126,9 +173,10 @@ final class GuiSessions {
     entry.chat?.cwd = worktree.path
     entries[id] = entry
     follow(entry)
+    if let early, entry.catalog?.models.contains(where: { $0.value == early }) == true { set(entry, .model, early) }
     Task { [weak entry] in
-      guard case .ok(var models) = await self.catalog.models(agent), let entry else { return }
-      // The model it starts with, not the agent's default.
+      guard var models = await self.ask(agent), let entry else { return }
+      // The model it starts with, not the agent's recommended one.
       if let model = launch.model, models.models.contains(where: { $0.value == model }) { models.current = model }
       entry.catalog = models
       self.apply(entry)
@@ -164,18 +212,23 @@ final class GuiSessions {
     let picks: GuiPicks? = fresh ? store.file.guiPicks[agent.rawValue] : nil
     let own = saved.guiPermission != nil
     let plan = own ? saved.guiPlan == true : picks?.plan == true
+    // Never picked: Claude's recommended model, as the picker shows it, not the one its settings.json names.
+    let model = given?.model ?? picks?.model ?? (fresh && agent == .claude ? "default" : nil)
     return GuiLaunch(
-      sessionId: saved.id, cwd: cwd, agent: agent, resumeAgentSessionId: resume, model: given?.model ?? picks?.model,
+      sessionId: saved.id, cwd: cwd, agent: agent, resumeAgentSessionId: resume, model: model,
       initialPrompt: given?.initialPrompt ?? (fresh ? firstMessages[saved.id] : nil),
       dispatched: saved.dispatchedBy != nil ? true : nil,
       permission: saved.guiPermission ?? given?.permission ?? picks?.permission, plan: plan ? true : nil,
       effort: given?.effort ?? picks?.effort, fast: picks?.fast)
   }
 
-  /// What the composer shows until the agent lists its models: `model`, the one it starts with, named as the agent last
-  /// listed it; nil when it never listed it.
-  private func remembered(_ agent: CliAgent, _ model: String?) -> GuiModelCatalog? {
-    guard let model, let models = store.file.guiPicks[agent.rawValue]?.models,
+  /// What the composer shows until the agent lists its models: the one it starts with, named as the agent last listed
+  /// it, or its recommended one when none was picked; nil when the agent has not said.
+  private func startModels(_ launch: GuiLaunch) -> GuiModelCatalog? {
+    guard let model = launch.model, model != "default" else {
+      return launch.resumeAgentSessionId == nil ? asked[launch.agent] : nil
+    }
+    guard let models = store.file.guiPicks[launch.agent.rawValue]?.models,
       models.contains(where: { $0.value == model })
     else { return nil }
     return GuiModelCatalog(models: models.map { GuiConfigValue(value: $0.value, label: $0.label) }, current: model)
@@ -258,7 +311,12 @@ final class GuiSessions {
 
   private func apply(_ entry: GuiEntry) {
     guard let session = entry.session, let chat = entry.chat else { return }
-    let state = session.state
+    var state = session.state
+    if let early = session.earlyModel, session.phase != .ended {
+      // Picked before the agent was up: shown until it has taken it.
+      entry.catalog?.current = early
+      if let at = state.config.firstIndex(where: { $0.category == .model }) { state.config[at].current = early }
+    }
     let canEdit = GuiChat.guiCanEdit(entry.agent.rawValue)
     // What was just picked shows before the agent has answered (`pick`).
     var shown = state
@@ -282,18 +340,30 @@ final class GuiSessions {
     entry.config = state.config
     let picks = GuiChat.picksOf(state.config)
     store.noteGui(entry.id, agentSessionId: session.agentSessionId, permission: picks.permission, plan: picks.plan)
-    // Figma 65: what the user just chose is what the agent's next new session starts with.
-    if let at = entry.pickedAt, Date().timeIntervalSince(at) < 10, !state.config.isEmpty {
-      store.noteGuiPicks(entry.agent, picks)
-    } else if !entry.reattached, let listed = picks.models, var kept = store.file.guiPicks[entry.agent.rawValue],
-      kept.models != listed
-    {
-      // A newer CLI names newer models (`opus` → Opus 5.6): the next new session shows them at once. Not from an agent
-      // the daemon kept, which may be of an older CLI.
-      kept.models = listed
-      kept.modelsFrom = picks.modelsFrom
-      store.noteGuiPicks(entry.agent, kept)
+    // Not from an agent the daemon kept, which may be of an older CLI.
+    if !entry.reattached, let listed = picks.models { keep(listed, of: entry.agent) }
+  }
+
+  /// Figma 65: what the user chose is what the agent's next new session starts with; only that, so an effort picked in
+  /// a session on another model does not change the model. `values`: option category → value.
+  private func remember(_ entry: GuiEntry, _ values: [GuiConfigOption.Category: String]) {
+    var picks = store.file.guiPicks[entry.agent.rawValue] ?? GuiPicks()
+    for (category, value) in values {
+      switch category {
+      case .model: picks.model = value
+      case .thoughtLevel: picks.effort = value
+      case .permission: picks.permission = GuiPermission(rawValue: value)
+      case .plan: picks.plan = value == "on"
+      case .fast: picks.fast = value == "on"
+      default: break
+      }
     }
+    if picks.models == nil, let config = entry.session?.state.config {
+      let listed = GuiChat.picksOf(config)
+      picks.models = listed.models
+      picks.modelsFrom = listed.modelsFrom
+    }
+    store.noteGuiPicks(entry.agent, picks)
   }
 
   /// Figma 147A (ChatPane.tsx): edited messages' earlier versions, read from the agent's transcript once the chat has
@@ -411,23 +481,29 @@ final class GuiSessions {
 
   /// A picker: the agent's option for it set to `value`.
   fileprivate func set(_ entry: GuiEntry, _ category: GuiConfigOption.Category, _ value: String) {
-    guard let session = entry.session,
-      let option = session.state.config.first(where: { $0.category == category }),
-      (entry.pending[option.id] ?? option.current) != value
-    else { return }
-    pick(entry, [option.id: value]) { _ = await session.setConfig(option.id, value: value) }
+    guard let session = entry.session else { return }
+    let option = session.state.config.first { $0.category == category }
+    if category == .model, option == nil || session.earlyModel != nil {
+      session.pickEarly(model: value)
+      remember(entry, [.model: value])
+      return
+    }
+    guard let option, (entry.pending[option.id] ?? option.current) != value else { return }
+    pick(entry, [option.id: value]) { await session.setConfig(option.id, value: value) }
   }
 
   /// Optimistic: the pickers show `values` (option id → value) at once, while `send` takes them to the agent, which
   /// answers only after a round trip (Claude: two); then the agent's own options show again, the new ones when it took
-  /// them, the old ones when it did not.
-  private func pick(_ entry: GuiEntry, _ values: [String: String], _ send: @escaping @MainActor () async -> Void) {
-    entry.pickedAt = Date()
+  /// them, the old ones when it did not. Taken (`send` true), they are remembered.
+  private func pick(_ entry: GuiEntry, _ values: [String: String], _ send: @escaping @MainActor () async -> Bool) {
+    var chosen: [GuiConfigOption.Category: String] = [:]
+    for option in entry.session?.state.config ?? [] { chosen[option.category] = values[option.id] }
     entry.pending.merge(values) { $1 }
     apply(entry)
     Task { [weak self, weak entry] in
-      await send()
+      let taken = await send()
       guard let self, let entry else { return }
+      if taken { self.remember(entry, chosen) }
       entry.session?.flush()
       for (id, value) in values where entry.pending[id] == value { entry.pending[id] = nil }
       self.apply(entry)
@@ -452,8 +528,10 @@ final class GuiSessions {
     if let level { values[level] = mode.rawValue }
     guard !values.isEmpty else { return }
     pick(entry, values) {
-      if let planOff { _ = await session.setConfig(planOff, value: "off") }
-      if let level { _ = await session.setConfig(level, value: mode.rawValue) }
+      var taken = true
+      if let planOff { taken = await session.setConfig(planOff, value: "off") }
+      if let level { taken = await session.setConfig(level, value: mode.rawValue) && taken }
+      return taken
     }
   }
 
@@ -491,6 +569,7 @@ final class GuiSessions {
   /// The session was closed: its agent is ended (in the daemon too), its chat and prompts go.
   func close(_ id: String) {
     created.remove(id)
+    drawnEarly.remove(id)
     retargeting.remove(id)
     firstMessages[id] = nil
     prompts.set(id, [])
@@ -573,8 +652,6 @@ final class GuiEntry: ChatBackend {
   var branches: [GuiBranch] = []
   var branchReads = BranchReads()
   var readingBranches = false
-  /// When the user last changed a picker.
-  var pickedAt: Date?
   /// Pickers chosen and not yet answered by the agent (option id → value), shown in place of its own (`pick`).
   var pending: [String: String] = [:]
   /// The agent's options last saved on the session; nil until it has opened.

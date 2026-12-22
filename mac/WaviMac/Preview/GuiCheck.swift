@@ -125,6 +125,8 @@
       let second = await switchBeforeFirstMessage(c, chat)
       await switchRaces(c)
       await rememberedModel(c)
+      await earlyPick(c)
+      await recommendedModel(c)
 
       chat.draft.text = "hello there"
       chat.send()
@@ -380,6 +382,88 @@
         "models \(after?.models?.map(\.label) ?? []), model \(after?.model ?? "none")")
       c.guis.close(id)
       c.store.remove([id])
+    }
+
+    /// A model picked before the agent is up (as the session is made, and while it starts) stays shown and is what the
+    /// agent runs; an effort picked later in a session on another model leaves the remembered model alone.
+    private static func earlyPick(_ c: Context) async {
+      let key = CliAgent.claude.rawValue
+      let was = c.store.file.guiPicks[key]
+      let values = was?.models?.map(\.value) ?? []
+      guard let project = c.store.project(of: session)?.id, let model = was?.model,
+        let other = values.first(where: { $0 != model })
+      else { return c.check("a model picked early", false, "models \(values)") }
+      for whileStarting in [false, true] {
+        guard
+          let id = c.guis.create(
+            NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .gui, task: nil))
+        else { return c.check("a model picked early", false, "no session") }
+        let chat = c.chats.session(id)
+        let target = whileStarting ? model : other
+        if !whileStarting { chat.choose(model: target) }
+        Task { await c.guis.open(id) }
+        if whileStarting {
+          _ = await wait(seconds: 10) { c.guis.session(id) != nil }
+          chat.choose(model: target)
+        }
+        let early = c.guis.session(id)?.phase != .ready
+        var seen: Set<String> = []
+        let ready = await wait(seconds: 30) {
+          seen.insert(chat.picks.model)
+          return c.guis.session(id)?.phase == .ready && current(c.guis.session(id), .model) == target
+        }
+        for _ in 0..<10 {
+          await settle()
+          seen.insert(chat.picks.model)
+        }
+        c.check(
+          "a model picked \(whileStarting ? "while the agent starts" : "as the session is made") stays and is what runs",
+          early && ready && seen == [target] && c.store.file.guiPicks[key]?.model == target,
+          "early \(early), ready \(ready), shown \(seen.sorted()), remembered "
+            + "\(c.store.file.guiPicks[key]?.model ?? "none")")
+        if whileStarting, var picks = c.store.file.guiPicks[key] {
+          // This session runs `opus`, which has efforts; another model is the remembered one.
+          chat.choose(model: "opus")
+          _ = await wait(seconds: 10) { current(c.guis.session(id), .model) == "opus" && chat.efforts.count > 1 }
+          await settle()
+          picks.model = "haiku"
+          c.store.noteGuiPicks(.claude, picks)
+          let effort = chat.efforts.first { $0 != chat.picks.effort } ?? ""
+          chat.choose(effort: effort)
+          let kept = await wait(seconds: 10) { c.store.file.guiPicks[key]?.effort == effort }
+          c.check(
+            "an effort picked is remembered; the remembered model stays",
+            kept && c.store.file.guiPicks[key]?.model == "haiku",
+            "effort \(effort) \(kept), model \(c.store.file.guiPicks[key]?.model ?? "none")")
+        }
+        c.guis.close(id)
+        c.store.remove([id])
+      }
+      if let was { c.store.noteGuiPicks(.claude, was) }
+    }
+
+    /// Nothing picked yet: the agent's own recommended model shows from the moment the session is made, and Claude is
+    /// started with it, whatever model its settings.json names.
+    private static func recommendedModel(_ c: Context) async {
+      let was = c.store.file.guiPicks[CliAgent.claude.rawValue]
+      c.store.noteGuiPicks(.claude, GuiPicks())
+      guard let project = c.store.project(of: session)?.id,
+        let id = c.guis.create(
+          NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .gui, task: nil))
+      else { return c.check("the recommended model", false, "no session") }
+      let chat = c.chats.session(id)
+      let made = chat.picks.model
+      Task { await c.guis.open(id) }
+      let ready = await wait(seconds: 30) { c.guis.session(id)?.phase == .ready }
+      let started = agents(c.profile).contains { $0.command.contains(" --model default ") }
+      c.check(
+        "with no model picked, a new session shows and starts with the recommended one, and remembers no pick",
+        made == "opus" && ready && started && chat.picks.model == "opus"
+          && c.store.file.guiPicks[CliAgent.claude.rawValue]?.model == nil,
+        "made \(made), ready \(ready), --model default \(started), shown \(chat.picks.model)")
+      c.guis.close(id)
+      c.store.remove([id])
+      if let was { c.store.noteGuiPicks(.claude, was) }
     }
 
     /// Every GUI agent but Claude through 创建: saved as a GUI session, started with its first message, asks, is
