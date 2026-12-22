@@ -267,14 +267,14 @@ struct MembersView: View {
       if !dispatched.isEmpty {
         Section("派出的会话") {
           ForEach(dispatched) { item in
-            NavigationLink(value: Route.session(item.member.id)) { MemberLine(item: item, now: now, leading: 0, trailing: 0) }
+            NavigationLink(value: Route.session(item.member.id)) { MemberLine(item: item, now: now, leading: 0) }
               .navigationLinkIndicatorVisibility(.hidden)
           }
         }
       }
       if !others.isEmpty {
         Section("subagent") {
-          ForEach(others) { MemberLine(item: $0, now: now, leading: 0, trailing: 0) }
+          ForEach(others) { MemberLine(item: $0, now: now, leading: 0) }
         }
       }
     }

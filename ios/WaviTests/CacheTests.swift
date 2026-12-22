@@ -235,7 +235,7 @@ private func tempCache(_ name: String = UUID().uuidString) -> PhoneCache {
     await cache.flush()
     // A cold start with the Mac off (nothing connects: `connects: false` is the state before the first attempt).
     let model = AppModel(pairing: pairing, cache: cache, connects: false)
-    // 62B: the list the Mac last sent, dimmed, under 「显示的是 N 分钟前的状态 · 重试」.
+    // B2b: the list the Mac last sent, quieter, under the first line's 「连不上 · N 分钟前的状态」.
     #expect(model.link == .offline(.unknown))
     #expect(groupSessions(model.sessions).map(\.title) == ["等你处理", "terminal-reborn"])
     #expect(model.sessions.sessions.map(\.id) == ["s1", "s2"])

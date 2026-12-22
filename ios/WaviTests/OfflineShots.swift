@@ -55,7 +55,7 @@ private let conversation: [ChatItem] = [
 private func model() async -> AppModel {
   let cache = PhoneCache(root: FileManager.default.temporaryDirectory.appendingPathComponent("wavi-offline-shots", isDirectory: true))
   let scope = PhoneCache.scope(pairing)
-  // 12 minutes ago: 62B's notice reads 「显示的是 12 分钟前的状态」.
+  // 12 minutes ago: the list's first line reads 「连不上 · 12 分钟前的状态」.
   cache.saveSessions(sessions, heardAt: now - 12 * 60_000, scope: scope)
   cache.saveConversation(Feed(start: 0, items: conversation), scope: scope, session: "s1")
   await cache.flush()

@@ -49,7 +49,6 @@ struct MemberLine: View {
   let item: FoldMember
   let now: Double
   var leading: CGFloat
-  var trailing: CGFloat = Metric.margin
   /// Inside a card: the card's quieter line colour.
   var tone: CardTone?
   var minHeight: CGFloat = Metric.touch
@@ -67,7 +66,6 @@ struct MemberLine: View {
       }
     }
     .padding(.leading, leading)
-    .padding(.trailing, trailing)
     .frame(minHeight: minHeight)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
@@ -104,7 +102,7 @@ struct FoldList: View {
         .padding(.leading, leading)
         .padding(.top, 6)
         // Folded under a session, the space before the next one belongs to this row: a 44 pt target that looks like a line.
-        .frame(height: isOpen || depth > 0 ? Self.line : Metric.touch, alignment: .top)
+        .frame(minHeight: isOpen || depth > 0 ? Self.line : Metric.touch, alignment: .top)
         .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
@@ -113,11 +111,11 @@ struct FoldList: View {
         ForEach(foldMembers(of: session, in: list)) { item in
           if let child = item.session {
             // Its own chevron, not the list's: it tells a member that opens from one that does not.
-            NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, trailing: 0, minHeight: Self.line).opacity(stale ? 0.5 : 1) }
+            NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, minHeight: Self.line).opacity(stale ? 0.5 : 1) }
               .navigationLinkIndicatorVisibility(.hidden)
             FoldList(session: child, list: list, now: now, open: open, stale: stale, depth: depth + 1, toggle: toggle)
           } else {
-            MemberLine(item: item, now: now, leading: leading, trailing: 0, minHeight: Self.line).opacity(stale ? 0.5 : 1)
+            MemberLine(item: item, now: now, leading: leading, minHeight: Self.line).opacity(stale ? 0.5 : 1)
           }
         }
       }
@@ -140,11 +138,11 @@ struct CardMembers: View {
       ForEach(foldMembers(of: session, in: list)) { item in
         let leading = 26 * CGFloat(depth)
         if let child = item.session {
-          NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, trailing: 0, tone: tone) }
+          NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, tone: tone) }
             .buttonStyle(.plain)
           CardMembers(session: child, list: list, now: now, tone: tone, depth: depth + 1)
         } else {
-          MemberLine(item: item, now: now, leading: leading, trailing: 0, tone: tone)
+          MemberLine(item: item, now: now, leading: leading, tone: tone)
         }
       }
     }

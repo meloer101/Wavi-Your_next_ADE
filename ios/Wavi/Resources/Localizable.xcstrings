@@ -1357,6 +1357,38 @@
         }
       }
     },
+    "展开成员" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show members"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开成员"
+          }
+        }
+      }
+    },
+    "收起成员" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide members"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起成员"
+          }
+        }
+      }
+    },
     "展开" : {
       "localizations" : {
         "en" : {

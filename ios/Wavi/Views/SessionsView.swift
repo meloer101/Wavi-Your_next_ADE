@@ -87,7 +87,7 @@ struct SessionsView: View {
 
   private func list(_ groups: [SessionGroup]) -> some View {
     let stale = !model.isOpen
-    // The notice reads the same clock as the rows: offline nothing else changes, so it would keep its first minute.
+    // The first line's age reads the same clock as the rows: offline nothing else changes, so it would keep its first minute.
     return TimelineView(.periodic(from: .now, by: 15)) { context in
       let now = context.date.timeIntervalSince1970 * 1000
       let open = FoldOpen.ids(openFolds)
@@ -96,10 +96,10 @@ struct SessionsView: View {
           ConnectionRow(name: model.macName, state: connectionLine(now: now), tone: model.connection.tone, busy: model.link == .connecting,
             retry: stale ? { model.wake() } : nil) { unpairing = true }
             .listRowInsets(EdgeInsets(top: 8, leading: Self.margin, bottom: 8, trailing: Self.margin))
-          ForEach(groups) { group in
+          ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
             let shown = !foldedIds.contains(group.id)
             SectionHeader(title: group.title, count: group.rows.count, attention: group.id == SessionGroup.needsYouId, open: shown,
-              urgent: shown ? nil : mostUrgent(group.rows)) { toggleSection(group.id) }
+              top: headerTop(after: index > 0 ? groups[index - 1] : nil, open: open), urgent: shown ? nil : mostUrgent(group.rows)) { toggleSection(group.id) }
               .listRowInsets(EdgeInsets(top: 0, leading: Self.margin, bottom: 0, trailing: Self.margin))
             if shown { rows(group.rows, now: now, stale: stale, open: open) }
           }
@@ -150,6 +150,12 @@ struct SessionsView: View {
   private func topSpace(after previous: RemoteSession?, open: Set<String>) -> CGFloat {
     guard let previous, previous.group != nil else { return 12 }
     return open.contains(previous.id) ? 18 : 6
+  }
+
+  /// 32 pt between a section's last line and the next header, whatever that line is.
+  private func headerTop(after previous: SessionGroup?, open: Set<String>) -> CGFloat {
+    let last = previous.flatMap { foldedIds.contains($0.id) ? nil : $0.rows.last?.session }
+    return topSpace(after: last, open: open) + 8
   }
 
   /// The long press (Figma B3): what is done to the session, the Mac's own controls; the same as the session page's ….
@@ -250,6 +256,7 @@ struct SectionHeader: View {
   let count: Int
   let attention: Bool
   let open: Bool
+  let top: CGFloat
   let urgent: SessionStatus?
   let toggle: () -> Void
 
@@ -266,7 +273,7 @@ struct SectionHeader: View {
         Spacer(minLength: 0)
         Icon(open ? "chevron.down" : "chevron.right", size: 13).foregroundStyle(Color.textHint)
       }
-      .padding(.top, 20)
+      .padding(.top, top)
       .padding(.bottom, 8)
       .contentShape(Rectangle())
     }
