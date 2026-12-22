@@ -218,6 +218,8 @@ final class AppModel {
 
   /// What the connection line under the titles says.
   var connection: ConnectionWords { connectionWords(link, mac: macName, dropped: dropped) }
+  /// The same under the Mac's name, without it.
+  var connectionState: String { Wavi.connectionState(link, words: connection, dropped: dropped) }
 
 
   /// Folds left open for sessions that are gone are forgotten (PRD v1.243) — judged only by what the Mac says, and only by

@@ -293,7 +293,7 @@ struct ProgressCardView: View {
       if let group = card.session.group {
         let open = FoldOpen.ids(openFolds).contains(card.session.id)
         Rectangle().fill(Color.cardMeta(tone).opacity(0.3)).frame(height: 1).padding(.top, 10)
-        MemberFoldRow(group: group, open: open, leading: 0, trailing: 0) { openFolds = FoldOpen.toggled(openFolds, card.session.id) }
+        MemberFoldRow(group: group, open: open) { openFolds = FoldOpen.toggled(openFolds, card.session.id) }
         if open { CardMembers(session: card.session, list: list, now: now, tone: tone) }
       }
     }

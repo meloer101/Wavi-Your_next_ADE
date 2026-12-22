@@ -171,6 +171,30 @@ func staleNotice(heardAt: Double?, now: Double) -> String {
   return String(localized: "显示的是 \(minutes / 60) 小时前的状态")
 }
 
+/// The same age as a line's last part, after the link's own words (Figma B2b): `12 分钟前的状态`.
+func staleAge(heardAt: Double?, now: Double) -> String {
+  guard let heardAt else { return String(localized: "不是最新的状态") }
+  let minutes = Int(max(0, now - heardAt) / 60000)
+  if minutes < 1 { return String(localized: "1 分钟内的状态") }
+  if minutes < 60 { return String(localized: "\(minutes) 分钟前的状态") }
+  return String(localized: "\(minutes / 60) 小时前的状态")
+}
+
+/// The lines under a session row's title: what it is doing (its status when it is doing nothing, so the line is always
+/// there) and where it works, `项目 · 分支`. `activity` is the reader's choice in the list's menu; a session with no place
+/// to name keeps its activity line, or the row would have no second line at all.
+func rowLines(_ session: RemoteSession, projectName: String?, activity: Bool) -> (activity: String?, place: String?) {
+  let parts = [projectName, session.branch].compactMap { $0 }.filter { !$0.isEmpty }
+  let place = parts.isEmpty ? nil : parts.joined(separator: " · ")
+  return (activity || place == nil ? session.action ?? session.status.label : nil, place)
+}
+
+/// The most urgent status in a section, in the board's order: what its header shows while the section is folded.
+func mostUrgent(_ rows: [SessionGroup.Row]) -> SessionStatus? {
+  let order = BoardGroupKey.allCases
+  return rows.map(\.session.status).min { order.firstIndex(of: BoardGroupKey($0))! < order.firstIndex(of: BoardGroupKey($1))! }
+}
+
 /// The right-hand time of a session row: how long it has waited, or how long since it last did something.
 func rowTime(_ session: RemoteSession, now: Double) -> String {
   if session.status == .needsYou { return String(localized: "已等 \(shortAge(now - (session.since ?? session.activity)))") }
@@ -253,6 +277,17 @@ func connectionWords(_ link: LinkState, mac: String, dropped: Bool) -> Connectio
     case .unknown: String(localized: "连不上 \(mac)")
     }
     return ConnectionWords(text: text, tone: .warning)
+  }
+}
+
+/// The link under the Mac's name in 会话 (Figma B1b, B2b): `connectionWords` without the name, which is the line above.
+func connectionState(_ link: LinkState, words: ConnectionWords, dropped: Bool) -> String {
+  switch link {
+  case .open(let url): viaOf(url)
+  case .connecting where !dropped: String(localized: "正在连接")
+  case .offline(.macAsleep): String(localized: "已睡眠或离线")
+  case .offline(.unknown): String(localized: "连不上")
+  default: words.text
   }
 }
 

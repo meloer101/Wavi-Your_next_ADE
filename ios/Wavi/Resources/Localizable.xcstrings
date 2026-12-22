@@ -39,6 +39,22 @@
         }
       }
     },
+    "已睡眠或离线" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asleep or offline"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已睡眠或离线"
+          }
+        }
+      }
+    },
     "%@ 已睡眠或离线" : {
       "localizations" : {
         "en" : {
@@ -1341,6 +1357,38 @@
         }
       }
     },
+    "展开成员" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show members"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开成员"
+          }
+        }
+      }
+    },
+    "收起成员" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide members"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "收起成员"
+          }
+        }
+      }
+    },
     "展开" : {
       "localizations" : {
         "en" : {
@@ -1981,6 +2029,70 @@
         }
       }
     },
+    "不是最新的状态" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "not the latest status"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不是最新的状态"
+          }
+        }
+      }
+    },
+    "1 分钟内的状态" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "status from the last minute"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 分钟内的状态"
+          }
+        }
+      }
+    },
+    "%lld 分钟前的状态" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "status from %lld min ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 分钟前的状态"
+          }
+        }
+      }
+    },
+    "%lld 小时前的状态" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "status from %lld hr ago"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 小时前的状态"
+          }
+        }
+      }
+    },
     "显示的是 %lld 分钟前的状态" : {
       "localizations" : {
         "en" : {
@@ -2405,6 +2517,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取项目"
+          }
+        }
+      }
+    },
+    "正在连接" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecting"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接"
           }
         }
       }
@@ -3741,6 +3869,22 @@
         }
       }
     },
+    "连不上" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Can’t reach it"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连不上"
+          }
+        }
+      }
+    },
     "连不上 %@" : {
       "localizations" : {
         "en" : {
@@ -4993,6 +5137,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他 Mac"
+          }
+        }
+      }
+    },
+    "列表选项" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表选项"
+          }
+        }
+      }
+    },
+    "显示运行内容" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show activity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示运行内容"
           }
         }
       }
