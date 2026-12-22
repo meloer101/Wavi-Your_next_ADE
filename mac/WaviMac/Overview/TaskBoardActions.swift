@@ -212,13 +212,14 @@ extension TaskBoardModel {
     // The model and effort picked (PRD F9 v1.275, v1.371); nil passes none (默认).
     launch.model = options.model
     launch.effort = options.effort
-    let message =
+    let cardMessage =
       switch role {
       case .leader:
         TaskCardText.leaderMessage(seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
       case .worker:
         TaskCardText.workerMessage(seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
       }
+    let message = Dispatch.withFirstMessageHint(cardMessage, agent: agent)
     let typed = !AgentLaunch.promptOnCommandLine(agent)
     if !typed { launch.initialPrompt = message }
     // Claude asks before it reads outside its worktree unless the card's attachment folder is named.

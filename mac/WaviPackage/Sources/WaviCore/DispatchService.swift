@@ -14,8 +14,10 @@ public struct DispatchLaunch: Hashable, Sendable {
   public let env: [String: String]
   /// Put first on PATH inside the login shell's script (the user's rc files would push it back otherwise).
   public let pathPrefix: String
-  /// The one-line system prompt for this launch, for the CLIs that take one; none for a dispatched session.
+  /// The instructions and leader flags for this launch, after the binary; none for a dispatched session.
   public let extraArgs: [String]
+  /// The leader prompt Wavi types once the TUI is up for an agent with no launch channel (PRD F21 v1.380).
+  public let typedLeaderPrompt: String?
 }
 
 public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
@@ -119,16 +121,41 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
       return nil
     }
     guard let session else { return nil }
+    let isLeader = leader && Dispatch.canLead(.agent(agent))
     let prompt =
-      leader && Dispatch.canLead(.agent(agent))
-      ? Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPrompt : Dispatch.systemPrompt
+      isLeader ? Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPromptFor(agent) : Dispatch.systemPrompt
+    // A dispatched child has no launch instructions (its brief carries them). See PRD F21 v1.380.
+    let instructions =
+      child
+      ? InstructionLaunch(channel: .firstMessage)
+      : Dispatch.instructionLaunch(agent, text: prompt, leader: isLeader, waviDir: session.dir)
+    var extraArgs = instructions.args
+    if isLeader && agent == .codex { extraArgs += Dispatch.codexLeaderSandboxArgs(leaderCheck()) }
+    var env = ["WAVI_DIR": session.dir, "WAVI_TOKEN": session.token, "WAVI_BIN": ready.wrapper]
+    env.merge(instructions.env) { _, new in new }
+    write(instructions.files, under: session.dir)
     return DispatchLaunch(
-      env: ["WAVI_DIR": session.dir, "WAVI_TOKEN": session.token, "WAVI_BIN": ready.wrapper],
-      pathPrefix: ready.binDir,
-      extraArgs: child ? [] : Dispatch.systemPromptArgs(agent, text: prompt) ?? [])
+      env: env, pathPrefix: ready.binDir, extraArgs: extraArgs,
+      typedLeaderPrompt: isLeader && Dispatch.instructionChannel(agent) == .firstMessage ? prompt : nil)
   }
 
-  /// A leader session's own launch flags, with or without dispatch; empty for any other launch.
+  /// Writes an agent's instruction files into its own session folder (never the user's config or the worktree).
+  private func write(_ files: [String: String], under dir: String) {
+    for (name, text) in files {
+      let path = dir + "/" + name
+      do {
+        let folder = (path as NSString).deletingLastPathComponent
+        try FileManager.default.createDirectory(
+          atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        try Data(text.utf8).write(to: URL(fileURLWithPath: path), options: .atomic)
+      } catch {
+        FileHandle.standardError.write(Data("[dispatch] could not write \(path): \(error)\n".utf8))
+      }
+    }
+  }
+
+  /// A leader session's own launch flags, with or without dispatch; empty for any other launch. `launch` already
+  /// carries these when dispatch is on; this is for the dispatch-off path and the tests.
   public func leaderArgs(agent: CliAgent, leader: Bool, dispatch: DispatchLaunch?) -> [String] {
     guard leader, Dispatch.canLead(.agent(agent)) else { return [] }
     let args = Dispatch.leaderLaunchArgs(.agent(agent), waviDir: dispatch?.env["WAVI_DIR"])

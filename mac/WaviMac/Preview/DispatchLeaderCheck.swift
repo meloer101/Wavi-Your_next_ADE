@@ -176,9 +176,89 @@
       await gui(chats, guis, hub, status, wavi: wavi, check: check)
       await schedules(hub, status, leader: leader, wavi: wavi, check: check)
       await scheduleFaults(hub, leader: leader, wavi: wavi, check: check)
+      await everyAgentDispatch(store, terminals, hub, leader: leader, wavi: wavi, check: check)
       // 148F–I before the leader closes: 148I's bar is what waits under it.
       shots.figmaParts(hub: hub, heldUnder: leader)
       await closing(store, terminals, guis, hub, status, leader: leader, wavi: wavi, check: check)
+      await everyAgentLeaders(store, terminals, hub, project: project, main: main, check: check)
+    }
+
+    /// PRD F21 v1.380: a `.firstMessage` agent (fake amp) dispatched with `wavi run` gets the hint at the start of the
+    /// brief Wavi types into its TUI.
+    private static func everyAgentDispatch(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, leader: String, wavi: Wavi, check: Check
+    ) async {
+      let ran = await wavi(leader, false, false, ["run", "amp", "Say hello to the hint test.", "--title", "Amp hint"])
+      let pending = hub.confirms.first { $0.parentId == leader }
+      if let pending { hub.decide(parent: leader, go: true) }
+      let childId = pending?.childId ?? ""
+      _ = await wait(seconds: 30) {
+        guard let folder = store.worktree(of: childId)?.path else { return false }
+        return FileManager.default.fileExists(atPath: folder)
+      }
+      let folder = store.worktree(of: childId)?.path ?? ""
+      let messageFile = folder + "/.fake-message"
+      let delivered = await wait(seconds: 60) { FileManager.default.fileExists(atPath: messageFile) }
+      let got = (try? String(contentsOfFile: messageFile, encoding: .utf8)) ?? ""
+      check(
+        "wavi run amp (no launch channel) types the hint line first into its TUI",
+        pending != nil && delivered && got.hasPrefix(Dispatch.firstMessageHint)
+          && got.contains("Say hello to the hint test."),
+        "wavi: \(ran.prefix(160)) pending \(pending?.childId ?? "none") delivered \(delivered) got "
+          + "\(got.prefix(120).debugDescription) folder \(folder)")
+    }
+
+    /// PRD F21 v1.380: a leader of a `.firstMessage` agent (fake amp) gets its leader instructions typed as the first
+    /// message, and a leader of pi launches with `--exclude-tools edit,write` and the appended leader prompt.
+    private static func everyAgentLeaders(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub, project: Project, main: PersistedWorktree,
+      check: Check
+    ) async {
+      func makeLeader(_ agent: CliAgent) -> String? {
+        let request = NewSessionRequest(
+          project: project.id, plan: .current, agent: .agent(agent), ui: .cli, task: nil, leader: true)
+        guard let id = DispatchHub.createLeader(request, store: store) else { return nil }
+        SplitCheck.layout?.setActive(id)
+        return id
+      }
+      func closeLeader(_ id: String) {
+        terminals.close(id)
+        hub.forget([id])
+        DispatchHub.close([id], store: store)
+      }
+      // pi: the leader prompt rides on --append-system-prompt and editing tools are excluded.
+      let argvFile = main.path + "/.fake-argv"
+      try? FileManager.default.removeItem(atPath: argvFile)
+      let piLeader = makeLeader(.pi)
+      let piArgs = await wait(seconds: 20) {
+        let text = (try? String(contentsOfFile: argvFile, encoding: .utf8)) ?? ""
+        return text.contains("--exclude-tools") && text.contains("--append-system-prompt")
+      }
+      let piText = (try? String(contentsOfFile: argvFile, encoding: .utf8)) ?? ""
+      let piPrompt = Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPrompt
+      check(
+        "a pi leader launches with --exclude-tools edit,write and the appended leader prompt",
+        piLeader != nil && piArgs && piText.contains("edit,write") && piText.contains(piPrompt),
+        "leader \(piLeader ?? "none") argv \(piText.prefix(400))")
+      if let piLeader { closeLeader(piLeader) }
+
+      // amp (.firstMessage): the leader instructions are typed into its TUI, never on its command line.
+      let messageFile = main.path + "/.fake-message"
+      try? FileManager.default.removeItem(atPath: argvFile)
+      try? FileManager.default.removeItem(atPath: messageFile)
+      let ampLeader = makeLeader(.amp)
+      let delivered = await wait(seconds: 60) { FileManager.default.fileExists(atPath: messageFile) }
+      let got = (try? String(contentsOfFile: messageFile, encoding: .utf8)) ?? ""
+      let ampArgv = (try? String(contentsOfFile: argvFile, encoding: .utf8)) ?? ""
+      check(
+        "a leader whose agent has no launch channel (amp) receives the leader prompt typed first",
+        ampLeader != nil && delivered && got.contains(Dispatch.leaderPromptInstructionOnly)
+          && !ampArgv.contains("leader session in Wavi")
+          && !Dispatch.leaderPromptInstructionOnly.contains(
+            "your file-editing tools are off"),
+        "leader \(ampLeader ?? "none") delivered \(delivered) got \(got.prefix(160).debugDescription) argv "
+          + "\(ampArgv.prefix(200))")
+      if let ampLeader { closeLeader(ampLeader) }
     }
 
     /// Finished turns read on the user's behalf (status/bridge.ts `finishReported`, PRD F21 回报 · 不打扰人 and v1.198):

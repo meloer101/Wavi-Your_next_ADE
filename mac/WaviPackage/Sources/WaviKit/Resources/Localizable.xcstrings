@@ -3225,17 +3225,6 @@
         }
       }
     },
-    "只有终端里的 Claude Code 和 Codex 能当 leader" : {
-      "comment" : "dispatch: why an agent cannot be the project's leader (new-session panel, PRD F21 v1.198)",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Only Claude Code and Codex in a terminal can be the leader"
-          }
-        }
-      }
-    },
     "合并" : {
       "comment" : "git failure",
       "localizations" : {
@@ -8110,6 +8099,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Someone is typing on the Mac"
+          }
+        }
+      }
+    },
+    "终端不能当 leader" : {
+      "comment" : "dispatch: why a plain terminal cannot be the project's leader (new-session panel, PRD F21 v1.380)",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A plain terminal can't be the leader"
           }
         }
       }
