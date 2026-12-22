@@ -19945,6 +19945,91 @@
           }
         }
       }
+    },
+    "App 图标" : {
+      "comment" : "设置 · 外观 · App 图标 (Figma 171A).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Icon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 图标"
+          }
+        }
+      }
+    },
+    "落日" : {
+      "comment" : "设置 · 外观 · App 图标 (Figma 171A).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunset"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "落日"
+          }
+        }
+      }
+    },
+    "极光" : {
+      "comment" : "设置 · 外观 · App 图标 (Figma 171A).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aurora"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极光"
+          }
+        }
+      }
+    },
+    "晴海" : {
+      "comment" : "设置 · 外观 · App 图标 (Figma 171A).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lagoon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "晴海"
+          }
+        }
+      }
+    },
+    "霓虹" : {
+      "comment" : "设置 · 外观 · App 图标 (Figma 171A).",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "霓虹"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

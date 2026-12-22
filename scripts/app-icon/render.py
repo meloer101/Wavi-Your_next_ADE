@@ -1,13 +1,14 @@
-"""Draws the Wavi app icons: a W-shaped wave between a teal sky and deep water (PRD v1.384).
+"""Draws the Wavi app icons: a W-shaped wave between a sky and deep water, in four colour schemes (PRD v1.386).
 
-  python3 scripts/app-icon/render.py appicon   writes the Mac AppIcon.appiconset and the iPhone icon.png
-  python3 scripts/app-icon/render.py OUT.png   writes one 1024 px PNG
+  python3 scripts/app-icon/render.py appicon          writes every icon the Mac and the iPhone apps carry
+  python3 scripts/app-icon/render.py OUT.png [scheme] writes one 1024 px Mac PNG
 
-The picture is three layers from the top: a teal sky, a band of pale sea mist that is the W, near-black water. On the Mac it lies under one slab of glass seen from above: flat in the middle, a round bevel toward the edge
-that bends the picture inward (a little more for blue than for red), a thin bright lip on the lit (upper-left) edge,
-a cool glow where light leaves the far edge, and a soft drop shadow. The tile follows the macOS template: 824 px
-rounded square, 100 px margin, corner 185. The iPhone icon is the picture alone, cropped to the tile and full bleed:
-iOS adds the mask and the glass.
+The picture is three layers from the top: the sky, a band that is the W, the water. The water's three upward points are
+domes, so it reads as water. On the Mac the picture lies under one slab of glass seen from above: flat in the middle, a
+round bevel toward the edge that bends the picture inward (a little more for blue than for red), a thin bright lip on
+the lit (upper-left) edge, a cool glow where light leaves the far edge, and a soft drop shadow. The tile follows the
+macOS template: 824 px rounded square, 100 px margin, corner 185. The iPhone icon is the picture alone, cropped to the
+tile and full bleed: iOS adds the mask and the glass.
 
 The layers are drawn as SVG and rasterised with rsvg-convert (brew install librsvg); the glass is computed per pixel
 at 2048 px and scaled down for antialiasing. Needs Python 3 with numpy and Pillow.
@@ -31,9 +32,16 @@ K2 = S / 1024                                 # 1024-unit coordinates to render 
 # The W's centre line, 1024 units: x, y and the length of the level handle at each extreme
 W = [(20, 500, 70), (232, 350, 94), (372, 696, 68), (512, 440, 94), (652, 696, 68), (792, 350, 94), (1004, 500, 70)]
 HALF = 54                                     # half the width of the W
-# (offset from the centre line, gradient top, gradient bottom), back to front; SKY lies behind both
-LAYERS = [(-HALF, "#dae3e1", "#d3dddc"), (HALF, "#181b22", "#0e0f12")]
-SKY = ("#537a8f", "#2f5266")
+DOME = 46                                     # half width of the domes at the water's upward points
+# scheme: sky, W and water (gradient top, gradient bottom) and the colour that fringes their edges. The first is the
+# icon the bundles carry; the names are the apps' raw values (AppIconStyle on the Mac, AppIconChoice on the iPhone).
+SCHEMES = {
+    "sunset": (("#ff4f7b", "#ff9a3c"), ("#fff8e6", "#ffdf9e"), ("#5a22a8", "#220c52"), "#ffb36b"),
+    "aurora": (("#3a17b8", "#8a3dff"), ("#8dffd2", "#22cfff"), ("#101a5c", "#060a2b"), "#7de8ff"),
+    "lagoon": (("#27b9ff", "#8ff0ff"), ("#ffffff", "#f1fbff"), ("#1e55ff", "#0a1d9e"), "#5ad8ff"),
+    "neon": (("#ff1f8f", "#b315c9"), ("#fff23d", "#ffa92b"), ("#2b1ee6", "#12086b"), "#ff7ae0"),
+}
+DEFAULT = "sunset"
 BEVEL = 150                                   # glass bevel width (1024 units)
 BEND = 70                                     # refraction strength (1024 units)
 
@@ -59,6 +67,32 @@ def parallel(line, h):
     return moved[keep]
 
 
+def domed(pts, half=DOME, step=0.5):
+    """Turns each upward point of a layer's top edge into a dome of half width `half`, at the same height."""
+    x = np.arange(pts[0, 0], pts[-1, 0], step)
+    f = np.interp(x, pts[:, 0], pts[:, 1])
+    reach = int(40 / step)
+    tips = [i for i in range(2, len(x) - 2)
+            if f[i] < f[i - 2] and f[i] <= f[i + 2] and f[i] == f[max(i - reach, 0):i + reach].min()]
+    tips = [t for k, t in enumerate(tips) if not k or x[t] - x[tips[k - 1]] > 100]
+    out = np.stack([x, f], -1)
+    t = np.linspace(0, 1, 80)[:, None]
+    bezier = lambda p: (1 - t)**3 * p[0] + 3 * (1 - t)**2 * t * p[1] + 3 * (1 - t) * t**2 * p[2] + t**3 * p[3]
+    for i in reversed(tips):
+        apex = out[np.abs(out[:, 0] - x[i]).argmin()].copy()
+        sides = []
+        for sign in (-1, 1):
+            j = np.abs(out[:, 0] - (apex[0] + sign * half)).argmin()
+            tangent = out[j + 6 * sign] - out[j]            # pointing away from the tip
+            tangent /= np.linalg.norm(tangent)
+            start = out[j].copy()
+            sides.append((j, bezier([start, start - tangent * (start[1] - apex[1]) * 0.55,
+                                     apex + (sign * half * 0.62, 0), apex])))
+        (left_at, left), (right_at, right) = sides
+        out = np.concatenate([out[:left_at], left, right[::-1][1:], out[right_at + 1:]])
+    return out
+
+
 def path(pts):
     return "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in pts)
 
@@ -68,18 +102,19 @@ def gradient(name, top, bottom):
             f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient>')
 
 
-def painting_svg(size, view="0 0 1024 1024"):
+def painting_svg(size, scheme, view="0 0 1024 1024"):
+    sky, band, water, fringe = SCHEMES[scheme]
     line = centre_line()
-    defs, body = [gradient("sky", *SKY)], []
-    for i, (h, top, bottom) in enumerate(LAYERS):
-        pts = parallel(line, h)
+    defs, body = [gradient("sky", *sky)], []
+    layers = ((parallel(line, -HALF), band), (domed(parallel(line, HALF)), water))
+    for i, (pts, (top, bottom)) in enumerate(layers):
         edge = path(pts)
         area = f"{edge} L 1004 1104 L 20 1104 Z"
         defs.append(gradient(f"v{i}", top, bottom))
         # the layer in front shades the one behind it
-        body.append(f'<path d="{area}" fill="#000" opacity=".36" transform="translate(0 -10)" filter="url(#sh)"/>')
+        body.append(f'<path d="{area}" fill="#000" opacity=".2" transform="translate(0 -10)" filter="url(#sh)"/>')
         body.append(f'<path d="{area}" fill="url(#v{i})"/>')
-        body.append(f'<path d="{edge}" fill="none" stroke="#3146e6" stroke-width="5" opacity=".55" '
+        body.append(f'<path d="{edge}" fill="none" stroke="{fringe}" stroke-width="5" opacity=".55" '
                     'transform="translate(-3 -4)" filter="url(#fr)"/>')
         body.append(f'<path d="{edge}" fill="none" stroke="#fff" stroke-width="2.6" opacity="{0.55 + 0.1 * i:.2f}"/>')
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}" viewBox="{view}"><defs>{"".join(defs)}'
@@ -108,8 +143,8 @@ def sample(img, sx, sy):
             + (img[y0 + 1, x0] * (1 - fx) + img[y0 + 1, x0 + 1] * fx) * fy)
 
 
-def render():
-    lin = (np.asarray(rasterise(painting_svg(S))).astype(np.float32) / 255) ** 2.2
+def render(scheme):
+    lin = (np.asarray(rasterise(painting_svg(S, scheme))).astype(np.float32) / 255) ** 2.2
     yy, xx = np.mgrid[0:S, 0:S].astype(np.float32) + 0.5
     c, half, rad = S / 2, 412 * K2, 185 * K2
     qx, qy = np.abs(xx - c) - (half - rad), np.abs(yy - c) - (half - rad)
@@ -160,34 +195,48 @@ def render():
     return icon.resize((1024, 1024), Image.LANCZOS)
 
 
-def write_phone_icon():
-    file = os.path.join(ROOT, "ios/Wavi/Assets.xcassets/AppIcon.appiconset/icon.png")
-    rasterise(painting_svg(1024, "100 100 824 824")).save(file)
-    print("wrote", file)
-
-
-def write_appiconset(icon):
-    folder = os.path.join(ROOT, "mac/WaviMac/Assets.xcassets/AppIcon.appiconset")
-    os.makedirs(folder, exist_ok=True)
-    images = []
-    for size in (16, 32, 128, 256, 512):
-        for scale in (1, 2):
-            name = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
-            icon.resize((size * scale, size * scale), Image.LANCZOS).save(os.path.join(folder, name))
-            images.append({"filename": name, "idiom": "mac", "scale": f"{scale}x", "size": f"{size}x{size}"})
-    with open(os.path.join(folder, "Contents.json"), "w") as f:
+def write_set(catalog, folder, files, images):
+    """One asset catalog entry: its PNGs ({name: image}) and its Contents.json."""
+    path = os.path.join(ROOT, catalog, folder)
+    os.makedirs(path, exist_ok=True)
+    for name, image in files.items():
+        image.save(os.path.join(path, name))
+    with open(os.path.join(path, "Contents.json"), "w") as f:
         json.dump({"images": images, "info": {"author": "xcode", "version": 1}}, f, indent=2)
         f.write("\n")
-    print("wrote", folder)
+
+
+def write_icons():
+    mac, phone = "mac/WaviMac/Assets.xcassets", "ios/Wavi/Assets.xcassets"
+    sized = lambda image, px: image.resize((px, px), Image.LANCZOS)
+    for scheme in SCHEMES:
+        name = scheme.capitalize()
+        icon = render(scheme)
+        flat = rasterise(painting_svg(1024, scheme, "100 100 824 824"))
+        # The Dock draws this one while the app runs, and 设置 · 外观 shows it small.
+        write_set(mac, f"AppIcon{name}.imageset", {"icon.png": sized(icon, 512)},
+                  [{"filename": "icon.png", "idiom": "universal"}])
+        write_set(phone, f"AppIconThumb{name}.imageset", {"icon.png": sized(flat, 180)},
+                  [{"filename": "icon.png", "idiom": "universal"}])
+        write_set(phone, "AppIcon.appiconset" if scheme == DEFAULT else f"AppIcon{name}.appiconset", {"icon.png": flat},
+                  [{"filename": "icon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}])
+        if scheme == DEFAULT:
+            files, images = {}, []
+            for size in (16, 32, 128, 256, 512):
+                for scale in (1, 2):
+                    file = f"icon_{size}x{size}{'@2x' if scale == 2 else ''}.png"
+                    files[file] = sized(icon, size * scale)
+                    images.append({"filename": file, "idiom": "mac", "scale": f"{scale}x", "size": f"{size}x{size}"})
+            write_set(mac, "AppIcon.appiconset", files, images)
+        print("wrote", scheme)
 
 
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "appicon"
     if what == "appicon":
-        write_appiconset(render())
-        write_phone_icon()
+        write_icons()
     elif what.endswith(".png"):
-        render().save(what)
+        render(sys.argv[2] if len(sys.argv) > 2 else DEFAULT).save(what)
         print("wrote", what)
     else:
         sys.exit(__doc__)

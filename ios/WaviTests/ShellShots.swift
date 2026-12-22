@@ -309,6 +309,7 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
       UserDefaults.standard.removeObject(forKey: RowActivity.key)
       try await shot(Host { SearchView(query: "auth", board: board, archived: archived) }, style, named: "search-\(name)")
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
+      try await shot(Host { AppIconSettingsView(choice: .constant(.sunset)) }, style, named: "settings-app-icon-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
       try await shot(Host { AutomationSettingsView(fixture: automationSwitches, watching: 2) }, style, named: "settings-automation-\(name)")
       try await shot(Host { IssueRulesView(fixture: issueRules, projects: issueProjects) }, style, named: "settings-issue-rules-\(name)")

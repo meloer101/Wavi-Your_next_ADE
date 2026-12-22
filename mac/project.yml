@@ -16,7 +16,7 @@ settings:
     SWIFT_VERSION: "6.0"
     MARKETING_VERSION: "0.1.0"
     # Raise it when the app icon changes: the Dock caches icons by bundle id and build number.
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     # The compiler lists the code's localizable strings, so Xcode keeps the String Catalogs in step with the code.
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -147,7 +147,7 @@ targets:
         # The EdDSA public key `generate_keys` prints (CONTRIBUTING.md, 原生版发版). Empty until the author makes the
         # key: mac/release.sh refuses to package a release without it.
         WAVI_SPARKLE_PUBLIC_KEY: ""
-        # The app icon (a W-shaped wave under liquid glass, PRD v1.383): Assets.xcassets/AppIcon.appiconset, written by
+        # The app icon (a W-shaped wave under liquid glass, PRD v1.386): Assets.xcassets/AppIcon.appiconset, written by
         # scripts/app-icon/render.py appicon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Embed WaviDaemon signs the daemon, and codesign inside the user-script sandbox fails ("internal error in Code

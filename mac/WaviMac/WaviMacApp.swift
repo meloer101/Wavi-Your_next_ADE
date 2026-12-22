@@ -113,6 +113,7 @@ struct WaviMacApp: App {
     overlays.keyWindow = { [weak windows] in windows?.keyWindow }
     _overlays = State(initialValue: overlays)
     NSApplication.shared.appearance = AppTheme.atLaunch(override: launch.appearance)
+    AppIconStyle.stored().apply()
     NotificationClicks.install(overlays)
     Task.detached(priority: .background) { PastedImages.sweep() }
     // For as long as the app runs, not the main window: ⌘W closes the window (the Dock or a notification opens it
