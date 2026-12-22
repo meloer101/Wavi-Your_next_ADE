@@ -1,10 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// The hover, press and disabled states of every button the system does not draw (Figma 161C): hovering lays a glass
-/// pane behind the label (a faint fill, a hairline edge and a contact shadow), pressing deepens it and shrinks the
-/// button to 96 %, a disabled one is dimmed. The pane can reach past the label (`bleed`, `minSide`) without moving
-/// the layout, so a 16-point icon still gets a pane you can see.
+/// The hover, press and disabled states of every button the system does not draw (Figma 161C, without its edge and
+/// shadow): hovering lays a faint fill behind the label, pressing deepens it and shrinks the button to 96 %, a disabled
+/// one is dimmed. The pane can reach past the label (`bleed`, `minSide`) without moving the layout, so a 16-point icon
+/// still gets a pane you can see.
 ///
 /// The pane is for controls you operate (toolbars, the sidebar, pickers, chips, icon buttons). What sits in what you
 /// read, a transcript's step and tool lines or a text link, is `stateQuiet`: no pane, its text one step stronger under
@@ -30,12 +30,9 @@ struct StateButtonStyle: ButtonStyle {
     StateButton(configuration: configuration, style: self)
   }
 
-  static let fill = NSColor.dynamic(light: .black.withAlphaComponent(0.03), dark: .white.withAlphaComponent(0.07))
+  static let fill = NSColor.dynamic(light: .black.withAlphaComponent(0.05), dark: .white.withAlphaComponent(0.07))
   static let pressedFill = NSColor.dynamic(
     light: .black.withAlphaComponent(0.11), dark: .white.withAlphaComponent(0.14))
-  static let edge = NSColor.dynamic(light: .black.withAlphaComponent(0.1), dark: .white.withAlphaComponent(0.14))
-  static let pressedEdge = NSColor.dynamic(
-    light: .black.withAlphaComponent(0.08), dark: .white.withAlphaComponent(0.12))
   /// `-WaviHoverAll YES` (Debug builds only): every button drawn hovered, so one snapshot shows where each pane
   /// reaches.
   #if DEBUG
@@ -43,7 +40,6 @@ struct StateButtonStyle: ButtonStyle {
   #else
     static let hoverAll = false
   #endif
-  static let shadow = NSColor.dynamic(light: .black.withAlphaComponent(0.08), dark: .black.withAlphaComponent(0.3))
 }
 
 extension StateButtonStyle {
@@ -134,24 +130,14 @@ private struct StateButton: View {
   }
 }
 
-/// The glass pane of a hovered or pressed control (161C), for a row that tracks its own hover rather than being one
-/// button (a GitHub board row, a terminal tab).
+/// The fill of a hovered or pressed control, for a row that tracks its own hover rather than being one button (a
+/// GitHub board row, a terminal tab).
 struct StatePane: View {
   var shape: StateButtonStyle.Shape = .capsule
   var pressed = false
 
   var body: some View {
     let fill = Color(nsColor: pressed ? StateButtonStyle.pressedFill : StateButtonStyle.fill)
-    let edge = Color(nsColor: pressed ? StateButtonStyle.pressedEdge : StateButtonStyle.edge)
-    Group {
-      switch shape {
-      case .capsule:
-        Capsule().fill(fill).overlay(Capsule().strokeBorder(edge, lineWidth: 0.5))
-      case .rounded(let radius):
-        let rect = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        rect.fill(fill).overlay(rect.strokeBorder(edge, lineWidth: 0.5))
-      }
-    }
-    .shadow(color: pressed ? .clear : Color(nsColor: StateButtonStyle.shadow), radius: 1.5, y: 1)
+    StateButtonStyle.HitShape(shape: shape).fill(fill)
   }
 }
