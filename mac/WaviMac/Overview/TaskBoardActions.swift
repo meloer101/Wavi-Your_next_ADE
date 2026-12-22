@@ -153,7 +153,7 @@ extension TaskBoardModel {
   /// The CLIs that can lead a card here: every installed CLI agent (its prompt goes on the command line or is typed
   /// into its TUI once it is up).
   static func leaders(_ agents: AgentAvailability) -> [CliAgent] {
-    agents.listed.filter { Dispatch.canLeadCard(.agent($0)) }
+    agents.listed.filter { Dispatch.canLead(.agent($0)) }
   }
 
   /// Who a card's session is: its leader splits and dispatches it (the `[Wavi task board]` message), its worker does
@@ -181,19 +181,22 @@ extension TaskBoardModel {
     else { return }
     let lang: Lang = AppLang.lang
     if let reason = await startLeader(card, agent: agent, options: options, role: role, store: store) {
-      noteEvents([TaskActivity.Event(at: now(), kind: .notDispatched, seq: card.seq, title: card.title, reason: reason)]
-      )
-      await update(card.id, TaskPatch(note: .set(reason.note(lang))))
+      await noteNotDispatched(card, reason, lang: lang)
     } else if LeaderFailure.isNote(tasks.first(where: { $0.id == card.id })?.note) {
       await update(card.id, TaskPatch(note: .clear))
     }
   }
 
-  /// nil when the leader started.
+  private func noteNotDispatched(_ card: TaskCard, _ reason: LeaderFailure, lang: Lang) async {
+    noteEvents([TaskActivity.Event(at: now(), kind: .notDispatched, seq: card.seq, title: card.title, reason: reason)])
+    await update(card.id, TaskPatch(note: .set(reason.note(lang))))
+  }
+
+  /// nil when the leader started; a message still to be typed into it says later whether it went in.
   private func startLeader(
     _ card: TaskCard, agent: CliAgent, options: LeaderOptions, role: CardRole, store: WorkspaceStore
   ) async -> LeaderFailure? {
-    guard Dispatch.canLeadCard(.agent(agent)) else { return .failed }
+    guard Dispatch.canLead(.agent(agent)) else { return .failed }
     if isPreview {
       // The preview binds the first drawn session instead of starting one.
       await update(card.id, TaskPatch(sessionId: .set("cookie")))
@@ -212,13 +215,14 @@ extension TaskBoardModel {
     // The model and effort picked (PRD F9 v1.275, v1.371); nil passes none (默认).
     launch.model = options.model
     launch.effort = options.effort
-    let message =
+    let cardMessage =
       switch role {
       case .leader:
         TaskCardText.leaderMessage(seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
       case .worker:
         TaskCardText.workerMessage(seq: card.seq, title: card.title, body: card.body, attachments: card.attachments)
       }
+    let message = Dispatch.withFirstMessageHint(cardMessage, agent: agent)
     let typed = !AgentLaunch.promptOnCommandLine(agent)
     if !typed { launch.initialPrompt = message }
     // Claude asks before it reads outside its worktree unless the card's attachment folder is named.
@@ -252,7 +256,13 @@ extension TaskBoardModel {
       let driver = SessionDriver(store: store, terminals: terminals, guis: guis)
       let input = SessionInput(store: store, terminals: terminals, guis: guis)
       Task { await driver.startEagerly(id, gui: false) }
-      input.deliver(message, to: id, status: terminals.hooks.status)
+      let sent = input.deliver(message, to: id, status: terminals.hooks.status)
+      Task {
+        guard await !sent.value else { return }
+        // Not for a session that was closed, or a card that has gone to another since.
+        guard store.session(id) != nil, await list().first(where: { $0.id == card.id })?.sessionId == id else { return }
+        await noteNotDispatched(card, .notDelivered, lang: AppLang.lang)
+      }
     }
     return nil
   }

@@ -292,10 +292,13 @@ final class Terminals {
 
   /// Starts a session no pane shows yet (a dispatched child, creation.ts `startEagerly`): it streams with its output
   /// acknowledged unread, so its hooks reach the status and its process is never paused, until a pane takes it.
-  func startHeadless(_ id: String, _ request: HostSpawnRequest) {
-    guard case .ready(let daemon) = phase else { return }
+  /// False while the daemon is not ready to start anything.
+  @discardableResult
+  func startHeadless(_ id: String, _ request: HostSpawnRequest) -> Bool {
+    guard case .ready(let daemon) = phase else { return false }
     let terminal = daemon.terminal(id)
-    guard terminal.state == .idle else { return }
+    // Not idle: it has its process already.
+    guard terminal.state == .idle else { return true }
     let mirror = HeadlessScreen(cols: request.cols, rows: request.rows)
     mirrors[id] = mirror
     terminal.onOutput = { [weak terminal] text in
@@ -304,6 +307,7 @@ final class Terminals {
     }
     terminal.start(request, held: false)
     headless.insert(id)
+    return true
   }
 
   /// The CLI agents the daemon kept running through the relaunch attach now with no pane, so each one's saved status

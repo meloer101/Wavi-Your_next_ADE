@@ -121,7 +121,9 @@ final class DispatchHub {
     self.service = service
     // Every agent launch from now on gets `wavi` (its session's folder, the wrapper on PATH, the system prompt; a
     // leader's flags), and the relay's dispatch events are answered here.
-    terminals.hooks.dispatch = { [weak self] id, agent, gui in self?.launchExtra(id, agent: agent, gui: gui) }
+    terminals.hooks.dispatch = { [weak self] id, agent, gui, continues in
+      self?.launchExtra(id, agent: agent, gui: gui, continues: continues)
+    }
     terminals.hooks.onDispatch = { hook, reply in
       let payload = OrderedJSON(hook.payload)
       reply(200, service.hookEvent(hook.event, agent: hook.agent, sessionId: hook.sessionId, payload: payload))
@@ -182,17 +184,31 @@ final class DispatchHub {
     }
   }
 
-  /// pty/index.ts `dispatchLaunchFor` + `leaderArgsFor`: a dispatched child gets no system prompt (its brief says
-  /// it); a task card's leader gets its own flags; nil when neither adds anything.
-  private func launchExtra(_ id: String, agent: CliAgent, gui: Bool) -> DispatchExtra? {
+  /// pty/index.ts `dispatchLaunchFor` + `leaderArgsFor`: a dispatched child gets no launch instructions (its brief
+  /// says it); a leader gets its own flags and instructions (PRD F21 v1.380); nil when neither adds anything.
+  private func launchExtra(_ id: String, agent: CliAgent, gui: Bool, continues: Bool) -> DispatchExtra? {
     guard let service else { return nil }
     let child = store.session(id)?.dispatchedBy != nil
     let leader = !gui && engine.isLeader(id)
-    let launch = service.launch(sessionId: id, agent: agent, child: child, leader: leader)
-    let leaderArgs = gui ? [] : service.leaderArgs(agent: agent, leader: leader, dispatch: launch)
-    guard launch != nil || !leaderArgs.isEmpty else { return nil }
-    return DispatchExtra(
-      env: launch?.env ?? [:], pathPrefix: launch?.pathPrefix, extraArgs: leaderArgs + (launch?.extraArgs ?? []))
+    if let launch = service.launch(
+      sessionId: id, agent: agent, child: child, leader: leader, continues: continues)
+    {
+      typeLeaderPrompt(launch.typedLeaderPrompt, to: id, continues: continues)
+      return DispatchExtra(env: launch.env, pathPrefix: launch.pathPrefix, extraArgs: launch.extraArgs)
+    }
+    // Dispatch off: a leader keeps its limits.
+    guard !gui, leader else { return nil }
+    let off = service.leaderWithoutDispatch(agent: agent)
+    typeLeaderPrompt(off.typedPrompt, to: id, continues: continues)
+    guard !off.args.isEmpty else { return nil }
+    return DispatchExtra(env: [:], pathPrefix: nil, extraArgs: off.args)
+  }
+
+  /// A leader whose agent takes its instructions by no launch flag gets them typed once the TUI is up; a continued
+  /// conversation already has them.
+  private func typeLeaderPrompt(_ prompt: String?, to id: String, continues: Bool) {
+    guard let prompt, !continues else { return }
+    SessionInput(store: store, terminals: terminals, guis: guis).deliver(prompt, to: id, status: terminals.hooks.status)
   }
 
   /// `wavi`: WaviCli, shipped next to the app's own executable (Embed WaviCli in mac/project.yml), so dispatch works

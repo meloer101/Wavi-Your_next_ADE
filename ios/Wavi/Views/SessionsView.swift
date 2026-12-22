@@ -1,7 +1,7 @@
-// 会话列表 (PRD F22 v1.380, Figma B′ `2765:3382`: B1b, B2b; the long press is B3 `2638:396`): no title (the tab bar names
+// 会话列表 (PRD F22 v1.381, Figma B′ `2765:3382`: B1b, B2b; the long press is B3 `2638:396`): no title (the tab bar names
 // it, v1.373); the Mac and the link on the list's first line, then a plain list with no cards and no lines — 等你处理 first,
 // then by project (or by status, from the top-left menu); each section folds. A row has its status (shape), how long
-// it has waited, its activity (the menu can hide that line, v1.381), the branch and the agent's mark (no model name, PRD
+// it has waited, its activity (the menu can hide that line, v1.382), the branch and the agent's mark (no model name, PRD
 // v1.116). Long press and swipe act on the session. Without a link the last list stays, quieter, and the first line says how old it is.
 import SwiftUI
 

@@ -597,8 +597,8 @@ public struct WorkspaceFile: Hashable, Sendable {
     return out
   }
 
-  /// A leader whose session is gone, is in another project's worktree, cannot lead (only Claude Code and Codex in a
-  /// terminal can, dispatch.ts `canLead`) or reports to a dispatcher is dropped (PRD F21 v1.198 · 存盘).
+  /// A leader whose session is gone, is in another project's worktree, cannot lead (GUI sessions and plain terminals
+  /// cannot; every terminal agent can, PRD F21 v1.380) or reports to a dispatcher is dropped.
   public static func sanitizeLeaders(
     _ raw: OrderedJSON?, sessions: [PersistedSession], worktrees: [PersistedWorktree]
   ) -> JSRecord<String> {
@@ -606,7 +606,7 @@ public struct WorkspaceFile: Hashable, Sendable {
     for (projectId, sessionId) in raw?.object?.entries ?? [] {
       guard let sessionId = JSCheck.text(sessionId), let session = sessions.first(where: { $0.id == sessionId })
       else { continue }
-      let canLead = (session.kind == .agent(.claude) || session.kind == .agent(.codex)) && !session.gui
+      let canLead = Dispatch.canLead(session.kind, ui: session.gui ? .gui : .cli)
       guard canLead, session.dispatchedBy == nil,
         worktrees.first(where: { $0.id == session.worktreeId })?.projectId == projectId
       else { continue }

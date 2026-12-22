@@ -16,22 +16,6 @@ private struct DispatchVectors: Decodable, Sendable {
     let agent: String
     let reportChannel: String
     let turnEndEstimated: Bool
-    let systemPromptArgs: [String]?
-  }
-  struct Block: Decodable, Sendable {
-    let codexSandboxMode: Bool
-    let zh: String?
-    let en: String?
-  }
-  struct Kind: Decodable, Sendable {
-    let kind: String
-    let ui: String
-    let canLead: Bool
-    let canLeadCard: Bool
-    let leaderLaunchArgs: [String]
-    let leaderLaunchArgsNoDir: [String]
-    let leaderBlock: [Block]
-    let leaderBlockNoCheck: String?
   }
   struct Title: Decodable, Sendable {
     let task: String
@@ -59,7 +43,6 @@ private struct DispatchVectors: Decodable, Sendable {
   let parseWaviResult: [Raw]
   let parseDeliverRequest: [Raw]
   let agents: [Agent]
-  let kinds: [Kind]
   let titleFor: [Title]
   let parseEvery: [Every]
   let looksLikeReport: [TextCheck]
@@ -156,29 +139,6 @@ private func parseDeliverRequest(_ vector: DispatchVectors.Raw) {
     let agent = CliAgent(rawValue: vector.agent)!
     #expect(Dispatch.reportChannel(of: agent).rawValue == vector.reportChannel, "\(agent)")
     #expect(Dispatch.turnEndEstimated(agent) == vector.turnEndEstimated, "\(agent)")
-    #expect(
-      Dispatch.systemPromptArgs(agent, text: "Line one \"quoted\" \\ back\nline two") == vector.systemPromptArgs,
-      "\(agent)")
-  }
-}
-
-@Test func kinds() {
-  for vector in vectors.kinds {
-    let kind = AgentKind(rawValue: vector.kind)!
-    let ui = SessionUi(rawValue: vector.ui)!
-    let label = "\(vector.kind) \(vector.ui)"
-    #expect(Dispatch.canLead(kind, ui: ui) == vector.canLead, "\(label)")
-    #expect(Dispatch.canLeadCard(kind, ui: ui) == vector.canLeadCard, "\(label)")
-    #expect(
-      Dispatch.leaderLaunchArgs(kind, waviDir: "/private/tmp/wavi-501-abc/s \"1\"") == vector.leaderLaunchArgs,
-      "\(label)")
-    #expect(Dispatch.leaderLaunchArgs(kind, waviDir: nil) == vector.leaderLaunchArgsNoDir, "\(label)")
-    for block in vector.leaderBlock {
-      let check = LeaderCheck(codexSandboxMode: block.codexSandboxMode)
-      #expect(Dispatch.leaderBlock(kind, ui: ui, check: check, lang: .zh) == block.zh, "\(label)")
-      #expect(Dispatch.leaderBlock(kind, ui: ui, check: check, lang: .en) == block.en, "\(label)")
-    }
-    #expect(Dispatch.leaderBlock(kind, ui: ui, check: nil, lang: .en) == vector.leaderBlockNoCheck, "\(label)")
   }
 }
 

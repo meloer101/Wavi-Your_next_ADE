@@ -14,7 +14,8 @@
 // leader message on its command line, and Esc closes it; a card in a folder that is not a git repository is not
 // dispatched and says why on the card and in 动态; a drag's place is saved; zoom and ! (fit); the filter; ⌘A, ⌫ and ⌘Z;
 // 交给 agent… offers a CLI whose prompt is typed (Amp) and handing a card to it starts a session bound to the card
-// whose terminal receives the card's worker message.
+// whose terminal receives the card's worker message; with `$HOME/.fake-amp-dead` present the fake `amp` exits at once,
+// and the card handed to it says it did not get it.
 #if DEBUG
   import AppKit
   import WaviCore
@@ -363,7 +364,9 @@
       let typedWorktree = typedSessionId.flatMap(store.worktree(of:))
       let typedMessage =
         typedCard.map {
-          TaskCardText.workerMessage(seq: $0.seq, title: $0.title, body: $0.body, attachments: $0.attachments)
+          Dispatch.withFirstMessageHint(
+            TaskCardText.workerMessage(seq: $0.seq, title: $0.title, body: $0.body, attachments: $0.attachments),
+            agent: .amp)
         } ?? ""
       let typedArgvFile = "\(typedWorktree?.path ?? "/nonexistent")/.fake-argv"
       _ = await wait(seconds: 20) { FileManager.default.fileExists(atPath: typedArgvFile) }
@@ -384,6 +387,17 @@
           + "\(typedWorktree?.path ?? "none"), sessions \(typedSessionsBefore) → \(store.file.sessions.count), "
           + "delivered \(delivered), got \(received.prefix(80).debugDescription), want "
           + "\(typedMessage.prefix(80).debugDescription), argv \(typedArgv)")
+      // (14) The same hand-off to an agent that quits before its TUI is up: the card says it never got it.
+      let dead = (AppEnvironment.current()["HOME"] ?? "/nonexistent") + "/.fake-amp-dead"
+      FileManager.default.createFile(atPath: dead, contents: Data())
+      let lostCard = await tasks.create(TaskDraft(projectId: "p1", title: "收不到的卡", body: ""))
+      if let lostCard { await tasks.handOff(lostCard, agent: .amp, store: store) }
+      let noted = await wait(seconds: 90) { card(lostCard?.id)?.note == LeaderFailure.notDelivered.note(AppLang.lang) }
+      try? FileManager.default.removeItem(atPath: dead)
+      check(
+        "a card whose typed message never goes in says so on the card and in 动态",
+        noted && tasks.events.contains { $0.reason == .notDelivered && $0.seq == lostCard?.seq },
+        "note \(card(lostCard?.id)?.note ?? "none"), bound \(card(lostCard?.id)?.sessionId ?? "none")")
       return results
     }
 

@@ -1,7 +1,7 @@
 // Collaboration groups on the phone (PRD v1.243, Figma 111′A–D): the sessions a main conversation dispatched, its
 // subagents, teammates and workflow runs fold into one row under it — a chevron, `N 个成员` and a glyph with a count per
 // status, all counted on the Mac — and one tap opens the members one level. Shared by 会话 (tight under its session, no
-// lines, PRD v1.380, Figma B′ `2765:3382`) and 看板 · 进度; which folds are open is kept on this phone (FoldOpen).
+// lines, PRD v1.381, Figma B′ `2765:3382`) and 看板 · 进度; which folds are open is kept on this phone (FoldOpen).
 import SwiftUI
 
 /// A board card's fold row (44 pt): chevron · `N 个成员` · the status counts.

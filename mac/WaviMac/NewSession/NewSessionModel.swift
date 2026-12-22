@@ -400,7 +400,7 @@ final class NewSessionForm {
 
   var agent: AgentKind {
     let chosen = agentChoice ?? projectID.flatMap { NewSessionMemory.agent[$0] } ?? .agent(.claude)
-    // A leader is a terminal Claude Code or Codex: any other remembered agent gives way to Claude Code.
+    // A leader is a terminal agent: a plain terminal gives way to Claude Code.
     return leader && !Dispatch.canLead(chosen) ? .agent(.claude) : chosen
   }
 

@@ -307,10 +307,12 @@ extension DispatchEngine {
       guiPlan: caller.session.guiPlan, reported: nil, leaderLevel: isLeader(caller.session.id) ? .auto : nil)
     let permission = AgentLaunch.childPermission(level, agent: plan.item.agent, ui: ui)
     let parentAgent = caller.session.kind.agent ?? .claude
-    let brief = Dispatch.childBrief(
-      task: plan.item.task, parentTitle: caller.session.title, parentAgent: parentAgent, depth: depth,
-      branch: plan.branch, base: base, snapshot: snapshot, leader: isLeader(caller.session.id),
-      card: card.map { (seq: Int($0.seq), title: $0.title) }, lang: lang())
+    let brief = Dispatch.withFirstMessageHint(
+      Dispatch.childBrief(
+        task: plan.item.task, parentTitle: caller.session.title, parentAgent: parentAgent, depth: depth,
+        branch: plan.branch, base: base, snapshot: snapshot, leader: isLeader(caller.session.id),
+        card: card.map { (seq: Int($0.seq), title: $0.title) }, lang: lang()),
+      agent: plan.item.agent, ui: ui)
     var fields: [(String, OrderedJSON)] = [
       ("kind", .string(plan.item.agent.rawValue)), ("title", .string(plan.item.title)),
       ("titleSource", .string(TitleSource.prompt.rawValue)), ("dispatchedBy", .string(caller.session.id)),
@@ -405,9 +407,11 @@ extension DispatchEngine {
       return missed("That is a plain terminal, not an agent session; it cannot take a task.")
     }
     directory.adoptSession(childId, under: leader.session.id, task: task)
-    let brief = Dispatch.adoptBrief(
-      task: task, leaderTitle: leader.session.title, leaderAgent: leader.session.kind.agent ?? .claude,
-      depth: depth(of: leader.session.id) + 1, lang: lang())
+    let brief = Dispatch.withFirstMessageHint(
+      Dispatch.adoptBrief(
+        task: task, leaderTitle: leader.session.title, leaderAgent: leader.session.kind.agent ?? .claude,
+        depth: depth(of: leader.session.id) + 1, lang: lang()),
+      agent: agent)
     Task { [weak self] in
       guard let self else { return }
       await self.deliverMessage(
