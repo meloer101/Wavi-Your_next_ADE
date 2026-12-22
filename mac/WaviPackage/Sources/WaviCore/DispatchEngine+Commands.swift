@@ -312,7 +312,7 @@ extension DispatchEngine {
         task: plan.item.task, parentTitle: caller.session.title, parentAgent: parentAgent, depth: depth,
         branch: plan.branch, base: base, snapshot: snapshot, leader: isLeader(caller.session.id),
         card: card.map { (seq: Int($0.seq), title: $0.title) }, lang: lang()),
-      agent: plan.item.agent)
+      agent: plan.item.agent, ui: ui)
     var fields: [(String, OrderedJSON)] = [
       ("kind", .string(plan.item.agent.rawValue)), ("title", .string(plan.item.title)),
       ("titleSource", .string(TitleSource.prompt.rawValue)), ("dispatchedBy", .string(caller.session.id)),

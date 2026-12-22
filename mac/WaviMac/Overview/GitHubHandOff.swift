@@ -52,7 +52,8 @@ enum HandOff {
   ) -> String? {
     let trimmed = request.task?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
     let text = trimmed.map { value in
-      request.agent.agent.map { Dispatch.withFirstMessageHint(value, agent: $0) } ?? value
+      request.agent.agent.map { Dispatch.withFirstMessageHint(value, agent: $0, ui: request.ui == .gui ? .gui : .cli) }
+        ?? value
     }
     var id: String?
     var typeIn = false

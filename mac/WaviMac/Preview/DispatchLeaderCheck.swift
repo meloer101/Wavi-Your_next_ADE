@@ -49,14 +49,14 @@
           && form.agent == .agent(.claude),
         "offered \(form.leaderOffered) leader \(form.leader) workdir \(form.workdir) ui \(String(describing: form.ui?.value)) "
           + "advanced \(form.showsAdvanced) task \(form.showsTask) create \(form.canCreate)")
-      form.agentChoice = .agent(.gemini)
+      form.agentChoice = .shell
       let refusedAgent = form.agent
       form.agentChoice = .agent(.claude)
       guard let request = form.create(), request.leader,
         let leader = DispatchHub.createLeader(request, store: store)
       else { return check("创建 leader makes the project's leader", false, "no request or session") }
       check(
-        "创建 leader makes the project's leader; an agent that cannot lead gives way to Claude Code",
+        "创建 leader makes the project's leader; a plain terminal gives way to Claude Code",
         store.leader(of: project.id) == leader && hub.isLeader(leader) && refusedAgent == .agent(.claude)
           && store.worktree(of: leader)?.isMain == true,
         "leader \(store.leader(of: project.id) ?? "none") new \(leader) agent \(refusedAgent)")

@@ -75,7 +75,7 @@ struct SessionDriver {
       "root": .string(launch.root), "branch": .string(launch.branch), "base": .string(launch.base),
       "folder": .string(launch.folder), "prepare": .bool(launch.prepare),
     ])
-    let prompt = Dispatch.withFirstMessageHint(launch.prompt, agent: launch.agent)
+    let prompt = Dispatch.withFirstMessageHint(launch.prompt, agent: launch.agent, ui: launch.ui)
     guard
       store.addChild(
         id: id, project: launch.projectId, path: launch.path, branch: launch.branch, base: launch.base, make: make,

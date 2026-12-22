@@ -85,7 +85,7 @@ final class GuiSessions {
     created.insert(id)
     if let task = request.task, !task.isEmpty {
       let agent = request.agent.agent
-      firstMessages[id] = agent.map { Dispatch.withFirstMessageHint(task, agent: $0) } ?? task
+      firstMessages[id] = agent.map { Dispatch.withFirstMessageHint(task, agent: $0, ui: .gui) } ?? task
     }
     return id
   }

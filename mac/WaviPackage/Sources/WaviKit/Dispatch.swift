@@ -268,26 +268,9 @@ public enum InstructionChannel: String, Hashable, Sendable {
 
 /// What one launch adds to hand an agent Wavi's instructions (PRD F21 v1.380).
 public struct InstructionLaunch: Hashable, Sendable {
-  public let channel: InstructionChannel
   public let args: [String]
   public let env: [String: String]
   /// Files Wavi writes under the session's WAVI_DIR, relative path to contents.
-  public let files: [String: String]
-
-  public init(
-    channel: InstructionChannel, args: [String] = [], env: [String: String] = [:], files: [String: String] = [:]
-  ) {
-    self.channel = channel
-    self.args = args
-    self.env = env
-    self.files = files
-  }
-}
-
-/// What a leader's launch adds to turn file-editing tools off (PRD F21 v1.380).
-public struct LeaderLaunch: Hashable, Sendable {
-  public let args: [String]
-  public let env: [String: String]
   public let files: [String: String]
 
   public init(args: [String] = [], env: [String: String] = [:], files: [String: String] = [:]) {
@@ -360,13 +343,9 @@ public enum Dispatch {
   /// Whether a turn's end is only guessed from the terminal title.
   public static func turnEndEstimated(_ agent: CliAgent) -> Bool { agent.spec.status == .title }
 
-  /// Whether a session of this kind and 界面 can be its project's leader: every terminal agent (PRD F21 v1.380).
+  /// Whether a session of this kind and 界面 can be its project's leader, or lead one card of the task board: every
+  /// terminal agent (PRD F21 v1.380).
   public static func canLead(_ kind: AgentKind, ui: SessionUi = .cli) -> Bool {
-    kind.agent != nil && ui != .gui
-  }
-
-  /// Who can lead one card of the task board: any terminal agent.
-  public static func canLeadCard(_ kind: AgentKind, ui: SessionUi = .cli) -> Bool {
     kind.agent != nil && ui != .gui
   }
 
@@ -386,8 +365,8 @@ public enum Dispatch {
   /// told not to change files (PRD F21 v1.380).
   public static func leaderHardLimited(_ agent: CliAgent) -> Bool {
     switch agent {
-    case .claude, .codex, .pi, .grok, .qwen, .codebuddy, .kimi, .copilot, .auggie, .opencode, .kiro: true
-    case .gemini, .amp, .cline, .goose, .crush, .cursor, .antigravity, .dsh, .droid: false
+    case .claude, .codex, .pi, .grok, .qwen, .codebuddy, .kimi, .copilot, .auggie: true
+    case .opencode, .gemini, .amp, .kiro, .cline, .goose, .crush, .cursor, .antigravity, .dsh, .droid: false
     }
   }
 
@@ -405,26 +384,28 @@ public enum Dispatch {
     // auggie docs.augmentcode.com/cli/reference (--rule <path>).
     case .claude, .codex, .pi, .grok, .qwen, .codebuddy, .auggie: .args
     // Environment variables naming a file or folder Wavi writes under WAVI_DIR.
-    // copilot docs.github.com/en/copilot/how-tos/copilot-cli/add-custom-instructions
-    // (COPILOT_CUSTOM_INSTRUCTIONS_DIRS); opencode opencode.ai/docs/config and
-    // github.com/anomalyco/opencode packages/core/src/config.ts + packages/cli/src/server-process.ts
-    // (OPENCODE_CONFIG_CONTENT); goose goose-docs.ai/docs/guides/context-engineering/using-persistent-instructions
-    // (GOOSE_MOIM_MESSAGE_FILE).
-    case .copilot, .opencode, .goose: .env
+    // copilot docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions
+    // (COPILOT_CUSTOM_INSTRUCTIONS_DIRS); goose
+    // goose-docs.ai/docs/guides/context-engineering/using-persistent-instructions (GOOSE_MOIM_MESSAGE_FILE).
+    case .copilot, .goose: .env
     // A launch flag naming a file Wavi writes.
     // kimi kimi.com/code/docs/en/kimi-code-cli/customization/agents (--agent-file).
     case .kimi: .file
     // No clean channel: the hint starts the first message Wavi sends the session.
-    case .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid: .firstMessage
+    // opencode's OPENCODE_CONFIG_CONTENT is read by its server process, which its TUI shares between launches unless
+    // started with --standalone (V2 only; V1 refuses the flag): github.com/anomalyco/opencode
+    // packages/cli/src/server-process.ts. kiro's only per-launch way in, KIRO_AGENT_CONFIG_DIR, hides the user's own
+    // agents and is not documented for --agent (kiro.dev/docs/cli/v3/upgrade-agent).
+    case .opencode, .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid: .firstMessage
     }
   }
 
   /// What one launch adds to hand this agent Wavi's instructions, and (for a leader) turn its file-editing tools off.
   /// `waviDir` is the session's own folder outside the worktree; nothing is written to the user's config or the tree.
+  /// `continues`: the launch goes on with an earlier conversation.
   public static func instructionLaunch(
-    _ agent: CliAgent, text: String, leader: Bool = false, waviDir: String?
+    _ agent: CliAgent, text: String, leader: Bool = false, waviDir: String?, continues: Bool = false
   ) -> InstructionLaunch {
-    let channel = instructionChannel(agent)
     var args: [String] = []
     var env: [String: String] = [:]
     var files: [String: String] = [:]
@@ -444,130 +425,72 @@ public enum Dispatch {
       let folder = "copilot-instructions"
       files["\(folder)/AGENTS.md"] = text
       env["COPILOT_CUSTOM_INSTRUCTIONS_DIRS"] = under(folder)
-    case .opencode:
-      let name = "opencode-instructions.md"
-      files[name] = text
-      var fields: [(String, OrderedJSON?)] = [("instructions", .strings([under(name)]))]
-      if leader {
-        // V2 permissions: the edit action covers edit, write and patch (opencode.ai/docs/tools, config schema).
-        fields.append(
-          (
-            "permissions",
-            .array([
-              .fields([
-                ("action", .string("edit")), ("resource", .string("*")), ("effect", .string("deny")),
-              ])
-            ])
-          ))
-      }
-      env["OPENCODE_CONFIG_CONTENT"] = OrderedJSON.fields(fields).stringify()
     case .goose:
       let name = "goose-instructions.md"
       files[name] = text
       env["GOOSE_MOIM_MESSAGE_FILE"] = under(name)
     case .kimi:
+      // kimi refuses --agent-file beside --session / --continue; the conversation keeps the agent it was bound to.
+      guard !continues else { break }
       let name = "kimi-agent.md"
-      files[name] = kimiAgentFile(text, disallowEdits: leader)
-      // A leader takes --agent-file from leaderLaunch when the two are combined; on its own it is still named here.
-      args = leader ? [] : ["--agent-file", under(name)]
-    case .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid:
+      files[name] = kimiAgentFile(text, leader: leader)
+      args = ["--agent-file", under(name)]
+    case .opencode, .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid:
       break
     }
-    var launch = InstructionLaunch(channel: channel, args: args, env: env, files: files)
-    if leader {
-      let hard = leaderLaunch(.agent(agent), waviDir: waviDir)
-      launch = InstructionLaunch(
-        channel: channel, args: launch.args + hard.args,
-        env: launch.env.merging(hard.env) { _, new in new },
-        files: launch.files.merging(hard.files) { _, new in new })
-    }
-    return launch
+    // The limits first: `--disallowedTools` takes every word up to the next flag, so the instruction flag ends it.
+    let limits = leader ? leaderLaunchArgs(.agent(agent)) : []
+    return InstructionLaunch(args: limits + args, env: env, files: files)
   }
 
-  /// The Kimi custom agent file: frontmatter plus the system prompt as its body. A leader forbids the editing tools.
-  private static func kimiAgentFile(_ text: String, disallowEdits: Bool) -> String {
+  /// The Kimi custom agent file (github.com/MoonshotAI/kimi-code docs/en/customization/agents.md): frontmatter, then
+  /// the system prompt. `${base_prompt}` keeps kimi's own, which the file would otherwise replace. A leader loses the
+  /// editing tools and the `coder` subagent, which has them.
+  private static func kimiAgentFile(_ text: String, leader: Bool) -> String {
     var lines = ["---", "name: wavi", "description: Wavi instructions"]
-    if disallowEdits {
-      lines += ["disallowedTools:", "  - Write", "  - Edit"]
+    if leader {
+      lines += ["disallowedTools: [Edit, Write]", "subagents: [explore, plan]"]
     }
-    lines += ["---", "", text]
+    lines += ["---", "${base_prompt}", "", text]
     return lines.joined(separator: "\n")
   }
 
-  /// What a leader's launch adds to turn file-editing tools off, leaving the shell so `wavi run` still works
-  /// (PRD F21 v1.380); empty for an agent that cannot lead or is only constrained by instructions.
-  public static func leaderLaunch(_ kind: AgentKind, waviDir: String?) -> LeaderLaunch {
-    guard let agent = kind.agent, canLead(kind) else { return LeaderLaunch() }
+  /// A leader's launch arguments that turn file-editing tools off, leaving the shell so `wavi run` still works
+  /// (PRD F21 v1.380); empty for an agent without such arguments (kimi's are in its agent file).
+  public static func leaderLaunchArgs(_ kind: AgentKind, waviDir: String? = nil) -> [String] {
+    guard let agent = kind.agent else { return [] }
     switch agent {
     case .claude:
-      return LeaderLaunch(args: ["--permission-mode", leaderClaudeMode, "--disallowedTools"] + leaderClaudeDisallowed)
+      return ["--permission-mode", leaderClaudeMode, "--disallowedTools"] + leaderClaudeDisallowed
     case .codex:
       let filesystem = waviDir.map { ", filesystem={\(AgentLaunch.tomlString($0))=\"write\"}" } ?? ""
-      return LeaderLaunch(args: [
+      return [
         "-c", "default_permissions=\(AgentLaunch.tomlString(leaderCodexProfile))",
         "-c", "permissions.\(leaderCodexProfile)={extends=\":read-only\"\(filesystem)}",
         "-c", "approval_policy=\"on-request\"",
         "-c", "approvals_reviewer=\"auto_review\"",
-      ])
+      ]
     // pi `--exclude-tools` measured; with edit and write excluded only read and bash remain.
     case .pi:
-      return LeaderLaunch(args: ["--exclude-tools", "edit,write"])
-    // grok permission rules: grok --help and its 22-permissions-and-safety docs; bare tool names deny all calls.
+      return ["--exclude-tools", "edit,write"]
+    // grok permission rules (its 22-permissions-and-safety docs): a bare tool name denies every call.
     case .grok:
-      return LeaderLaunch(args: ["--deny", "Edit", "--deny", "Write"])
-    // qwen github.com/QwenLM/qwen-code packages/core/src/tools/tool-names.ts: edit, write_file, notebook_edit.
+      return ["--deny", "Edit", "--deny", "Write"]
+    // qwen github.com/QwenLM/qwen-code packages/core/src/tools/tool-names.ts.
     case .qwen:
-      return LeaderLaunch(args: ["--exclude-tools", "edit,write_file,notebook_edit"])
-    // codebuddy codebuddy.ai/docs/cli/cli-reference --disallowedTools.
+      return ["--exclude-tools", "edit,write_file,notebook_edit"]
+    // codebuddy codebuddy.ai/docs/cli/cli-reference and tools-reference.
     case .codebuddy:
-      return LeaderLaunch(args: ["--disallowedTools", "Edit", "Write", "NotebookEdit", "MultiEdit"])
-    // copilot docs.github.com/en/copilot/how-tos/copilot-cli/allowing-tools --deny-tool=write.
+      return ["--disallowedTools", "Edit", "Write", "NotebookEdit", "MultiEdit"]
+    // copilot docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference.
     case .copilot:
-      return LeaderLaunch(args: ["--deny-tool=write"])
-    // auggie docs.augmentcode.com/cli/reference --remove-tool (repeatable).
+      return ["--deny-tool=write"]
+    // auggie docs.augmentcode.com/cli/reference --remove-tool, tool names from /cli/permissions.
     case .auggie:
-      return LeaderLaunch(args: ["--remove-tool", "edit", "--remove-tool", "write"])
-    // kimi's editing tools are forbidden by the disallowedTools in its --agent-file (instructionLaunch).
-    case .kimi:
-      guard let dir = waviDir else { return LeaderLaunch() }
-      return LeaderLaunch(args: ["--agent-file", dir + "/kimi-agent.md"])
-    // opencode's leader permission is in its OPENCODE_CONFIG_CONTENT (instructionLaunch).
-    case .opencode:
-      return LeaderLaunch()
-    // kiro kiro.dev/docs/cli/v3/upgrade-agent (KIRO_AGENT_CONFIG_DIR) and custom-agents configuration reference.
-    case .kiro:
-      guard let dir = waviDir else { return LeaderLaunch() }
-      let folder = "kiro-agents"
-      let agentFile = OrderedJSON.fields([
-        ("name", .string("wavi-leader")),
-        ("description", .string("Wavi's leader session: dispatch work, do not edit files")),
-        ("tools", .strings(["@builtin", "@mcp"])),
-        ("excludedTools", .strings(["write"])),
-        (
-          "permissions",
-          .fields([
-            (
-              "rules",
-              .array([
-                .fields([
-                  ("capability", .string("fs_write")), ("match", .strings(["*"])), ("effect", .string("deny")),
-                ])
-              ])
-            )
-          ])
-        ),
-      ]).stringify()
-      return LeaderLaunch(
-        args: ["--agent", "wavi-leader"], env: ["KIRO_AGENT_CONFIG_DIR": dir + "/" + folder],
-        files: ["\(folder)/wavi-leader.json": agentFile])
-    case .gemini, .amp, .cline, .goose, .crush, .cursor, .antigravity, .dsh, .droid:
-      return LeaderLaunch()
+      return ["--remove-tool", "edit", "--remove-tool", "write"]
+    case .kimi, .opencode, .gemini, .amp, .kiro, .cline, .goose, .crush, .cursor, .antigravity, .dsh, .droid:
+      return []
     }
-  }
-
-  /// A leader's launch arguments after its binary; empty for an agent without hard limits.
-  public static func leaderLaunchArgs(_ kind: AgentKind, waviDir: String?) -> [String] {
-    leaderLaunch(kind, waviDir: waviDir).args
   }
 
   /// What a Codex leader's launch adds when the user's config sets `sandbox_mode` (main/dispatch/leader.ts).
@@ -575,9 +498,13 @@ public enum Dispatch {
     check.codexSandboxMode ? ["--sandbox", "read-only"] : []
   }
 
-  /// Prefix the hint line to the first message Wavi sends an agent with no launch channel (PRD F21 v1.380).
-  public static func withFirstMessageHint(_ text: String, agent: CliAgent) -> String {
-    guard instructionChannel(agent) == .firstMessage else { return text }
+  /// Prefix the hint line to the first message Wavi sends a new session whose launch carries no instructions (PRD F21
+  /// v1.380): an agent with no launch channel, or an ACP chat of one that takes them by flag (ACP launches get none of
+  /// the flags). A slash command stays as written, or the CLI would not run it.
+  public static func withFirstMessageHint(_ text: String, agent: CliAgent, ui: SessionUi = .cli) -> String {
+    let channel = instructionChannel(agent)
+    let flagsLost = ui == .gui && agent.gui?.guiProtocol == .acp && (channel == .args || channel == .file)
+    guard channel == .firstMessage || flagsLost, !text.hasPrefix("/") else { return text }
     return firstMessageHint + "\n\n" + text
   }
 

@@ -25,8 +25,6 @@ final class DispatchHub {
   @ObservationIgnored weak var automation: Automation?
   /// The sessions Wavi has a question open about in the status store.
   @ObservationIgnored private var asked: Set<String> = []
-  /// Leaders whose first-message instructions this run already scheduled to type (PRD F21 v1.380).
-  @ObservationIgnored private var leaderPromptScheduled: Set<String> = []
 
   @ObservationIgnored private(set) var service: DispatchService<DispatchOwner>?
   /// The 任务看板 `wavi task-*` and `wavi run --task` change (the one the 任务 page draws).
@@ -123,7 +121,9 @@ final class DispatchHub {
     self.service = service
     // Every agent launch from now on gets `wavi` (its session's folder, the wrapper on PATH, the system prompt; a
     // leader's flags), and the relay's dispatch events are answered here.
-    terminals.hooks.dispatch = { [weak self] id, agent, gui in self?.launchExtra(id, agent: agent, gui: gui) }
+    terminals.hooks.dispatch = { [weak self] id, agent, gui, continues in
+      self?.launchExtra(id, agent: agent, gui: gui, continues: continues)
+    }
     terminals.hooks.onDispatch = { hook, reply in
       let payload = OrderedJSON(hook.payload)
       reply(200, service.hookEvent(hook.event, agent: hook.agent, sessionId: hook.sessionId, payload: payload))
@@ -186,38 +186,26 @@ final class DispatchHub {
 
   /// pty/index.ts `dispatchLaunchFor` + `leaderArgsFor`: a dispatched child gets no launch instructions (its brief
   /// says it); a leader gets its own flags and instructions (PRD F21 v1.380); nil when neither adds anything.
-  private func launchExtra(_ id: String, agent: CliAgent, gui: Bool) -> DispatchExtra? {
+  private func launchExtra(_ id: String, agent: CliAgent, gui: Bool, continues: Bool) -> DispatchExtra? {
     guard let service else { return nil }
     let child = store.session(id)?.dispatchedBy != nil
     let leader = !gui && engine.isLeader(id)
-    if let launch = service.launch(sessionId: id, agent: agent, child: child, leader: leader) {
-      if let typed = launch.typedLeaderPrompt {
-        deliverLeaderPrompt(id, typed, waviDir: launch.env["WAVI_DIR"])
+    if let launch = service.launch(
+      sessionId: id, agent: agent, child: child, leader: leader, continues: continues)
+    {
+      // A leader whose agent has no launch channel gets its instructions typed once the TUI is up, before anything
+      // else; a continued conversation already has them.
+      if let typed = launch.typedLeaderPrompt, !continues {
+        SessionInput(store: store, terminals: terminals, guis: guis).deliver(
+          typed, to: id, status: terminals.hooks.status)
       }
       return DispatchExtra(env: launch.env, pathPrefix: launch.pathPrefix, extraArgs: launch.extraArgs)
     }
     // Dispatch off: a leader still gets the launch flags that need no `wavi` folder.
     guard !gui, leader else { return nil }
-    let leaderArgs = service.leaderArgs(agent: agent, leader: true, dispatch: nil)
+    let leaderArgs = service.leaderArgs(agent: agent)
     guard !leaderArgs.isEmpty else { return nil }
     return DispatchExtra(env: [:], pathPrefix: nil, extraArgs: leaderArgs)
-  }
-
-  /// A leader whose agent has no launch channel gets its instructions typed once the TUI is up, before anything
-  /// else (PRD F21 v1.380). A marker in its WAVI_DIR keeps a restored leader from getting them a second time.
-  private func deliverLeaderPrompt(_ id: String, _ text: String, waviDir: String?) {
-    guard !leaderPromptScheduled.contains(id) else { return }
-    if let dir = waviDir {
-      let marker = dir + "/leader-prompt-typed"
-      if FileManager.default.fileExists(atPath: marker) {
-        leaderPromptScheduled.insert(id)
-        return
-      }
-      FileManager.default.createFile(atPath: marker, contents: Data())
-    }
-    leaderPromptScheduled.insert(id)
-    SessionInput(store: store, terminals: terminals, guis: guis).deliver(
-      text, to: id, status: terminals.hooks.status)
   }
 
   /// `wavi`: WaviCli, shipped next to the app's own executable (Embed WaviCli in mac/project.yml), so dispatch works

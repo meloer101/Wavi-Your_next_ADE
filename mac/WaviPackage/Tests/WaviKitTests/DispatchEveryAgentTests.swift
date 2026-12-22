@@ -9,15 +9,15 @@ private let dir = "/private/tmp/wavi-501-abc/s \"1\""
 
 private let expectedChannels: [CliAgent: InstructionChannel] = [
   .claude: .args, .codex: .args, .pi: .args, .grok: .args, .qwen: .args, .codebuddy: .args, .auggie: .args,
-  .copilot: .env, .opencode: .env, .goose: .env,
+  .copilot: .env, .goose: .env,
   .kimi: .file,
-  .cursor: .firstMessage, .gemini: .firstMessage, .amp: .firstMessage, .kiro: .firstMessage,
+  .opencode: .firstMessage, .cursor: .firstMessage, .gemini: .firstMessage, .amp: .firstMessage, .kiro: .firstMessage,
   .crush: .firstMessage, .antigravity: .firstMessage, .dsh: .firstMessage, .cline: .firstMessage,
   .droid: .firstMessage,
 ]
 
 private let hardLimited: Set<CliAgent> = [
-  .claude, .codex, .pi, .grok, .qwen, .codebuddy, .kimi, .copilot, .auggie, .opencode, .kiro,
+  .claude, .codex, .pi, .grok, .qwen, .codebuddy, .kimi, .copilot, .auggie,
 ]
 
 @Suite struct DispatchEveryAgentTests {
@@ -31,7 +31,6 @@ private let hardLimited: Set<CliAgent> = [
   @Test func instructionLaunchPerChannel() throws {
     for agent in CliAgent.allCases {
       let launch = Dispatch.instructionLaunch(agent, text: sample, waviDir: dir)
-      #expect(launch.channel == expectedChannels[agent], "\(agent)")
       switch agent {
       case .claude, .pi, .qwen, .codebuddy:
         #expect(launch.args == ["--append-system-prompt", sample], "\(agent)")
@@ -54,19 +53,13 @@ private let hardLimited: Set<CliAgent> = [
         #expect(launch.args.isEmpty, "\(agent)")
         #expect(launch.files == ["goose-instructions.md": sample], "\(agent)")
         #expect(launch.env == ["GOOSE_MOIM_MESSAGE_FILE": dir + "/goose-instructions.md"], "\(agent)")
-      case .opencode:
-        #expect(launch.args.isEmpty, "\(agent)")
-        #expect(launch.files == ["opencode-instructions.md": sample], "\(agent)")
-        let config = try #require(OrderedJSON.parse(launch.env["OPENCODE_CONFIG_CONTENT"] ?? ""))
-        #expect(config["instructions"] == .array([.string(dir + "/opencode-instructions.md")]), "\(agent)")
-        #expect(config["permissions"] == nil, "\(agent)")
       case .kimi:
         #expect(launch.args == ["--agent-file", dir + "/kimi-agent.md"], "\(agent)")
         #expect(launch.env.isEmpty, "\(agent)")
         let file = try #require(launch.files["kimi-agent.md"])
-        #expect(file.contains(sample), "\(agent)")
+        #expect(file.hasSuffix("---\n${base_prompt}\n\n" + sample), "\(agent)")
         #expect(!file.contains("disallowedTools"), "\(agent)")
-      case .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid:
+      case .opencode, .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid:
         #expect(launch.args.isEmpty && launch.env.isEmpty && launch.files.isEmpty, "\(agent)")
       }
     }
@@ -74,9 +67,7 @@ private let hardLimited: Set<CliAgent> = [
 
   @Test func leaderLaunchPerAgent() throws {
     for agent in CliAgent.allCases {
-      let hard = Dispatch.leaderLaunch(.agent(agent), waviDir: dir)
       let args = Dispatch.leaderLaunchArgs(.agent(agent), waviDir: dir)
-      #expect(args == hard.args, "\(agent)")
       switch agent {
       case .claude:
         #expect(
@@ -102,20 +93,8 @@ private let hardLimited: Set<CliAgent> = [
         #expect(args == ["--deny-tool=write"])
       case .auggie:
         #expect(args == ["--remove-tool", "edit", "--remove-tool", "write"])
-      case .kimi:
-        #expect(args == ["--agent-file", dir + "/kimi-agent.md"])
-      case .kiro:
-        #expect(args == ["--agent", "wavi-leader"])
-        #expect(hard.env == ["KIRO_AGENT_CONFIG_DIR": dir + "/kiro-agents"])
-        let file = try #require(hard.files["kiro-agents/wavi-leader.json"])
-        let config = try #require(OrderedJSON.parse(file))
-        #expect(config["name"] == .string("wavi-leader"))
-        #expect(config["excludedTools"] == .array([.string("write")]))
-        #expect(file.contains("fs_write"), "kiro leader agent denies fs_write")
-      case .opencode:
-        #expect(args.isEmpty, "opencode's leader limit is in its env config")
       default:
-        #expect(args.isEmpty && hard.env.isEmpty && hard.files.isEmpty, "\(agent)")
+        #expect(args.isEmpty, "\(agent)")
       }
     }
   }
@@ -129,31 +108,21 @@ private let hardLimited: Set<CliAgent> = [
             : Dispatch.leaderPromptInstructionOnly),
         "\(agent)")
       if !hardLimited.contains(agent) {
-        let hard = Dispatch.leaderLaunch(.agent(agent), waviDir: dir)
-        #expect(hard.args.isEmpty && hard.env.isEmpty && hard.files.isEmpty, "\(agent)")
+        #expect(Dispatch.leaderLaunchArgs(.agent(agent), waviDir: dir).isEmpty, "\(agent)")
         #expect(!Dispatch.leaderPromptFor(agent).contains("your file-editing tools are off"), "\(agent)")
       }
     }
-    // kimi: the single --agent-file carries both the prompt and the editing tools it forbids.
+    // kimi: one --agent-file carries the prompt and the limits; a continued conversation takes neither.
     let kimi = Dispatch.instructionLaunch(.kimi, text: sample, leader: true, waviDir: dir)
     #expect(kimi.args == ["--agent-file", dir + "/kimi-agent.md"])
     let kimiFile = try #require(kimi.files["kimi-agent.md"])
-    #expect(kimiFile.contains("disallowedTools:\n  - Write\n  - Edit"))
-    #expect(kimiFile.contains(sample))
-    // opencode: the env config both adds the instruction file and denies edit.
-    let opencode = Dispatch.instructionLaunch(.opencode, text: sample, leader: true, waviDir: dir)
-    let config = try #require(OrderedJSON.parse(opencode.env["OPENCODE_CONFIG_CONTENT"] ?? ""))
-    #expect(config["instructions"] == .array([.string(dir + "/opencode-instructions.md")]))
-    #expect(
-      config["permissions"]
-        == .array([
-          .fields([
-            ("action", .string("edit")), ("resource", .string("*")), ("effect", .string("deny")),
-          ])
-        ]))
+    #expect(kimiFile.contains("disallowedTools: [Edit, Write]\nsubagents: [explore, plan]"))
+    #expect(kimiFile.contains("${base_prompt}") && kimiFile.contains(sample))
+    let resumed = Dispatch.instructionLaunch(.kimi, text: sample, leader: true, waviDir: dir, continues: true)
+    #expect(resumed.args.isEmpty && resumed.files.isEmpty)
     // pi: instruction channel and hard limit args both on the launch.
     let pi = Dispatch.instructionLaunch(.pi, text: sample, leader: true, waviDir: dir)
-    #expect(pi.args == ["--append-system-prompt", sample, "--exclude-tools", "edit,write"])
+    #expect(pi.args == ["--exclude-tools", "edit,write", "--append-system-prompt", sample])
   }
 
   @Test func firstMessageHint() {
@@ -167,19 +136,44 @@ private let hardLimited: Set<CliAgent> = [
     }
   }
 
+  @Test func leaderLimitsComeBeforeTheInstructions() {
+    for agent in [CliAgent.claude, .codebuddy] {
+      let args = Dispatch.instructionLaunch(agent, text: sample, leader: true, waviDir: dir).args
+      #expect(args.suffix(2) == ["--append-system-prompt", sample], "\(agent)")
+    }
+  }
+
+  @Test func firstMessageHintInChatsAndSlashCommands() {
+    let hinted = Dispatch.firstMessageHint + "\n\nDo the work"
+    // ACP chats get no launch flags; a variable still reaches them.
+    #expect(Dispatch.withFirstMessageHint("Do the work", agent: .qwen, ui: .gui) == hinted)
+    #expect(Dispatch.withFirstMessageHint("Do the work", agent: .kimi, ui: .gui) == hinted)
+    #expect(Dispatch.withFirstMessageHint("Do the work", agent: .goose, ui: .gui) == "Do the work")
+    #expect(Dispatch.withFirstMessageHint("Do the work", agent: .claude, ui: .gui) == "Do the work")
+    #expect(Dispatch.withFirstMessageHint("Do the work", agent: .codex, ui: .gui) == "Do the work")
+    #expect(Dispatch.withFirstMessageHint("/code-review main", agent: .gemini) == "/code-review main")
+  }
+
+  @Test func onlyAContinuedConversationKeepsItsLeaderPrompt() {
+    // Amp has no way back into a conversation: its restored leader is told again.
+    #expect(!AgentLaunch.continuesConversation(.amp, resume: AgentLaunch.continueLatest))
+    #expect(AgentLaunch.continuesConversation(.cursor, resume: AgentLaunch.continueLatest))
+    #expect(!AgentLaunch.continuesConversation(.droid, resume: AgentLaunch.continueLatest))
+    #expect(AgentLaunch.continuesConversation(.gemini, resume: "0f3a"))
+    #expect(!AgentLaunch.continuesConversation(.gemini, resume: nil))
+  }
+
   @Test func canLeadEveryTerminalAgentNotGui() {
     for agent in CliAgent.allCases {
       #expect(Dispatch.canLead(.agent(agent), ui: .cli), "\(agent)")
-      #expect(Dispatch.canLeadCard(.agent(agent), ui: .cli), "\(agent)")
       #expect(!Dispatch.canLead(.agent(agent), ui: .gui), "\(agent)")
-      #expect(!Dispatch.canLeadCard(.agent(agent), ui: .gui), "\(agent)")
       #expect(
         Dispatch.leaderBlock(.agent(agent), ui: .gui, check: nil, lang: .en) == "GUI sessions can't be the leader yet",
         "\(agent)")
       #expect(
         Dispatch.leaderBlock(.agent(agent), ui: .cli, check: LeaderCheck(codexSandboxMode: false), lang: .en) == nil)
     }
-    #expect(!Dispatch.canLead(.shell) && !Dispatch.canLeadCard(.shell))
+    #expect(!Dispatch.canLead(.shell))
     #expect(Dispatch.leaderBlock(.shell, ui: .cli, check: nil, lang: .zh) == "终端不能当 leader")
     #expect(
       Dispatch.leaderBlock(.agent(.codex), ui: .cli, check: LeaderCheck(codexSandboxMode: true), lang: .en)

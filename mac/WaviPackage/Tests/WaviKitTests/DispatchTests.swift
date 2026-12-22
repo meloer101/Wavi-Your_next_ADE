@@ -16,22 +16,6 @@ private struct DispatchVectors: Decodable, Sendable {
     let agent: String
     let reportChannel: String
     let turnEndEstimated: Bool
-    let systemPromptArgs: [String]?
-  }
-  struct Block: Decodable, Sendable {
-    let codexSandboxMode: Bool
-    let zh: String?
-    let en: String?
-  }
-  struct Kind: Decodable, Sendable {
-    let kind: String
-    let ui: String
-    let canLead: Bool
-    let canLeadCard: Bool
-    let leaderLaunchArgs: [String]
-    let leaderLaunchArgsNoDir: [String]
-    let leaderBlock: [Block]
-    let leaderBlockNoCheck: String?
   }
   struct Title: Decodable, Sendable {
     let task: String
@@ -59,7 +43,6 @@ private struct DispatchVectors: Decodable, Sendable {
   let parseWaviResult: [Raw]
   let parseDeliverRequest: [Raw]
   let agents: [Agent]
-  let kinds: [Kind]
   let titleFor: [Title]
   let parseEvery: [Every]
   let looksLikeReport: [TextCheck]

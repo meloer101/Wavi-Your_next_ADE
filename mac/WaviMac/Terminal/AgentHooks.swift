@@ -52,7 +52,7 @@ final class AgentHooks {
   /// GUI Claude sessions: their permissions are answered by the GUI's own card, never held for a phone.
   private var guiSessions: Set<String> = []
   /// What a launch adds for `wavi`; nil while dispatch is off. `gui`: a GUI session's launch (no leader flags).
-  var dispatch: ((_ sessionId: String, _ agent: CliAgent, _ gui: Bool) -> DispatchExtra?)?
+  var dispatch: ((_ sessionId: String, _ agent: CliAgent, _ gui: Bool, _ continues: Bool) -> DispatchExtra?)?
   /// The relay's dispatch events; answered empty while nothing takes them.
   var onDispatch: ((RelayedHook, @escaping HookReply) -> Void)?
   private var waiting: [CheckedContinuation<Void, Never>] = []
@@ -94,9 +94,9 @@ final class AgentHooks {
   }
 
   /// What a launch adds for `wavi`, once DispatchHub has started; nil while dispatch is off.
-  func dispatchExtra(_ id: String, _ agent: CliAgent, gui: Bool) async -> DispatchExtra? {
+  func dispatchExtra(_ id: String, _ agent: CliAgent, gui: Bool, continues: Bool = false) async -> DispatchExtra? {
     if !dispatchSettled { await withCheckedContinuation { dispatchWaiting.append($0) } }
-    return dispatch?(id, agent, gui)
+    return dispatch?(id, agent, gui, continues)
   }
 
   /// The daemon is connected (nil: it could not be): from now on its relayed hooks are taken and launches carry hooks.
@@ -153,7 +153,12 @@ final class AgentHooks {
       markerEnv[AgentLaunch.markerTokenVariable] = token
     }
     // `wavi` for an agent: its flags after the hooks' own, its variables over theirs (pty/index.ts `spawnSession`).
-    let extra: DispatchExtra? = if let agent = kind.agent { await dispatchExtra(id, agent, gui: false) } else { nil }
+    let extra: DispatchExtra? =
+      if let agent = kind.agent {
+        await dispatchExtra(
+          id, agent, gui: false,
+          continues: AgentLaunch.continuesConversation(agent, resume: options.resumeAgentSessionId))
+      } else { nil }
     func withDispatch(_ options: AgentLaunchOptions) -> AgentLaunchOptions {
       guard let extra else { return options }
       var options = options

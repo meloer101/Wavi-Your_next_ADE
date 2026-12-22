@@ -153,7 +153,7 @@ extension TaskBoardModel {
   /// The CLIs that can lead a card here: every installed CLI agent (its prompt goes on the command line or is typed
   /// into its TUI once it is up).
   static func leaders(_ agents: AgentAvailability) -> [CliAgent] {
-    agents.listed.filter { Dispatch.canLeadCard(.agent($0)) }
+    agents.listed.filter { Dispatch.canLead(.agent($0)) }
   }
 
   /// Who a card's session is: its leader splits and dispatches it (the `[Wavi task board]` message), its worker does
@@ -193,7 +193,7 @@ extension TaskBoardModel {
   private func startLeader(
     _ card: TaskCard, agent: CliAgent, options: LeaderOptions, role: CardRole, store: WorkspaceStore
   ) async -> LeaderFailure? {
-    guard Dispatch.canLeadCard(.agent(agent)) else { return .failed }
+    guard Dispatch.canLead(.agent(agent)) else { return .failed }
     if isPreview {
       // The preview binds the first drawn session instead of starting one.
       await update(card.id, TaskPatch(sessionId: .set("cookie")))

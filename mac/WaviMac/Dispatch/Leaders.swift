@@ -1,4 +1,4 @@
-// 组长 · leader 会话 (PRD F21 v1.198, Figma 148A–C): one terminal Claude Code or Codex per project that hands work out
+// 组长 · leader 会话 (PRD F21 v1.198, v1.380, Figma 148A–C): one terminal agent per project that hands work out
 // and decides with the user. Made from the project menu's 新建 leader… or the new-session sheet's 作为 leader (设置 ·
 // 自动化 · leader 会话 must be on); it runs in the main checkout and launches with its own flags (DispatchHub
 // `launchExtra`). Its header says how often reports woke it this hour; `wavi tell` puts a question on its row until the

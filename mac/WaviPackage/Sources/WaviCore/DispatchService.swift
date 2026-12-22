@@ -111,7 +111,9 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
   public var requestsRoot: String? { ready.withLock { $0 }?.requests.root }
 
   /// What an agent launch adds for dispatch; nil when the user turned it off or it is not ready.
-  public func launch(sessionId: String, agent: CliAgent, child: Bool, leader: Bool = false) -> DispatchLaunch? {
+  public func launch(
+    sessionId: String, agent: CliAgent, child: Bool, leader: Bool = false, continues: Bool = false
+  ) -> DispatchLaunch? {
     guard options.toolsOn(), let ready = ready.withLock({ $0 }) else { return nil }
     let session: (dir: String, token: String)?
     do {
@@ -127,10 +129,16 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
     // A dispatched child has no launch instructions (its brief carries them). See PRD F21 v1.380.
     let instructions =
       child
-      ? InstructionLaunch(channel: .firstMessage)
-      : Dispatch.instructionLaunch(agent, text: prompt, leader: isLeader, waviDir: session.dir)
+      ? InstructionLaunch()
+      : Dispatch.instructionLaunch(
+        agent, text: prompt, leader: isLeader, waviDir: session.dir, continues: continues)
     var extraArgs = instructions.args
-    if isLeader && agent == .codex { extraArgs += Dispatch.codexLeaderSandboxArgs(leaderCheck()) }
+    // Before the instructions, with the rest of Codex's limits.
+    if isLeader && agent == .codex {
+      extraArgs.insert(
+        contentsOf: Dispatch.codexLeaderSandboxArgs(leaderCheck()),
+        at: Dispatch.leaderLaunchArgs(.agent(agent), waviDir: session.dir).count)
+    }
     var env = ["WAVI_DIR": session.dir, "WAVI_TOKEN": session.token, "WAVI_BIN": ready.wrapper]
     env.merge(instructions.env) { _, new in new }
     write(instructions.files, under: session.dir)
@@ -154,11 +162,10 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
     }
   }
 
-  /// A leader session's own launch flags, with or without dispatch; empty for any other launch. `launch` already
-  /// carries these when dispatch is on; this is for the dispatch-off path and the tests.
-  public func leaderArgs(agent: CliAgent, leader: Bool, dispatch: DispatchLaunch?) -> [String] {
-    guard leader, Dispatch.canLead(.agent(agent)) else { return [] }
-    let args = Dispatch.leaderLaunchArgs(.agent(agent), waviDir: dispatch?.env["WAVI_DIR"])
+  /// A leader's own launch flags while dispatch is off (`launch` carries them when it is on): those that need no
+  /// session folder.
+  public func leaderArgs(agent: CliAgent) -> [String] {
+    let args = Dispatch.leaderLaunchArgs(.agent(agent))
     return agent == .codex ? args + Dispatch.codexLeaderSandboxArgs(leaderCheck()) : args
   }
 
