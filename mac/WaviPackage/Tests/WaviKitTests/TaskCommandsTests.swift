@@ -223,12 +223,12 @@ private actor FakeBoard {
         out
           == .ok(
             """
-            1. #3 · "Card 3" · bug · urgent
-            2. #4 · "Card 4" · feature · low
-            3. #12 · "Card 12" · feature · low
-            4. #2 · "Card 2" · feature · no priority
+            #3 · "Card 3" · bug · urgent
+            #4 · "Card 4" · feature · low
+            #12 · "Card 12" · feature · low
+            #2 · "Card 2" · feature · no priority
 
-            Take them in this order. wavi task show <card> prints one in full; wavi run <agent> "<task>" --task <card> starts one.
+            Take them in this order, from the top. wavi task show <n> prints card #n in full; wavi run <agent> "<task>" --task <n> starts card #n.
             """))
     }
     let other = TaskCaller(sessionId: "x", projectId: "p3", leader: false, depth: 0)
@@ -267,7 +267,9 @@ private actor FakeBoard {
       return nil
     }
     let s = Self.scheduled
-    #expect(refused(run(s, 6)) == .fail(.duplicate, "Card #6 already has a session (busy). Use wavi send to that session instead."))
+    #expect(
+      refused(run(s, 6))
+        == .fail(.duplicate, "Card #6 already has a session (busy). Use wavi send to that session instead."))
     #expect(refused(run(s, 7)) == .fail(.notAllowed, "Card #7 is marked done: there is nothing to start."))
     #expect(refused(run(s, 8)) == .fail(.notAllowed, "Card #8 is canceled: there is nothing to start."))
     #expect(refused(run(s, 11)) == .fail(.notFound, "No card #11 in this project. wavi task ls shows them."))

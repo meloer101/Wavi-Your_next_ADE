@@ -440,7 +440,7 @@
         "定时领取: the run's session (no leader; its own card is the sidebar's) lists the 待办 root cards in the list's order",
         !hub.isLeader(run)
           && todo.hasPrefix(
-            "1. #\(u) · \"Fix the crash\" · bug · urgent\n2. #\(l) · \"Tidy the README\" · feature · low"),
+            "#\(u) · \"Fix the crash\" · bug · urgent\n#\(l) · \"Tidy the README\" · feature · low"),
         "leader \(hub.isLeader(run)), own card \(TaskCommands.boundCard(board.tasks, session: run).map { "#\(Int($0.seq)) follows \($0.followsSession)" } ?? "none"), wavi: \(todo)"
       )
 

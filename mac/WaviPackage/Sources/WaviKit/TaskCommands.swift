@@ -243,13 +243,13 @@ public enum TaskCommands {
     if rows.isEmpty { return .ok("No cards to do in this project.") }
     let lines = rows.map { row in
       let task = row.task
-      return "\(row.order ?? 0). #\(seqText(task.seq)) · \"\(task.title)\" · \((task.kind ?? .feature).rawValue) · "
+      return "#\(seqText(task.seq)) · \"\(task.title)\" · \((task.kind ?? .feature).rawValue) · "
         + priorityText(task.priority)
     }
     return .ok(
       (lines + [
         "",
-        "Take them in this order. wavi task show <card> prints one in full; wavi run <agent> \"<task>\" --task <card> starts one.",
+        "Take them in this order, from the top. wavi task show <n> prints card #n in full; wavi run <agent> \"<task>\" --task <n> starts card #n.",
       ]).joined(separator: "\n"))
   }
 
