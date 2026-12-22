@@ -452,7 +452,7 @@ final class AppModel {
   }
 
   private func askTerminal() async {
-    guard isOpen, let size = terminalSize, size.session == watching else { return }
+    guard isOpen, !away, let size = terminalSize, size.session == watching else { return }
     _ = await call(.terminal(session: size.session, cols: size.cols, rows: size.rows))
   }
 

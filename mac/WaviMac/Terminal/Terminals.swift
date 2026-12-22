@@ -330,6 +330,8 @@ final class Terminals {
       // The process keeps the size it was drawn at: the attach resizes it only to a size that differs from its screen.
       terminal.onScreenSize = { [weak terminal] cols, rows in
         guard cols > 0, rows > 0 else { return }
+        // A phone took it before this came: this is the size it goes back to.
+        if mirror.ownSize != nil { mirror.ownSize = (cols, rows) }
         terminal?.resize(cols: cols, rows: rows)
         mirror.terminal.resize(cols: cols, rows: rows)
       }

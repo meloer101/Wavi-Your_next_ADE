@@ -19,7 +19,8 @@ public enum TerminalKey: Hashable, Sendable {
       self = key
       return
     }
-    guard name.hasPrefix("ctrl-"), name.count == 6, let letter = name.last, ("a"..."z").contains(letter) else {
+    guard name.hasPrefix("ctrl-"), name.count == 6, let letter = name.last, letter.isASCII, ("a"..."z").contains(letter)
+    else {
       return nil
     }
     self = .ctrl(letter)

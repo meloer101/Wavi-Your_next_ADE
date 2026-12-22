@@ -67,4 +67,6 @@ private func shape(_ event: OrderedJSON) -> String {
     keys.map { $0.bytes(application: false) } == ["\u{1b}", "\t", "\u{1b}[Z", "\u{1b}[A", "\u{1b}[D", "\r", "\u{03}"])
   #expect(TerminalKey.up.bytes(application: true) == "\u{1b}OA")
   #expect(TerminalKey(name: "ctrl-C") == nil && TerminalKey(name: "f1") == nil)
+  // One character by Swift's count, and not ASCII.
+  #expect(TerminalKey(name: "ctrl-b\u{301}") == nil)
 }

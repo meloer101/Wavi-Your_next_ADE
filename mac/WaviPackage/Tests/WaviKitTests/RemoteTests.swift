@@ -45,6 +45,10 @@ private func windowSessions(_ c: OrderedCase) {
   }
   #expect(Remote.parsePhoneRequest(send(most)) != nil)
   #expect(Remote.parsePhoneRequest(send(most + 1)) == nil)
+  // The smallest Int has no `abs`.
+  #expect(
+    Remote.parsePhoneRequest(
+      OrderedJSON.parse(#"{"id":1,"type":"terminal-scroll","session":"s1","rows":-9223372036854775808}"#)) == nil)
 }
 
 extension JSONObject {

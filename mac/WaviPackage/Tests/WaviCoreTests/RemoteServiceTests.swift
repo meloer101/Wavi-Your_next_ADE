@@ -355,6 +355,13 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   for _ in 0..<50 where fakes.asks.withLock({ $0.isEmpty }) { try await Task.sleep(for: .milliseconds(10)) }
   #expect(fakes.asks.withLock { $0.map(\.1) } == [.open(session: "s1")])
   #expect(try await ask(service, .watch(session: nil)) == .ok(nil))
+  // Its terminal is shown only to a phone that looks at it: one asked for after the phone left is refused.
+  let phone = connection()
+  let terminal = PhoneRequest(id: 2, command: .terminal(session: "s1", cols: 51, rows: 40))
+  _ = try await service.handle(phone, PhoneRequest(id: 1, command: .watch(session: "s1")))
+  #expect(try await service.handle(phone, terminal) == .ok(nil))
+  _ = try await service.handle(phone, PhoneRequest(id: 3, command: .watch(session: nil)))
+  #expect(try await service.handle(phone, terminal) != .ok(nil))
   _ = try await ask(service, .restart(session: "s1"))
   #expect(fakes.asks.withLock { $0.last?.1 } == .restart(session: "s1"))
 }

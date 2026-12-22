@@ -324,6 +324,8 @@ public actor RemoteService {
   /// The GUI sessions' open prompts (PRD F22 v1.220 ①): the drivers' own asks.
   private var guiPrompts = GuiPrompts()
   private var terminals = RemoteTerminals()
+  /// The session each connection said last it looks at: only that one's terminal is shown to it.
+  private var looking: [String: String] = [:]
   private var identity: RemoteCrypto.Identity?
   private var devices: DeviceStore?
   private var sessionsTimer: Task<Void, Never>?
@@ -483,6 +485,7 @@ public actor RemoteService {
   }
 
   private func dropped(_ connection: RemoteConnection) async {
+    looking[connection.id] = nil
     leaveTerminal(connection.id)
     await feed.drop(connection.id)
   }
@@ -735,6 +738,11 @@ public actor RemoteService {
     shared.sessions.withLock { $0.folders[session] }
   }
 
+  /// Its page on the phone is its terminal: there is no conversation to wait for.
+  private func showsTerminal(_ session: String) -> Bool {
+    shared.sessions.withLock { list in list.sessions.contains { $0.id.jsEquals(session) && $0.terminal } }
+  }
+
   private func root(_ project: String) -> String? { shared.sessions.withLock { $0.roots[project] } }
 
   private static func page(_ page: FeedHub.Page?) -> OrderedJSON {
@@ -757,6 +765,7 @@ public actor RemoteService {
 
     case .watch(let session):
       if let session, !known(session) { return fail(.noSession) }
+      looking[connection.id] = session
       leaveTerminal(connection.id)
       await feed.watch(connection.id, session)
       guard let session else { return .ok(nil) }
@@ -768,10 +777,11 @@ public actor RemoteService {
         }
       }
       // The newest page is the phone's starting point: what is pushed from now on continues it.
-      return .ok(Self.page(await feed.firstPage(session)))
+      return .ok(Self.page(showsTerminal(session) ? await feed.page(session) : await feed.firstPage(session)))
 
     case .terminal(let session, let cols, let rows):
-      if !known(session) { return fail(.noSession) }
+      // One that came after the phone left: the terminal would stay at the phone's size.
+      if !known(session) || looking[connection.id] != session { return fail(.noSession) }
       terminals.show(connection.id, session, RemoteTerminals.Size(cols: cols, rows: rows))
       tellTerminals()
       return .ok(nil)

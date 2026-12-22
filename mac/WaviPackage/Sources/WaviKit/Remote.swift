@@ -645,7 +645,8 @@ extension Remote {
       guard let session, let key = v["key"]?.string.flatMap(TerminalKey.init(name:)) else { return nil }
       return .terminalKey(session: session, key: key)
     case "terminal-scroll":
-      guard let session, let rows = RemoteTerminal.whole(v["rows"]), rows != 0, abs(rows) <= 100 else { return nil }
+      guard let session, let rows = RemoteTerminal.whole(v["rows"]), rows != 0, (-100...100).contains(rows)
+      else { return nil }
       return .terminalScroll(session: session, rows: rows)
     case "restart": return session.map { .restart(session: $0) }
     case "feed":
