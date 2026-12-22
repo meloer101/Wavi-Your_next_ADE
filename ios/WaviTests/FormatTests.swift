@@ -26,6 +26,37 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     #expect(staleNotice(heardAt: nil, now: now) == "显示的不是最新的状态")
   }
 
+  @Test func theListsFirstLineSaysTheLinkAndTheAge() {
+    let now = 10_000_000.0
+    #expect(staleAge(heardAt: now - 20_000, now: now) == "1 分钟内的状态")
+    #expect(staleAge(heardAt: now - 12 * 60_000, now: now) == "12 分钟前的状态")
+    #expect(staleAge(heardAt: now - 125 * 60_000, now: now) == "2 小时前的状态")
+    #expect(staleAge(heardAt: nil, now: now) == "不是最新的状态")
+    func state(_ link: LinkState, dropped: Bool = false) -> String {
+      connectionState(link, words: connectionWords(link, mac: "MacBook Pro", dropped: dropped), dropped: dropped)
+    }
+    #expect(state(.open(url: "ws://100.101.1.2:7429")) == "Tailscale")
+    #expect(state(.connecting) == "正在连接")
+    #expect(state(.connecting, dropped: true) == "连接断了，正在重连")
+    #expect(state(.offline(.macAsleep)) == "已睡眠或离线")
+    #expect(state(.offline(.unknown)) == "连不上")
+    #expect(state(.offline(.waviNotRunning)) == "Mac 上的 Wavi 没有打开")
+  }
+
+  @Test func aRowsSecondLineIsTheActionOrTheStatusAndTheBranch() {
+    func session(_ status: SessionStatus, action: String? = nil, branch: String? = "jacoy/a") -> RemoteSession {
+      RemoteSession(id: "s", projectId: "p", title: "t", agent: "claude", status: status, action: action, since: nil, activity: 0,
+        branch: branch, reply: nil, ship: nil, shipNotice: nil)
+    }
+    #expect(rowDetail(session(.idle), ownBranchLine: false) == "空闲 · jacoy/a")
+    #expect(rowDetail(session(.idle), ownBranchLine: true) == "空闲")
+    #expect(rowDetail(session(.idle, branch: nil), ownBranchLine: false) == "空闲")
+    #expect(rowDetail(session(.running, action: "编辑 a.ts"), ownBranchLine: false) == "编辑 a.ts")
+    let rows = [session(.idle), session(.error), session(.running)].map { SessionGroup.Row(session: $0, projectName: nil) }
+    #expect(mostUrgent(rows) == .error)
+    #expect(mostUrgent([]) == nil)
+  }
+
   @Test func aPlanSplitsIntoTheNameItsFirstHeadingGivesAndTheRest() {
     // The Mac's plan card splits it the same way (src/renderer/gui/model.ts planParts); the phone's sheet puts the
     // name under a head that already says 等你确认计划 (Figma 100A / 100B), so no 「计划：」 stands in front of it.

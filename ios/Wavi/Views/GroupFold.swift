@@ -1,39 +1,45 @@
 // Collaboration groups on the phone (PRD v1.243, Figma 111′A–D): the sessions a main conversation dispatched, its
 // subagents, teammates and workflow runs fold into one row under it — a chevron, `N 个成员` and a glyph with a count per
-// status, all counted on the Mac — and one tap opens the members one level. Shared by 会话 and 看板 · 进度; which folds
-// are open is kept on this phone (FoldOpen).
+// status, all counted on the Mac — and one tap opens the members one level. Shared by 会话 (tight under its session, no
+// lines, PRD v1.380, Figma B′ `2765:3382`) and 看板 · 进度; which folds are open is kept on this phone (FoldOpen).
 import SwiftUI
 
-/// The fold row (44 pt): chevron · `N 个成员` · the status counts. `onCard`: inside a board card, the card's quieter text.
+/// A board card's fold row (44 pt): chevron · `N 个成员` · the status counts.
 struct MemberFoldRow: View {
   let group: RemoteGroup
   let open: Bool
-  var leading: CGFloat = Metric.margin
-  var trailing: CGFloat = Metric.margin
   let toggle: () -> Void
 
   var body: some View {
     Button(action: toggle) {
       HStack(spacing: 8) {
         Icon(open ? "chevron.down" : "chevron.right", size: 14).foregroundStyle(Color.textSecondary).frame(width: 14)
-        Text("\(group.total) 个成员").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-        ForEach(Array(group.counts.enumerated()), id: \.offset) { _, count in
-          HStack(spacing: 4) {
-            StatusGlyph(status: count.status)
-            Text("\(count.count)").font(.ui(.subheadline)).monospacedDigit().foregroundStyle(Color.textSecondary)
-          }
-          .accessibilityElement(children: .combine)
-          .accessibilityLabel("\(count.status.label) \(count.count)")
-        }
+        MemberCounts(group: group)
         Spacer(minLength: 0)
       }
-      .padding(.leading, leading)
-      .padding(.trailing, trailing)
       .frame(minHeight: Metric.touch)
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
     .accessibilityHint(open ? "收起成员" : "展开成员")
+  }
+}
+
+/// `N 个成员` and a glyph with a count per status.
+private struct MemberCounts: View {
+  let group: RemoteGroup
+  var stale = false
+
+  var body: some View {
+    Text("\(group.total) 个成员").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
+    ForEach(Array(group.counts.enumerated()), id: \.offset) { _, count in
+      HStack(spacing: 4) {
+        StatusGlyph(status: count.status).opacity(stale ? 0.5 : 1)
+        Text("\(count.count)").font(.ui(.subheadline)).monospacedDigit().foregroundStyle(Color.textSecondary)
+      }
+      .accessibilityElement(children: .combine)
+      .accessibilityLabel("\(count.status.label) \(count.count)")
+    }
   }
 }
 
@@ -46,6 +52,7 @@ struct MemberLine: View {
   var trailing: CGFloat = Metric.margin
   /// Inside a card: the card's quieter line colour.
   var tone: CardTone?
+  var minHeight: CGFloat = Metric.touch
 
   var body: some View {
     HStack(spacing: 12) {
@@ -61,7 +68,7 @@ struct MemberLine: View {
     }
     .padding(.leading, leading)
     .padding(.trailing, trailing)
-    .frame(minHeight: Metric.touch)
+    .frame(minHeight: minHeight)
     .contentShape(Rectangle())
     .accessibilityElement(children: .combine)
   }
@@ -76,23 +83,41 @@ struct FoldList: View {
   let list: RemoteSessionList
   let now: Double
   let open: Set<String>
+  var stale = false
   var depth = 0
   let toggle: (String) -> Void
+
+  /// A member line, and the fold row while it is open.
+  private static let line: CGFloat = 32
 
   var body: some View {
     if let group = session.group, depth < 3 {
       // Indented to the row's text line (the glyph's 20 and 12 after it), one step per level.
       let leading = 32 * CGFloat(depth + 1)
-      MemberFoldRow(group: group, open: open.contains(session.id), leading: leading, trailing: 0) { toggle(session.id) }
-      if open.contains(session.id) {
+      let isOpen = open.contains(session.id)
+      Button { toggle(session.id) } label: {
+        HStack(spacing: 8) {
+          MemberCounts(group: group, stale: stale)
+          Icon(isOpen ? "chevron.down" : "chevron.right", size: 13).foregroundStyle(Color.textHint)
+          Spacer(minLength: 0)
+        }
+        .padding(.leading, leading)
+        .padding(.top, 6)
+        // Folded under a session, the space before the next one belongs to this row: a 44 pt target that looks like a line.
+        .frame(height: isOpen || depth > 0 ? Self.line : Metric.touch, alignment: .top)
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityHint(isOpen ? "收起成员" : "展开成员")
+      if isOpen {
         ForEach(foldMembers(of: session, in: list)) { item in
           if let child = item.session {
             // Its own chevron, not the list's: it tells a member that opens from one that does not.
-            NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, trailing: 0) }
+            NavigationLink(value: Route.session(child.id)) { MemberLine(item: item, now: now, leading: leading, trailing: 0, minHeight: Self.line).opacity(stale ? 0.5 : 1) }
               .navigationLinkIndicatorVisibility(.hidden)
-            FoldList(session: child, list: list, now: now, open: open, depth: depth + 1, toggle: toggle)
+            FoldList(session: child, list: list, now: now, open: open, stale: stale, depth: depth + 1, toggle: toggle)
           } else {
-            MemberLine(item: item, now: now, leading: leading)
+            MemberLine(item: item, now: now, leading: leading, trailing: 0, minHeight: Self.line).opacity(stale ? 0.5 : 1)
           }
         }
       }
