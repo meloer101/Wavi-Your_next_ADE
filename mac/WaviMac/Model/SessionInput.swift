@@ -140,6 +140,52 @@ struct SessionInput {
     guard let io = terminals.sendIO(id) else { return }
     try? await Self.queue.send(id, [.write("\u{1b}")], io: io)
   }
+
+  /// Up to a minute for a session's agent to take input (the terminal running, its agent up).
+  func whenReady(_ id: String, status: StatusStore?) async -> Bool {
+    for _ in 0..<300 {
+      if store.session(id)?.gui == true {
+        if guis.session(id)?.running == true { return true }
+      } else if status?.state(id)?.phase == .ready {
+        return true
+      } else if readyHeadless(id, status: status) {
+        return true
+      }
+      try? await Task.sleep(for: .milliseconds(200))
+    }
+    return false
+  }
+
+  /// A session started with no pane (a dispatched child, a typed first message): its screen is the headless mirror, not
+  /// a view the status reads, so its TUI is up when that screen shows the agent's UI (or, as with a view, after the
+  /// startup wait with something on screen).
+  private func readyHeadless(_ id: String, status: StatusStore?) -> Bool {
+    guard terminalScreen(id) == nil, let kind = store.session(id)?.kind, kind != .shell,
+      terminals.sendIO(id) != nil
+    else { return false }
+    let reading = StartupScreen.readScreen(kind, terminals.sendScreen(id, scrollback: 0))
+    if reading.agentUi, StartupScreen.blockedReasonOf(reading) == nil { return true }
+    guard !reading.blank, StartupScreen.blockedReasonOf(reading) == nil,
+      let state = status?.state(id), state.phase == .starting
+    else { return false }
+    let now = status?.now() ?? Date().timeIntervalSince1970 * 1000
+    return now - state.phaseSince >= Double(SessionStateMachine.startupTimeoutMs)
+  }
+
+  /// Types a session's first message once its agent is up, for an agent whose command line cannot carry it.
+  func deliver(_ text: String, to id: String, status: StatusStore?) {
+    Task {
+      guard await whenReady(id, status: status) else {
+        print("[session] the task did not reach the agent: the agent didn't start within a minute")
+        return
+      }
+      do {
+        try await submit(id, text)
+      } catch {
+        print("[session] the task did not reach the agent: \(error)")
+      }
+    }
+  }
 }
 
 /// What a send reads and writes of a session's terminal (registry.ts `getSendIo`, `readViewport`,
