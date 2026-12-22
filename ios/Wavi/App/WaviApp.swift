@@ -21,6 +21,9 @@ struct WaviApp: App {
     .onChange(of: phase) { _, phase in
       // A backgrounded app's socket may have died while it was frozen: reconnect, or check the open one.
       if phase == .active { model.wake() }
+      // Nobody looks: the Mac's terminal gets its own size back now, not when the frozen socket is found dead.
+      if phase == .background { model.lookedAway() }
+      if phase == .active { model.looksAgain() }
     }
   }
 }

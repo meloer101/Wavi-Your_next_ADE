@@ -8,6 +8,26 @@
       "type": "watch",
       "session": "s1"
     },
+    "restart": {
+      "type": "restart",
+      "session": "s1"
+    },
+    "terminal": {
+      "type": "terminal",
+      "session": "s1",
+      "cols": 51,
+      "rows": 42
+    },
+    "terminal-key": {
+      "type": "terminal-key",
+      "session": "s1",
+      "key": "shift-tab"
+    },
+    "terminal-scroll": {
+      "type": "terminal-scroll",
+      "session": "s1",
+      "rows": -3
+    },
     "feed": {
       "type": "feed",
       "session": "s1",
@@ -397,6 +417,7 @@
               "high": true
             },
             "usageVendor": "claude",
+            "terminal": true,
             "group": {
               "total": 5,
               "counts": [
@@ -727,7 +748,54 @@
           }
         ],
         "start": 40,
-        "reset": true
+        "reset": true,
+        "live": {
+          "kind": "text",
+          "text": "先看"
+        },
+        "queued": [
+          {
+            "id": "q1",
+            "text": "再跑一遍测试"
+          }
+        ]
+      }
+    },
+    "terminal": {
+      "event": "terminal",
+      "data": {
+        "session": "s1",
+        "start": 120,
+        "end": 162,
+        "cols": 51,
+        "reset": true,
+        "full": true,
+        "cursor": {
+          "at": 160,
+          "col": 2
+        },
+        "rows": [
+          {
+            "at": 120,
+            "runs": [
+              {
+                "t": "Edit ",
+                "f": 4,
+                "s": 1
+              },
+              {
+                "t": "续期",
+                "f": "#6b50ff",
+                "b": 0,
+                "s": 64
+              }
+            ]
+          },
+          {
+            "at": 121,
+            "runs": []
+          }
+        ]
       }
     }
   },
@@ -821,6 +889,7 @@
             "high": true
           },
           "usageVendor": "claude",
+          "terminal": true,
           "group": {
             "total": 5,
             "counts": [
@@ -1144,7 +1213,9 @@
         }
       ],
       "start": 40,
-      "total": 47
+      "total": 47,
+      "failure": "没能启动 dsh",
+      "starting": true
     },
     "feed": {
       "items": [

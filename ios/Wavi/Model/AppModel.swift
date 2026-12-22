@@ -15,6 +15,7 @@ final class AppModel {
     var feed: Feed
     var total: Int
     var loading: Bool
+    var now = FeedNow()
   }
 
   private(set) var pairing: Pairing?
@@ -32,9 +33,16 @@ final class AppModel {
   /// The session on screen and its conversation.
   private(set) var watching: String?
   private(set) var conversation: Conversation?
+  /// The terminal of the session on screen, when that is what its page shows; as last seen without a link.
+  private(set) var terminal: TerminalScreen?
+  /// The app is in the background and said so.
+  @ObservationIgnored private var away = false
+  @ObservationIgnored private var pressing: Task<Void, Never>?
+  /// The size this phone shows it at, asked of the Mac again on every new link.
+  @ObservationIgnored private var terminalSize: (session: String, cols: Int, rows: Int)?
   /// Messages sent from this phone that the session's transcript has not shown yet (the agent writes a message there
   /// only once it takes it): drawn at the end of the conversation at once, gone when the transcript has them.
-  private(set) var sending: [String: [ChatItem]] = [:]
+  private(set) var sending: [String: [Outgoing]] = [:]
   /// Figma 98′: the message just sent from this phone and where its first line was in the composer (global points),
   /// until its copy has taken off from there.
   private(set) var launch: (id: String, from: CGPoint)?
@@ -88,8 +96,14 @@ final class AppModel {
   /// other attachments, which the bubble lists by name.
   func willSend(_ session: String, text: String, photos: Int, files: [String] = [], from: CGPoint? = nil) -> String {
     let id = "sending-\(UUID().uuidString)"
-    sending[session, default: []].append(ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text,
-      images: photos, attached: files.isEmpty ? nil : files))
+    let shown = watching == session ? conversation : nil
+    let item = ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text, images: photos,
+      attached: files.isEmpty ? nil : files)
+    let known = shown.flatMap { shown in
+      shown.loading && shown.feed.items.isEmpty ? nil
+        : Set(shown.feed.items.filter { $0.kind == "user" }.map(\.id) + shown.now.queued.map(\.id))
+    }
+    sending[session, default: []].append(Outgoing(item: item, known: known))
     launch = from.map { (id, $0) }
     return id
   }
@@ -107,19 +121,33 @@ final class AppModel {
     if launch?.id == id { launch = nil }
   }
 
+  /// The Mac took it.
+  func sent(_ session: String, id: String) {
+    guard let i = sending[session]?.firstIndex(where: { $0.id == id }) else { return }
+    sending[session]?[i].taken = true
+  }
+
+  /// A turn ended: what the Mac had taken by then is not waited for any more. A session whose conversation the Mac cannot
+  /// read never shows it, and would say 思考中 for good.
+  private func turnsEnded(_ next: [RemoteSession]) {
+    let busy: Set<SessionStatus> = [.running, .needsYou]
+    for session in next where sending[session.id]?.isEmpty == false && !busy.contains(session.status) {
+      guard let was = self.session(session.id), busy.contains(was.status) else { continue }
+      for i in sending[session.id]?.indices ?? 0..<0 where sending[session.id]?[i].taken == true { sending[session.id]?[i].over = true }
+    }
+  }
+
   /// The Mac refused it: it was never sent.
   func failedToSend(_ session: String, id: String) {
     sending[session]?.removeAll { $0.id == id }
   }
 
-  /// The transcript caught up: each user message in it takes the oldest of this session's messages still sending.
-  private func arrived(_ session: String, _ items: [ChatItem]) {
-    guard var waiting = sending[session], !waiting.isEmpty else { return }
-    for item in items where item.kind == "user" {
-      guard let first = waiting.first, item.at >= first.at - 5000 else { continue }
-      waiting.removeFirst()
-    }
-    sending[session] = waiting
+  /// The conversation caught up (`stillSending`).
+  private func arrived(_ session: String, _ items: [ChatItem], _ now: FeedNow) {
+    guard let waiting = sending[session], !waiting.isEmpty else { return }
+    // One whose turn is over and that the conversation does not name (a / command) is only kept where there is none.
+    let shown = conversation?.feed.items.isEmpty == false
+    sending[session] = stillSending(waiting, items: items, queued: now.queued).filter { !($0.over && shown) }
   }
 
   /// A session to open as soon as the list has it (one just created from the phone).
@@ -207,7 +235,15 @@ final class AppModel {
   #if DEBUG
   /// Screenshot tests only: hold the app as if the Mac were connected and had sent these prompts (the repo has no
   /// stand-in Mac).
-  func stageForShots(link: LinkState, prompts: [RemotePrompt] = []) {
+  func stageForShots(link: LinkState, prompts: [RemotePrompt] = [], feed: FeedUpdate? = nil, terminal: TerminalUpdate? = nil) {
+    if let terminal {
+      watching = terminal.session
+      handle(.terminal(terminal))
+    }
+    if let feed {
+      watching = feed.session
+      handle(.feed(feed))
+    }
     self.link = link
     self.prompts = prompts
     if case .open = link { heardAt = Date().timeIntervalSince1970 * 1000 }
@@ -270,6 +306,7 @@ final class AppModel {
     answeredHere = []
     watching = nil
     conversation = nil
+    terminal = nil
     loaded = false
     knownPrompts = []
     activityFailure = nil
@@ -362,6 +399,8 @@ final class AppModel {
   func watch(_ session: String?) async {
     if watching != session {
       watching = session
+      terminal = nil
+      if terminalSize?.session != session { terminalSize = nil }
       if let session {
         let cached = cache.conversation(cacheScope, session)
         conversation = Conversation(feed: cached.map { Feed(start: $0.start, items: $0.items) } ?? Feed(start: 0, items: []),
@@ -373,12 +412,48 @@ final class AppModel {
     let result = await call(.watch(session: session))
     guard let session, watching == session else { return }
     if let page = result.decode(Page.self) {
-      conversation = Conversation(feed: Feed(start: page.start, items: page.items), total: page.total, loading: false)
-      arrived(session, page.items)
+      conversation = Conversation(feed: Feed(start: page.start, items: page.items), total: page.total, loading: false, now: page.now)
+      arrived(session, page.items, page.now)
       cacheConversation(session, conversation)
     } else {
       conversation?.loading = false
     }
+    await askTerminal()
+  }
+
+  /// The session's page shows its terminal at this size.
+  func showTerminal(_ session: String, cols: Int, rows: Int) async {
+    terminalSize = (session, cols, rows)
+    // Asked before the Mac knows this phone watches the session, `watch` asks once it does.
+    if conversation?.loading == false { await askTerminal() }
+  }
+
+  /// The app went to the background: the Mac is told nobody watches; what is on screen stays.
+  func lookedAway() {
+    guard watching != nil else { return }
+    away = true
+    Task { _ = await call(.watch(session: nil)) }
+  }
+
+  func looksAgain() {
+    guard away else { return }
+    away = false
+    // A new link asks by itself (`changed`).
+    if isOpen, let watching { Task { await watch(watching) } }
+  }
+
+  /// A key of the key row: each goes once the one before it was taken, so they arrive in order.
+  func press(_ key: String, in session: String) {
+    let before = pressing
+    pressing = Task {
+      await before?.value
+      _ = await call(.terminalKey(session: session, key: key))
+    }
+  }
+
+  private func askTerminal() async {
+    guard isOpen, !away, let size = terminalSize, size.session == watching else { return }
+    _ = await call(.terminal(session: size.session, cols: size.cols, rows: size.rows))
   }
 
   /// The page before what is on screen (scrolled to the top).
@@ -399,6 +474,12 @@ final class AppModel {
     let items: [ChatItem]
     let start: Int
     let total: Int
+    var live: FeedNow.Live? = nil
+    var queued: [FeedNow.Queued]? = nil
+    var failure: String? = nil
+    var starting: Bool? = nil
+
+    var now: FeedNow { FeedNow(live: live, queued: queued ?? [], failure: failure, starting: starting ?? false) }
   }
 
   struct Snapshot: Codable {
@@ -411,6 +492,7 @@ final class AppModel {
   @discardableResult
   func refresh(timeout: Double = Link.requestSeconds) async -> Bool {
     guard let snapshot = await client?.request(.snapshot, timeout: timeout).decode(Snapshot.self) else { return false }
+    turnsEnded(snapshot.sessions)
     sessions = RemoteSessionList(projects: snapshot.projects, sessions: snapshot.sessions, usage: snapshot.usage)
     pruneOpenFolds(sessions)
     turnStarts = nextTurnStarts(turnStarts, sessions: sessions.sessions)
@@ -451,6 +533,7 @@ final class AppModel {
         PairingStore.save(next)
       }
     case .sessions(let list):
+      turnsEnded(list.sessions)
       sessions = list
       pruneOpenFolds(list)
       turnStarts = nextTurnStarts(turnStarts, sessions: list.sessions)
@@ -463,12 +546,16 @@ final class AppModel {
       let fresh = !ids.subtracting(knownPrompts).isEmpty
       knownPrompts = ids
       syncActivity(alert: fresh)
+    case .terminal(let update):
+      guard update.session == watching else { return }
+      terminal = (terminal ?? TerminalScreen()).applying(update)
     case .feed(let update):
       guard update.session == watching else { return }
       let feed = applyFeed(conversation?.feed, start: update.start, items: update.items, reset: update.reset ?? false)
-      conversation = Conversation(feed: feed, total: feed.start + feed.items.count, loading: false)
-      arrived(update.session, update.items)
-      cacheConversation(update.session, conversation)
+      conversation = Conversation(feed: feed, total: feed.start + feed.items.count, loading: false, now: update.now)
+      arrived(update.session, update.items, update.now)
+      // Words still being written change no item: nothing to write.
+      if !update.items.isEmpty || update.reset == true { cacheConversation(update.session, conversation) }
     }
   }
 
@@ -502,7 +589,7 @@ final class AppModel {
     Task {
       await refresh()
       // Wavi keeps who watches what per connection: a new one has to say it again.
-      if let watching { await watch(watching) }
+      if let watching, !away { await watch(watching) }
     }
   }
 

@@ -105,6 +105,140 @@
     },
     {
       "input": {
+        "id": 2,
+        "type": "restart",
+        "session": "s1"
+      },
+      "out": {
+        "id": 2,
+        "type": "restart",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "restart",
+        "session": null
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal",
+        "session": "s1",
+        "cols": 51,
+        "rows": 42
+      },
+      "out": {
+        "id": 2,
+        "type": "terminal",
+        "session": "s1",
+        "cols": 51,
+        "rows": 42
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal",
+        "session": "s1",
+        "cols": 5,
+        "rows": 42
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal",
+        "session": "s1",
+        "cols": 51.5,
+        "rows": 42
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-key",
+        "session": "s1",
+        "key": "shift-tab"
+      },
+      "out": {
+        "id": 2,
+        "type": "terminal-key",
+        "session": "s1",
+        "key": "shift-tab"
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-key",
+        "session": "s1",
+        "key": "ctrl-c"
+      },
+      "out": {
+        "id": 2,
+        "type": "terminal-key",
+        "session": "s1",
+        "key": "ctrl-c"
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-key",
+        "session": "s1",
+        "key": "ctrl-1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-key",
+        "session": "s1",
+        "key": "f1"
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-scroll",
+        "session": "s1",
+        "rows": -3
+      },
+      "out": {
+        "id": 2,
+        "type": "terminal-scroll",
+        "session": "s1",
+        "rows": -3
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-scroll",
+        "session": "s1",
+        "rows": 0
+      },
+      "out": null
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "terminal-scroll",
+        "session": "s1",
+        "rows": 101
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 3,
         "type": "feed",
         "session": "s1",
@@ -7989,6 +8123,117 @@
             "status": "running",
             "activity": 1,
             "usageVendor": "codex"
+          }
+        ],
+        "folders": {
+          "s1": {
+            "cwd": "/Users/me/acme"
+          }
+        },
+        "roots": {
+          "p1": "/Users/me/acme"
+        }
+      }
+    },
+    {
+      "input": {
+        "projects": [
+          {
+            "id": "p1",
+            "name": "acme-web"
+          }
+        ],
+        "sessions": [
+          {
+            "id": "s1",
+            "projectId": "p1",
+            "title": "修好登录",
+            "agent": "claude",
+            "status": "running",
+            "activity": 1,
+            "terminal": true
+          }
+        ],
+        "folders": {
+          "s1": {
+            "cwd": "/Users/me/acme"
+          }
+        },
+        "roots": {
+          "p1": "/Users/me/acme"
+        }
+      },
+      "out": {
+        "projects": [
+          {
+            "id": "p1",
+            "name": "acme-web"
+          }
+        ],
+        "sessions": [
+          {
+            "id": "s1",
+            "projectId": "p1",
+            "title": "修好登录",
+            "agent": "claude",
+            "status": "running",
+            "activity": 1,
+            "terminal": true
+          }
+        ],
+        "folders": {
+          "s1": {
+            "cwd": "/Users/me/acme"
+          }
+        },
+        "roots": {
+          "p1": "/Users/me/acme"
+        }
+      }
+    },
+    {
+      "input": {
+        "projects": [
+          {
+            "id": "p1",
+            "name": "acme-web"
+          }
+        ],
+        "sessions": [
+          {
+            "id": "s1",
+            "projectId": "p1",
+            "title": "修好登录",
+            "agent": "claude",
+            "status": "running",
+            "activity": 1,
+            "terminal": "yes"
+          }
+        ],
+        "folders": {
+          "s1": {
+            "cwd": "/Users/me/acme"
+          }
+        },
+        "roots": {
+          "p1": "/Users/me/acme"
+        }
+      },
+      "out": {
+        "projects": [
+          {
+            "id": "p1",
+            "name": "acme-web"
+          }
+        ],
+        "sessions": [
+          {
+            "id": "s1",
+            "projectId": "p1",
+            "title": "修好登录",
+            "agent": "claude",
+            "status": "running",
+            "activity": 1
           }
         ],
         "folders": {
