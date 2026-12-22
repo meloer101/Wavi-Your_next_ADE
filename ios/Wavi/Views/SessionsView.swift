@@ -1,12 +1,15 @@
 // 会话列表 (PRD F22 v1.380, Figma B′ `2765:3382`: B1b, B2b; the long press is B3 `2638:396`): no title (the tab bar names
 // it, v1.373); the Mac and the link on the list's first line, then a plain list with no cards and no lines — 等你处理 first,
-// then by project (or by status, from the top-left menu); each section folds. A row has its status (shape + text) or
-// current action, how long it has waited, the branch and the agent's mark (no model name, PRD v1.116). Long press and
-// swipe act on the session. Without a link the last list stays, quieter, and the first line says how old it is.
+// then by project (or by status, from the top-left menu); each section folds. A row has its status (shape), how long
+// it has waited, its activity (the menu can hide that line, v1.381), the branch and the agent's mark (no model name, PRD
+// v1.116). Long press and swipe act on the session. Without a link the last list stays, quieter, and the first line says how old it is.
 import SwiftUI
 
 /// How the list is cut: by project (the window's sidebar order) or by status (the board's order).
 enum ListGrouping: String { case project, status }
+
+/// Whether a session row has its activity line (the list's menu, on by default); kept on this phone.
+enum RowActivity { static let key = "sessions.activity" }
 
 struct SessionsView: View {
   @Environment(AppModel.self) private var model
@@ -14,6 +17,7 @@ struct SessionsView: View {
   @State private var creating = false
   /// The parents whose members are shown, kept on this phone and shared with 看板 (PRD v1.243).
   @AppStorage(FoldOpen.key) private var openFolds = ""
+  @AppStorage(RowActivity.key) private var showsActivity = true
   @AppStorage("sessions.grouping") private var grouping: ListGrouping = .project
   /// Folded sections, kept on this phone (`\n`-joined ids).
   @AppStorage("sessions.folded") private var folded = ""
@@ -31,10 +35,11 @@ struct SessionsView: View {
               Text("按项目").tag(ListGrouping.project)
               Text("按状态").tag(ListGrouping.status)
             }
+            Section { Toggle("显示运行内容", isOn: $showsActivity) }
           } label: {
             Image(systemName: "line.3.horizontal.decrease")
           }
-          .accessibilityLabel("分组")
+          .accessibilityLabel("列表选项")
         }
         ToolbarItem(placement: .topBarTrailing) {
           Button { creating = true } label: { Image(systemName: "plus") }
@@ -272,16 +277,18 @@ struct SectionHeader: View {
   }
 }
 
-/// One row (Session Row · 两行 `2765:3383`): glyph · title · time / the action, or the status and the branch, and the
-/// agent's mark (pink while it waits, red on an error). Rows of several projects have a third line, 项目 · 分支. While
-/// the list is old the title and the glyph step back; the rest stays readable.
+/// One row (Session Row · 三行 in Figma `2765:3382`): glyph · title · time / the activity (pink while it waits, red on an
+/// error), when the list's menu shows it / 项目 · 分支 with the agent's mark at its end. While the list is old the title
+/// and the glyph step back; the rest stays readable.
 struct SessionRow: View {
   let session: RemoteSession
   let projectName: String?
   let now: Double
   var stale = false
+  @AppStorage(RowActivity.key) private var showsActivity = true
 
   var body: some View {
+    let lines = rowLines(session, projectName: projectName, activity: showsActivity)
     let tone: Color = switch session.status {
     case .needsYou: .statusAttention.opacity(stale ? 0.5 : 1)
     case .error: .statusError.opacity(stale ? 0.5 : 1)
@@ -295,13 +302,19 @@ struct SessionRow: View {
           Spacer(minLength: 0)
           Text(rowTime(session, now: now)).font(.ui(.subheadline)).monospacedDigit().foregroundStyle(session.status == .needsYou ? tone : .textHint)
         }
-        HStack(spacing: 12) {
-          Text(rowDetail(session, ownBranchLine: projectName != nil)).font(.ui(.subheadline)).foregroundStyle(tone).lineLimit(1)
-          Spacer(minLength: 0)
-          AgentMark(agent: session.agent, size: 16)
+        if let activity = lines.activity {
+          HStack(spacing: 12) {
+            Text(activity).font(.ui(.subheadline)).foregroundStyle(tone).lineLimit(1)
+            Spacer(minLength: 0)
+            if lines.place == nil { AgentMark(agent: session.agent, size: 16) }
+          }
         }
-        if let projectName {
-          Text([projectName, session.branch].compactMap { $0 }.joined(separator: " · ")).font(.ui(.footnote)).foregroundStyle(Color.textHint).lineLimit(1)
+        if let place = lines.place {
+          HStack(spacing: 12) {
+            Text(place).font(.ui(.footnote)).foregroundStyle(Color.textHint).lineLimit(1)
+            Spacer(minLength: 0)
+            AgentMark(agent: session.agent, size: 16)
+          }
         }
       }
     }

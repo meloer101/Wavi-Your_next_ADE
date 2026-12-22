@@ -43,15 +43,21 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     #expect(state(.offline(.waviNotRunning)) == "Mac 上的 Wavi 没有打开")
   }
 
-  @Test func aRowsSecondLineIsTheActionOrTheStatusAndTheBranch() {
+  @Test func aRowsLinesAreItsActivityAndItsPlace() {
     func session(_ status: SessionStatus, action: String? = nil, branch: String? = "jacoy/a") -> RemoteSession {
       RemoteSession(id: "s", projectId: "p", title: "t", agent: "claude", status: status, action: action, since: nil, activity: 0,
         branch: branch, reply: nil, ship: nil, shipNotice: nil)
     }
-    #expect(rowDetail(session(.idle), ownBranchLine: false) == "空闲 · jacoy/a")
-    #expect(rowDetail(session(.idle), ownBranchLine: true) == "空闲")
-    #expect(rowDetail(session(.idle, branch: nil), ownBranchLine: false) == "空闲")
-    #expect(rowDetail(session(.running, action: "编辑 a.ts"), ownBranchLine: false) == "编辑 a.ts")
+    func lines(_ session: RemoteSession, _ project: String? = nil, activity: Bool = true) -> [String?] {
+      let lines = rowLines(session, projectName: project, activity: activity)
+      return [lines.activity, lines.place]
+    }
+    #expect(lines(session(.running, action: "编辑 a.ts")) == ["编辑 a.ts", "jacoy/a"])
+    #expect(lines(session(.idle)) == ["空闲", "jacoy/a"])
+    #expect(lines(session(.idle), "wavi") == ["空闲", "wavi · jacoy/a"])
+    #expect(lines(session(.running, action: "编辑 a.ts"), activity: false) == [nil, "jacoy/a"])
+    #expect(lines(session(.idle, branch: nil), activity: false) == ["空闲", nil])
+    #expect(lines(session(.idle, branch: ""), "wavi", activity: false) == [nil, "wavi"])
     let rows = [session(.idle), session(.error), session(.running)].map { SessionGroup.Row(session: $0, projectName: nil) }
     #expect(mostUrgent(rows) == .error)
     #expect(mostUrgent([]) == nil)

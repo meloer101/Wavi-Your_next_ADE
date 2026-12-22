@@ -180,12 +180,13 @@ func staleAge(heardAt: Double?, now: Double) -> String {
   return String(localized: "\(minutes / 60) 小时前的状态")
 }
 
-/// A session row's second line: what it is doing, else its status. The branch follows the status word, unless the row
-/// has a line of its own for it (`ownBranchLine`: rows of several projects).
-func rowDetail(_ session: RemoteSession, ownBranchLine: Bool) -> String {
-  if let action = session.action { return action }
-  guard !ownBranchLine, let branch = session.branch, !branch.isEmpty else { return session.status.label }
-  return "\(session.status.label) · \(branch)"
+/// The lines under a session row's title: what it is doing (its status when it is doing nothing, so the line is always
+/// there) and where it works, `项目 · 分支`. `activity` is the reader's choice in the list's menu; a session with no place
+/// to name keeps its activity line, or the row would have no second line at all.
+func rowLines(_ session: RemoteSession, projectName: String?, activity: Bool) -> (activity: String?, place: String?) {
+  let parts = [projectName, session.branch].compactMap { $0 }.filter { !$0.isEmpty }
+  let place = parts.isEmpty ? nil : parts.joined(separator: " · ")
+  return (activity || place == nil ? session.action ?? session.status.label : nil, place)
 }
 
 /// The most urgent status in a section, in the board's order: what its header shows while the section is folded.

@@ -5109,6 +5109,38 @@
         }
       }
     },
+    "列表选项" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List options"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列表选项"
+          }
+        }
+      }
+    },
+    "显示运行内容" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show activity"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示运行内容"
+          }
+        }
+      }
+    },
     "分组" : {
       "localizations" : {
         "en" : {

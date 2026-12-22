@@ -304,6 +304,9 @@ private let askPlan = RemotePrompt(kind: "plan", id: "s1:pl1", sessionId: "s1", 
     for (style, name) in [(UIUserInterfaceStyle.dark, "dark"), (.light, "light")] {
       try await shot(RootView(), style, named: "list-\(name)")
       try await shot(RootView(), style, named: "list-offline-\(name)", connected: false)
+      UserDefaults.standard.set(false, forKey: RowActivity.key)
+      try await shot(RootView(), style, named: "list-no-activity-\(name)")
+      UserDefaults.standard.removeObject(forKey: RowActivity.key)
       try await shot(Host { SearchView(query: "auth", board: board, archived: archived) }, style, named: "search-\(name)")
       try await shot(Host { AppSettingsView() }, style, named: "settings-\(name)")
       try await shot(Host { MacSettingsView() }, style, named: "settings-mac-\(name)")
