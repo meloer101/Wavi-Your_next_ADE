@@ -14,7 +14,6 @@ The layers are drawn as SVG and rasterised with rsvg-convert (brew install librs
 at 2048 px and scaled down for antialiasing. Needs Python 3 with numpy and Pillow.
 """
 import json
-import math
 import os
 import shutil
 import subprocess

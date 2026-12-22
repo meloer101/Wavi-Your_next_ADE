@@ -1,7 +1,7 @@
 // The Wavi logo (Figma Logo page, "Logo 母版 · V2 镀银", 2105:268; letterforms W1 · V2, 2090:301): WAVI in sharp italic
 // capitals, chrome-plated. One source for every place it is drawn: the welcome page (ChromeLogo), the sidebar's plate
 // (plateSvg), the boot screen
-// (public/boot-logo.js), the app icon (build/icon.svg, the iPhone's AppIcon) and the website (site/src/assets/home).
+// (public/boot-logo.js), the Electron app's icon (build/icon.svg) and the website (site/src/assets/home).
 // Those files are written from here by wavi-logo.test.ts (WAVI_WRITE_LOGO=1), never edited by hand.
 //
 // Chrome is five layers, back to front: a soft blue glow, then yellow, red and blue copies pushed off the letter
