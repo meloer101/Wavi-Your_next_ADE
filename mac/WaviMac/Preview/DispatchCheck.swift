@@ -15,7 +15,11 @@
 // / show` and `wavi run --task` against the 任务 board (tasks.json in the profile), one card started from the board and
 // by `wavi run --task` at once, the `--task` child (started with no pane) shown in the window, and two `wavi send` in
 // one millisecond. Then DispatchLeaderCheck's P13 steps (leaders, `wavi tell` / `adopt`, snapshot children, the GUI
-// graph, `wavi schedule`) and, with `-WaviDispatchShots <dir>`, Figma 148 off screen.
+// graph, `wavi schedule`) and, with `-WaviDispatchShots <dir>`, Figma 148 off screen. Last, 定时领取 (PRD v1.371 ④): a
+// 开新会话 定时任务 with 自动归档 opens a session (no leader; its only card is the one that follows it) whose
+// `wavi task ls --todo` lists the user's 待办 root cards in the list's order and whose `wavi run --task` starts the
+// first at once, bound to it; its turn ends while that child works and it is not archived; once the child's report is
+// in, its next unchanged turn end archives it.
 #if DEBUG
   import AppKit
   import SwiftUI
@@ -273,6 +277,7 @@
       await DispatchLeaderCheck.run(
         store, terminals, chats, guis, hub, shots: shots, notes: { notes },
         wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
+      await todoRun(store, terminals, hub, wavi: { await wavi($0, child: $1, inbox: $2, $3) }, check: check)
       await store.flush()
       return results
     }
@@ -378,6 +383,109 @@
         "two wavi send in the same millisecond are both kept, each under its own key",
         (hub.held[childId]?.count ?? 0) == before + 2 && Set(keys).count == keys.count && keys.count == before + 2,
         "held \(before) → \(hub.held[childId]?.count ?? 0), keys \(keys)")
+    }
+
+    /// 定时领取 (PRD v1.371 ④): a scheduled run's session works through the task list with `wavi task ls --todo` and
+    /// `wavi run --task`, and 自动归档 waits for the child it started.
+    private static func todoRun(
+      _ store: WorkspaceStore, _ terminals: Terminals, _ hub: DispatchHub,
+      wavi: @escaping (String, Bool, Bool, [String]) async -> String, check: (String, Bool, String) -> Void
+    ) async {
+      guard let automation = hub.automation, let status = terminals.hooks.status,
+        let project = store.file.projects.first?.id
+      else {
+        check("定时领取: the schedule service and the status store are there", false, "")
+        return
+      }
+      let board = hub.taskBoard
+      await board.open(userData: AppProfile.dir)
+      let low = await board.add(
+        TaskDraft(projectId: project, title: "Tidy the README", createdBy: "user", priority: .low))
+      let urgent = await board.add(
+        TaskDraft(projectId: project, title: "Fix the crash", createdBy: "user", kind: .bug, priority: .urgent))
+      let message =
+        "处理任务列表：用 wavi task ls --todo 看待办，按列表顺序一条一条用 wavi run --task <编号> 派给新会话，等这条做完再派下一条，最多 5 条。"
+      let draft = OrderedJSON.object(
+        JSONObject([
+          ("name", .string("处理任务列表")), ("enabled", .bool(true)),
+          (
+            "action",
+            .object(
+              JSONObject([
+                ("kind", .string("new")), ("projectId", .string(project)), ("base", .string("main")),
+                ("agent", .string("claude")), ("ui", .string("cli")), ("autoArchive", .bool(true)),
+              ]))
+          ),
+          ("prompt", .string(message)),
+          (
+            "timing",
+            .object(
+              JSONObject([("kind", .string("once")), ("at", .number(Date().timeIntervalSince1970 * 1000 + 2000))]))
+          ),
+          ("missed", .string("skip")),
+        ]))
+      let made = try? await automation.scheduleService.create(draft)
+      func runs() -> [ScheduleRun] { automation.schedules.first { $0.id == made?.id }?.runs ?? [] }
+      _ = await wait(seconds: 60) { runs().contains { $0.outcome == .opened && $0.sessionId != nil } }
+      guard let low, let urgent, let run = runs().first(where: { $0.outcome == .opened })?.sessionId else {
+        check(
+          "定时领取: a 开新会话 task with 自动归档 opens its session", false,
+          "made \(made?.id ?? "none"), cards \(low != nil) \(urgent != nil), runs \(runs().map(\.outcome.rawValue))")
+        return
+      }
+      _ = await wait(seconds: 30) { store.session(run) != nil && !store.isMakingWorktree(run) }
+      let (u, l) = (Int(urgent.seq), Int(low.seq))
+      let todo = await wavi(run, false, false, ["task", "ls", "--todo"])
+      check(
+        "定时领取: the run's session (no leader; its own card is the sidebar's) lists the 待办 root cards in the list's order",
+        !hub.isLeader(run)
+          && todo.hasPrefix(
+            "1. #\(u) · \"Fix the crash\" · bug · urgent\n2. #\(l) · \"Tidy the README\" · feature · low"),
+        "leader \(hub.isLeader(run)), own card \(TaskCommands.boundCard(board.tasks, session: run).map { "#\(Int($0.seq)) follows \($0.followsSession)" } ?? "none"), wavi: \(todo)"
+      )
+
+      let ran = await wavi(run, false, false, ["run", "claude", "Fix the crash, then wavi report.", "--task", "\(u)"])
+      let kid = board.tasks.first { $0.id == urgent.id }?.sessionId
+      let started = await wait(seconds: 30) {
+        kid.flatMap { store.worktree(of: $0) }.map {
+          FileManager.default.fileExists(atPath: $0.path + "/.fake-argv")
+        } ?? false
+      }
+      check(
+        "定时领取: wavi run --task on the first starts a child at once, bound to the card, with no confirm",
+        kid.map { ran.contains("Started session \($0)") } == true && ran.contains("It is bound to card #\(u).")
+          && kid.flatMap { store.session($0)?.dispatchedBy } == run && started
+          && !hub.confirms.contains { $0.parentId == run },
+        "wavi: \(ran) bound \(kid ?? "none") confirms \(hub.confirms.map(\.parentId))")
+      guard let kid else { return }
+
+      // The run's turn ends with nothing changed while its child works: 自动归档 leaves it.
+      func turn(_ id: String) {
+        status.handle(id, .promptSubmit(prompt: "go"))
+        status.handle(id, .stop(message: "done", workflows: nil))
+      }
+      status.handle(kid, .promptSubmit(prompt: "go"))
+      turn(run)
+      try? await Task.sleep(for: .seconds(8))
+      check(
+        "定时领取: the run's turn ends while its child works and 自动归档 leaves it",
+        store.worktree(of: run)?.archived == nil && !runs().contains { $0.outcome == .archived }
+          && ScheduleWindow.turnEnded(status.state(run)?.status),
+        "archived \(store.worktree(of: run)?.archived != nil), runs \(runs().map(\.outcome.rawValue)), "
+          + "status \(status.state(run).map { "\($0.status)" } ?? "none")")
+
+      // The child finishes; its report reaches the run (送进去 when it waited under it); the next unchanged turn end
+      // archives the run.
+      status.handle(kid, .stop(message: "Fixed the crash.", workflows: nil))
+      _ = await wait(seconds: 20) { store.file.dispatch?.queues[run]?.pending.isEmpty != false }
+      if hub.held[run] != nil { _ = await hub.sendHeld(run) }
+      turn(run)
+      let archived = await wait(seconds: 40) { runs().contains { $0.outcome == .archived } }
+      check(
+        "定时领取: with its child finished and reported, the run's next unchanged turn end is archived", archived,
+        "runs \(runs().map(\.outcome.rawValue)), held \(hub.held[run]?.count ?? 0), "
+          + "queued \(store.file.dispatch?.queues[run]?.pending.count ?? 0)")
+      if let made { try? await automation.scheduleService.remove(made.id) }
     }
 
     private static func wait(seconds: Int, _ done: () async -> Bool) async -> Bool {

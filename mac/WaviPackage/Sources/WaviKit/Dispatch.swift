@@ -148,7 +148,8 @@ public enum WaviCommand: Hashable, Sendable {
   case unschedule(id: String)
   case taskAdd(title: String, parent: Int?, body: String?)
   case taskUpdate(seq: Int, title: String?, note: String?, done: Bool, cancel: Bool)
-  case taskLs(all: Bool)
+  /// `todo`: `wavi task ls --todo`, the project's 待办 root cards in the order the task list takes them (v1.371).
+  case taskLs(all: Bool, todo: Bool = false)
   case taskShow(seq: Int)
   case browser(WaviBrowserOp)
 
@@ -186,7 +187,7 @@ public enum WaviCommand: Hashable, Sendable {
         name("task-update"), ("seq", .number(Double(seq))), ("title", str(title)), ("note", str(note)),
         ("done", yes(done)), ("cancel", yes(cancel)),
       ])
-    case .taskLs(let all): return .fields([name("task-ls"), ("all", yes(all))])
+    case .taskLs(let all, let todo): return .fields([name("task-ls"), ("all", yes(all)), ("todo", yes(todo))])
     case .taskShow(let seq): return .fields([name("task-show"), ("seq", .number(Double(seq)))])
     case .browser(let op): return .fields([name("browser"), ("op", op.json)])
     }
@@ -583,7 +584,10 @@ extension Dispatch {
           seq: seq, title: v["title"]?.string.map { JSText.string(JSText.collapseWhitespace($0.utf16)) },
           note: v["note"]?.string.map { JSText.trim($0) }, done: done, cancel: cancel))
     case "task-ls":
-      return .ok(.taskLs(all: v["all"] == .bool(true)))
+      let all = v["all"] == .bool(true)
+      let todo = v["todo"] == .bool(true)
+      if all && todo { return .error("Pass --all or --todo, not both.") }
+      return .ok(.taskLs(all: all, todo: todo))
     case "task-show":
       return seqOf(v["seq"]).map { .ok(.taskShow(seq: $0)) } ?? .error(noCard)
     case "browser":

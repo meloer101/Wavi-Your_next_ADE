@@ -69,6 +69,26 @@ public enum ScheduleWindow {
   /// A run's worktree after its turn: nothing uncommitted and nothing committed on top of its base.
   public static func unchanged(dirtyCount: Int?, ahead: Int?) -> Bool { dirtyCount == 0 && ahead == 0 }
 
+  /// A dispatched session that is done for now: it exited, failed, or ended a turn and waits (a session that has not
+  /// finished its first turn yet, or is in a turn or waiting on the user, is not).
+  public static func childFinished(_ child: ChildView) -> Bool {
+    child.exited || child.status == .exited || child.status == .error
+      || (child.finishedAt != nil && turnEnded(child.status))
+  }
+
+  /// 自动归档 waits for a run's session `parent` while work it dispatched is out (PRD v1.371 ④): a child not finished,
+  /// a `wavi run` / `wavi adopt` still waiting for 开始, or a child's report not yet delivered (queued or held). Archived,
+  /// the session would never hear the report it waits for; it is looked at again when its next turn ends.
+  public static func awaitsChildren(_ children: [ChildView], parent: String, dispatch: SavedDispatch?) -> Bool {
+    if children.contains(where: { !childFinished($0) }) { return true }
+    guard let dispatch else { return false }
+    if dispatch.confirms.contains(where: { $0.parentId == parent }) { return true }
+    if dispatch.queues[parent]?.pending.isEmpty == false { return true }
+    return dispatch.held[parent]?.contains {
+      if case .report = $0 { true } else { false }
+    } == true
+  }
+
   /// A branch name not taken yet: `name`, then `name-2`, `name-3`, …
   public static func freeBranch(_ name: String, taken: Set<String>) -> String {
     if !taken.contains(name) { return name }

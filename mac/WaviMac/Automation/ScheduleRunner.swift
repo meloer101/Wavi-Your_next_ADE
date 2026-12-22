@@ -1,7 +1,7 @@
 // Runs what the scheduler says is due (PRD F24), the port of src/renderer/schedules/runner.ts: a 开新会话 task makes a
 // new worktree session as 新建会话 does and gives it the task's message as its first one; a 发给已有会话 task writes
 // into the session once it is idle. A run's session that ends its first turn with nothing changed is archived (F15)
-// when the task says 自动归档. Every outcome goes back to the scheduler (`report`).
+// when the task says 自动归档; while sessions it dispatched are still out, the turn after is looked at instead (v1.371). Every outcome goes back to the scheduler (`report`).
 import Foundation
 import WaviCore
 import WaviKit
@@ -27,7 +27,7 @@ final class ScheduleRunner {
   var schedules: () -> [Schedule] = { [] }
   /// Waiting sends by task: a newer run of the same task replaces the one still waiting (T3 Code #26987).
   private var waiting: [String: Double] = [:]
-  /// Sessions a run opened whose first turn was looked at.
+  /// Sessions a run opened whose turn end was looked at (the first one with no dispatched work out).
   private var checked: Set<String> = []
   private var following = false
 
@@ -191,11 +191,26 @@ final class ScheduleRunner {
     guard before == .running, ScheduleWindow.turnEnded(now), !checked.contains(id),
       let by = store.session(id)?.scheduledBy
     else { return }
-    checked.insert(id)
     guard let schedule = schedules().first(where: { $0.id == by.id }), case .new(let action) = schedule.action,
       action.autoArchive
-    else { return }
+    else {
+      checked.insert(id)
+      return
+    }
+    // It dispatched sessions that are still out (a 处理任务列表 run, PRD v1.371): its next turn end is looked at.
+    if ScheduleWindow.awaitsChildren(children(of: id), parent: id, dispatch: store.file.dispatch) { return }
+    checked.insert(id)
     Task { await archiveIfUnchanged(id, schedule) }
+  }
+
+  /// The sessions `id` dispatched, as their dispatcher hears of them (an archived one is gone).
+  private func children(of id: String) -> [ChildView] {
+    store.file.sessions.filter { $0.dispatchedBy == id }.map { child in
+      let state = terminals.hooks.status?.state(child.id)
+      return ChildView(
+        status: state?.status ?? .idle, exited: state?.phase == .exited || closed(child.id),
+        finishedAt: state?.finishedAt)
+    }
   }
 
   private func archiveIfUnchanged(_ id: String, _ schedule: Schedule) async {

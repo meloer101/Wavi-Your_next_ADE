@@ -3,6 +3,9 @@
 // live in WaviCore's TaskBoard (one writer); `handle` reaches it only through the `TaskCommandBoard` it is given, so
 // the rules are pure functions of the card list and the caller. Vectors/task-commands.json holds the TS outputs
 // (src/renderer/dispatch/task-commands.vectors.test.ts). The texts are for agents: English, byte for byte the TS.
+// Native only (PRD v1.371 ④, docs/prd/2026-12-20-design-task-list-notebook.md 「定时领取」): the project's 待办 root
+// cards — what the task list numbers 1…n — are open to every session of the project: `wavi task ls --todo` lists them,
+// `show` reads them and `wavi run --task` starts one, so a scheduled session can work through the list.
 import Foundation
 
 /// Who is asking, as far as the cards care (`TaskCaller`).
@@ -91,6 +94,13 @@ public enum TaskCommands {
     )
   }
 
+  /// A 待办 root card of the caller's project: one the task list shows (`TaskList.lists`), not done or canceled, whose
+  /// session (if it names one) is gone. Any session of the project may read it and start it.
+  public static func isTodoRoot(_ task: TaskCard, _ caller: TaskCaller, sessionExists: (String) -> Bool) -> Bool {
+    TaskCards.same(task.projectId, caller.projectId) && TaskList.lists(task) && task.manual == .todo
+      && !(task.sessionId.map(sessionExists) ?? false)
+  }
+
   /// The card `--parent` / `show` / `update` names, if the caller may touch it.
   private static func reachable(_ tasks: [TaskCard], _ caller: TaskCaller, _ seq: Int) -> TaskPlan<TaskCard> {
     guard let task = inProject(tasks, caller, seq) else { return .refused(noCard(seq)) }
@@ -151,14 +161,14 @@ public enum TaskCommands {
           "Card #\(seq) is \(task.manual == .done ? "marked done" : "canceled"): there is nothing to start."))
     }
     if !caller.leader {
-      // Not the caller's own card: the session it starts there would be the caller itself again.
+      // Not the caller's own card: the session it starts there would be the caller itself again. A root the task list
+      // shows is anyone's to start (v1.371); one that has a session is refused below as a duplicate.
       let own = boundCard(tasks, session: caller.sessionId)
+      let mine = own.map { TaskCards.same($0.id, task.id) } ?? false
       let below =
-        own.map { own in
-          !TaskCards.same(own.id, task.id)
-            && TaskCards.withDescendants(tasks, of: own.id).contains { TaskCards.same($0, task.id) }
-        } ?? false
-      if !below {
+        own.map { own in TaskCards.withDescendants(tasks, of: own.id).contains { TaskCards.same($0, task.id) } }
+        ?? false
+      if mine || !(below || TaskList.lists(task)) {
         return .refused(
           .fail(
             .notAllowed,
@@ -213,6 +223,46 @@ public enum TaskCommands {
     .map(\.element)
   }
 
+  private static func exists(_ sessions: [TaskSessionFacts]) -> (String) -> Bool {
+    { id in sessions.contains { TaskCards.same($0.id, id) } }
+  }
+
+  /// `wavi task ls --todo`: the project's 待办 root cards in the order the task list takes them (`TaskList.board`'s
+  /// 1…n), one line each with that number, type and priority. Any session of the project may list them.
+  public static func todoText(_ tasks: [TaskCard], _ caller: TaskCaller, sessions: [TaskSessionFacts]) -> WaviResult {
+    let exists = exists(sessions)
+    let mine = tasks.filter { TaskCards.same($0.projectId, caller.projectId) }
+    let board = TaskList.board(
+      mine, projects: [caller.projectId],
+      state: { task in
+        let status = task.sessionId.flatMap { id in sessions.first { TaskCards.same($0.id, id) }?.status }
+        return TaskState.of(task.manual, session: status == .exited ? nil : status)
+      },
+      hasSession: { $0.sessionId.map(exists) ?? false })
+    let rows = board.groups.flatMap(\.rows).filter { $0.order != nil }
+    if rows.isEmpty { return .ok("No cards to do in this project.") }
+    let lines = rows.map { row in
+      let task = row.task
+      return "\(row.order ?? 0). #\(seqText(task.seq)) · \"\(task.title)\" · \((task.kind ?? .feature).rawValue) · "
+        + priorityText(task.priority)
+    }
+    return .ok(
+      (lines + [
+        "",
+        "Take them in this order. wavi task show <card> prints one in full; wavi run <agent> \"<task>\" --task <card> starts one.",
+      ]).joined(separator: "\n"))
+  }
+
+  private static func priorityText(_ priority: TaskPriority?) -> String {
+    switch priority {
+    case .urgent: "urgent"
+    case .high: "high"
+    case .medium: "medium"
+    case .low: "low"
+    case nil: "no priority"
+    }
+  }
+
   /// `wavi task ls`: the cards the caller may touch (its own and below; a leader's are all of its project). `--all` is
   /// the leader's spelling of the whole project, finished and canceled cards included; no one sees another project's.
   public static func listText(
@@ -238,7 +288,10 @@ public enum TaskCommands {
     let task: TaskCard
     switch reachable(tasks, caller, seq) {
     case .value(let card): task = card
-    case .refused(let result): return result
+    case .refused(let result):
+      guard let card = inProject(tasks, caller, seq), isTodoRoot(card, caller, sessionExists: exists(sessions))
+      else { return result }
+      task = card
     }
     let children = bySeq(tasks.filter { TaskCards.same($0.parentId, task.id) })
     var lines = [describe(tasks, task, sessions)]
@@ -256,8 +309,8 @@ public enum TaskCommands {
   ) async -> WaviResult {
     let tasks = await board.list()
     switch command {
-    case .taskLs(let all):
-      return listText(tasks, caller, all: all, sessions: sessions)
+    case .taskLs(let all, let todo):
+      return todo ? todoText(tasks, caller, sessions: sessions) : listText(tasks, caller, all: all, sessions: sessions)
     case .taskShow(let seq):
       return showText(tasks, caller, seq: seq, sessions: sessions)
     case .taskAdd(let title, let parent, let body):
