@@ -220,7 +220,8 @@ final class NotebookModel {
     let clean = addition.filter { $0 != "\0" }
     let made: NotePage?
     if let id, let page = page(id) {
-      if id == selected { flush() }
+      // The open page's unsaved text goes first: appending to the file under it would drop that text from the editor.
+      if id == selected, !flush() { return nil }
       made = store.append(clean, to: page.id, project: page.projectId)
     } else {
       made = store.create(project: project, text: NoteText.appending(clean, to: ""))
@@ -231,6 +232,8 @@ final class NotebookModel {
     }
     put(made)
     if made.id == selected { text = made.text }
+    // A page with text added is no longer a 新建一页 page left blank: cleared later, it stays.
+    if made.id == freshPage, !made.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { freshPage = nil }
     return made
   }
 

@@ -9,7 +9,7 @@
 // page — in the editor too — and starts nothing (no session, no card); the panel's 「笔记」 lists the page and its click
 // opens it in 笔记; 删除 removes a page's file and 撤销 brings it back; a page with text cleared and left stays as an
 // empty page, while a 新建一页 page left blank is removed; a failed save (over NoteText.maxText) keeps the open page
-// and its text when another page is picked; a NUL in typed text is dropped and the page is there after reopening the
+// and its text when another page is picked, and the panel's adding to that page is refused; a NUL in typed text is dropped and the page is there after reopening the
 // store. `-WaviNotebookAgain` (a second launch on the
 // same profile) checks the page and the panel's text are still there. With `-WaviNotebookShots <dir>` it then writes
 // 167E with a selection and the panel in 笔记, light and dark, as PNGs.
@@ -238,6 +238,12 @@
         stayedOpen,
         "open \(notes.selected ?? "none") (wanted \(long?.id ?? "none")), text \(notes.text.count) chars, problem "
           + "\(notes.problem ?? "none"), file \(file(long)?.debugDescription ?? "none")")
+      // The menu bar panel adds to that open page: refused, so the unsaved text stays in the editor.
+      let panelAdded = long.flatMap { notes.append("面板记的", to: $0.id, project: "p1") }
+      check(
+        "adding from the panel to an open page whose save failed is refused and keeps the editor's text",
+        long != nil && panelAdded == nil && notes.text == tooLong && file(long) == "",
+        "appended \(panelAdded != nil), text \(notes.text.count) chars, file \(file(long)?.debugDescription ?? "none")")
       if let id = long?.id {
         notes.edit("短一点")
         notes.flush()
