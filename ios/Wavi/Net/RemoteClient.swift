@@ -68,6 +68,7 @@ enum PhoneEvent: Sendable {
   case sessions(RemoteSessionList)
   case prompts([RemotePrompt])
   case feed(FeedUpdate)
+  case terminal(TerminalUpdate)
 }
 
 @MainActor
@@ -372,6 +373,7 @@ final class RemoteClient {
     case "sessions": data.decode(RemoteSessionList.self).map { onEvent(.sessions($0)) }
     case "prompts": data.decode([RemotePrompt].self).map { onEvent(.prompts($0)) }
     case "feed": data.decode(FeedUpdate.self).map { onEvent(.feed($0)) }
+    case "terminal": data.decode(TerminalUpdate.self).map { onEvent(.terminal($0)) }
     default: break
     }
     return true

@@ -1,6 +1,6 @@
 // The git split button in the session toolbar (Figma 138A, 139H menu, 139I conflict state, 139O result line; the
 // Electron app's src/renderer/session-header/GitButton.tsx): the label is the worktree's next git step and runs it
-// (also ⇧⌘M); ⌄ opens every step in a fixed order in the toolbar's glass menu (GlassMenu.swift, Figma 150A), those
+// (also ⇧⌘M); ⌄ opens every step in a fixed order in the toolbar's git menu (GlassMenu.swift, Figma 150A), those
 // that cannot run greyed with why. While a step runs the button keeps its name with the running glyph. The result is
 // one line under the toolbar, right-aligned with the button.
 import AppKit
@@ -12,6 +12,7 @@ struct GitSplitButton: View {
   let place: GitPlace?
   @Environment(GitButtons.self) private var buttons
   @Environment(Overlays.self) private var overlays
+  @Environment(\.toolbarRoom) private var room
   /// Made once the button is on screen: a class instance as `@State`'s initial value would differ every time the
   /// toolbar makes this view and run it again each switch.
   @State private var anchor: MenuAnchor.Box?
@@ -29,7 +30,7 @@ struct GitSplitButton: View {
         } label: {
           Label {
             HStack(spacing: 5) {
-              Text(verbatim: GitMenu.title(shown))
+              if room == .full { Text(verbatim: GitMenu.title(shown)) }
               if running == nil, let count = shown.count {
                 Text(verbatim: GitMenu.countText(count)).foregroundStyle(.secondary)
               }
@@ -48,6 +49,7 @@ struct GitSplitButton: View {
         // Not behind an open ⌘K palette.
         .keyboardShortcut(overlays.palette ? nil : KeyboardShortcut("m", modifiers: [.command, .shift]))
         .help(Text(verbatim: state.primary.blocker ?? state.primary.hint))
+        .accessibilityLabel(Text(verbatim: GitMenu.title(shown)))
         Button {
           open(state, place)
         } label: {
@@ -136,7 +138,7 @@ enum GitMenu {
     }
   }
 
-  /// The rows as the glass menu's (Figma 150A): each with its step's symbol, the primary with ⇧⌘M, the others
+  /// The rows as the git menu's (Figma 150A): each with its step's symbol, the primary with ⇧⌘M, the others
   /// with their ↑N / ↓N; `run` gets the row picked.
   static func glassItems(_ groups: [[GitMenuItem]], run: @escaping (GitStepId) -> Void) -> [[GlassMenuItem]] {
     groups.map { group in

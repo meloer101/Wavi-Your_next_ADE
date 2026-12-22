@@ -4,7 +4,7 @@
 // "helper" is an object whose frame stream and input socket the check drives. No real simulator is listed, booted or
 // shut down. The profile's simulator.json remembers the iPhone 17 Pro (the caller writes it). The check sends frames
 // and reads the drawn view's pixels, injects mouse and key events into the screen view and compares what reached the
-// socket with Simulator's mapping, presses the header's actions through the model, hides and shows the view, covers
+// socket with Simulator's mapping, presses the toolbar's actions through the model, hides and shows the view, covers
 // and uncovers the window (a Debug occlusion override, as the run is in the background), boots a
 // device, fails one the real in-process start cannot find, then lists nothing booted and no Xcode, and checks the bundle
 // carries no serve-sim JavaScript. With `-WaviSimulatorLiveCheck <udid>` (a simulator that is shut down) it then drives

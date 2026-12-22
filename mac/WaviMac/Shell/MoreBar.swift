@@ -249,7 +249,8 @@ private final class MoreBarContentView: NSView {
   }
 }
 
-private struct MoreBarView: View {
+/// The surface of what opens from the toolbar in a child panel: the … column and the git ⌄ menu (GlassMenu.swift).
+enum ToolbarPanelSurface {
   /// The toolbar's glass capsules as drawn over the window (measured in a snapshot: #FDFDFD on white, #1B1B1B on the
   /// dark content). Glass in a child panel has nothing of the toolbar behind it and draws a grey of its own.
   static let fill = NSColor.dynamic(
@@ -257,6 +258,9 @@ private struct MoreBarView: View {
     dark: NSColor(srgbRed: 0x1B / 255, green: 0x1B / 255, blue: 0x1B / 255, alpha: 1))
   static let rim = NSColor.dynamic(
     light: NSColor(white: 0, alpha: 0.06), dark: NSColor(white: 1, alpha: 0.12))
+}
+
+private struct MoreBarView: View {
   let model: MoreBarModel
 
   var body: some View {
@@ -286,9 +290,9 @@ private struct MoreBarView: View {
     .font(.system(size: 13, weight: .medium))
     .padding(.vertical, MoreBar.inset)
     .frame(width: model.width, height: model.height, alignment: .top)
-    .background(Capsule().fill(Color(nsColor: Self.fill)))
+    .background(Capsule().fill(Color(nsColor: ToolbarPanelSurface.fill)))
     .clipShape(.capsule)
-    .overlay(Capsule().strokeBorder(Color(nsColor: Self.rim), lineWidth: 0.5))
+    .overlay(Capsule().strokeBorder(Color(nsColor: ToolbarPanelSurface.rim), lineWidth: 0.5))
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .accessibilityElement(children: .contain)
   }

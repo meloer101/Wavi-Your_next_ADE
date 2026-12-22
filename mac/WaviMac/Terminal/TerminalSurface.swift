@@ -129,6 +129,13 @@ private final class Container: NSView {
   fileprivate func fit(to size: NSSize? = nil) {
     let size = size ?? bounds.size
     for case let engine as TerminalView in subviews {
+      // A phone shows it at the phone's size: that many columns and rows at the top left, or its last rows when they do
+      // not fit, until the phone leaves.
+      if let pinned = (engine as? EngineView)?.pinnedFrame {
+        placed = true
+        engine.frame = NSRect(origin: NSPoint(x: 0, y: max(0, bounds.height - pinned.height)), size: pinned)
+        continue
+      }
       // Not laid out yet (a new container is zero; SwiftUI sizes it later): the engine keeps its size. Shrunk to it,
       // SwiftTerm cuts the screen to 2 × 1, and a full-screen program's rows are gone for good: the PTY's size comes
       // back unchanged, so the program gets no SIGWINCH and never redraws them (xterm-surface.ts `fit` skips a
@@ -236,6 +243,26 @@ func dropTerminalView(_ id: String) { EngineView.drop(id) }
 func restartTerminalView(_ id: String, _ terminal: DaemonTerminal, _ request: HostSpawnRequest) -> Bool {
   guard let view = EngineView.existing(id) else { return false }
   if view.session !== terminal { view.restart(terminal, request: request) }
+  return true
+}
+
+/// A phone shows the session's terminal (RemoteWindowSide): its view, on screen or not, takes the phone's size until
+/// `unpinTerminalView`. The terminal, or nil when it has no view.
+@MainActor
+func pinTerminalView(_ id: String, cols: Int, rows: Int) -> Terminal? {
+  guard let view = EngineView.existing(id) else { return nil }
+  view.pin(cols: cols, rows: rows)
+  return view.getTerminal()
+}
+
+@MainActor
+func unpinTerminalView(_ id: String) { EngineView.existing(id)?.unpin() }
+
+/// What the user typed on the phone, into a terminal that has a view (as its own keys: `write`); false when it has none.
+@MainActor
+func typeInTerminalView(_ id: String, _ text: String) -> Bool {
+  guard let view = EngineView.existing(id) else { return false }
+  view.write(text)
   return true
 }
 
@@ -649,6 +676,9 @@ private final class EngineView: TerminalView {
   /// selection and search, and tells the session (not the view's `resize`, whose soft reset would drop the modes the
   /// screen just set).
   private var fitAfterScreen = false
+  /// The size a phone shows it at, and the frame it had before one did.
+  private var pinned: (cols: Int, rows: Int)?
+  private var unpinnedSize: NSSize?
   /// What the input method is composing, drawn at the caret until it commits.
   private var marked = ""
   private lazy var markedLabel: NSTextField = {
@@ -789,6 +819,33 @@ private final class EngineView: TerminalView {
     request.cols = terminal.cols
     request.rows = terminal.rows
     session.start(request, held: held, prepared: prepared)
+  }
+
+  /// The frame that holds the phone's columns and rows (half a point over: SwiftTerm rounds what fits down).
+  fileprivate var pinnedFrame: NSSize? {
+    guard let pinned, cell.width > 0, cell.height > 0 else { return nil }
+    return NSSize(
+      width: cell.width * CGFloat(pinned.cols) + EngineView.scrollerWidth + 0.5,
+      height: cell.height * CGFloat(pinned.rows) + 0.5)
+  }
+
+  func pin(cols: Int, rows: Int) {
+    if let pinned, pinned == (cols, rows), (getTerminal().cols, getTerminal().rows) == (cols, rows) { return }
+    if pinned == nil { unpinnedSize = frame.size }
+    pinned = (cols, rows)
+    refit(pinnedFrame)
+  }
+
+  func unpin() {
+    guard pinned != nil else { return }
+    pinned = nil
+    refit(unpinnedSize)
+    unpinnedSize = nil
+  }
+
+  /// Its container fits it; one with no container takes `size`.
+  private func refit(_ size: NSSize?) {
+    if let container = superview as? Container { container.fit() } else if let size { setFrameSize(size) }
   }
 
   override func viewDidChangeEffectiveAppearance() {
@@ -1528,7 +1585,7 @@ extension EngineView: @preconcurrency TerminalViewDelegate {
     write(text)
   }
 
-  private func write(_ text: String) {
+  fileprivate func write(_ text: String) {
     TerminalInput.typing.noteInput(session.id, text, now: TerminalInput.nowMs)
     TerminalInput.typed?(session.id, text)
     session.write(text)

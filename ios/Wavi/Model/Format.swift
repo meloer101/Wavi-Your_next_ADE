@@ -18,6 +18,43 @@ func applyFeed(_ feed: Feed?, start: Int, items: [ChatItem], reset: Bool = false
   return Feed(start: feed.start, items: Array(feed.items.prefix(start - feed.start)) + items)
 }
 
+/// A message sent from this phone that the conversation does not show yet.
+struct Outgoing: Equatable, Sendable, Identifiable {
+  let item: ChatItem
+  /// The ids of your messages, queued ones included, that are not this one: those the phone had when it was sent, and
+  /// those that were other messages on their way. Nil while the conversation was still being read.
+  var known: Set<String>?
+  /// The Mac took it.
+  var taken = false
+  /// The turn it started is over: it is no longer waited for, whether the conversation shows it or not.
+  var over = false
+
+  var id: String { item.id }
+
+  /// Whether `text` on the Mac is this message: its words are in it (paths of files may follow them).
+  func reads(_ text: String?) -> Bool {
+    let words = (item.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200)
+    return words.isEmpty || (text ?? "").contains(words)
+  }
+}
+
+/// The messages still on their way after `items` and the Mac's queue arrived: a message there that is new and has the
+/// words of one of them is that one, the oldest first. Neither the order of arrival nor the two devices' clocks decide.
+func stillSending(_ waiting: [Outgoing], items: [ChatItem], queued: [FeedNow.Queued]) -> [Outgoing] {
+  var waiting = waiting
+  let mine = items.filter { $0.kind == "user" && $0.parent == nil }.map { (id: $0.id, text: $0.text) }
+  for i in waiting.indices where waiting[i].known == nil {
+    // The conversation's first page: its last message may be this one already, the rest came before it.
+    waiting[i].known = Set((mine.last.map { waiting[i].reads($0.text) } == true ? mine.dropLast() : mine[...]).map(\.id))
+  }
+  for arrival in mine + queued.map({ (id: $0.id, text: $0.text) }) {
+    guard let at = waiting.firstIndex(where: { $0.known?.contains(arrival.id) == false && $0.reads(arrival.text) }) else { continue }
+    waiting.remove(at: at)
+    for i in waiting.indices { waiting[i].known?.insert(arrival.id) }
+  }
+  return waiting
+}
+
 /// An older page (ending where the feed starts) goes in front.
 func prependFeed(_ feed: Feed, start: Int, items: [ChatItem]) -> Feed {
   guard start + items.count == feed.start else { return feed }

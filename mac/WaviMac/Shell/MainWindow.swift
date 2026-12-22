@@ -1,6 +1,6 @@
 // The main window (Figma 138A / 138B / 138G / 138H): NavigationSplitView with the floating glass sidebar, the session
-// screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel
-// floating in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
+// screen (a transcript, or a terminal for a CLI session) or the overview in the detail column, and the right panel's
+// block in the session screen. What it shows comes from the WorkspaceStore (PreviewData with `-WaviPreview`). The
 // session screen is split into panes (PaneLayout, PRD F20); with no session to show, the welcome page (PRD F18).
 // A secondary window (PRD F20 · 多窗口, `key` other than the main window's) is the same layout over its own panes: the
 // sidebar lists only its project and folds on its own, its overview shows that project's sessions, it has its own
@@ -18,7 +18,8 @@ struct MainWindow: View {
   /// changes only these, and `body` reads none of them: the views built in `Isolated` and ShownFollowers read them, so
   /// a switch runs those, not the window and everything in it (ROADMAP P14).
   private let panes: PaneLayout
-  @State private var panelWidth: CGFloat = 320
+  /// The right panel's width and simulator, for its block and its toolbar items.
+  @State private var panelFrame = InspectorFrame()
   @State private var columns = NavigationSplitViewVisibility.all
   @State private var overview = OverviewModel()
   @State private var status: StatusStore
@@ -113,10 +114,6 @@ struct MainWindow: View {
   private var inspector: InspectorView? {
     get { InspectorPanels.shared.view(selectedTab) }
     nonmutating set { InspectorPanels.shared.set(selectedTab, newValue) }
-  }
-
-  private var inspectorBinding: Binding<InspectorView?> {
-    Binding(get: { inspector }, set: { inspector = $0 })
   }
 
   private var tabBinding: Binding<String> {
@@ -543,14 +540,13 @@ struct MainWindow: View {
       // A drawn project has no folder (acme-web): the panel's views still need a root to key their drawn data on.
       let folder = group?.folder ?? group.map { "/Users/preview/code/\($0.name)" }
       return InspectorContext(
-        sessionId: selectedTab, projectName: group?.name, projectRoot: folder, worktreePath: folder,
+        sessionId: selectedTab, projectRoot: folder, worktreePath: folder,
         branch: nil, baseBranch: nil, isMain: true, preview: true)
     }
     let worktree = store.worktree(of: selectedTab)
     let project = store.project(of: selectedTab)
     return InspectorContext(
-      sessionId: selectedTab, projectName: project?.name,
-      projectRoot: project?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
+      sessionId: selectedTab, projectRoot: project?.rootPath, worktreePath: worktree?.path, branch: worktree?.branch,
       baseBranch: worktree?.baseBranch, isMain: worktree?.isMain ?? true, preview: false,
       worktrees: project.map { store.worktreeSessions($0.id) } ?? [])
   }
@@ -692,10 +688,18 @@ struct MainWindow: View {
     toolbar.claimed = { id in autoClaimed(id) }
     toolbar.show = { id in show(id) }
     toolbar.startTab = { id, kind, ui in startTab(like: id, kind: kind, ui: ui) }
+    toolbar.inspector = { inspectorContext }
+    toolbar.inspectorActions = inspectorActions
+    toolbar.room = { id in
+      guard InspectorPanels.shared.view(id) != nil else { return .full }
+      return ToolbarRoom.of(
+        id, tabs: sessionTabs.open(state.worktree(of: id).tabs), claimed: autoClaimed(id) != nil, panes: panes,
+        store: store, status: status, dispatch: dispatch)
+    }
     return toolbar
   }
 
-  /// The session screen with the right panel floating 8 pt inside the window's trailing and bottom edges (138H).
+  /// The session screen with the right panel's block 8 pt inside the window's trailing and bottom edges (174D).
   private var session: some View {
     HStack(spacing: 0) {
       SplitArea(
@@ -705,11 +709,11 @@ struct MainWindow: View {
         sessionContent(id, inPane: inPane, shown: shown)
       }
       if inspector != nil {
-        InspectorPanel(view: inspectorBinding, width: $panelWidth, context: inspectorContext, panes: panes)
+        InspectorPanel(view: inspector, frame: panelFrame, context: inspectorContext, panes: panes)
           .background(GitPanelAnchor())
           .environment(\.inspectorActions, inspectorActions)
           .padding(.top, 4)
-          .padding([.trailing, .bottom], 8)
+          .padding([.trailing, .bottom], InspectorFrame.margin)
           .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
       }
     }
@@ -719,7 +723,7 @@ struct MainWindow: View {
     .animation(reduceMotion ? .easeInOut(duration: 0.15) : .smooth(duration: 0.3), value: inspector != nil)
     .toolbar {
       SessionToolbar(
-        panes: panes, source: toolbarSource, store: store, status: status, dispatch: dispatch)
+        panes: panes, panel: panelFrame, source: toolbarSource, store: store, status: status, dispatch: dispatch)
     }
     // The git button's result line under it, and the worktree's git state it follows.
     .modifier(

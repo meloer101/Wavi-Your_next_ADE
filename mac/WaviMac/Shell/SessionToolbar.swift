@@ -23,12 +23,19 @@ final class ToolbarSource {
   var show: (String) -> Void = { _ in }
   /// The + menu's choice: a new tab of that agent, in that 界面, in a session's worktree.
   var startTab: (String, AgentKind, SessionUi?) -> Void = { _, _, _ in }
+  /// What the right panel's views work on, and what they may ask of the window (InspectorBar).
+  var inspector: () -> InspectorContext? = { nil }
+  var inspectorActions = InspectorActions()
+  /// How much of a session's items fits beside the right panel's; full while the panel is closed.
+  var room: (String) -> ToolbarRoom = { _ in .full }
 }
 
 /// The toolbar's content. Its inputs stay the same across switches and its body reads no session: each item reads the
 /// shown session (`PaneLayout.current`) itself, so a switch updates only the items whose content changes.
 struct SessionToolbar: ToolbarContent {
   let panes: PaneLayout
+  /// The right panel's width and simulator.
+  let panel: InspectorFrame
   let source: ToolbarSource
   let store: WorkspaceStore
   let status: StatusStore
@@ -40,6 +47,7 @@ struct SessionToolbar: ToolbarContent {
     #endif
     ToolbarItem(placement: .navigation) {
       ShownTabBar(panes: panes, source: source)
+        .modifier(SessionRoom(panes: panes, source: source))
     }
     ShownChips(panes: panes, source: source)
     ToolbarSpacer(.flexible)
@@ -49,13 +57,55 @@ struct SessionToolbar: ToolbarContent {
       // The git split button (GitButtonView.swift): two controls in one item, so the glass is one capsule with no
       // divider (Menu's own split style draws one).
       ShownGitButton(panes: panes)
+        .modifier(SessionRoom(panes: panes, source: source))
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
     // The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
-    ShownRunScript(panes: panes, store: store)
+    ShownRunScript(panes: panes, source: source, store: store)
     ToolbarItem(placement: .primaryAction) {
       MoreButton(panes: panes, source: source)
     }
+    ShownInspectorBar(panes: panes, panel: panel, source: source)
+  }
+}
+
+extension EnvironmentValues {
+  /// How many words the session's toolbar items have room for.
+  @Entry var toolbarRoom = ToolbarRoom.full
+}
+
+/// Gives a session item its `toolbarRoom`.
+private struct SessionRoom: ViewModifier {
+  let panes: PaneLayout
+  let source: ToolbarSource
+
+  func body(content: Content) -> some View {
+    content.environment(\.toolbarRoom, source.room(panes.current))
+  }
+}
+
+extension ToolbarRoom {
+  /// What a session's items have room for while its right panel is open: the row over the session column.
+  @MainActor
+  static func of(
+    _ id: String, tabs: [SessionTabState], claimed: Bool, panes: PaneLayout, store: WorkspaceStore,
+    status: StatusStore, dispatch: DispatchHub
+  ) -> ToolbarRoom {
+    let font = NSFont.systemFont(ofSize: 13, weight: .medium)
+    let titles = tabs.map { ($0.id, Double(($0.title as NSString).size(withAttributes: [.font: font]).width)) }
+    // A tab is its title and 44 (glyph 16, gap 6, sides 10 and 12), 36 without one; + is 32, the strip's sides 4.
+    let strip = titles.reduce(36) { $0 + 44 + $1.1 }
+    let short = titles.reduce(36) { $0 + ($1.0 == id ? 44 + $1.1 : 36) }
+    // About 138 each with its gap (/compact, measured).
+    let chips = [
+      claimed, UsageModel.shared.armed[id] != nil, UltracodeMarks.shared.on.contains(id), dispatch.isLeader(id),
+      store.session(id)?.dispatchedBy != nil, status.facts.todos[id]?.isEmpty == false, CompactButton.shows(id),
+      store.worktree(of: id).flatMap { ScriptRuns.shared.info($0.path)?.scripts.run } != nil,
+    ].count { $0 }
+    // With the sidebar hidden the window's own buttons and the sidebar's toggle are over the column too.
+    let window = panes.outer.minX < 1 ? 130 + (status.attention > 0 ? 138 : 0) : 0
+    return fitting(
+      width: Double(panes.outer.width), tabs: strip, shortTabs: short, chips: Double(chips * 138 + window))
   }
 }
 
@@ -87,7 +137,7 @@ private struct ShownChips: ToolbarContent {
   let source: ToolbarSource
 
   var body: some ToolbarContent {
-    if let claimed = source.claimed(panes.current) {
+    if source.room(panes.current) > .bare, let claimed = source.claimed(panes.current) {
       ToolbarItem(placement: .navigation) { AutoClaimedChip(claimed: claimed) }
     }
   }
@@ -140,6 +190,11 @@ private struct ShownMeters: ToolbarContent {
   let dispatch: DispatchHub
 
   var body: some ToolbarContent {
+    if source.room(panes.current) > .bare { meters }
+  }
+
+  @ToolbarContentBuilder
+  private var meters: some ToolbarContent {
     let id = panes.current
     let kind = shownKind(id, store)
     let now = Date().timeIntervalSince1970 * 1000
@@ -164,6 +219,7 @@ private struct ShownMeters: ToolbarContent {
     if UsageMeter.face(session: id, kind: kind, now: now) != nil {
       ToolbarItem(placement: .primaryAction) {
         UsageMeter(session: id, kind: kind)
+          .modifier(SessionRoom(panes: panes, source: source))
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
       if CompactButton.shows(id) {
@@ -187,15 +243,39 @@ private struct ShownGitButton: View {
 /// The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
 private struct ShownRunScript: ToolbarContent {
   let panes: PaneLayout
+  let source: ToolbarSource
   let store: WorkspaceStore
 
   var body: some ToolbarContent {
     let id = panes.current
-    if let path = store.worktree(of: id)?.path, ScriptRuns.shared.info(path)?.scripts.run != nil {
+    if source.room(id) > .bare, let path = store.worktree(of: id)?.path,
+      ScriptRuns.shared.info(path)?.scripts.run != nil
+    {
       ToolbarItem(placement: .primaryAction) {
         RunScriptButton(session: id) { [panes] in panes.current = $0 }
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+  }
+}
+
+/// The open right panel's tabs, actions and × over its block (Figma 174D).
+private struct ShownInspectorBar: ToolbarContent {
+  let panes: PaneLayout
+  let panel: InspectorFrame
+  let source: ToolbarSource
+
+  var body: some ToolbarContent {
+    let id = panes.current
+    if let view = InspectorPanels.shared.view(id), let context = source.inspector() {
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+      ToolbarItem(placement: .primaryAction) {
+        InspectorBar(view: view, context: context, frame: panel, panes: panes) {
+          InspectorPanels.shared.set(id, nil)
+        }
+        .environment(\.inspectorActions, source.inspectorActions)
+      }
+      .sharedBackgroundVisibility(.hidden)
     }
   }
 }
@@ -441,6 +521,7 @@ private struct SessionTab: View {
   let canMoveOut: Bool
   let actions: TabActions
   @State private var hovering = false
+  @Environment(\.toolbarRoom) private var room
   @Environment(StatusStore.self) private var status
   @Environment(SessionTabs.self) private var sessions
   @Environment(WorkspaceStore.self) private var store
@@ -481,6 +562,9 @@ private struct SessionTab: View {
 
   private func close(_ ids: [String]) { actions.close(ids) }
 
+  /// Its title is drawn: the selected tab's gives way last.
+  private var titled: Bool { room > (selected ? .bare : .glyphs) }
+
   private var button: some View {
     Button { [actions, id = tab.id] in
       actions.select(id)
@@ -488,13 +572,15 @@ private struct SessionTab: View {
       HStack(spacing: 6) {
         StatusGlyph(status: status.live(tab.id).glyph)
           .opacity(hovering ? 0 : 1)
-        Text(verbatim: tab.title)
-          .font(.system(size: 13, weight: .medium))
-          .lineLimit(1)
-        LoopMark(session: tab.id)
+        if titled {
+          Text(verbatim: tab.title)
+            .font(.system(size: 13, weight: .medium))
+            .lineLimit(1)
+          LoopMark(session: tab.id)
+        }
       }
       .padding(.leading, 10)
-      .padding(.trailing, 12)
+      .padding(.trailing, titled ? 12 : 10)
       .frame(height: 32)
       .background {
         if selected {
@@ -506,6 +592,8 @@ private struct SessionTab: View {
       .contentShape(.capsule)
     }
     .buttonStyle(.stateChip)
+    .help(Text(verbatim: tab.title))
+    .accessibilityLabel(Text(verbatim: tab.title))
     .overlay(alignment: .leading) {
       if hovering {
         Button {
