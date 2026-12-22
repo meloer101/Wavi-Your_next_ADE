@@ -363,7 +363,9 @@
       let typedWorktree = typedSessionId.flatMap(store.worktree(of:))
       let typedMessage =
         typedCard.map {
-          TaskCardText.workerMessage(seq: $0.seq, title: $0.title, body: $0.body, attachments: $0.attachments)
+          Dispatch.withFirstMessageHint(
+            TaskCardText.workerMessage(seq: $0.seq, title: $0.title, body: $0.body, attachments: $0.attachments),
+            agent: .amp)
         } ?? ""
       let typedArgvFile = "\(typedWorktree?.path ?? "/nonexistent")/.fake-argv"
       _ = await wait(seconds: 20) { FileManager.default.fileExists(atPath: typedArgvFile) }

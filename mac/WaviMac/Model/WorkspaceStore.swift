@@ -1050,8 +1050,8 @@ final class WorkspaceStore {
     set(next)
   }
 
-  /// The project's leader (workspace-model.ts `setLeader`, PRD F21 v1.198): only a terminal Claude Code or Codex that
-  /// no one dispatched, in this project, and only while the project has none. Returns whether it is the leader now.
+  /// The project's leader (workspace-model.ts `setLeader`, PRD F21 v1.380): only a terminal agent that no one
+  /// dispatched, in this project, and only while the project has none. Returns whether it is the leader now.
   @discardableResult
   func setLeader(project: String, session id: String) -> Bool {
     guard !isPreview, let session = session(id), Dispatch.canLead(session.kind, ui: session.ui ?? .cli),

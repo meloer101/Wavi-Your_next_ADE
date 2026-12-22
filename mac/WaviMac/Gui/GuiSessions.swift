@@ -83,7 +83,10 @@ final class GuiSessions {
   func create(_ request: NewSessionRequest) -> String? {
     guard let id = store.createGui(request) else { return nil }
     created.insert(id)
-    if let task = request.task, !task.isEmpty { firstMessages[id] = task }
+    if let task = request.task, !task.isEmpty {
+      let agent = request.agent.agent
+      firstMessages[id] = agent.map { Dispatch.withFirstMessageHint(task, agent: $0) } ?? task
+    }
     return id
   }
 

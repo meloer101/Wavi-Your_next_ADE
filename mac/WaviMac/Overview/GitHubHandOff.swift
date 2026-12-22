@@ -50,7 +50,10 @@ enum HandOff {
   static func create(
     _ request: NewSessionRequest, hand: HandTask?, store: WorkspaceStore, terminals: Terminals, guis: GuiSessions
   ) -> String? {
-    let text = request.task?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+    let trimmed = request.task?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+    let text = trimmed.map { value in
+      request.agent.agent.map { Dispatch.withFirstMessageHint(value, agent: $0) } ?? value
+    }
     var id: String?
     var typeIn = false
     if request.ui == .gui {
