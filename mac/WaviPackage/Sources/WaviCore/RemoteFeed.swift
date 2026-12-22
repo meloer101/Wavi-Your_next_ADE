@@ -36,6 +36,8 @@ public actor FeedHub {
   static let chunkBytes = 4 * 1024 * 1024
   /// A file watch fires per write; one read per burst.
   static let settle: Duration = .milliseconds(120)
+  /// How long a first page waits for the window (`firstPage`).
+  static let handOver: Duration = .milliseconds(500)
 
   public typealias WatchFile = @Sendable (_ path: String, _ onChange: @escaping @Sendable () -> Void) -> FeedWatch?
 
@@ -102,6 +104,17 @@ public actor FeedHub {
     let page = Self.page(reader.parser.items, before: before, now: gui?.now ?? [])
     release(sessionId)
     return page
+  }
+
+  /// The first page for a phone that just opened the session. One with no transcript waits for the window to hand its
+  /// conversation over (it does so at once, for a GUI session), so the phone does not open on an empty page.
+  public func firstPage(_ sessionId: String) async -> Page? {
+    let deadline = ContinuousClock.now + Self.handOver
+    while true {
+      if let page = page(sessionId) { return page }
+      if ContinuousClock.now >= deadline { return nil }
+      try? await Task.sleep(for: .milliseconds(20))
+    }
   }
 
   private static func page(_ items: [ChatItem], before: Int?, now: [(String, OrderedJSON)]) -> Page {

@@ -244,9 +244,11 @@ public final class GuiSession {
     if let run, !run.exited { return .ok(snapshot(), exited: false) }
     closed = false
     if let id = agentSessionId { launch.resumeAgentSessionId = id }
+    // An agent that replays nothing and has no transcript Wavi reads (DeepSeek Harness): what was drawn is all there is.
+    let kept = proto == .acp && run?.replays == false && agentSessionId != nil ? model.items : nil
     if run != nil { reset() }
     if let link = deps.link?(), let reattached = await reattach(link) { return reattached }
-    return await spawn(resume: agentSessionId, kept: nil)
+    return await spawn(resume: agentSessionId, kept: kept)
   }
 
   public func send(_ text: String, attachments: [String] = []) async -> GuiSendResult {

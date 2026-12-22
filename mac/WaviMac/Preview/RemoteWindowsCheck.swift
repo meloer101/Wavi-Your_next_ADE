@@ -12,7 +12,7 @@
 // Claude's terminal permission, model and effort), 新建会话's 模型 row, the exits, 合并 and 归档.
 // With `-WaviRemoteAgents codex,dsh,…` it runs the agents installed on this Mac instead of the fakes, one after another
 // (they answer a few short prompts, on the user's own accounts): opened, talked to, asked, stopped and started again from
-// the phone (`RemoteAgentsCheck`; docs/prd/2026-12-22-design-phone-every-agent.md).
+// the phone; with `-WaviRemoteFakes YES` too, stand-ins of them, installed or not (`RemoteAgentsCheck`; docs/prd/2026-12-22-design-phone-every-agent.md).
 #if DEBUG
   import AppKit
   import Darwin
@@ -35,6 +35,8 @@
     }
 
     private static var activity: NSObjectProtocol?
+    /// The statuses of a run without its main window.
+    private static var headless: StatusStore?
     /// Replaces the saved photos' paths before a terminal send uses them (a photo that cannot go into the input line).
     static var photoPaths: (([String]) -> [String])?
     private static var bin: String { NodePath.join(AppProfile.dir, "check-bin") }
@@ -77,7 +79,8 @@
       for file in [".zshenv", ".zprofile", ".zshrc"] {
         try? rc.write(toFile: NodePath.join(zdot, file), atomically: true, encoding: .utf8)
       }
-      if RemoteAgentsCheck.agents.isEmpty {
+      RemoteAgentsCheck.writeFakes(bin: bin, node: node, fixtures: NodePath.join(repoRoot, "src/main/gui/fixtures"))
+      if RemoteAgentsCheck.agents.isEmpty || RemoteAgentsCheck.fakes {
         let env = ProcessEnvironment.current
         env.set("ZDOTDIR", zdot)
         env.set("PATH", "\(bin):\(path)")
@@ -132,6 +135,14 @@
       if !shown {
         NSApp.activate()
         shown = await waitFor(20) { guis.status != nil }
+      }
+      if !shown, !RemoteAgentsCheck.agents.isEmpty {
+        // A locked Mac draws no window: GUI sessions need only the statuses one keeps.
+        let status = store.makeStatus()
+        headless = status
+        terminals.hooks.status = status
+        guis.status = status
+        shown = true
       }
       check("the main window appears (the window side needs it)", shown, "windows \(NSApp.windows.count)")
       guard shown else { return results }
@@ -697,7 +708,10 @@
 
       init(port: UInt16) {
         let parameters = NWParameters.tcp
-        parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
+        let socket = NWProtocolWebSocket.Options()
+        // As a phone's URLSession does: a peer that leaves the server's pings unanswered is dropped.
+        socket.autoReplyPing = true
+        parameters.defaultProtocolStack.applicationProtocols.insert(socket, at: 0)
         nw = NWConnection(to: .url(URL(string: "ws://127.0.0.1:\(port)/")!), using: parameters)
       }
 

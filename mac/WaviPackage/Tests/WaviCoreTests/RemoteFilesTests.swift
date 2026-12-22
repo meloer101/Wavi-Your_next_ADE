@@ -412,6 +412,13 @@ private func data(_ event: OrderedJSON?) -> JSONObject? { event?.object?["data"]
   // Starting: the phone is told so, with nothing in the conversation yet.
   await h.hub.gui("s1", RemoteGuiFeed(starting: true))
   #expect(data(h.events.last)?["starting"] == .bool(true) && data(h.events.last)?["reset"] == .bool(true))
+  // A phone opening it while the window has not answered yet gets that answer as its first page.
+  await h.hub.watch("c2", "s2")
+  async let first = h.hub.firstPage("s2")
+  try await Task.sleep(for: .milliseconds(60))
+  await h.hub.gui("s2", RemoteGuiFeed(items: [said("x", "there")]))
+  #expect(await first?.items.map(text) == ["there"])
+  await h.hub.drop("c2")
   // The reply as it is written, then as an item: only what changed is sent, and what is absent is over.
   let asked = ChatItem.user(ChatUser(id: "u", at: 1, text: "hi", images: 0))
   await h.hub.gui("s1", RemoteGuiFeed(items: [asked], live: GuiLive(kind: .text, text: "he")))

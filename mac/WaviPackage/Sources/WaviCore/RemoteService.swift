@@ -740,7 +740,7 @@ public actor RemoteService {
         }
       }
       // The newest page is the phone's starting point: what is pushed from now on continues it.
-      return .ok(Self.page(await feed.page(session)))
+      return .ok(Self.page(await feed.firstPage(session)))
 
     case .restart(let session):
       return known(session) ? await askWindow(.ownerOrMain(session), .restart(session: session)) : fail(.noSession)

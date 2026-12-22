@@ -1,6 +1,6 @@
-# 设计：手机上每个智能体都能打开、查看、操作（L 档，待确认）
+# 设计：手机上每个智能体都能打开、查看、操作（L 档）
 
-> 2026-12-22 · 作者：「首先我们要保证能够在手机上打开、查看、交互所有的我们支持的agent」· 改 `mac/` 和 `ios/`（PRD F22、F23）
+> 2026-12-22 · 作者：「首先我们要保证能够在手机上打开、查看、交互所有的我们支持的agent」· 改 `mac/` 和 `ios/`（PRD F22、F23）· 第 1 期 2026-12-22 做完（PRD v1.388），第 2 期等作者选稿
 
 ## 问题
 - 手机的对话只来自 transcript 文件，路径只由 Claude / Codex 的 hooks 给出（`WaviCore/TranscriptMeter.swift:60`、`RemoteService.swift:345`）；GUI 会话只有 Claude 装 hooks（`GuiLaunchPrep.swift:37`）。其余 17 家的 GUI 会话在手机上是空白。
