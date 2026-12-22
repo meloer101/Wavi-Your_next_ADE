@@ -21,6 +21,7 @@
 ## 实现注意
 - 18 家本机没装，参数来自文档（2026-12-21 调研，未实测）：qwen github.com/QwenLM/qwen-code docs；codebuddy codebuddy.ai/docs/cli/cli-reference；auggie docs.augmentcode.com/cli/reference；copilot docs.github.com/en/copilot/how-tos/copilot-cli/add-custom-instructions（已核对）与 …/allowing-tools；opencode opencode.ai/docs/config；goose goose-docs.ai/docs/guides/context-engineering/using-persistent-instructions；kimi kimi.com/code/docs/…/customization/agents；kiro kiro.dev/docs/cli/custom-agents/configuration-reference。每个 agent 的参数旁边注释写来源 URL；本机装了的 claude、codex、pi、grok 用 `<cli> --help` 核对。
 - 「主理人的第一条消息是用户发的」时没有 Wavi 的消息可带说明：没有干净通道的 agent 当主理人时，Wavi 在会话启动后先打进一条只含说明的消息（用 `SessionInput.deliver`，同任务卡的打字路径）。
+- 报告怎么回到主理人不改：照 `Dispatch.reportChannel`，claude / codex / pi 走原生通道，状态准的 agent 由 Wavi 打进它的终端（用户正在打字时等），其余等用户点「送进去」。v1.198 只开放两家的理由之一就是这个通道，其余 agent 当主理人时报告送达会慢一些、可能要手点，这是已知取舍。
 - 派出的子会话现在不带派活说明（`DispatchService.launch` 的 `child`）；本次不改。
 
 ## 不做
