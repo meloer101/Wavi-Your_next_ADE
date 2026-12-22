@@ -112,7 +112,7 @@ struct PacFailed: Error {}
 // must not.
 @Test func theAppsEnvironmentCarriesNoWaviSessionsIdentity() {
   let env = AppEnvironment.current()
-  #expect(sessionIdentityVariables.filter { env[$0] != nil }.isEmpty)
+  #expect(AppEnvironment.sessionIdentity.filter { env[$0] != nil }.isEmpty)
 }
 
 @Test func theDaemonStartsWithTheAppsEnvironment() async throws {

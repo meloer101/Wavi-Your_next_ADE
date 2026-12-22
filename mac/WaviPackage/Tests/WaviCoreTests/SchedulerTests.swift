@@ -456,19 +456,6 @@ private func fakeShell(_ dir: TempDir) throws -> String {
   #expect(buildPtyEnv(["CLAUDE_CODE_SSE_PORT": "1"])["CLAUDE_CODE_SSE_PORT"] == "1")
 }
 
-@Test func aTerminalDoesNotInheritTheSessionTheAppWasOpenedFrom() {
-  let outer = [
-    "WAVI_DIR": "/t/s-outer", "WAVI_TOKEN": "t", "WAVI_BIN": "/b/wavi", "TR_SESSION_ID": "s-outer",
-    "TR_HOOK_SOCK": "/h.sock", "TR_HOOK_TOKEN": "h", "TR_USER_STATUSLINE": "x", "TR_PORT": "41100", "HOME": "/h",
-  ]
-  let env = buildPtyEnv(outer)
-  #expect(env.keys.filter { $0.hasPrefix("WAVI_") || $0.hasPrefix("TR_") }.isEmpty)
-  #expect(env["HOME"] == "/h")
-  // A launch's own identity still goes in.
-  let own = buildPtyEnv(outer, ["WAVI_DIR": "/t/s-own", "TR_SESSION_ID": "s-own"])
-  #expect(own["WAVI_DIR"] == "/t/s-own" && own["TR_SESSION_ID"] == "s-own" && own["WAVI_TOKEN"] == nil)
-}
-
 // MARK: - ScheduleService (index.ts)
 
 private func service(
