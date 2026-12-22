@@ -8,6 +8,10 @@
       "type": "watch",
       "session": "s1"
     },
+    "restart": {
+      "type": "restart",
+      "session": "s1"
+    },
     "feed": {
       "type": "feed",
       "session": "s1",
@@ -727,7 +731,17 @@
           }
         ],
         "start": 40,
-        "reset": true
+        "reset": true,
+        "live": {
+          "kind": "text",
+          "text": "先看"
+        },
+        "queued": [
+          {
+            "id": "q1",
+            "text": "再跑一遍测试"
+          }
+        ]
       }
     }
   },
@@ -1144,7 +1158,9 @@
         }
       ],
       "start": 40,
-      "total": 47
+      "total": 47,
+      "failure": "没能启动 dsh",
+      "starting": true
     },
     "feed": {
       "items": [

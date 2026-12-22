@@ -1,7 +1,8 @@
-// A session's conversation for the phone (PRD F22, Figma 45C): its transcript read incrementally into chat items
-// (WaviKit's ChatParser), pages on request, and what is appended pushed to the phones watching it. A file is only read
-// while a phone looks at its session. The port of src/main/remote/feed.ts; the caller says where each session's
-// transcript is.
+// A session's conversation for the phone (PRD F22, Figma 45C), pages on request and what changes pushed to the phones
+// watching it. A GUI session's is what the window shows of it, whatever its agent (`gui`; design
+// docs/prd/2026-12-22-design-phone-every-agent.md); a terminal session's is its transcript, read incrementally into
+// chat items (WaviKit's ChatParser) while a phone looks at it. The file side is the port of src/main/remote/feed.ts; the
+// caller says where each session's transcript is.
 import Darwin
 import Foundation
 import WaviKit
@@ -22,6 +23,14 @@ public protocol FeedWatch: Sendable {
 }
 
 public actor FeedHub {
+  /// `now`: what a GUI session's conversation holds besides its items (`RemoteGuiFeed.now`).
+  public struct Page: Sendable {
+    public var items: [ChatItem]
+    public var start: Int
+    public var total: Int
+    public var now: [(String, OrderedJSON)] = []
+  }
+
   /// A first read of a long transcript starts this far from its end (older turns are not on a phone screen anyway).
   static let firstReadBytes = 32 * 1024 * 1024
   static let chunkBytes = 4 * 1024 * 1024
@@ -53,46 +62,95 @@ public actor FeedHub {
   private let sourceOf: @Sendable (String) -> FeedSource?
   private let push: @Sendable (_ connectionId: String, _ event: OrderedJSON) -> Void
   private let watchFile: WatchFile
+  /// The sessions phones look at changed: the window hands over the GUI ones among them (`gui`).
+  private let onWatched: @Sendable (Set<String>) -> Void
   private let lang: Lang
   private var readers: [String: Reader] = [:]
   /// Which session each connection watches.
   private var watching: [String: String] = [:]
   /// Connections watching a session whose transcript is not known yet (its agent has not started), in arrival order.
   private var pending: [String: [String]] = [:]
+  /// The watched GUI sessions' conversations as the window last had them, and those drawn from it: once a session is, it
+  /// is no longer read from its transcript.
+  private var guis: [String: RemoteGuiFeed] = [:]
+  private var shown: Set<String> = []
   /// The order `pending` got its sessions (a JavaScript Map's), for `retry`.
   private var pendingOrder: [String] = []
 
   public init(
     sourceOf: @escaping @Sendable (String) -> FeedSource?,
     push: @escaping @Sendable (_ connectionId: String, _ event: OrderedJSON) -> Void,
-    lang: Lang, watchFile: WatchFile? = nil
+    lang: Lang, watchFile: WatchFile? = nil, onWatched: @escaping @Sendable (Set<String>) -> Void = { _ in }
   ) {
     self.sourceOf = sourceOf
     self.push = push
     self.lang = lang
     self.watchFile = watchFile ?? FileChangeWatch.start
+    self.onWatched = onWatched
   }
 
   /// A page of the session's items ending before `before` (the newest page without it): items, the index of the first
   /// and how many there are; nil when there is no transcript.
-  public func page(_ sessionId: String, before: Int? = nil) -> (items: [ChatItem], start: Int, total: Int)? {
+  public func page(_ sessionId: String, before: Int? = nil) -> Page? {
+    let gui = guis[sessionId]
+    if let gui, shown.contains(sessionId) { return Self.page(gui.items, before: before, now: gui.now) }
     guard let reader = readerFor(sessionId) else { return nil }
     let primed = reader.offset >= 0
     let changed = readMore(reader)
     // What this read found is news to the phones already watching (a first read is not: they get it as this page).
     if primed { publish(sessionId, reader, changed) }
-    let items = reader.parser.items
-    let end = min(before ?? items.count, items.count)
-    let start = max(0, end - Remote.Limits.feedPage)
-    let page = (TranscriptChat.forPhone(items[start..<max(start, end)]), start, items.count)
+    let page = Self.page(reader.parser.items, before: before, now: gui?.now ?? [])
     release(sessionId)
     return page
   }
+
+  private static func page(_ items: [ChatItem], before: Int?, now: [(String, OrderedJSON)]) -> Page {
+    let end = min(before ?? items.count, items.count)
+    let start = max(0, end - Remote.Limits.feedPage)
+    return Page(
+      items: TranscriptChat.forPhone(items[start..<max(start, end)]), start: start, total: items.count, now: now)
+  }
+
+  /// A watched GUI session's conversation, each time it changes. Until it has something to show, a session whose
+  /// transcript is known keeps the conversation read from there.
+  public func gui(_ sessionId: String, _ feed: RemoteGuiFeed) {
+    let watchers = watching.filter { $0.value == sessionId }.map(\.key)
+    guard !watchers.isEmpty else { return }
+    var feed = feed
+    let before = guis[sessionId]
+    // An agent starting again reads its conversation back: what was there stays until it has.
+    if feed.starting, feed.items.isEmpty, let before { feed.items = before.items }
+    guard feed != before else { return }
+    guis[sessionId] = feed
+    let wasShown = shown.contains(sessionId)
+    let empty = feed.items.isEmpty && feed.live == nil && feed.queued.isEmpty
+    guard wasShown || !empty || readers[sessionId] == nil else {
+      // Its transcript is what the phones have: only what is not items goes with it, once they have its first page.
+      guard let reader = readers[sessionId], reader.offset >= 0, !reader.reset else { return }
+      send(Self.feedEvent(sessionId, items: [], start: reader.parser.items.count, now: feed.now), to: watchers)
+      return
+    }
+    shown.insert(sessionId)
+    setPending(sessionId, nil)
+    dispose(sessionId)
+    let items = feed.items
+    let old = wasShown ? before?.items ?? [] : []
+    let same = zip(old, items).prefix { $0 == $1 }.count
+    let reset = !wasShown || items.count - same > Remote.Limits.feedPage
+    let start = reset ? max(0, items.count - Remote.Limits.feedPage) : same
+    let event = Self.feedEvent(
+      sessionId, items: TranscriptChat.forPhone(items[start...]), start: start, reset: reset ? true : nil,
+      now: feed.now)
+    send(event, to: watchers)
+  }
+
+  private func send(_ event: OrderedJSON, to connections: [String]) { for id in connections { push(id, event) } }
 
   /// The connection now looks at `sessionId` (nil: at the list).
   public func watch(_ connectionId: String, _ sessionId: String?) {
     let previous = watching[connectionId]
     if previous == sessionId { return }
+    defer { onWatched(Set(watching.values)) }
     if let previous {
       watching[connectionId] = nil
       readers[previous]?.watchers.removeAll { $0 == connectionId }
@@ -101,9 +159,14 @@ public actor FeedHub {
         setPending(previous, waiting.isEmpty ? nil : waiting)
       }
       release(previous)
+      if !watching.values.contains(previous) {
+        guis[previous] = nil
+        shown.remove(previous)
+      }
     }
     guard let sessionId else { return }
     watching[connectionId] = sessionId
+    if shown.contains(sessionId) { return }
     guard let reader = readerFor(sessionId) else {
       var waiting = pending[sessionId] ?? []
       if !waiting.contains(connectionId) { waiting.append(connectionId) }
@@ -120,6 +183,7 @@ public actor FeedHub {
   /// A hook of the session fired: something may have been appended (a file watch can miss writes), or it moved to
   /// another file.
   public func nudge(_ sessionId: String) {
+    if shown.contains(sessionId) { return }
     if (readers[sessionId]?.watchers.isEmpty ?? true) && pending[sessionId] == nil { return }
     _ = readerFor(sessionId)
     schedule(sessionId)
@@ -135,6 +199,9 @@ public actor FeedHub {
     watching = [:]
     pending = [:]
     pendingOrder = []
+    guis = [:]
+    shown = []
+    onWatched([])
   }
 
   // MARK: -
@@ -208,11 +275,14 @@ public actor FeedHub {
     publish(sessionId, reader, readMore(reader))
   }
 
-  static func feedEvent(_ sessionId: String, items: [ChatItem], start: Int, reset: Bool? = nil) -> OrderedJSON {
+  static func feedEvent(
+    _ sessionId: String, items: [ChatItem], start: Int, reset: Bool? = nil, now: [(String, OrderedJSON)] = []
+  ) -> OrderedJSON {
     var data: [(String, OrderedJSON)] = [
       ("session", .string(sessionId)), ("items", .array(items.map(\.json))), ("start", .number(Double(start))),
     ]
     if let reset { data.append(("reset", .bool(reset))) }
+    data += now
     return .object(JSONObject([("event", .string("feed")), ("data", .object(JSONObject(data)))]))
   }
 
@@ -222,12 +292,15 @@ public actor FeedHub {
       reader.reset = false
       let all = reader.parser.items
       let items = TranscriptChat.forPhone(all.suffix(Remote.Limits.feedPage))
-      let event = Self.feedEvent(sessionId, items: items, start: all.count - items.count, reset: true)
+      let event = Self.feedEvent(
+        sessionId, items: items, start: all.count - items.count, reset: true, now: guis[sessionId]?.now ?? [])
       for id in reader.watchers { push(id, event) }
       return
     }
     guard let start = changed.min() else { return }
-    let event = Self.feedEvent(sessionId, items: TranscriptChat.forPhone(reader.parser.items[start...]), start: start)
+    let event = Self.feedEvent(
+      sessionId, items: TranscriptChat.forPhone(reader.parser.items[start...]), start: start,
+      now: guis[sessionId]?.now ?? [])
     for id in reader.watchers { push(id, event) }
   }
 

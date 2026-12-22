@@ -65,6 +65,8 @@ final class Automation {
     case schedules([Schedule])
     case issues(IssueWatchState)
     case remote(RemoteStatus)
+    /// The sessions phones look at.
+    case watched(Set<String>)
   }
 
   @ObservationIgnored private nonisolated let shared: Shared
@@ -199,7 +201,8 @@ final class Automation {
           ask: { _, command in
             guard let window = await link.window else { return nil }
             return await window.handle(command)
-          }, status: { events.yield(.remote($0)) }), agents: agents,
+          }, status: { events.yield(.remote($0)) },
+          watched: { events.yield(.watched($0)) }), agents: agents,
         reads: reads, listenHost: listenHost, schedules: schedules,
         appSettings: RemoteAppSettings(
           read: { shared.settings.withLock { $0 } }, update: { await SettingsFile.shared.update($0) },
@@ -244,6 +247,7 @@ final class Automation {
         schedules = list
         await syncWake(terminals)
       case .issues(let state): issueWatch = state
+      case .watched(let ids): link.window?.watch(ids)
       case .remote(let status): await showRemote(status)
       }
     }
@@ -366,6 +370,7 @@ final class Automation {
     let window = RemoteWindowSide(store: store, terminals: terminals, guis: driver.guis, gitButtons: gitButtons)
     window.publish = { [remoteService] list in Task { await remoteService.windowSessionsChanged(list) } }
     window.guiPrompts = { [remoteService] id, open in Task { await remoteService.guiPromptsChanged(id, open) } }
+    window.guiFeed = { [remoteService] id, feed in Task { await remoteService.guiFeedChanged(id, feed) } }
     link.window = window
   }
 

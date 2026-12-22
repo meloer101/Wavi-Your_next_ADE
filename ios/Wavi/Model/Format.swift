@@ -18,6 +18,35 @@ func applyFeed(_ feed: Feed?, start: Int, items: [ChatItem], reset: Bool = false
   return Feed(start: feed.start, items: Array(feed.items.prefix(start - feed.start)) + items)
 }
 
+/// A message sent from this phone that the conversation does not show yet.
+struct Outgoing: Equatable, Sendable, Identifiable {
+  let item: ChatItem
+  /// The Mac's time of the last message of yours the conversation had when it was sent, and what was queued then: what
+  /// comes after them is this one. The two devices' clocks are never compared.
+  var after: Double
+  let queued: Set<String>
+  /// The Mac took it.
+  var taken = false
+  /// The turn it started is over: it is no longer waited for, whether the conversation shows it or not.
+  var over = false
+
+  var id: String { item.id }
+}
+
+/// The messages still on their way after `items` and the Mac's queue arrived: each new message of yours there takes the
+/// oldest.
+func stillSending(_ waiting: [Outgoing], items: [ChatItem], queued: [FeedNow.Queued]) -> [Outgoing] {
+  var waiting = waiting
+  for item in items where item.kind == "user" && item.parent == nil {
+    guard let first = waiting.first else { return [] }
+    guard item.at > first.after else { continue }
+    waiting.removeFirst()
+    for i in waiting.indices { waiting[i].after = max(waiting[i].after, item.at) }
+  }
+  let known = waiting.first?.queued ?? []
+  return Array(waiting.dropFirst(queued.filter { !known.contains($0.id) }.count))
+}
+
 /// An older page (ending where the feed starts) goes in front.
 func prependFeed(_ feed: Feed, start: Int, items: [ChatItem]) -> Feed {
   guard start + items.count == feed.start else { return feed }

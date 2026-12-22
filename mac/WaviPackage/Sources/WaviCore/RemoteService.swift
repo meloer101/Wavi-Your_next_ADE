@@ -92,13 +92,17 @@ public struct RemoteWindows: Sendable {
   public var ask: @Sendable (RemoteWindowTarget, RemoteWindowCommand) async -> RemoteResult?
   /// 设置 · 手机 changed.
   public var status: @Sendable (RemoteStatus) -> Void
+  /// The sessions phones look at: the window answers with their conversations (`guiFeedChanged`).
+  public var watched: @Sendable (Set<String>) -> Void
 
   public init(
     ask: @escaping @Sendable (RemoteWindowTarget, RemoteWindowCommand) async -> RemoteResult?,
-    status: @escaping @Sendable (RemoteStatus) -> Void
+    status: @escaping @Sendable (RemoteStatus) -> Void,
+    watched: @escaping @Sendable (Set<String>) -> Void = { _ in }
   ) {
     self.ask = ask
     self.status = status
+    self.watched = watched
   }
 }
 
@@ -332,7 +336,7 @@ public actor RemoteService {
       push: { connectionId, event in
         shared.server.withLock { $0 }?.connections().first { $0.id == connectionId }?.send(event)
       },
-      lang: deps.lang(), watchFile: deps.watchFile)
+      lang: deps.lang(), watchFile: deps.watchFile, onWatched: deps.windows.watched)
     promptPusher = PromptPusher(
       send: { list in
         shared.server.withLock { $0 }?.broadcast(
@@ -598,6 +602,11 @@ public actor RemoteService {
     if known(sessionId) { broadcastPrompts() }
   }
 
+  /// A GUI session's conversation as the window has it, each time it changes while a phone looks at it.
+  public func guiFeedChanged(_ sessionId: String, _ conversation: RemoteGuiFeed) async {
+    await feed.gui(sessionId, conversation)
+  }
+
   /// Whether a hook permission request should be held for a phone: only while one is connected (the TUI dialog shows
   /// either way). Synchronous, for HookRelay's `holdPermissions`.
   public nonisolated func phonesConnected() -> Bool {
@@ -701,12 +710,13 @@ public actor RemoteService {
 
   private func root(_ project: String) -> String? { shared.sessions.withLock { $0.roots[project] } }
 
-  private static func page(_ page: (items: [ChatItem], start: Int, total: Int)?) -> OrderedJSON {
+  private static func page(_ page: FeedHub.Page?) -> OrderedJSON {
     .object(
-      JSONObject([
-        ("items", .array((page?.items ?? []).map(\.json))), ("start", .number(Double(page?.start ?? 0))),
-        ("total", .number(Double(page?.total ?? 0))),
-      ]))
+      JSONObject(
+        [
+          ("items", .array((page?.items ?? []).map(\.json))), ("start", .number(Double(page?.start ?? 0))),
+          ("total", .number(Double(page?.total ?? 0))),
+        ] + (page?.now ?? [])))
   }
 
   func handle(_ connection: RemoteConnection, _ request: PhoneRequest) async throws -> RemoteResult {
@@ -731,6 +741,9 @@ public actor RemoteService {
       }
       // The newest page is the phone's starting point: what is pushed from now on continues it.
       return .ok(Self.page(await feed.page(session)))
+
+    case .restart(let session):
+      return known(session) ? await askWindow(.ownerOrMain(session), .restart(session: session)) : fail(.noSession)
 
     case .feed(let session, let before):
       if !known(session) { return fail(.noSession) }

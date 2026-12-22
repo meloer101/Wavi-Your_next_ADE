@@ -554,11 +554,39 @@ struct Hello: Codable, Sendable {
   let urls: [String]?
 }
 
+/// What a GUI session's conversation holds besides its items, whole in every page and push: what is absent is not so any
+/// more. Never there for a conversation the Mac reads from a transcript.
+struct FeedNow: Equatable, Sendable {
+  struct Live: Codable, Equatable, Sendable {
+    /// text / thinking
+    let kind: String
+    let text: String
+  }
+  struct Queued: Codable, Equatable, Sendable, Identifiable {
+    let id: String
+    let text: String
+  }
+  /// What the agent is writing, not an item yet.
+  var live: Live?
+  /// Messages waiting on the Mac for the running turn to end, oldest first.
+  var queued: [Queued] = []
+  /// Why the agent could not start, or ended.
+  var failure: String?
+  /// The agent is starting (or reading its conversation back).
+  var starting = false
+}
+
 struct FeedUpdate: Codable, Sendable {
   let session: String
   let items: [ChatItem]
   let start: Int
   let reset: Bool?
+  var live: FeedNow.Live? = nil
+  var queued: [FeedNow.Queued]? = nil
+  var failure: String? = nil
+  var starting: Bool? = nil
+
+  var now: FeedNow { FeedNow(live: live, queued: queued ?? [], failure: failure, starting: starting ?? false) }
 }
 
 struct RemotePhoto: Codable, Hashable, Sendable {
@@ -785,6 +813,8 @@ enum ShipAction: Sendable {
 enum PhoneCommand: Sendable {
   case snapshot
   case watch(session: String?)
+  /// Starts a GUI session's agent again, after it could not start or ended (`FeedNow.failure`).
+  case restart(session: String)
   case feed(session: String, before: Int)
   case send(session: String, text: String, photos: [RemotePhoto])
   case interrupt(session: String)
@@ -862,6 +892,7 @@ enum PhoneCommand: Sendable {
   var fields: [String: JSONValue] {
     switch self {
     case .snapshot: return ["type": .string("snapshot")]
+    case .restart(let s): return ["type": .string("restart"), "session": .string(s)]
     case .watch(let s): return ["type": .string("watch"), "session": s.map { .string($0) } ?? .null]
     case .feed(let s, let before): return ["type": .string("feed"), "session": .string(s), "before": .number(Double(before))]
     case .send(let s, let text, let photos): return ["type": .string("send"), "session": .string(s), "text": .string(text), "photos": .from(photos)]

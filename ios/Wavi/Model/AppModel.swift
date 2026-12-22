@@ -15,6 +15,7 @@ final class AppModel {
     var feed: Feed
     var total: Int
     var loading: Bool
+    var now = FeedNow()
   }
 
   private(set) var pairing: Pairing?
@@ -34,7 +35,7 @@ final class AppModel {
   private(set) var conversation: Conversation?
   /// Messages sent from this phone that the session's transcript has not shown yet (the agent writes a message there
   /// only once it takes it): drawn at the end of the conversation at once, gone when the transcript has them.
-  private(set) var sending: [String: [ChatItem]] = [:]
+  private(set) var sending: [String: [Outgoing]] = [:]
   /// Figma 98′: the message just sent from this phone and where its first line was in the composer (global points),
   /// until its copy has taken off from there.
   private(set) var launch: (id: String, from: CGPoint)?
@@ -88,8 +89,11 @@ final class AppModel {
   /// other attachments, which the bubble lists by name.
   func willSend(_ session: String, text: String, photos: Int, files: [String] = [], from: CGPoint? = nil) -> String {
     let id = "sending-\(UUID().uuidString)"
-    sending[session, default: []].append(ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text,
-      images: photos, attached: files.isEmpty ? nil : files))
+    let shown = watching == session ? conversation : nil
+    let item = ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text, images: photos,
+      attached: files.isEmpty ? nil : files)
+    sending[session, default: []].append(Outgoing(item: item, after: shown?.feed.items.last { $0.kind == "user" }?.at ?? 0,
+      queued: Set(shown?.now.queued.map(\.id) ?? [])))
     launch = from.map { (id, $0) }
     return id
   }
@@ -107,19 +111,31 @@ final class AppModel {
     if launch?.id == id { launch = nil }
   }
 
+  /// The Mac took it.
+  func sent(_ session: String, id: String) {
+    guard let i = sending[session]?.firstIndex(where: { $0.id == id }) else { return }
+    sending[session]?[i].taken = true
+  }
+
+  /// A turn ended: what the Mac had taken by then is not waited for any more. A session whose conversation the Mac cannot
+  /// read never shows it, and would say 思考中 for good.
+  private func turnsEnded(_ next: [RemoteSession]) {
+    let busy: Set<SessionStatus> = [.running, .needsYou]
+    for session in next where sending[session.id]?.isEmpty == false && !busy.contains(session.status) {
+      guard let was = self.session(session.id), busy.contains(was.status) else { continue }
+      for i in sending[session.id]?.indices ?? 0..<0 where sending[session.id]?[i].taken == true { sending[session.id]?[i].over = true }
+    }
+  }
+
   /// The Mac refused it: it was never sent.
   func failedToSend(_ session: String, id: String) {
     sending[session]?.removeAll { $0.id == id }
   }
 
-  /// The transcript caught up: each user message in it takes the oldest of this session's messages still sending.
-  private func arrived(_ session: String, _ items: [ChatItem]) {
-    guard var waiting = sending[session], !waiting.isEmpty else { return }
-    for item in items where item.kind == "user" {
-      guard let first = waiting.first, item.at >= first.at - 5000 else { continue }
-      waiting.removeFirst()
-    }
-    sending[session] = waiting
+  /// The conversation caught up (`stillSending`).
+  private func arrived(_ session: String, _ items: [ChatItem], _ now: FeedNow) {
+    guard let waiting = sending[session], !waiting.isEmpty else { return }
+    sending[session] = stillSending(waiting, items: items, queued: now.queued)
   }
 
   /// A session to open as soon as the list has it (one just created from the phone).
@@ -207,7 +223,11 @@ final class AppModel {
   #if DEBUG
   /// Screenshot tests only: hold the app as if the Mac were connected and had sent these prompts (the repo has no
   /// stand-in Mac).
-  func stageForShots(link: LinkState, prompts: [RemotePrompt] = []) {
+  func stageForShots(link: LinkState, prompts: [RemotePrompt] = [], feed: FeedUpdate? = nil) {
+    if let feed {
+      watching = feed.session
+      handle(.feed(feed))
+    }
     self.link = link
     self.prompts = prompts
     if case .open = link { heardAt = Date().timeIntervalSince1970 * 1000 }
@@ -373,8 +393,8 @@ final class AppModel {
     let result = await call(.watch(session: session))
     guard let session, watching == session else { return }
     if let page = result.decode(Page.self) {
-      conversation = Conversation(feed: Feed(start: page.start, items: page.items), total: page.total, loading: false)
-      arrived(session, page.items)
+      conversation = Conversation(feed: Feed(start: page.start, items: page.items), total: page.total, loading: false, now: page.now)
+      arrived(session, page.items, page.now)
       cacheConversation(session, conversation)
     } else {
       conversation?.loading = false
@@ -399,6 +419,12 @@ final class AppModel {
     let items: [ChatItem]
     let start: Int
     let total: Int
+    var live: FeedNow.Live? = nil
+    var queued: [FeedNow.Queued]? = nil
+    var failure: String? = nil
+    var starting: Bool? = nil
+
+    var now: FeedNow { FeedNow(live: live, queued: queued ?? [], failure: failure, starting: starting ?? false) }
   }
 
   struct Snapshot: Codable {
@@ -411,6 +437,7 @@ final class AppModel {
   @discardableResult
   func refresh(timeout: Double = Link.requestSeconds) async -> Bool {
     guard let snapshot = await client?.request(.snapshot, timeout: timeout).decode(Snapshot.self) else { return false }
+    turnsEnded(snapshot.sessions)
     sessions = RemoteSessionList(projects: snapshot.projects, sessions: snapshot.sessions, usage: snapshot.usage)
     pruneOpenFolds(sessions)
     turnStarts = nextTurnStarts(turnStarts, sessions: sessions.sessions)
@@ -451,6 +478,7 @@ final class AppModel {
         PairingStore.save(next)
       }
     case .sessions(let list):
+      turnsEnded(list.sessions)
       sessions = list
       pruneOpenFolds(list)
       turnStarts = nextTurnStarts(turnStarts, sessions: list.sessions)
@@ -466,8 +494,8 @@ final class AppModel {
     case .feed(let update):
       guard update.session == watching else { return }
       let feed = applyFeed(conversation?.feed, start: update.start, items: update.items, reset: update.reset ?? false)
-      conversation = Conversation(feed: feed, total: feed.start + feed.items.count, loading: false)
-      arrived(update.session, update.items)
+      conversation = Conversation(feed: feed, total: feed.start + feed.items.count, loading: false, now: update.now)
+      arrived(update.session, update.items, update.now)
       cacheConversation(update.session, conversation)
     }
   }

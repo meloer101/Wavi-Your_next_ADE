@@ -22,6 +22,8 @@ const REQUESTS: unknown[] = [
   { id: 2, type: 'watch', session: 's1' },
   { id: 2, type: 'watch' },
   { id: 2, type: 'watch', session: 'a/b' },
+  { id: 2, type: 'restart', session: 's1' },
+  { id: 2, type: 'restart', session: null },
   { id: 3, type: 'feed', session: 's1', before: 40 },
   { id: 3, type: 'feed', session: 's1' },
   { id: 3, type: 'feed', session: 's1', before: -1 },

@@ -10,6 +10,9 @@
 // worktree with a first message; 交给 agent's title and link), the session push (会话设置, context, plan usage, an
 // exit's ending), send with a photo (GUI and terminal), Esc, a GUI ask answered from the phone, 会话设置 (a GUI picker;
 // Claude's terminal permission, model and effort), 新建会话's 模型 row, the exits, 合并 and 归档.
+// With `-WaviRemoteAgents codex,dsh,…` it runs the agents installed on this Mac instead of the fakes, one after another
+// (they answer a few short prompts, on the user's own accounts): opened, talked to, asked, stopped and started again from
+// the phone (`RemoteAgentsCheck`; docs/prd/2026-12-22-design-phone-every-agent.md).
 #if DEBUG
   import AppKit
   import Darwin
@@ -74,10 +77,12 @@
       for file in [".zshenv", ".zprofile", ".zshrc"] {
         try? rc.write(toFile: NodePath.join(zdot, file), atomically: true, encoding: .utf8)
       }
-      let env = ProcessEnvironment.current
-      env.set("ZDOTDIR", zdot)
-      env.set("PATH", "\(bin):\(path)")
-      env.set("CLAUDE_CONFIG_DIR", config)
+      if RemoteAgentsCheck.agents.isEmpty {
+        let env = ProcessEnvironment.current
+        env.set("ZDOTDIR", zdot)
+        env.set("PATH", "\(bin):\(path)")
+        env.set("CLAUDE_CONFIG_DIR", config)
+      }
       // An empty workspace of its own: nothing is imported from the installed app, so no session of the user's starts.
       let workspace = NodePath.join(AppProfile.dir, "workspace.json")
       if !fm.fileExists(atPath: workspace) {
@@ -165,6 +170,13 @@
         list["projects"]?.array?.contains { $0.object?["id"] == .string(project) } == true
       }
       check("the session push lists the project", listed, "list \(phone.lastSessions?.stringify() ?? "none")")
+
+      if !RemoteAgentsCheck.agents.isEmpty {
+        for agent in RemoteAgentsCheck.agents {
+          await RemoteAgentsCheck.run(agent, project: project, repo: realRepo, phone: phone, guis: guis, check: check)
+        }
+        return results
+      }
 
       // 新建会话 (当前目录): Claude has a GUI, so a GUI session.
       let created = await phone.request(
@@ -520,7 +532,7 @@
       return String(decoding: data, as: UTF8.self)
     }
 
-    private static func waitFor(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
+    static func waitFor(_ seconds: Double = 10, _ condition: () -> Bool) async -> Bool {
       let end = Date().addingTimeInterval(seconds)
       while Date() < end {
         if condition() { return true }
@@ -677,6 +689,10 @@
       private var answers: [Int: OrderedJSON] = [:]
       @MainActor private(set) var lastSessions: OrderedJSON?
       @MainActor private(set) var lastPrompts: [OrderedJSON] = []
+      /// The watched conversation as the phone keeps it: its items (from the first the phone has), and the last push's
+      /// other fields. `lives` counts the pushes that carried words still being written.
+      @MainActor private(set) var feed: (start: Int, items: [OrderedJSON], last: JSONObject) = (0, [], JSONObject())
+      @MainActor private(set) var lives = 0
       private let lock = NSLock()
 
       init(port: UInt16) {
@@ -740,8 +756,23 @@
             lastSessions = o["data"]
           } else if o["event"] == .string("prompts") {
             lastPrompts = o["data"]?.array ?? []
+          } else if o["event"] == .string("feed"), let data = o["data"]?.object {
+            take(data, reset: data["reset"] == .bool(true))
           }
         }
+      }
+
+      /// A page or a push, as the phone applies it (ios Format.swift `applyFeed`).
+      @MainActor func take(_ data: JSONObject, reset: Bool) {
+        let start = Int(data["start"]?.number ?? 0)
+        let items = data["items"]?.array ?? []
+        let end = feed.start + feed.items.count
+        if reset || start > end || start < feed.start {
+          feed = (start, items, data)
+        } else {
+          feed = (feed.start, Array(feed.items.prefix(start - feed.start)) + items, data)
+        }
+        if data["live"]?.object?["kind"] == .string("text") { lives += 1 }
       }
 
       /// A request and its answer (a failure after 90 s).

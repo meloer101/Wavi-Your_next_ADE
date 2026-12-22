@@ -229,6 +229,7 @@ struct Composer: View {
     Task {
       let result = await model.call(.send(session: session, text: sentText, photos: sentPhotos.map(\.photo)))
       sending = false
+      if result.error == nil { model.sent(session, id: pending) }
       if let failure = result.error {
         model.failedToSend(session, id: pending)
         error = String(localized: "没有发出去：\(failure)")

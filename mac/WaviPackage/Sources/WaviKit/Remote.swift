@@ -229,6 +229,8 @@ public enum PhoneCommand: Hashable, Sendable {
   case snapshot
   /// The phone opened a session (nil: left it).
   case watch(session: String?)
+  /// Starts a GUI session's agent again, after it could not start or ended (`RemoteGuiFeed.failure`).
+  case restart(session: String)
   /// A page of the session's conversation ending before item `before` (the newest page without it).
   case feed(session: String, before: Int?)
   case send(session: String, text: String, photos: [RemotePhoto])
@@ -345,6 +347,7 @@ public struct PhoneRequest: Hashable, Sendable {
     switch command {
     case .snapshot: return of("snapshot")
     case .watch(let session): return of("watch", [("session", session.map(OrderedJSON.string) ?? .null)])
+    case .restart(let session): return of("restart", [("session", .string(session))])
     case .feed(let session, let before):
       return of("feed", [("session", .string(session)), ("before", before.map { .number(Double($0)) })])
     case .send(let session, let text, let photos):
@@ -620,6 +623,7 @@ extension Remote {
     case "watch":
       if v["session"] == .null { return .watch(session: nil) }
       return session.map { .watch(session: $0) }
+    case "restart": return session.map { .restart(session: $0) }
     case "feed":
       guard let session else { return nil }
       guard let before = v["before"] else { return .feed(session: session, before: nil) }

@@ -355,6 +355,8 @@ private func question(_ id: String, _ session: String, at: Double) -> PendingPro
   for _ in 0..<50 where fakes.asks.withLock({ $0.isEmpty }) { try await Task.sleep(for: .milliseconds(10)) }
   #expect(fakes.asks.withLock { $0.map(\.1) } == [.open(session: "s1")])
   #expect(try await ask(service, .watch(session: nil)) == .ok(nil))
+  _ = try await ask(service, .restart(session: "s1"))
+  #expect(fakes.asks.withLock { $0.last?.1 } == .restart(session: "s1"))
 }
 
 @Test func claudesTranscriptIsFoundBeforeAnyHookNamedIt() throws {

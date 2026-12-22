@@ -167,6 +167,22 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
     #expect(runRow(session: session(status: .idle), turnStart: nil, sending: [], lastIsUser: true) == nil)
   }
 
+  @Test func aSentMessageIsWaitedForUntilTheMacShowsIt() {
+    func mine(_ id: String, _ at: Double) -> ChatItem { ChatItem(kind: "user", id: id, at: at, text: id) }
+    // The phone's clock is an hour ahead of the Mac's: only the Mac's own times count.
+    let first = Outgoing(item: mine("sending-1", 3_700_000), after: 100, queued: ["q0"])
+    let second = Outgoing(item: mine("sending-2", 3_700_001), after: 100, queued: ["q0"])
+    #expect(stillSending([first], items: [mine("old", 100)], queued: []).count == 1)
+    #expect(stillSending([first], items: [mine("old", 100), mine("new", 200)], queued: []).isEmpty)
+    // One arrival takes one; the same item pushed again takes no other.
+    let left = stillSending([first, second], items: [mine("new", 200)], queued: [])
+    #expect(left.map(\.id) == ["sending-2"])
+    #expect(stillSending(left, items: [mine("new", 200)], queued: []).count == 1)
+    // Queued behind a running turn counts as shown; what was queued before does not.
+    #expect(stillSending([first], items: [], queued: [.init(id: "q0", text: "x")]).count == 1)
+    #expect(stillSending([first], items: [], queued: [.init(id: "q0", text: "x"), .init(id: "q1", text: "y")]).isEmpty)
+  }
+
   @Test func turnStartHoldsThroughAnAnswerAndEndsWithTheTurn() {
     var starts = nextTurnStarts([:], sessions: [session(status: .running, since: 1000)])
     #expect(starts == ["s": 1000])

@@ -23,6 +23,11 @@ final class RemoteWindowSide {
   var publish: (RemoteWindowSessions) -> Void = { _ in }
   /// A GUI session's open asks changed (RemoteService.guiPromptsChanged).
   var guiPrompts: (String, [GuiPrompt]) -> Void = { _, _ in }
+  /// A GUI session's conversation changed while a phone looks at it (RemoteService.guiFeedChanged).
+  var guiFeed: (String, RemoteGuiFeed) -> Void = { _, _ in }
+  /// The sessions phones look at, each with the number of the look its conversation is followed for.
+  private var watched: [String: Int] = [:]
+  private var looks = 0
 
   var lang: Lang { AppLang.lang }
   /// The main window's statuses (set when it appears; the hooks feed it from then on).
@@ -90,6 +95,31 @@ final class RemoteWindowSide {
     guard text != sentList else { return }
     sentList = text
     publish(list)
+  }
+
+  /// The sessions phones look at now (RemoteService's `watched`): each GUI one's conversation is handed over at once,
+  /// then as it changes.
+  func watch(_ ids: Set<String>) {
+    for id in watched.keys where !ids.contains(id) { watched[id] = nil }
+    for id in ids where watched[id] == nil {
+      looks += 1
+      watched[id] = looks
+      pushFeed(id, look: looks)
+    }
+  }
+
+  /// At most one push each 100 ms: an agent writes many pieces a second, and each carries the text so far.
+  private func pushFeed(_ id: String, look: Int) {
+    guard watched[id] == look else { return }
+    let feed = withObservationTracking {
+      guis.feed(id)
+    } onChange: { [weak self] in
+      Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(100))
+        self?.pushFeed(id, look: look)
+      }
+    }
+    if let feed { guiFeed(id, feed) }
   }
 
   private func pushPrompts(_ id: String, _ open: [GuiPrompt]) {
@@ -242,6 +272,10 @@ final class RemoteWindowSide {
     case .archive(let session): return await archive(session)
     case .setSetting(let session, let kind, let value): return await setSetting(session, kind, value)
     case .open(let session): return await open(session)
+    case .restart(let session):
+      guard agentSession(session)?.gui == true else { return fail(.noSession) }
+      Task { await guis.restart(session) }
+      return .ok(nil)
     case .markRead(let session): return markRead(session)
     case .rename(let session, let title): return rename(session, title)
     case .showOnMac(let session): return showOnMac(session)

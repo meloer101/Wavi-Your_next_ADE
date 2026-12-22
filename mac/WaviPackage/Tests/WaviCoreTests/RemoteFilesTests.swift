@@ -257,6 +257,7 @@ private final class Harness: @unchecked Sendable {
   let triggers = Mutex<[String: @Sendable () -> Void]>([:])
   let watches = Mutex<[FakeWatch]>([])
   let sources: Mutex<[String: FeedSource]>
+  let watched = Mutex<[Set<String>]>([])
   var hub: FeedHub!
 
   init(_ sources: [String: FeedSource]) {
@@ -269,7 +270,7 @@ private final class Harness: @unchecked Sendable {
         self.triggers.withLock { $0[path] = onChange }
         self.watches.withLock { $0.append(watch) }
         return watch
-      })
+      }, onWatched: { [unowned self] ids in self.watched.withLock { $0.append(ids) } })
   }
 
   var open: Int { watches.withLock { $0.filter { !$0.closed.withLock { $0 } }.count } }
@@ -396,4 +397,70 @@ private func text(_ item: ChatItem) -> String? {
   let served = try #require(h.events[1].object?["data"]?.object)
   #expect(served["reset"] == .bool(true) && served["items"]?.array?.count == 1)
   await h.hub.stop()
+}
+
+private func said(_ id: String, _ text: String) -> ChatItem { .text(ChatText(id: id, at: 1, text: text)) }
+
+/// What the last push carried.
+private func data(_ event: OrderedJSON?) -> JSONObject? { event?.object?["data"]?.object }
+
+@Test func aGuiSessionWithNoTranscriptIsServedFromTheWindow() async throws {
+  let h = Harness([:])
+  await h.hub.watch("c1", "s1")
+  #expect(h.watched.withLock { $0 } == [["s1"]])
+  #expect(await h.hub.page("s1") == nil)
+  // Starting: the phone is told so, with nothing in the conversation yet.
+  await h.hub.gui("s1", RemoteGuiFeed(starting: true))
+  #expect(data(h.events.last)?["starting"] == .bool(true) && data(h.events.last)?["reset"] == .bool(true))
+  // The reply as it is written, then as an item: only what changed is sent, and what is absent is over.
+  let asked = ChatItem.user(ChatUser(id: "u", at: 1, text: "hi", images: 0))
+  await h.hub.gui("s1", RemoteGuiFeed(items: [asked], live: GuiLive(kind: .text, text: "he")))
+  #expect(data(h.events.last)?["start"]?.number == 0 && data(h.events.last)?["starting"] == nil)
+  #expect(data(h.events.last)?["live"]?.object?["text"]?.string == "he")
+  await h.hub.gui("s1", RemoteGuiFeed(items: [asked, said("t", "hello")], queued: [GuiQueued(id: "q", text: "next")]))
+  let last = try #require(data(h.events.last))
+  #expect(last["start"]?.number == 1 && last["items"]?.array?.count == 1 && last["reset"] == nil)
+  #expect(last["live"] == nil && last["queued"]?.array?.first?.object?["text"]?.string == "next")
+  // The same again is no news; a page has it all.
+  let count = h.events.count
+  await h.hub.gui("s1", RemoteGuiFeed(items: [asked, said("t", "hello")], queued: [GuiQueued(id: "q", text: "next")]))
+  #expect(h.events.count == count)
+  let page = try #require(await h.hub.page("s1"))
+  #expect(page.items.map(text) == ["hi", "hello"] && page.now.map(\.0) == ["queued"])
+  // Why the agent ended goes with an unchanged conversation.
+  await h.hub.gui("s1", RemoteGuiFeed(items: [asked, said("t", "hello")], failure: "dsh exited"))
+  #expect(data(h.events.last)?["failure"]?.string == "dsh exited" && data(h.events.last)?["start"]?.number == 2)
+  // Starting again reads the conversation back: what was there stays until then.
+  await h.hub.gui("s1", RemoteGuiFeed(starting: true))
+  #expect(try #require(await h.hub.page("s1")).items.count == 2)
+  // Nobody looks: nothing is kept.
+  await h.hub.drop("c1")
+  #expect(h.watched.withLock { $0.last } == [])
+  #expect(await h.hub.page("s1") == nil)
+}
+
+@Test func aGuiSessionTakesOverFromItsTranscriptOnceItHasItems() async throws {
+  let dir = try temporaryFolder()
+  defer { try? FileManager.default.removeItem(atPath: dir) }
+  let path = "\(dir)/s.jsonl"
+  try user("from the file").write(toFile: path, atomically: true, encoding: .utf8)
+  let h = Harness(["s1": FeedSource(agent: .claude, path: path)])
+  await h.hub.watch("c1", "s1")
+  _ = await h.hub.page("s1")
+  await h.hub.gui("s1", RemoteGuiFeed(starting: true))
+  let kept = try #require(data(h.events.last))
+  #expect(kept["start"]?.number == 1 && kept["reset"] == nil && kept["starting"] == .bool(true))
+  // More than a page: the newest page goes, the rest on request.
+  let many = (0..<250).map { said("t\($0)", "m\($0)") }
+  await h.hub.gui("s1", RemoteGuiFeed(items: many))
+  let taken = try #require(data(h.events.last))
+  #expect(taken["reset"] == .bool(true) && taken["start"]?.number == 50 && taken["items"]?.array?.count == 200)
+  #expect(h.open == 0)
+  let older = try #require(await h.hub.page("s1", before: 50))
+  #expect(older.start == 0 && older.items.map(text).first == "m0")
+  // Its hooks and its file have no more say.
+  let count = h.events.count
+  await h.hub.nudge("s1")
+  try await Task.sleep(for: .milliseconds(200))
+  #expect(h.events.count == count && h.open == 0)
 }

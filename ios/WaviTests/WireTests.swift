@@ -170,6 +170,7 @@ private func shipAction(_ v: JSONValue?) throws -> ShipAction {
 private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   switch type {
   case "snapshot": return .snapshot
+  case "restart": return .restart(session: try text(v, "session"))
   case "watch": return .watch(session: v["session"]?.string)
   case "feed": return .feed(session: try text(v, "session"), before: Int(try number(v, "before")))
   case "send": return .send(session: try text(v, "session"), text: try text(v, "text"), photos: try decoded(v["photos"], [RemotePhoto].self, "photos"))

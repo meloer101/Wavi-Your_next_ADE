@@ -351,6 +351,8 @@ export type PhoneCommand =
   | { type: 'snapshot' }
   /** The phone opened a session (null: left it): answers with the newest page; what is appended is pushed after it. */
   | { type: 'watch'; session: string | null }
+  /** Starts a GUI session's agent again, after it could not start or ended (`RemoteFeedNow.failure`). */
+  | { type: 'restart'; session: string }
   /** A page of the session's conversation, oldest first, ending before item `before` (the newest page without it). */
   | { type: 'feed'; session: string; before?: number }
   | { type: 'send'; session: string; text: string; photos: RemotePhoto[] }
@@ -654,6 +656,8 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       return { id, type: 'snapshot' }
     case 'watch':
       return v.session === null ? { id, type: 'watch', session: null } : isId(v.session) ? { id, type: 'watch', session: v.session } : null
+    case 'restart':
+      return isId(v.session) ? { id, type: 'restart', session: v.session } : null
     case 'feed': {
       if (!isId(v.session)) return null
       if (v.before === undefined) return { id, type: 'feed', session: v.session }
@@ -846,13 +850,28 @@ export type RemotePrompt = (PendingPrompt | RemotePlanPrompt) & { answerable: bo
 const PROMPT_ID = /^[A-Za-z0-9_:-]{1,200}$/
 const isPromptId = (v: unknown): v is string => typeof v === 'string' && PROMPT_ID.test(v)
 
+/**
+ * What a GUI session's conversation holds besides its items, whole in every page and every push: a field that is absent
+ * is not so any more. Never there for a conversation read from a transcript.
+ */
+export interface RemoteFeedNow {
+  /** What the agent is writing, not an item yet. */
+  live?: { kind: 'text' | 'thinking'; text: string }
+  /** Messages waiting for the running turn to end, oldest first. */
+  queued?: { id: string; text: string }[]
+  /** Why the agent could not start, or ended. */
+  failure?: string
+  /** The agent is starting (or reading its conversation back). */
+  starting?: boolean
+}
+
 export type PhoneEvent =
   /** `urls`: where this Mac can be reached now (its LAN address may have changed since pairing). */
   | { event: 'hello'; data: { name: string; version: string; protocol: number; urls?: string[] } }
   | { event: 'sessions'; data: RemoteSessionList }
   | { event: 'prompts'; data: RemotePrompt[] }
   /** New or changed items at the end of a watched session's feed; `reset` replaces what the phone has. */
-  | { event: 'feed'; data: { session: string; items: ChatItem[]; start: number; reset?: boolean } }
+  | { event: 'feed'; data: { session: string; items: ChatItem[]; start: number; reset?: boolean } & RemoteFeedNow }
 
 export const remoteFail = (error: string): RemoteResult => ({ ok: false, error })
 

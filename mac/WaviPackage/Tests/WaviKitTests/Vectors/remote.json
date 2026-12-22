@@ -105,6 +105,26 @@
     },
     {
       "input": {
+        "id": 2,
+        "type": "restart",
+        "session": "s1"
+      },
+      "out": {
+        "id": 2,
+        "type": "restart",
+        "session": "s1"
+      }
+    },
+    {
+      "input": {
+        "id": 2,
+        "type": "restart",
+        "session": null
+      },
+      "out": null
+    },
+    {
+      "input": {
         "id": 3,
         "type": "feed",
         "session": "s1",
