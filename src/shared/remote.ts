@@ -238,6 +238,8 @@ export interface RemoteSession {
    * actually running, else the session's own. Absent when none applies (no plan windows, or a third-party endpoint).
    */
   usageVendor?: UsageVendor
+  /** A terminal session with no conversation to read: the phone shows its terminal (`terminal`), not a chat. */
+  terminal?: true
   /** The members folded under this session, counted on the Mac (`groupsOf`); the phone never counts. Absent without members. */
   group?: RemoteGroup
 }
@@ -351,6 +353,14 @@ export type PhoneCommand =
   | { type: 'snapshot' }
   /** The phone opened a session (null: left it): answers with the newest page; what is appended is pushed after it. */
   | { type: 'watch'; session: string | null }
+  /**
+   * The phone shows the watched session's terminal at this size: the terminal takes it until the phone leaves the
+   * session, and its screen comes as `terminal` events.
+   */
+  | { type: 'terminal'; session: string; cols: number; rows: number }
+  | { type: 'terminal-key'; session: string; key: string }
+  /** Rows a full-screen program's own view scrolls by, up when negative. */
+  | { type: 'terminal-scroll'; session: string; rows: number }
   /** Starts a GUI session's agent again, after it could not start or ended (`RemoteFeedNow.failure`). */
   | { type: 'restart'; session: string }
   /** A page of the session's conversation, oldest first, ending before item `before` (the newest page without it). */
@@ -656,6 +666,12 @@ export function parsePhoneRequest(raw: unknown): PhoneRequest | null {
       return { id, type: 'snapshot' }
     case 'watch':
       return v.session === null ? { id, type: 'watch', session: null } : isId(v.session) ? { id, type: 'watch', session: v.session } : null
+    case 'terminal':
+      return isId(v.session) && isTerminalSize(v.cols) && isTerminalSize(v.rows) ? { id, type: 'terminal', session: v.session, cols: v.cols, rows: v.rows } : null
+    case 'terminal-key':
+      return isId(v.session) && typeof v.key === 'string' && TERMINAL_KEY.test(v.key) ? { id, type: 'terminal-key', session: v.session, key: v.key } : null
+    case 'terminal-scroll':
+      return isId(v.session) && typeof v.rows === 'number' && Number.isInteger(v.rows) && v.rows !== 0 && Math.abs(v.rows) <= 100 ? { id, type: 'terminal-scroll', session: v.session, rows: v.rows } : null
     case 'restart':
       return isId(v.session) ? { id, type: 'restart', session: v.session } : null
     case 'feed': {
@@ -850,6 +866,36 @@ export type RemotePrompt = (PendingPrompt | RemotePlanPrompt) & { answerable: bo
 const PROMPT_ID = /^[A-Za-z0-9_:-]{1,200}$/
 const isPromptId = (v: unknown): v is string => typeof v === 'string' && PROMPT_ID.test(v)
 
+/** The keys of the phone's key row (Figma T2); `ctrl-` takes a letter. */
+const TERMINAL_KEY = /^(esc|tab|shift-tab|up|down|left|right|enter|ctrl-[a-z])$/
+const isTerminalSize = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v >= 10 && v <= 500
+
+/**
+ * A piece of a terminal row in one style. `f` / `b`: an ANSI colour (0–255) or `#rrggbb`, the default colour when
+ * absent. `s`: 1 bold, 2 dim, 4 italic, 8 underline, 16 inverse, 32 struck through, 64 every character two cells wide.
+ */
+export interface RemoteTerminalRun {
+  t: string
+  f?: number | string
+  b?: number | string
+  s?: number
+}
+
+/** A watched terminal's screen and recent lines. Rows are numbered from the first line the terminal ever had. */
+export interface RemoteTerminal {
+  session: string
+  /** The rows the phone keeps are `start` ..< `end`; `reset` drops what it had. */
+  start: number
+  end: number
+  cols: number
+  reset?: true
+  rows: { at: number; runs: RemoteTerminalRun[] }[]
+  /** Absent while the program hides it. */
+  cursor?: { at: number; col: number }
+  /** A full-screen program: it scrolls its own view. */
+  full?: true
+}
+
 /**
  * What a GUI session's conversation holds besides its items, whole in every page and every push: a field that is absent
  * is not so any more. Never there for a conversation read from a transcript.
@@ -872,6 +918,7 @@ export type PhoneEvent =
   | { event: 'prompts'; data: RemotePrompt[] }
   /** New or changed items at the end of a watched session's feed; `reset` replaces what the phone has. */
   | { event: 'feed'; data: { session: string; items: ChatItem[]; start: number; reset?: boolean } & RemoteFeedNow }
+  | { event: 'terminal'; data: RemoteTerminal }
 
 export const remoteFail = (error: string): RemoteResult => ({ ok: false, error })
 
@@ -1072,6 +1119,7 @@ function windowSession(raw: unknown): RemoteSession | null {
   }
   const vendor = usageVendor(s.usageVendor)
   if (vendor) out.usageVendor = vendor
+  if (s.terminal === true) out.terminal = true
   // The collaboration group (PRD v1.243): fields that do not validate are left off, the session still shows.
   if (s.group !== undefined) {
     const group = windowGroup(s.group)

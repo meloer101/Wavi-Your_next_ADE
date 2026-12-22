@@ -82,9 +82,11 @@ struct RemoteSession: Codable, Hashable, Sendable, Identifiable {
   /// The members folded under this session, counted on the Mac; the phone never counts. A group this phone cannot read
   /// is left off (decoded with `try?`): the session still shows.
   var group: RemoteGroup? = nil
+  /// A terminal session with no conversation to read: its page is its terminal.
+  var terminal: Bool? = nil
 
   private enum CodingKeys: String, CodingKey {
-    case id, projectId, title, agent, status, action, since, activity, branch, reply, ship, shipNotice, settings, checks, stat, github, context, usageVendor, group
+    case id, projectId, title, agent, status, action, since, activity, branch, reply, ship, shipNotice, settings, checks, stat, github, context, usageVendor, group, terminal
   }
 }
 
@@ -111,6 +113,7 @@ extension RemoteSession {
     context = try c.decodeIfPresent(RemoteContext.self, forKey: .context)
     usageVendor = try c.decodeIfPresent(String.self, forKey: .usageVendor)
     group = try? c.decodeIfPresent(RemoteGroup.self, forKey: .group)
+    terminal = try c.decodeIfPresent(Bool.self, forKey: .terminal)
   }
 }
 
@@ -589,6 +592,58 @@ struct FeedUpdate: Codable, Sendable {
   var now: FeedNow { FeedNow(live: live, queued: queued ?? [], failure: failure, starting: starting ?? false) }
 }
 
+/// A piece of a terminal row in one style (src/shared/remote.ts `RemoteTerminalRun`).
+struct TerminalRun: Codable, Equatable, Sendable {
+  enum Color: Codable, Equatable, Sendable {
+    /// ANSI, 0–255
+    case ansi(Int)
+    /// `#rrggbb`
+    case hex(String)
+
+    init(from decoder: Decoder) throws {
+      let value = try decoder.singleValueContainer()
+      if let code = try? value.decode(Int.self) { self = .ansi(code) } else { self = .hex(try value.decode(String.self)) }
+    }
+
+    func encode(to encoder: Encoder) throws {
+      var value = encoder.singleValueContainer()
+      switch self {
+      case .ansi(let code): try value.encode(code)
+      case .hex(let hex): try value.encode(hex)
+      }
+    }
+  }
+
+  let t: String
+  var f: Color? = nil
+  var b: Color? = nil
+  /// 1 bold, 2 dim, 4 italic, 8 underline, 16 inverse, 32 struck through, 64 every character two cells wide
+  var s: Int? = nil
+
+  func has(_ bit: Int) -> Bool { (s ?? 0) & bit != 0 }
+}
+
+/// A terminal's screen and recent lines, the rows this phone does not have (src/shared/remote.ts `RemoteTerminal`).
+struct TerminalUpdate: Codable, Sendable {
+  struct Row: Codable, Sendable {
+    let at: Int
+    let runs: [TerminalRun]
+  }
+  struct Cursor: Codable, Equatable, Sendable {
+    let at: Int
+    let col: Int
+  }
+  let session: String
+  let start: Int
+  let end: Int
+  let cols: Int
+  var reset: Bool? = nil
+  let rows: [Row]
+  var cursor: Cursor? = nil
+  /// A full-screen program: it scrolls its own view.
+  var full: Bool? = nil
+}
+
 struct RemotePhoto: Codable, Hashable, Sendable {
   /// A photo's made-up name, or a file's own (文件, Figma B5 / C4): the Mac keeps a file's name, so its type shows.
   let name: String
@@ -813,6 +868,11 @@ enum ShipAction: Sendable {
 enum PhoneCommand: Sendable {
   case snapshot
   case watch(session: String?)
+  /// Shows the watched session's terminal at this phone's size, until the phone leaves the session.
+  case terminal(session: String, cols: Int, rows: Int)
+  case terminalKey(session: String, key: String)
+  /// Rows a full-screen program's own view scrolls by, up when negative.
+  case terminalScroll(session: String, rows: Int)
   /// Starts a GUI session's agent again, after it could not start or ended (`FeedNow.failure`).
   case restart(session: String)
   case feed(session: String, before: Int)
@@ -892,6 +952,11 @@ enum PhoneCommand: Sendable {
   var fields: [String: JSONValue] {
     switch self {
     case .snapshot: return ["type": .string("snapshot")]
+    case .terminal(let s, let cols, let rows):
+      return ["type": .string("terminal"), "session": .string(s), "cols": .number(Double(cols)), "rows": .number(Double(rows))]
+    case .terminalKey(let s, let key): return ["type": .string("terminal-key"), "session": .string(s), "key": .string(key)]
+    case .terminalScroll(let s, let rows):
+      return ["type": .string("terminal-scroll"), "session": .string(s), "rows": .number(Double(rows))]
     case .restart(let s): return ["type": .string("restart"), "session": .string(s)]
     case .watch(let s): return ["type": .string("watch"), "session": s.map { .string($0) } ?? .null]
     case .feed(let s, let before): return ["type": .string("feed"), "session": .string(s), "before": .number(Double(before))]

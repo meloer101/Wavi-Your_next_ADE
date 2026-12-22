@@ -343,6 +343,54 @@ final class Terminals {
     }
   }
 
+  // MARK: - On a phone (RemoteWindowSide)
+
+  /// The session's terminal at the phone's size, with a view or none; nil while it has neither (its agent is starting).
+  func onPhone(_ id: String, cols: Int, rows: Int) -> Terminal? {
+    if let terminal = pinTerminalView(id, cols: cols, rows: rows) { return terminal }
+    guard let mirror = mirrors[id] else { return nil }
+    resizeMirror(id, mirror, cols: cols, rows: rows, keep: true)
+    return mirror.terminal
+  }
+
+  /// The phone left it: the size it had before.
+  func offPhone(_ id: String) {
+    unpinTerminalView(id)
+    if let mirror = mirrors[id], let size = mirror.ownSize {
+      resizeMirror(id, mirror, cols: size.cols, rows: size.rows, keep: false)
+    }
+  }
+
+  private func resizeMirror(_ id: String, _ mirror: HeadlessScreen, cols: Int, rows: Int, keep: Bool) {
+    let now = (cols: mirror.terminal.cols, rows: mirror.terminal.rows)
+    if keep, mirror.ownSize == nil { mirror.ownSize = now }
+    if !keep { mirror.ownSize = nil }
+    guard now != (cols, rows), case .ready(let daemon) = phase else { return }
+    daemon.terminal(id).resize(cols: cols, rows: rows)
+    mirror.terminal.resize(cols: cols, rows: rows)
+  }
+
+  /// Keys pressed on the phone; false when the terminal does not run.
+  func typeFromPhone(_ id: String, _ text: String) -> Bool {
+    if typeInTerminalView(id, text) { return true }
+    guard mirrors[id] != nil, case .ready(let daemon) = phase else { return false }
+    TerminalInput.typing.noteInput(id, text, now: TerminalInput.nowMs)
+    daemon.terminal(id).write(text)
+    return true
+  }
+
+  /// What a full-screen program gets for `rows` rows of the wheel (up when negative), as TerminalWheel sends them.
+  func wheel(_ terminal: Terminal, rows: Int) -> String {
+    let count = abs(rows)
+    if terminal.mouseMode != .off, terminal.mouseMode != .x10 {
+      // SGR reports (1006), which every program that asks for the wheel today turns on; at the middle of the screen.
+      let button = rows < 0 ? 64 : 65
+      return String(repeating: "\u{1b}[<\(button);\(terminal.cols / 2);\(terminal.rows / 2)M", count: count)
+    }
+    return String(
+      repeating: (rows < 0 ? TerminalKey.up : .down).bytes(application: terminal.applicationCursor), count: count)
+  }
+
   /// A session with no pane: its live screen and up to `scrollback` lines above it (`terminalLiveText`), and whether
   /// its program turned bracketed paste on; nil for any other session.
   func headlessScreen(_ id: String, scrollback: Int) -> (text: String, bracketedPaste: Bool)? {
@@ -464,6 +512,8 @@ struct TerminalDropOutline: View {
 @MainActor
 private final class HeadlessScreen: TerminalDelegate {
   private(set) var terminal: Terminal!
+  /// Its size before a phone showed it at the phone's.
+  var ownSize: (cols: Int, rows: Int)?
 
   init(cols: Int, rows: Int) {
     terminal = Terminal(delegate: self, options: TerminalOptions(cols: cols, rows: rows))

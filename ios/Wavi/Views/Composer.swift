@@ -8,9 +8,12 @@ import SwiftUI
 
 struct Composer: View {
   let remote: RemoteSession
+  /// A terminal's page: whether its key row is open (Figma T1–T3), switched by a button in the field.
+  var keys: Binding<Bool>?
   @Environment(AppModel.self) private var model
   @FocusState private var focused: Bool
   @State private var text = ""
+  private var isTerminal: Bool { remote.terminal == true }
   @State private var photos: [Attachment] = []
   @State private var picking = false
   @State private var shooting = false
@@ -36,7 +39,10 @@ struct Composer: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       if let error { Notice(tone: .danger, message: error) }
+      if keys?.wrappedValue == true, !focused { TerminalKeys(session: session) }
       if expanded { panel } else { resting }
+      // Right over the keyboard while typing.
+      if isTerminal, focused { TerminalKeys(session: session) }
     }
     .animation(.snappy(duration: 0.25), value: expanded)
     .padding(.horizontal, Metric.margin)
@@ -62,6 +68,7 @@ struct Composer: View {
       attach.glass(control / 2, interactive: true)
       HStack(spacing: 4) {
         field
+        keysButton
         if running && model.isOpen { stopButton } else if let context = remote.context { ContextRing(session: session, context: context) }
       }
       .padding(.trailing, 6)
@@ -106,6 +113,19 @@ struct Composer: View {
     return running ? String(localized: "补一句…") : String(localized: "回复")
   }
 
+  @ViewBuilder private var keysButton: some View {
+    if let keys {
+      Button { withAnimation(.snappy(duration: 0.25)) { keys.wrappedValue.toggle() } } label: {
+        Icon(keys.wrappedValue ? "keyboard.fill" : "keyboard", size: 20).foregroundStyle(Color.textPrimary)
+          .frame(width: control, height: control).contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .disabled(!model.isOpen)
+      .accessibilityLabel("按键")
+      .accessibilityValue(keys.wrappedValue ? String(localized: "已展开") : String(localized: "已收起"))
+    }
+  }
+
   private var attach: some View {
     Menu {
       Section {
@@ -114,7 +134,8 @@ struct Composer: View {
         Button { importing = true } label: { Label("文件", systemImage: "doc") }
       }
       .disabled(photos.count >= limits.photos)
-      Button { commandsOpen = true } label: { Label("/ 命令", systemImage: "text.bubble") }
+      // A terminal's agent lists none here: its own menu opens when / is typed.
+      if !isTerminal { Button { commandsOpen = true } label: { Label("/ 命令", systemImage: "text.bubble") } }
     } label: {
       Icon("plus", size: 20).foregroundStyle(Color.textPrimary).frame(width: control, height: control)
     }
@@ -215,11 +236,12 @@ struct Composer: View {
     // On screen and out of the field at once; the Mac may take a while (it starts an agent that has not started).
     let (sentText, sentPhotos) = (text, photos)
     // A picture counts as one; a file (no picture of it) is listed by its name.
-    let pending = model.willSend(session, text: sentText, photos: sentPhotos.filter { $0.image != nil }.count,
+    // A terminal shows what was typed itself.
+    let pending = isTerminal ? "" : model.willSend(session, text: sentText, photos: sentPhotos.filter { $0.image != nil }.count,
       files: sentPhotos.filter { $0.image == nil }.map(\.photo.name), from: sentText.isEmpty ? nil : firstLine)
     text = ""
     photos = []
-    if !reduceMotion {
+    if !reduceMotion, !isTerminal {
       holding = true
       Task {
         try? await Task.sleep(for: .milliseconds(380))

@@ -170,6 +170,9 @@ private func shipAction(_ v: JSONValue?) throws -> ShipAction {
 private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
   switch type {
   case "snapshot": return .snapshot
+  case "terminal": return .terminal(session: try text(v, "session"), cols: Int(try number(v, "cols")), rows: Int(try number(v, "rows")))
+  case "terminal-key": return .terminalKey(session: try text(v, "session"), key: try text(v, "key"))
+  case "terminal-scroll": return .terminalScroll(session: try text(v, "session"), rows: Int(try number(v, "rows")))
   case "restart": return .restart(session: try text(v, "session"))
   case "watch": return .watch(session: v["session"]?.string)
   case "feed": return .feed(session: try text(v, "session"), before: Int(try number(v, "before")))
@@ -266,6 +269,7 @@ private func command(_ type: String, _ v: JSONValue) throws -> PhoneCommand {
       case "sessions": try expectRoundTrip(RemoteSessionList.self, data, ignoring: sessionsUnread, "event sessions")
       case "prompts": try expectRoundTrip([RemotePrompt].self, data, ignoring: promptUnread.map { "[].\($0)" }, "event prompts")
       case "feed": try expectRoundTrip(FeedUpdate.self, data, ignoring: items("items"), "event feed")
+      case "terminal": try expectRoundTrip(TerminalUpdate.self, data, "event terminal")
       default: Issue.record("event \(name): RemoteClient.receive does not read it")
       }
     }

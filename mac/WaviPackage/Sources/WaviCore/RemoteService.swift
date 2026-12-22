@@ -94,15 +94,20 @@ public struct RemoteWindows: Sendable {
   public var status: @Sendable (RemoteStatus) -> Void
   /// The sessions phones look at: the window answers with their conversations (`guiFeedChanged`).
   public var watched: @Sendable (Set<String>) -> Void
+  /// The sessions phones show the terminal of, each at the size it takes for them (columns, rows): the window answers
+  /// with their screens (`terminalRead`).
+  public var terminals: @Sendable ([String: (cols: Int, rows: Int)]) -> Void
 
   public init(
     ask: @escaping @Sendable (RemoteWindowTarget, RemoteWindowCommand) async -> RemoteResult?,
     status: @escaping @Sendable (RemoteStatus) -> Void,
-    watched: @escaping @Sendable (Set<String>) -> Void = { _ in }
+    watched: @escaping @Sendable (Set<String>) -> Void = { _ in },
+    terminals: @escaping @Sendable ([String: (cols: Int, rows: Int)]) -> Void = { _ in }
   ) {
     self.ask = ask
     self.status = status
     self.watched = watched
+    self.terminals = terminals
   }
 }
 
@@ -318,6 +323,7 @@ public actor RemoteService {
   private var prompts: [PendingPrompt] = []
   /// The GUI sessions' open prompts (PRD F22 v1.220 ①): the drivers' own asks.
   private var guiPrompts = GuiPrompts()
+  private var terminals = RemoteTerminals()
   private var identity: RemoteCrypto.Identity?
   private var devices: DeviceStore?
   private var sessionsTimer: Task<Void, Never>?
@@ -409,6 +415,8 @@ public actor RemoteService {
     running = nil
     shared.port.withLock { $0 = nil }
     await feed.stop()
+    terminals = RemoteTerminals()
+    tellTerminals()
     await old.stop()
   }
 
@@ -424,6 +432,8 @@ public actor RemoteService {
       self.running = nil
       shared.port.withLock { $0 = nil }
       await feed.stop()
+      terminals = RemoteTerminals()
+      tellTerminals()
       prompts = []
       await promptPusher.reset()
       await old.stop()
@@ -473,6 +483,7 @@ public actor RemoteService {
   }
 
   private func dropped(_ connection: RemoteConnection) async {
+    leaveTerminal(connection.id)
     await feed.drop(connection.id)
   }
 
@@ -607,6 +618,22 @@ public actor RemoteService {
     await feed.gui(sessionId, conversation)
   }
 
+  /// The screen of a terminal a phone shows, as the window just read it.
+  public func terminalRead(_ sessionId: String, _ read: RemoteTerminal) {
+    let sends = terminals.take(sessionId, read)
+    guard !sends.isEmpty else { return }
+    let connections = shared.server.withLock { $0 }?.connections() ?? []
+    for send in sends { connections.first { $0.id == send.connection }?.send(send.event) }
+  }
+
+  private func leaveTerminal(_ connection: String) {
+    let before = terminals.shown
+    terminals.leave(connection)
+    if terminals.shown != before { tellTerminals() }
+  }
+
+  private func tellTerminals() { deps.windows.terminals(terminals.shown.mapValues { ($0.cols, $0.rows) }) }
+
   /// Whether a hook permission request should be held for a phone: only while one is connected (the TUI dialog shows
   /// either way). Synchronous, for HookRelay's `holdPermissions`.
   public nonisolated func phonesConnected() -> Bool {
@@ -730,6 +757,7 @@ public actor RemoteService {
 
     case .watch(let session):
       if let session, !known(session) { return fail(.noSession) }
+      leaveTerminal(connection.id)
       await feed.watch(connection.id, session)
       guard let session else { return .ok(nil) }
       // Not awaited: the conversation does not wait for the agent; its 会话设置 arrive with the session list.
@@ -741,6 +769,20 @@ public actor RemoteService {
       }
       // The newest page is the phone's starting point: what is pushed from now on continues it.
       return .ok(Self.page(await feed.firstPage(session)))
+
+    case .terminal(let session, let cols, let rows):
+      if !known(session) { return fail(.noSession) }
+      terminals.show(connection.id, session, RemoteTerminals.Size(cols: cols, rows: rows))
+      tellTerminals()
+      return .ok(nil)
+
+    case .terminalKey(let session, let key):
+      return known(session)
+        ? await askWindow(.ownerOrMain(session), .terminalKey(session: session, key: key)) : fail(.noSession)
+
+    case .terminalScroll(let session, let rows):
+      return known(session)
+        ? await askWindow(.ownerOrMain(session), .terminalScroll(session: session, rows: rows)) : fail(.noSession)
 
     case .restart(let session):
       return known(session) ? await askWindow(.ownerOrMain(session), .restart(session: session)) : fail(.noSession)

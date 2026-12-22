@@ -80,7 +80,8 @@
         try? rc.write(toFile: NodePath.join(zdot, file), atomically: true, encoding: .utf8)
       }
       RemoteAgentsCheck.writeFakes(bin: bin, node: node, fixtures: NodePath.join(repoRoot, "src/main/gui/fixtures"))
-      if RemoteAgentsCheck.agents.isEmpty || RemoteAgentsCheck.fakes {
+      RemoteTerminalsCheck.writeFakes(bin: bin, node: node)
+      if RemoteAgentsCheck.agents.isEmpty || RemoteAgentsCheck.fakes || RemoteTerminalsCheck.asked {
         let env = ProcessEnvironment.current
         env.set("ZDOTDIR", zdot)
         env.set("PATH", "\(bin):\(path)")
@@ -182,6 +183,12 @@
       }
       check("the session push lists the project", listed, "list \(phone.lastSessions?.stringify() ?? "none")")
 
+      if RemoteTerminalsCheck.asked {
+        for agent in RemoteAgentsCheck.agents {
+          await RemoteTerminalsCheck.run(agent, project: project, phone: phone, store, terminals, check)
+        }
+        return results
+      }
       if !RemoteAgentsCheck.agents.isEmpty {
         for agent in RemoteAgentsCheck.agents {
           await RemoteAgentsCheck.run(agent, project: project, repo: realRepo, phone: phone, guis: guis, check: check)
@@ -772,8 +779,25 @@
             lastPrompts = o["data"]?.array ?? []
           } else if o["event"] == .string("feed"), let data = o["data"]?.object {
             take(data, reset: data["reset"] == .bool(true))
+          } else if o["event"] == .string("terminal"), let data = o["data"]?.object {
+            takeTerminal(data)
           }
         }
+      }
+
+      /// The shown terminal's rows by number, as text, and the last push (ios Model/Terminal.swift `applying`).
+      @MainActor private(set) var terminal: (rows: [Int: String], last: JSONObject) = ([:], JSONObject())
+
+      @MainActor func forgetTerminal() { terminal = ([:], JSONObject()) }
+
+      @MainActor private func takeTerminal(_ data: JSONObject) {
+        let range = Int(data["start"]?.number ?? 0)..<Int(data["end"]?.number ?? 0)
+        var rows = data["reset"] == .bool(true) ? [:] : terminal.rows.filter { range.contains($0.key) }
+        for row in (data["rows"]?.array ?? []).compactMap(\.object) {
+          let text = (row["runs"]?.array ?? []).compactMap { $0.object?["t"]?.string }.joined()
+          rows[Int(row["at"]?.number ?? -1)] = text
+        }
+        terminal = (rows, data)
       }
 
       /// A page or a push, as the phone applies it (ios Format.swift `applyFeed`).

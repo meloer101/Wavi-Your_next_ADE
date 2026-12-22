@@ -25,6 +25,9 @@ final class RemoteWindowSide {
   var guiPrompts: (String, [GuiPrompt]) -> Void = { _, _ in }
   /// A GUI session's conversation changed while a phone looks at it (RemoteService.guiFeedChanged).
   var guiFeed: (String, RemoteGuiFeed) -> Void = { _, _ in }
+  /// A terminal's screen as it was just read, while a phone shows it (RemoteService.terminalRead).
+  var terminalRead: (String, RemoteTerminal) -> Void = { _, _ in }
+  private lazy var phoneTerminals = PhoneTerminals(terminals) { [weak self] id, read in self?.terminalRead(id, read) }
   /// The sessions phones look at, each with the number of the look its conversation is followed for.
   private var watched: [String: Int] = [:]
   private var looks = 0
@@ -96,6 +99,9 @@ final class RemoteWindowSide {
     sentList = text
     publish(list)
   }
+
+  /// The terminals phones show now, at the size each takes for them.
+  func showTerminals(_ shown: [String: (cols: Int, rows: Int)]) { phoneTerminals.show(shown) }
 
   /// The sessions phones look at now (RemoteService's `watched`): each GUI one's conversation is handed over at once,
   /// then as it changes.
@@ -226,7 +232,8 @@ final class RemoteWindowSide {
         askingAgents: facts?.asking[s.id] ?? [], settings: settings(s.id),
         checks: RemoteWindow.checks(facts?.checks[s.id]),
         context: usage.contexts[s.id] ?? guis.session(s.id)?.context,
-        usageVendor: RemoteWindow.usageVendor(s.kind, running: nil, offPlan: usage.offPlan.contains(s.id)))
+        usageVendor: RemoteWindow.usageVendor(s.kind, running: nil, offPlan: usage.offPlan.contains(s.id)),
+        gui: s.gui)
     }
     var ships: [String: RemoteRunningExit] = [:]
     for (path, step) in gitButtons.running {
@@ -272,6 +279,9 @@ final class RemoteWindowSide {
     case .archive(let session): return await archive(session)
     case .setSetting(let session, let kind, let value): return await setSetting(session, kind, value)
     case .open(let session): return await open(session)
+    case .terminalKey(let session, let key): return phoneTerminals.press(key, in: session) ? .ok(nil) : fail(.notReady)
+    case .terminalScroll(let session, let rows):
+      return phoneTerminals.scroll(session, rows: rows) ? .ok(nil) : fail(.notReady)
     case .restart(let session):
       guard agentSession(session)?.gui == true else { return fail(.noSession) }
       Task { await guis.restart(session) }

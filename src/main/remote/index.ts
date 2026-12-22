@@ -463,6 +463,9 @@ async function handle(connection: RemoteConnection, request: PhoneRequest): Prom
     case 'files':
     case 'review':
     case 'restart':
+    case 'terminal':
+    case 'terminal-key':
+    case 'terminal-scroll':
       return remoteFail(pickLang(M).nativeOnly)
   }
 }

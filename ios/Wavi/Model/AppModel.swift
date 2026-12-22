@@ -33,6 +33,10 @@ final class AppModel {
   /// The session on screen and its conversation.
   private(set) var watching: String?
   private(set) var conversation: Conversation?
+  /// The terminal of the session on screen, when that is what its page shows; as last seen without a link.
+  private(set) var terminal: TerminalScreen?
+  /// The size this phone shows it at, asked of the Mac again on every new link.
+  @ObservationIgnored private var terminalSize: (session: String, cols: Int, rows: Int)?
   /// Messages sent from this phone that the session's transcript has not shown yet (the agent writes a message there
   /// only once it takes it): drawn at the end of the conversation at once, gone when the transcript has them.
   private(set) var sending: [String: [Outgoing]] = [:]
@@ -228,7 +232,11 @@ final class AppModel {
   #if DEBUG
   /// Screenshot tests only: hold the app as if the Mac were connected and had sent these prompts (the repo has no
   /// stand-in Mac).
-  func stageForShots(link: LinkState, prompts: [RemotePrompt] = [], feed: FeedUpdate? = nil) {
+  func stageForShots(link: LinkState, prompts: [RemotePrompt] = [], feed: FeedUpdate? = nil, terminal: TerminalUpdate? = nil) {
+    if let terminal {
+      watching = terminal.session
+      handle(.terminal(terminal))
+    }
     if let feed {
       watching = feed.session
       handle(.feed(feed))
@@ -295,6 +303,7 @@ final class AppModel {
     answeredHere = []
     watching = nil
     conversation = nil
+    terminal = nil
     loaded = false
     knownPrompts = []
     activityFailure = nil
@@ -387,6 +396,8 @@ final class AppModel {
   func watch(_ session: String?) async {
     if watching != session {
       watching = session
+      terminal = nil
+      if terminalSize?.session != session { terminalSize = nil }
       if let session {
         let cached = cache.conversation(cacheScope, session)
         conversation = Conversation(feed: cached.map { Feed(start: $0.start, items: $0.items) } ?? Feed(start: 0, items: []),
@@ -404,6 +415,19 @@ final class AppModel {
     } else {
       conversation?.loading = false
     }
+    await askTerminal()
+  }
+
+  /// The session's page shows its terminal at this size.
+  func showTerminal(_ session: String, cols: Int, rows: Int) async {
+    terminalSize = (session, cols, rows)
+    // Asked before the Mac knows this phone watches the session, `watch` asks once it does.
+    if conversation?.loading == false { await askTerminal() }
+  }
+
+  private func askTerminal() async {
+    guard isOpen, let size = terminalSize, size.session == watching else { return }
+    _ = await call(.terminal(session: size.session, cols: size.cols, rows: size.rows))
   }
 
   /// The page before what is on screen (scrolled to the top).
@@ -496,6 +520,9 @@ final class AppModel {
       let fresh = !ids.subtracting(knownPrompts).isEmpty
       knownPrompts = ids
       syncActivity(alert: fresh)
+    case .terminal(let update):
+      guard update.session == watching else { return }
+      terminal = (terminal ?? TerminalScreen()).applying(update)
     case .feed(let update):
       guard update.session == watching else { return }
       let feed = applyFeed(conversation?.feed, start: update.start, items: update.items, reset: update.reset ?? false)

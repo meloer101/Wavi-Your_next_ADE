@@ -730,6 +730,17 @@ open class Terminal {
         return buffer.lines [index]
     }
 
+    // Wavi: the lines the buffer holds and the cursor, counted from the first line it ever had (`getScrollInvariantLine`),
+    // for a phone that shows them; `screenRows` are the ones the program can still write to.
+    public var invariantRows: Range<Int> { buffer.linesTop..<(buffer.linesTop + buffer.lines.count) }
+    public var screenRows: Range<Int> {
+        let top = min (buffer.linesTop + buffer.yBase, invariantRows.upperBound)
+        return top..<min (top + rows, invariantRows.upperBound)
+    }
+    public var invariantCursor: (row: Int, col: Int)? {
+        cursorHidden ? nil : (buffer.linesTop + buffer.yBase + buffer.y, min (buffer.x, cols - 1))
+    }
+
     /// Returns the contents of a line as a BufferLine counting from the begging of the scroll buffer.
     ///
     /// The line is counted  from start of scroll back, not what the terminal has visible right now.

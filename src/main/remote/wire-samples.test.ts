@@ -76,6 +76,9 @@ const commands: Commands = {
   snapshot: { type: 'snapshot' },
   watch: { type: 'watch', session: 's1' },
   restart: { type: 'restart', session: 's1' },
+  terminal: { type: 'terminal', session: 's1', cols: 51, rows: 42 },
+  'terminal-key': { type: 'terminal-key', session: 's1', key: 'shift-tab' },
+  'terminal-scroll': { type: 'terminal-scroll', session: 's1', rows: -3 },
   feed: { type: 'feed', session: 's1', before: 120 },
   send: { type: 'send', session: 's1', text: '看看这个 bug', photos: [PHONE_PHOTO] },
   interrupt: { type: 'interrupt', session: 's1' },
@@ -173,6 +176,7 @@ const session: RemoteSession = {
   stat: { added: 12, removed: 3 },
   context: { percent: 86, usedTokens: 172_000, windowTokens: 200_000, markPercent: 92, high: true },
   usageVendor: 'claude',
+  terminal: true,
   group: {
     total: 5,
     counts: [{ status: 'needs_you', count: 1 }, { status: 'running', count: 3 }, { status: 'done_unread', count: 1 }],
@@ -280,7 +284,14 @@ const events: Events = {
   hello: { event: 'hello', data: { name: 'MacBook Pro', version: '1.2.3', protocol: 1, urls: ['ws://100.64.0.2:7429', 'ws://192.168.1.5:7429'] } },
   sessions: { event: 'sessions', data: sessions },
   prompts: { event: 'prompts', data: prompts },
-  feed: { event: 'feed', data: { session: 's1', items, start: 40, reset: true, live: { kind: 'text', text: '先看' }, queued: [{ id: 'q1', text: '再跑一遍测试' }] } }
+  feed: { event: 'feed', data: { session: 's1', items, start: 40, reset: true, live: { kind: 'text', text: '先看' }, queued: [{ id: 'q1', text: '再跑一遍测试' }] } },
+  terminal: {
+    event: 'terminal',
+    data: {
+      session: 's1', start: 120, end: 162, cols: 51, reset: true, full: true, cursor: { at: 160, col: 2 },
+      rows: [{ at: 120, runs: [{ t: 'Edit ', f: 4, s: 1 }, { t: '续期', f: '#6b50ff', b: 0, s: 64 }] }, { at: 121, runs: [] }]
+    }
+  }
 }
 
 const results: Results = {

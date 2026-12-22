@@ -68,13 +68,14 @@ public struct RemoteWindowSession: Hashable, Sendable {
   public var checks: RemoteChecks?
   public var context: ContextUsage?
   public var usageVendor: CliAgent?
+  public var gui: Bool
 
   public init(
     id: String, worktreeId: String, kind: AgentKind, title: String, status: SessionStatus, starting: Bool = false,
     lastActivityAt: Double, currentAction: String? = nil, statusSince: Double? = nil, lastReply: String? = nil,
     agentSessionId: String? = nil, github: GitHubLink? = nil, dispatchedBy: String? = nil, askingAgents: [String] = [],
     settings: SessionSettings? = nil, checks: RemoteChecks? = nil, context: ContextUsage? = nil,
-    usageVendor: CliAgent? = nil
+    usageVendor: CliAgent? = nil, gui: Bool = false
   ) {
     self.id = id
     self.worktreeId = worktreeId
@@ -94,6 +95,7 @@ public struct RemoteWindowSession: Hashable, Sendable {
     self.checks = checks
     self.context = context
     self.usageVendor = usageVendor
+    self.gui = gui
   }
 
   /// `glyphStatus`: a starting agent counts as running.
@@ -458,6 +460,8 @@ public enum RemoteWindow {
       row.checks = s.checks
       row.context = s.context.map(context)
       row.usageVendor = s.usageVendor
+      // Claude's and Codex's transcripts are read (FeedHub); no other agent's terminal has a conversation to show.
+      row.terminal = !s.gui && s.kind != .agent(.claude) && s.kind != .agent(.codex)
       let added = w.added ?? 0
       let removed = w.removed ?? 0
       if added + removed > 0 { row.stat = (added, removed) }

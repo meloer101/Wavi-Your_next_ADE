@@ -14,7 +14,9 @@ struct SessionView: View {
   var body: some View {
     let session = model.session(id)
     Group {
-      if let session {
+      if let session, session.terminal == true {
+        TerminalFeed(session: session)
+      } else if let session {
         feed(session)
       } else if model.isOpen {
         EmptyState(title: String(localized: "这个会话已经不在 Mac 上"), action: String(localized: "回到会话列表")) { model.showList() }
@@ -106,13 +108,7 @@ struct SessionView: View {
                      land: model.launch?.id == item.id || flight?.item.id == item.id ? { land(item, words: $0) } : nil)
         }
         if session.status != .running, let run { RunTurn(run: run, agent: session.agent) }
-        if now.starting {
-          HStack(spacing: 8) {
-            Spinner(color: .textSecondary)
-            Text("正在启动 \(Shared.agent(session.agent).name)").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
-          }
-          .accessibilityElement(children: .combine)
-        }
+        if now.starting { StartingRow(agent: session.agent) }
       }
       .padding(.horizontal, Metric.margin)
       .padding(.vertical, 8)
@@ -129,18 +125,7 @@ struct SessionView: View {
     .scrollEdgeEffectStyle(.hard, for: .top)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaBar(edge: .top) {
-      // Without a link the conversation stays as it was, under a line that says so (62F).
-      if !model.isOpen {
-        Group {
-          if model.link == .connecting {
-            Notice(tone: .info, message: model.connection.text)
-          } else {
-            Notice(tone: .warning, message: model.connection.text, action: String(localized: "重试")) { model.wake() }
-          }
-        }
-        .padding(.horizontal, Metric.margin)
-        .padding(.bottom, 4)
-      }
+      LinkNotice()
     }
     .safeAreaBar(edge: .bottom) {
       VStack(spacing: 8) {
@@ -189,6 +174,25 @@ struct SessionView: View {
     let line = UIFont.preferredFont(forTextStyle: .callout).lineHeight + 5
     if case .fly(let dx, let dy) = Flight.of(from: launch.from, to: words.origin, height: words.height, line: line, reduced: reduceMotion) {
       flight = Shot(item: item, words: words, dx: dx, dy: dy)
+    }
+  }
+}
+
+/// Without a link the page stays as it was, under a line that says so (62F, T4).
+struct LinkNotice: View {
+  @Environment(AppModel.self) private var model
+
+  var body: some View {
+    if !model.isOpen {
+      Group {
+        if model.link == .connecting {
+          Notice(tone: .info, message: model.connection.text)
+        } else {
+          Notice(tone: .warning, message: model.connection.text, action: String(localized: "重试")) { model.wake() }
+        }
+      }
+      .padding(.horizontal, Metric.margin)
+      .padding(.bottom, 4)
     }
   }
 }
@@ -338,6 +342,19 @@ private func startsTurn(_ blocks: [TranscriptBlock], at index: Int) -> Bool {
   if case .receipt = blocks[index] { return false }
   guard !isUser(blocks[index]) else { return false }
   return index == 0 || isUser(blocks[index - 1])
+}
+
+/// The session's agent is starting on the Mac.
+struct StartingRow: View {
+  let agent: String
+
+  var body: some View {
+    HStack(spacing: 8) {
+      Spinner(color: .textSecondary)
+      Text("正在启动 \(Shared.agent(agent).name)").font(.ui(.subheadline)).foregroundStyle(Color.textSecondary)
+    }
+    .accessibilityElement(children: .combine)
+  }
 }
 
 /// The agent's mark (20, in its colours), alone on its row where its turn starts.
