@@ -399,14 +399,45 @@ private func recordedArgs(_ dir: String) -> [String] {
     defer { svc.stop() }
     for agent in CliAgent.allCases {
       let launch = try #require(svc.launch(sessionId: "s-\(agent.rawValue)", agent: agent, child: false))
+      let dir = try #require(launch.env["WAVI_DIR"])
       #expect(launch.env["WAVI_BIN"] == userData + "/bin/wavi" && launch.pathPrefix == userData + "/bin")
       #expect(launch.env["WAVI_TOKEN"]?.utf8.count == 40)
-      #expect(FileManager.default.fileExists(atPath: launch.env["WAVI_DIR"]! + "/req"))
-      #expect(launch.extraArgs == Dispatch.systemPromptArgs(agent, text: Dispatch.systemPrompt) ?? [])
+      #expect(FileManager.default.fileExists(atPath: dir + "/req"))
+      let expected = Dispatch.instructionLaunch(
+        agent, text: Dispatch.systemPrompt, leader: false, waviDir: dir)
+      #expect(launch.extraArgs == expected.args, "\(agent)")
+      for (name, value) in expected.env { #expect(launch.env[name] == value, "\(agent) \(name)") }
+      for (name, text) in expected.files {
+        #expect(try String(contentsOfFile: dir + "/" + name, encoding: .utf8) == text, "\(agent) \(name)")
+      }
+      #expect(launch.typedLeaderPrompt == nil, "\(agent)")
     }
     #expect(svc.launch(sessionId: "s", agent: .codex, child: true)?.extraArgs == [])
     let leader = svc.launch(sessionId: "s", agent: .claude, child: false, leader: true)
-    #expect(leader?.extraArgs.last == Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPrompt)
+    #expect(leader?.extraArgs.first == "--permission-mode")
+    #expect(leader?.extraArgs.contains("--append-system-prompt") == true)
+    #expect(leader?.extraArgs.contains(Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPrompt) == true)
+    #expect(leader?.extraArgs.contains("--disallowedTools") == true)
+    #expect(leader?.typedLeaderPrompt == nil)
+    let codexLeader = svc.launch(sessionId: "s-codex", agent: .codex, child: false, leader: true)
+    let codexDir = try #require(codexLeader?.env["WAVI_DIR"])
+    #expect(
+      codexLeader?.extraArgs.contains(
+        "permissions.wavi-leader={extends=\":read-only\", filesystem={\(AgentLaunch.tomlString(codexDir))=\"write\"}}")
+        == true)
+    let piLeader = svc.launch(sessionId: "s-pi", agent: .pi, child: false, leader: true)
+    #expect(piLeader?.extraArgs.contains("--exclude-tools") == true)
+    #expect(piLeader?.extraArgs.contains("edit,write") == true)
+    let instructionOnlyLeader = svc.launch(sessionId: "s-gemini", agent: .gemini, child: false, leader: true)
+    #expect(instructionOnlyLeader?.extraArgs == [])
+    #expect(
+      instructionOnlyLeader?.typedLeaderPrompt
+        == Dispatch.systemPrompt + "\n\n" + Dispatch.leaderPromptInstructionOnly)
+    let kimiLeader = svc.launch(sessionId: "s-kimi", agent: .kimi, child: false, leader: true)
+    #expect(kimiLeader?.extraArgs == ["--agent-file", kimiLeader?.env["WAVI_DIR"].map { $0 + "/kimi-agent.md" } ?? ""])
+    let kimiFile =
+      (try? String(contentsOfFile: (kimiLeader?.env["WAVI_DIR"] ?? "") + "/kimi-agent.md", encoding: .utf8)) ?? ""
+    #expect(kimiFile.contains("disallowedTools:"))
     #expect(svc.launch(sessionId: "../x", agent: .claude, child: false) == nil)
     let (off, _) = service(userData: tempDir(), tmp: tempDir(), toolsOn: false)
     try off.start()
@@ -418,13 +449,20 @@ private func recordedArgs(_ dir: String) -> [String] {
     let config = tempDir() + "/config.toml"
     let (svc, _) = service(userData: tempDir(), tmp: tempDir(), codexConfig: config)
     #expect(svc.leaderCheck() == LeaderCheck(codexSandboxMode: false))
-    #expect(Array(svc.leaderArgs(agent: .codex, leader: true, dispatch: nil).suffix(2)) != ["--sandbox", "read-only"])
+    #expect(Array(svc.leaderWithoutDispatch(agent: .codex).args.suffix(2)) != ["--sandbox", "read-only"])
     try Data("sandbox_mode = \"workspace-write\"\n".utf8).write(to: URL(fileURLWithPath: config))
     #expect(svc.leaderCheck() == LeaderCheck(codexSandboxMode: true))
-    #expect(Array(svc.leaderArgs(agent: .codex, leader: true, dispatch: nil).suffix(2)) == ["--sandbox", "read-only"])
-    #expect(svc.leaderArgs(agent: .claude, leader: true, dispatch: nil).first == "--permission-mode")
-    #expect(svc.leaderArgs(agent: .gemini, leader: true, dispatch: nil).isEmpty)
-    #expect(svc.leaderArgs(agent: .claude, leader: false, dispatch: nil).isEmpty)
+    #expect(Array(svc.leaderWithoutDispatch(agent: .codex).args.suffix(2)) == ["--sandbox", "read-only"])
+    #expect(svc.leaderWithoutDispatch(agent: .claude).args.first == "--permission-mode")
+    #expect(svc.leaderWithoutDispatch(agent: .pi).args == ["--exclude-tools", "edit,write"])
+    #expect(svc.leaderWithoutDispatch(agent: .grok).args == ["--deny", "Edit", "--deny", "Write"])
+    // With dispatch off, an agent has its limit flags or is told: never neither.
+    for agent in CliAgent.allCases {
+      let off = svc.leaderWithoutDispatch(agent: agent)
+      #expect(off.args.isEmpty == (off.typedPrompt != nil), "\(agent)")
+      if off.args.isEmpty { #expect(off.typedPrompt == Dispatch.leaderPromptInstructionOnly, "\(agent)") }
+    }
+    #expect(svc.leaderWithoutDispatch(agent: .kimi).typedPrompt != nil)
   }
 
   @Test func deliversThroughEachAgentsOwnChannel() async throws {

@@ -410,6 +410,14 @@ public enum AgentLaunch {
     return out + prompt
   }
 
+  /// Whether a launch with this saved id goes on with an earlier conversation rather than starting a new one.
+  public static func continuesConversation(_ agent: CliAgent, resume: String?) -> Bool {
+    guard isSafeAgentSessionId(resume) else { return false }
+    if agent.hasOwnAdapter { return true }
+    let latest = agent.spec.continueLatest
+    return resume == continueLatest ? latest != nil : (agent.spec.resumeById ?? latest) != nil
+  }
+
   /// Whether a first message can ride on this CLI's command line; when not, it is sent once the TUI is up (§6.9).
   public static func promptOnCommandLine(_ agent: CliAgent) -> Bool { agent.spec.prompt != .type }
 

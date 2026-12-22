@@ -7,7 +7,8 @@
 // leader in the P13 steps); the profile's settings.json has 设置 · 自动化 · leader 会话 on
 // (`{"dispatch":{"leader":true}}`). The login shell's PATH has a fake `claude` (a TUI stand-in that writes its argv to
 // `.fake-argv` in its folder and prints `Claude Code v9.9.9` as its screen, and src/main/gui/fixtures/fake-claude.mjs
-// for `-p`) and a fake `cursor-agent` (the same stand-in: fake-claude's dispatch turn runs `wavi run cursor`); the
+// for `-p`) and fake `cursor-agent`, `amp` and `pi` (the same stand-in: fake-claude's dispatch turn runs `wavi run cursor`; the
+// every-agent steps read `amp`'s typed line from `.fake-message` and `pi`'s argv); the
 // repository ignores `.fake-argv` (`.git/info/exclude`), so a snapshot child's worktree, which the fake writes into, is
 // still clean to remove. HOME must be inside the check's folder, next to the repository, so worktrees go there. Each
 // `wavi` runs as one session would, with the env DispatchService gives that session's launch (WAVI_DIR, WAVI_TOKEN,

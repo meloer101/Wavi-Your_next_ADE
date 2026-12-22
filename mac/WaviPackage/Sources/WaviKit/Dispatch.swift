@@ -254,6 +254,32 @@ public struct LeaderCheck: Hashable, Sendable {
   public init(codexSandboxMode: Bool) { self.codexSandboxMode = codexSandboxMode }
 }
 
+/// How an agent takes Wavi's dispatch instructions for one launch (PRD F21 v1.380).
+public enum InstructionChannel: String, Hashable, Sendable {
+  /// Launch flags carry the text (auggie's --rule names a file Wavi writes).
+  case args
+  /// An environment variable names a file or folder Wavi writes under the session's WAVI_DIR.
+  case env
+  /// A launch flag names a file Wavi writes under WAVI_DIR.
+  case file
+  /// No clean channel: the hint starts the first message Wavi sends the session.
+  case firstMessage
+}
+
+/// What one launch adds to hand an agent Wavi's instructions (PRD F21 v1.380).
+public struct InstructionLaunch: Hashable, Sendable {
+  public let args: [String]
+  public let env: [String: String]
+  /// Files Wavi writes under the session's WAVI_DIR, relative path to contents.
+  public let files: [String: String]
+
+  public init(args: [String] = [], env: [String: String] = [:], files: [String: String] = [:]) {
+    self.args = args
+    self.env = env
+    self.files = files
+  }
+}
+
 /// A window's request to put a message into a session through its agent's own channel.
 public struct DeliverRequest: Hashable, Sendable {
   public let sessionId: String
@@ -275,11 +301,24 @@ public enum Dispatch {
   public static let systemPrompt =
     "You are running inside Wavi. To hand a self-contained piece of work to another coding agent (Claude Code, Codex, Gemini, Grok, Pi and others), each in its own git worktree, run `wavi` in the shell; run `wavi --skill` first to learn how. Results come back to you as a message. `wavi browser` drives your own tab of the built-in browser in Wavi: after you change a web page, open it there and check it before you call the work done (run `wavi --skill`)."
 
-  /// Appended to the launch's system prompt for a project's leader session (PRD F21 v1.198 · 不改代码).
+  /// What Wavi puts at the start of the first message an agent with no launch channel gets (PRD F21 v1.380).
+  public static let firstMessageHint =
+    "You are running inside Wavi: run `wavi --skill` to learn how to hand work to other agents."
+
+  /// Appended to the launch's system prompt for a project's leader whose editing tools are off (PRD F21 v1.198 · 不改代码).
   public static let leaderPrompt = [
     "You are this project's leader session in Wavi: the user talks to you, and you get their work done through other sessions.",
     "Plan the work, start sessions with `wavi run`, take over the user's own sessions with `wavi adopt`, follow up with `wavi send`, and check results with `wavi ls --all` and `wavi read`; answer your sessions' questions yourself.",
     "Do not change code or files yourself: your file-editing tools are off, and writing files from the shell asks the user.",
+    "Bring the user only what needs their decision, with `wavi tell \"<what to decide>\"`, then end your turn. Run `wavi --skill` first.",
+  ].joined(separator: " ")
+
+  /// The leader prompt for an agent whose editing tools cannot be turned off: it is told not to change code or files
+  /// and to hand that work to other sessions (PRD F21 v1.380).
+  public static let leaderPromptInstructionOnly = [
+    "You are this project's leader session in Wavi: the user talks to you, and you get their work done through other sessions.",
+    "Plan the work, start sessions with `wavi run`, take over the user's own sessions with `wavi adopt`, follow up with `wavi send`, and check results with `wavi ls --all` and `wavi read`; answer your sessions' questions yourself.",
+    "Do not change code or files yourself; hand that work to other sessions.",
     "Bring the user only what needs their decision, with `wavi tell \"<what to decide>\"`, then end your turn. Run `wavi --skill` first.",
   ].joined(separator: " ")
 
@@ -304,25 +343,17 @@ public enum Dispatch {
   /// Whether a turn's end is only guessed from the terminal title.
   public static func turnEndEstimated(_ agent: CliAgent) -> Bool { agent.spec.status == .title }
 
-  private static let leaderAgents: Set<CliAgent> = [.claude, .codex]
-
-  /// Whether a session of this kind and 界面 can be its project's leader.
+  /// Whether a session of this kind and 界面 can be its project's leader, or lead one card of the task board: every
+  /// terminal agent (PRD F21 v1.380).
   public static func canLead(_ kind: AgentKind, ui: SessionUi = .cli) -> Bool {
-    guard let agent = kind.agent, ui != .gui else { return false }
-    return leaderAgents.contains(agent)
-  }
-
-  /// Who can lead one card of the task board: any terminal agent.
-  public static func canLeadCard(_ kind: AgentKind, ui: SessionUi = .cli) -> Bool {
     kind.agent != nil && ui != .gui
   }
 
   /// Why this agent cannot be the leader here (the new-session panel's agent menu), or nil when it can.
   public static func leaderBlock(_ kind: AgentKind, ui: SessionUi, check: LeaderCheck?, lang: Lang) -> String? {
     if !canLead(kind, ui: ui) {
-      let gui = ui == .gui && kind.agent.map { leaderAgents.contains($0) } == true
-      return gui
-        ? localized("GUI 会话还不能当 leader", lang) : localized("只有终端里的 Claude Code 和 Codex 能当 leader", lang)
+      return ui == .gui && kind.agent != nil
+        ? localized("GUI 会话还不能当 leader", lang) : localized("终端不能当 leader", lang)
     }
     if kind == .agent(.codex), check?.codexSandboxMode == true {
       return localized("config.toml 设了 sandbox_mode", lang)
@@ -330,19 +361,137 @@ public enum Dispatch {
     return nil
   }
 
-  /// A leader's launch arguments after its binary (PRD F21 v1.198 / v1.209); empty for an agent that cannot lead.
-  public static func leaderLaunchArgs(_ kind: AgentKind, waviDir: String?) -> [String] {
-    if kind == .agent(.claude) {
-      return ["--permission-mode", leaderClaudeMode, "--disallowedTools"] + leaderClaudeDisallowed
+  /// Whether a leader of this agent gets its editing tools turned off on the command line instead of only being
+  /// told not to change files (PRD F21 v1.380).
+  public static func leaderHardLimited(_ agent: CliAgent) -> Bool {
+    switch agent {
+    case .claude, .codex, .pi, .grok, .qwen, .codebuddy, .kimi, .copilot, .auggie: true
+    case .opencode, .gemini, .amp, .kiro, .cline, .goose, .crush, .cursor, .antigravity, .dsh, .droid: false
     }
-    guard kind == .agent(.codex) else { return [] }
-    let filesystem = waviDir.map { ", filesystem={\(AgentLaunch.tomlString($0))=\"write\"}" } ?? ""
-    return [
-      "-c", "default_permissions=\(AgentLaunch.tomlString(leaderCodexProfile))",
-      "-c", "permissions.\(leaderCodexProfile)={extends=\":read-only\"\(filesystem)}",
-      "-c", "approval_policy=\"on-request\"",
-      "-c", "approvals_reviewer=\"auto_review\"",
-    ]
+  }
+
+  /// The leader prompt for this agent: whether its editing tools are off or only the instructions say so.
+  public static func leaderPromptFor(_ agent: CliAgent) -> String {
+    leaderHardLimited(agent) ? leaderPrompt : leaderPromptInstructionOnly
+  }
+
+  /// How an agent takes Wavi's launch instructions (PRD F21 v1.380).
+  public static func instructionChannel(_ agent: CliAgent) -> InstructionChannel {
+    switch agent {
+    // Launch flags. Sources: claude / codex / pi / grok `--help`; qwen github.com/QwenLM/qwen-code
+    // packages/cli/src/config/parse-arguments.ts (--append-system-prompt) and top-level-options.ts;
+    // codebuddy codebuddy.ai/docs/cli/cli-reference (--append-system-prompt);
+    // auggie docs.augmentcode.com/cli/reference (--rule <path>).
+    case .claude, .codex, .pi, .grok, .qwen, .codebuddy, .auggie: .args
+    // Environment variables naming a file or folder Wavi writes under WAVI_DIR.
+    // copilot docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-custom-instructions
+    // (COPILOT_CUSTOM_INSTRUCTIONS_DIRS); goose
+    // goose-docs.ai/docs/guides/context-engineering/using-persistent-instructions (GOOSE_MOIM_MESSAGE_FILE).
+    case .copilot, .goose: .env
+    // A launch flag naming a file Wavi writes.
+    // kimi kimi.com/code/docs/en/kimi-code-cli/customization/agents (--agent-file).
+    case .kimi: .file
+    // No clean channel: the hint starts the first message Wavi sends the session.
+    // opencode's OPENCODE_CONFIG_CONTENT is read by its server process, which its TUI shares between launches unless
+    // started with --standalone (V2 only; V1 refuses the flag): github.com/anomalyco/opencode
+    // packages/cli/src/server-process.ts. kiro's only per-launch way in, KIRO_AGENT_CONFIG_DIR, hides the user's own
+    // agents and is not documented for --agent (kiro.dev/docs/cli/v3/upgrade-agent).
+    case .opencode, .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid: .firstMessage
+    }
+  }
+
+  /// What one launch adds to hand this agent Wavi's instructions, and (for a leader) turn its file-editing tools off.
+  /// `waviDir` is the session's own folder outside the worktree; nothing is written to the user's config or the tree.
+  /// `continues`: the launch goes on with an earlier conversation.
+  public static func instructionLaunch(
+    _ agent: CliAgent, text: String, leader: Bool = false, waviDir: String?, continues: Bool = false
+  ) -> InstructionLaunch {
+    var args: [String] = []
+    var env: [String: String] = [:]
+    var files: [String: String] = [:]
+    func under(_ name: String) -> String { waviDir.map { $0 + "/" + name } ?? name }
+    switch agent {
+    case .claude, .pi, .qwen, .codebuddy:
+      args = ["--append-system-prompt", text]
+    case .codex:
+      args = ["-c", "developer_instructions=\(AgentLaunch.tomlString(text))"]
+    case .grok:
+      args = ["--rules", text]
+    case .auggie:
+      let name = "wavi-instructions.md"
+      files[name] = text
+      args = ["--rule", under(name)]
+    case .copilot:
+      let folder = "copilot-instructions"
+      files["\(folder)/AGENTS.md"] = text
+      env["COPILOT_CUSTOM_INSTRUCTIONS_DIRS"] = under(folder)
+    case .goose:
+      let name = "goose-instructions.md"
+      files[name] = text
+      env["GOOSE_MOIM_MESSAGE_FILE"] = under(name)
+    case .kimi:
+      // kimi refuses --agent-file beside --session / --continue; the conversation keeps the agent it was bound to.
+      guard !continues else { break }
+      let name = "kimi-agent.md"
+      files[name] = kimiAgentFile(text, leader: leader)
+      args = ["--agent-file", under(name)]
+    case .opencode, .cursor, .gemini, .amp, .kiro, .crush, .antigravity, .dsh, .cline, .droid:
+      break
+    }
+    // The limits first: `--disallowedTools` takes every word up to the next flag, so the instruction flag ends it.
+    let limits = leader ? leaderLaunchArgs(.agent(agent), waviDir: waviDir) : []
+    return InstructionLaunch(args: limits + args, env: env, files: files)
+  }
+
+  /// The Kimi custom agent file (github.com/MoonshotAI/kimi-code docs/en/customization/agents.md): frontmatter, then
+  /// the system prompt. `${base_prompt}` keeps kimi's own, which the file would otherwise replace. A leader loses the
+  /// editing tools and the `coder` subagent, which has them.
+  private static func kimiAgentFile(_ text: String, leader: Bool) -> String {
+    var lines = ["---", "name: wavi", "description: Wavi instructions"]
+    if leader {
+      lines += ["disallowedTools: [Edit, Write]", "subagents: [explore, plan]"]
+    }
+    lines += ["---", "${base_prompt}", "", text]
+    return lines.joined(separator: "\n")
+  }
+
+  /// A leader's launch arguments that turn file-editing tools off, leaving the shell so `wavi run` still works
+  /// (PRD F21 v1.380); empty for an agent without such arguments (kimi's are in its agent file).
+  public static func leaderLaunchArgs(_ kind: AgentKind, waviDir: String? = nil) -> [String] {
+    guard let agent = kind.agent else { return [] }
+    switch agent {
+    case .claude:
+      return ["--permission-mode", leaderClaudeMode, "--disallowedTools"] + leaderClaudeDisallowed
+    case .codex:
+      let filesystem = waviDir.map { ", filesystem={\(AgentLaunch.tomlString($0))=\"write\"}" } ?? ""
+      return [
+        "-c", "default_permissions=\(AgentLaunch.tomlString(leaderCodexProfile))",
+        "-c", "permissions.\(leaderCodexProfile)={extends=\":read-only\"\(filesystem)}",
+        "-c", "approval_policy=\"on-request\"",
+        "-c", "approvals_reviewer=\"auto_review\"",
+      ]
+    // pi `--exclude-tools` measured; with edit and write excluded only read and bash remain.
+    case .pi:
+      return ["--exclude-tools", "edit,write"]
+    // grok permission rules (its 22-permissions-and-safety docs): a bare tool name denies every call.
+    case .grok:
+      return ["--deny", "Edit", "--deny", "Write"]
+    // qwen github.com/QwenLM/qwen-code packages/core/src/tools/tool-names.ts.
+    case .qwen:
+      return ["--exclude-tools", "edit,write_file,notebook_edit"]
+    // codebuddy codebuddy.ai/docs/cli/cli-reference and tools-reference. The `=` form: its parser (commander) lets the
+    // spaced one take every word that follows, the first message among them.
+    case .codebuddy:
+      return ["--disallowedTools=Edit,Write,NotebookEdit,MultiEdit"]
+    // copilot docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference.
+    case .copilot:
+      return ["--deny-tool=write"]
+    // auggie docs.augmentcode.com/cli/reference --remove-tool, tool names from /cli/permissions.
+    case .auggie:
+      return ["--remove-tool", "edit", "--remove-tool", "write"]
+    case .kimi, .opencode, .gemini, .amp, .kiro, .cline, .goose, .crush, .cursor, .antigravity, .dsh, .droid:
+      return []
+    }
   }
 
   /// What a Codex leader's launch adds when the user's config sets `sandbox_mode` (main/dispatch/leader.ts).
@@ -350,14 +499,14 @@ public enum Dispatch {
     check.codexSandboxMode ? ["--sandbox", "read-only"] : []
   }
 
-  /// How each CLI takes an extra system prompt for one launch; nil when it has none.
-  public static func systemPromptArgs(_ agent: CliAgent, text: String) -> [String]? {
-    switch agent {
-    case .claude, .pi: ["--append-system-prompt", text]
-    case .codex: ["-c", "developer_instructions=\(AgentLaunch.tomlString(text))"]
-    case .grok: ["--rules", text]
-    default: nil
-    }
+  /// Prefix the hint line to the first message Wavi sends a new session whose launch carries no instructions (PRD F21
+  /// v1.380): an agent with no launch channel, or an ACP chat of one that takes them by flag (ACP launches get none of
+  /// the flags). A slash command stays as written, or the CLI would not run it.
+  public static func withFirstMessageHint(_ text: String, agent: CliAgent, ui: SessionUi = .cli) -> String {
+    let channel = instructionChannel(agent)
+    let flagsLost = ui == .gui && agent.gui?.guiProtocol == .acp && (channel == .args || channel == .file)
+    guard channel == .firstMessage || flagsLost, !text.hasPrefix("/"), !text.jsTrimmed.isEmpty else { return text }
+    return firstMessageHint + "\n\n" + text
   }
 
   // MARK: Text checks

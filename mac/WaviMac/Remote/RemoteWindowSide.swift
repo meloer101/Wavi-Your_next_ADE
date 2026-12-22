@@ -431,7 +431,8 @@ final class RemoteWindowSide {
     // The model picked under the agent is the user's pick: the session starts with it, and so does the agent's next.
     let model = ui == .gui ? request.model : nil
     let prompt = GuiAttachments.withPaths(request.prompt ?? "", paths)
-    let text = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prompt
+    let given = prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : prompt
+    let text = given.map { Dispatch.withFirstMessageHint($0, agent: request.agent, ui: ui) }
     let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(request.agent)
     // Only what this agent offers: a list the phone read before the agent changed is not passed on, nor saved.
     let effort = LeaderPicks.usedPick(request.effort, offered: LeaderPicks.efforts(request.agent))
@@ -513,8 +514,9 @@ final class RemoteWindowSide {
     let installed = await AgentDetection.detect()
     guard installed.agents.contains(agent) else { return fail(.notInstalled) }
     let ui = phoneUi(agent, installed)
-    let text = GitButton.reviewText(
+    let review = GitButton.reviewText(
       kind: .agent(agent), ui: ui, base: worktree.baseBranch ?? worktree.branch, lang: lang)
+    let text = Dispatch.withFirstMessageHint(review, agent: agent, ui: ui)
     let typed = ui == .cli && !AgentLaunch.promptOnCommandLine(agent)
     var launch = AgentLaunchOptions(model: nil)
     if !typed { launch.initialPrompt = text }

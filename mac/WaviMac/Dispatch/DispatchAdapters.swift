@@ -95,7 +95,22 @@ final class HubStarter: DispatchStarter {
         Task { await failed() }
       }
     }
-    Task { [driver = hub.driver] in await driver.startEagerly(child.id, gui: child.gui) }
+    let typedPrompt: String? =
+      if !child.gui, let prompt = child.launch.initialPrompt, !prompt.isEmpty,
+        let agent = hub.store.session(child.id)?.kind.agent, !AgentLaunch.promptOnCommandLine(agent)
+      { prompt } else { nil }
+    if let typedPrompt {
+      // An agent whose TUI takes the first message by typing (Amp, Kimi, Crush, Goose, Cline) gets it once it is up.
+      let driver = hub.driver
+      let input = driver.input
+      let status = hub.terminals.hooks.status
+      Task {
+        await driver.startEagerly(child.id, gui: false)
+        input.deliver(typedPrompt, to: child.id, status: status)
+      }
+    } else {
+      Task { [driver = hub.driver] in await driver.startEagerly(child.id, gui: child.gui) }
+    }
     return true
   }
 }

@@ -47,8 +47,7 @@ struct SessionDriver {
           return
         }
       } else if let request = store.spawnRequest(id) {
-        terminals.startHeadless(id, request)
-        return
+        if terminals.startHeadless(id, request) { return }
       }
       try? await Task.sleep(for: .milliseconds(100))
     }
@@ -75,14 +74,24 @@ struct SessionDriver {
       "root": .string(launch.root), "branch": .string(launch.branch), "base": .string(launch.base),
       "folder": .string(launch.folder), "prepare": .bool(launch.prepare),
     ])
+    let prompt = Dispatch.withFirstMessageHint(launch.prompt, agent: launch.agent, ui: launch.ui)
     guard
       store.addChild(
         id: id, project: launch.projectId, path: launch.path, branch: launch.branch, base: launch.base, make: make,
         fields: fields,
-        launch: AgentLaunchOptions(model: launch.model, permission: cliPermission, initialPrompt: launch.prompt)) != nil
+        launch: AgentLaunchOptions(model: launch.model, permission: cliPermission, initialPrompt: prompt)) != nil
     else { return nil }
     let gui = launch.ui == .gui
-    Task { await startEagerly(id, gui: gui) }
+    if !gui && !AgentLaunch.promptOnCommandLine(launch.agent) {
+      let input = self.input
+      let status = terminals.hooks.status
+      Task {
+        await startEagerly(id, gui: false)
+        input.deliver(prompt, to: id, status: status)
+      }
+    } else {
+      Task { await startEagerly(id, gui: gui) }
+    }
     return id
   }
 }
