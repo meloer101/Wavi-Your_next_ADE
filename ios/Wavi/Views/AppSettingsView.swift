@@ -1,5 +1,5 @@
 // 设置, the third tab (PRD F22 v1.372, Figma F1 `2650:2421`, F2 `2650:2551`, F3 `2650:2618`): the Mac and its link, then
-// 这台手机 (notifications and the Live Activity, appearance, my picture, the start tab), storage and about. Not the
+// 这台手机 (notifications and the Live Activity, appearance, the app's icon, my picture, the start tab), storage and about. Not the
 // per-session settings (the composer's setting menus). Mac 上的 Wavi is the Mac's own settings (MacPanesView.swift): 智能体,
 // 指令, 额度, 自动化 and Worktree.
 import PhotosUI
@@ -59,6 +59,7 @@ struct AppSettingsView: View {
   @Environment(AppModel.self) private var model
   @AppStorage("appearance.theme") private var theme: AppTheme = .system
   @AppStorage("start.tab") private var startTab: StartTab = .sessions
+  @State private var appIcon = AppIconChoice.named(UIApplication.shared.alternateIconName)
   @State private var pickingAvatar = false
   @State private var avatarItem: PhotosPickerItem?
   @State private var avatarFailed = false
@@ -85,6 +86,13 @@ struct AppSettingsView: View {
           ForEach(AppTheme.allCases) { Text($0.label).tag($0) }
         } label: { SettingsLabel("外观", symbol: "paintbrush.fill", color: .blue) }
         .pickerStyle(.navigationLink)
+        NavigationLink { AppIconSettingsView(choice: $appIcon) } label: {
+          LabeledContent {
+            Text(appIcon.label)
+          } label: {
+            Label { Text("App 图标") } icon: { AppIconThumb(choice: appIcon, side: 29) }
+          }
+        }
         Button {
           if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
         } label: {

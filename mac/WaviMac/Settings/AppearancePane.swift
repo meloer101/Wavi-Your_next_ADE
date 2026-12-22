@@ -1,5 +1,5 @@
-// 设置 · 外观 (Figma 138N, 141A / 141B, 149A / 149B; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267 /
-// v1.318): a preview terminal, the interface language and theme, the terminal's type, the chat's fonts, size, weight and
+// 设置 · 外观 (Figma 138N, 141A / 141B, 149A / 149B, 171A; src/renderer/settings/AppearancePane.tsx, PRD v1.263 / v1.267 /
+// v1.318): a preview terminal, the interface language and theme, the app's icon (AppIcon.swift), the terminal's type, the chat's fonts, size, weight and
 // width, screen reader mode. Every row applies at once (UserDefaults `appearance.*`, defaults as AppSettings.defaults): the language to every
 // window and the menu (AppLang), the theme to the app, the terminal rows to every terminal (TerminalAppearance), the
 // chat rows to every transcript and composer (MainWindow hands them down). The Chinese font menu is grouped by the
@@ -190,6 +190,7 @@ struct AppearancePane: View {
   @AppStorage(ChatColumn.key) private var chatWidth = AppSettings.defaults.appearance.chat.width
   @AppStorage("appearance.screenReader") private var screenReader = AppSettings.defaults.appearance.screenReader
   @AppStorage(SessionRowDetails.key) private var sessionDetails = true
+  @AppStorage(AppIconStyle.key) private var appIcon = AppIconStyle.sunset
   @State private var fonts = FontLists.empty
 
   var body: some View {
@@ -221,6 +222,9 @@ struct AppearancePane: View {
           }
           .pickerStyle(.segmented)
         }
+      }
+      SettingsGroup(title: "App 图标") {
+        AppIconPicker(choice: appIconChoice)
       }
       SettingsGroup(title: "终端") {
         SettingsRow(label: "英文字体") {
@@ -293,6 +297,15 @@ struct AppearancePane: View {
     } set: { choice in
       theme = choice
       AppTheme.apply(AppTheme.appearance(choice))
+    }
+  }
+
+  private var appIconChoice: Binding<AppIconStyle> {
+    Binding {
+      appIcon
+    } set: { choice in
+      appIcon = choice
+      choice.apply()
     }
   }
 

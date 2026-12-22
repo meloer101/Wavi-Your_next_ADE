@@ -25,6 +25,7 @@
     private static let keys = [
       "appearance.latinFont", "appearance.cjkFont", "appearance.fontSize", "appearance.lineHeight",
       "appearance.ligatures", "appearance.screenReader", AppLang.key, ChatSize.key, ChatLineHeight.key,
+      AppIconStyle.key,
     ]
 
     static func scheduleIfRequested(
@@ -37,6 +38,7 @@
       DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
         Task { @MainActor in
           var results = pure()
+          results += icons(defaults)
           if let shots { shoot(shots, "141A") }
           results += await live(store, terminals)
           results += await language(shots)
@@ -54,6 +56,38 @@
           await CheckExit.quit(results.allSatisfy(\.pass) ? 0 : 1)
         }
       }
+    }
+
+    // MARK: App icon
+
+    private static func icons(_ defaults: UserDefaults) -> [Result] {
+      var results: [Result] = []
+      func check(_ name: String, _ pass: Bool, _ detail: String) {
+        results.append(Result(check: name, pass: pass, detail: detail))
+      }
+      let missing = AppIconStyle.allCases.filter { $0.image == nil }.map(\.rawValue)
+      check("every App 图标 has its picture", missing.isEmpty, "missing \(missing)")
+
+      let fresh = AppIconStyle.stored(defaults)
+      defaults.set("teal", forKey: AppIconStyle.key)
+      let unknown = AppIconStyle.stored(defaults)
+      defaults.set("neon", forKey: AppIconStyle.key)
+      let kept = AppIconStyle.stored(defaults)
+      check(
+        "the stored App 图标 is read back; nothing or an unknown value is 落日",
+        [fresh, unknown, kept] == [.sunset, .sunset, .neon], "\([fresh, unknown, kept].map(\.rawValue))")
+
+      let dock = { NSApp.applicationIconImage?.tiffRepresentation }
+      AppIconStyle.sunset.apply()
+      let bundled = dock()
+      AppIconStyle.aurora.apply()
+      let chosen = dock()
+      AppIconStyle.sunset.apply()
+      check(
+        "choosing an App 图标 changes the Dock's picture and 落日 gives the bundle's back",
+        chosen != bundled && dock() == bundled, "changed \(chosen != bundled), restored \(dock() == bundled)")
+      defaults.removeObject(forKey: AppIconStyle.key)
+      return results
     }
 
     // MARK: Pure
