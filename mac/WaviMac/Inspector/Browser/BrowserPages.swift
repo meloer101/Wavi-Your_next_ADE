@@ -127,6 +127,9 @@ final class BrowserPages {
   }
 
   @ObservationIgnored private var pages: [UUID: BrowserPage] = [:]
+  /// The local page a tab left for a web site (a sign-in, mostly): the tab comes back to it, not to a new view, which
+  /// would have lost its sessionStorage and history.
+  @ObservationIgnored private var behind: [UUID: BrowserPage] = [:]
   /// What a closed page had (its history and scroll position), for the address it was on.
   @ObservationIgnored private var closed: [UUID: (url: String, state: Any)] = [:]
   @ObservationIgnored private var warmed: WKWebView?
@@ -214,6 +217,7 @@ final class BrowserPages {
     guard let index = list.ids.firstIndex(of: tab) else { return }
     let viewport = state(tab: tab).viewport
     pages.removeValue(forKey: tab)?.close()
+    behind.removeValue(forKey: tab)?.close()
     closed[tab] = nil
     owners[tab] = nil
     appearances[tab] = nil
@@ -287,11 +291,13 @@ final class BrowserPages {
       // The page before the failed load is still there, under the reason.
       state.url = shown
       state.loadError = nil
-      state.canGoBack = page.webView.canGoBack
+      state.canGoBack = page.webView.canGoBack || behind[tab] != nil
       setState(tab, state)
       remember(worktree)
     } else if page.webView.canGoBack {
       page.webView.goBack()
+    } else if behind[tab] != nil {
+      comeBack(page)
     }
   }
 
@@ -645,9 +651,9 @@ final class BrowserPages {
     if state.url != before { remember(page.worktree) }
   }
 
-  /// Back has somewhere to go: the page's history, or the page under a failed load.
+  /// Back has somewhere to go: the page's history, the page under a failed load, or the local page the tab left.
   private func canGoBack(_ page: BrowserPage, _ state: BrowserPageState) -> Bool {
-    if page.webView.canGoBack { return true }
+    if page.webView.canGoBack || behind[page.tab] != nil { return true }
     guard state.loadError != nil, let shown = page.committedUrl else { return false }
     return shown != state.url
   }
@@ -798,13 +804,34 @@ final class BrowserPages {
     return page
   }
 
-  /// The same tab's page in the other data store (history does not carry over).
+  /// The same tab's page in the other data store. A local page waits behind the web site and is the one that comes back;
+  /// a web page is closed on the way back.
   private func rescope(_ page: BrowserPage, _ scope: BrowserRules.PageScope) -> BrowserPage {
+    if scope == .local, behind[page.tab] != nil { return comeBack(page) }
     pages[page.tab] = nil
-    page.close()
+    if page.scope == .local, page.committedUrl != nil {
+      behind[page.tab] = page
+      page.setAside()
+    } else {
+      page.close()
+    }
     let next = create(page.worktree, tab: page.tab, scope: scope)
     next.lastShown = page.lastShown
     return next
+  }
+
+  /// The tab's local page again, as it was left; the web page over it is closed.
+  @discardableResult
+  private func comeBack(_ page: BrowserPage) -> BrowserPage {
+    guard let local = behind.removeValue(forKey: page.tab) else { return page }
+    page.close()
+    pages[page.tab] = local
+    local.lastShown = page.lastShown
+    local.applyViewport()
+    applyAppearance(local)
+    documentChanged(local)
+    pageChanged(local, loadError: .some(nil))
+    return local
   }
 
   /// WebKit's processes started before the first page (the right panel's … column opened): the first page then shows
@@ -840,11 +867,11 @@ final class BrowserPages {
     return page
   }
 
-  /// At most `maxPages` live across every tab: the least recently shown
+  /// At most `maxPages` live across every tab, the ones waiting behind a web site included: the least recently shown
   /// other tab's are closed; its address, history and scroll position are kept. A page a window's panel shows is never
   /// the one (nothing would load it again while it stays on screen), nor one an agent's command is working on.
   private func evict(keeping tab: UUID) {
-    guard pages.count >= BrowserRules.maxPages else { return }
+    guard pages.count + behind.count >= BrowserRules.maxPages else { return }
     let candidates = pages.values.filter {
       $0.tab != tab && ($0.webView.window == nil || $0.webView.window === parkWindow)
         && (owners[$0.tab] == nil || agentRunning[$0.worktree] == nil)
@@ -854,6 +881,7 @@ final class BrowserPages {
     var state = state(tab: oldest.tab)
     if state.loadError == nil, let kept = oldest.webView.interactionState { closed[oldest.tab] = (state.url, kept) }
     oldest.close()
+    behind.removeValue(forKey: oldest.tab)?.close()
     state.live = nil
     state.loading = false
     state.canGoBack = false

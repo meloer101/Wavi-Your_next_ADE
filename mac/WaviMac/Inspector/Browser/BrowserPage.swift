@@ -114,6 +114,13 @@ final class BrowserPage: NSObject {
     owner?.pageChanged(self, loadError: loadError)
   }
 
+  /// The tab moved on to a page of the other data store and may come back to this one (BrowserPages.behind): it stays
+  /// loaded, out of the window.
+  func setAside() {
+    if let pendingDialog { finish(pendingDialog, nil) }
+    webView.removeFromSuperview()
+  }
+
   /// The address of the document the view holds, while a failed load's reason shows in its place.
   var committedUrl: String? { webView.backForwardList.currentItem?.url.absoluteString }
 

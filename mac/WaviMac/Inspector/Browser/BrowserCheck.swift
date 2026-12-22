@@ -503,6 +503,24 @@
 
       // An IPv4-mapped address of this machine is no host the rules call local: a web site without the network.
       let site = WebURL.parse("http://[::ffff:127.0.0.1]:\(port)/c")?.href ?? ""
+      _ = await js(tree, "sessionStorage.setItem('verifier', 'v1'); window.kept = 'yes'; return 1")
+      let away = await go(site)
+      let canReturn = pages.state(tree).canGoBack
+      let jar = await js(tree, "return sessionStorage.getItem('verifier') ?? 'none'")
+      let home = await go("\(base)/c")
+      let verifier = await js(tree, "return sessionStorage.getItem('verifier') ?? 'none'")
+      check(
+        "a local page that went to a web site and came back has its sessionStorage and history",
+        away && jar == "\"none\"" && home && verifier == "\"v1\"" && pages.state(tree).canGoBack,
+        "away \(away) \(site), there \(jar), back \(home) \(verifier)")
+      pages.back(tree)
+      _ = await at("\(base)/b")
+      let there = await go(site)
+      pages.back(tree)
+      let returned = await at("\(base)/b")
+      check(
+        "back from a web site returns to the local page the tab left", canReturn && there && returned,
+        "can \(canReturn), there \(there), url \(pages.state(tree).url)")
 
       // More tabs than live pages: the first is closed and comes back with its history.
       _ = await go("\(base)/c")
