@@ -88,7 +88,8 @@ private let hardLimited: Set<CliAgent> = [
       case .qwen:
         #expect(args == ["--exclude-tools", "edit,write_file,notebook_edit"])
       case .codebuddy:
-        #expect(args == ["--disallowedTools=Edit,Write,NotebookEdit,MultiEdit"])
+        #expect(
+          args == ["Edit", "Write", "NotebookEdit", "MultiEdit"].map { "--disallowedTools=\($0)" })
       case .copilot:
         #expect(args == ["--deny-tool=write"])
       case .auggie:
@@ -166,11 +167,14 @@ private let hardLimited: Set<CliAgent> = [
   }
 
   /// The whole command line of every agent's leader with a first message, dispatch on and off: the message is the last
-  /// word and no flag that takes several words is still reading when it comes.
+  /// word, and the word before it cannot collect it. That is `--`, the prompt flag, a flag carrying its own value
+  /// (`--x=y`), the binary or its subcommand, or the value of a flag listed here as taking one value only. A flag the
+  /// list does not know fails, however it is spelled.
   @Test func aLeadersFirstMessageIsItsOwnArgument() throws {
     let message = "Fix the form"
-    let takesSeveral: [CliAgent: String] = [
-      .claude: "--disallowedTools", .codebuddy: "--disallowedTools", .copilot: "--deny-tool", .qwen: "--exclude-tools",
+    let oneValue: [CliAgent: Set<String>] = [
+      .pi: ["--append-system-prompt", "--exclude-tools"], .auggie: ["--rule", "--remove-tool"],
+      .codebuddy: ["--append-system-prompt"],
     ]
     for agent in CliAgent.allCases {
       for dispatchOn in [true, false] {
@@ -180,17 +184,18 @@ private let hardLimited: Set<CliAgent> = [
           : Dispatch.leaderLaunchArgs(.agent(agent))
         let argv = try AgentLaunch.argv(
           agent, realCwd: "/code/acme", options: AgentLaunchOptions(initialPrompt: message, extraArgs: extra))
-        let label = "\(agent) dispatch \(dispatchOn)"
+        let label = "\(agent) dispatch \(dispatchOn) \(argv)"
         guard AgentLaunch.promptOnCommandLine(agent) else {
           #expect(!argv.contains(message), "\(label)")
           continue
         }
         #expect(argv.last == message, "\(label)")
-        let before = argv.dropLast()
-        guard before.last != "--", let flag = takesSeveral[agent] else { continue }
-        for index in before.indices where before[index] == flag {
-          #expect(before[(index + 1)...].contains { $0.hasPrefix("-") }, "\(label)")
-        }
+        let before = try #require(argv.dropLast().last)
+        var ends = ["--", agent.cliBinary] + (agent.spec.baseArgs?.suffix(1) ?? [])
+        if case .flag(let flag) = agent.spec.prompt { ends.append(flag) }
+        let carriesItsValue = before.hasPrefix("-") && before.contains("=")
+        let valueOfOneValueFlag = argv.count > 2 && oneValue[agent]?.contains(argv[argv.count - 3]) == true
+        #expect(ends.contains(before) || carriesItsValue || valueOfOneValueFlag, "\(label)")
       }
     }
   }

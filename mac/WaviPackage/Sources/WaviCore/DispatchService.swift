@@ -166,7 +166,7 @@ public final class DispatchService<Owner: Hashable & Sendable>: Sendable {
   /// session folder; an agent without such flags is told instead, typed once its TUI is up.
   public func leaderWithoutDispatch(agent: CliAgent) -> (args: [String], typedPrompt: String?) {
     var args = Dispatch.leaderLaunchArgs(.agent(agent))
-    guard !args.isEmpty else { return ([], Dispatch.leaderPromptInstructionOnly) }
+    guard !args.isEmpty else { return ([], Dispatch.leaderPromptWithoutDispatch) }
     if agent == .codex { args += Dispatch.codexLeaderSandboxArgs(leaderCheck()) }
     return (args, nil)
   }

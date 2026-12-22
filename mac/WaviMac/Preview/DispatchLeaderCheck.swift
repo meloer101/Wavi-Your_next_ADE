@@ -260,7 +260,7 @@
           + "\(ampArgv.prefix(200))")
       if let ampLeader { closeLeader(ampLeader) }
 
-      // Dispatch off: the same leader is still told not to change files.
+      // Dispatch off: the same leader is still told not to change files, with no word of `wavi`.
       func setTools(_ on: Bool) async {
         await SettingsFile.shared.update(
           .object(JSONObject([("dispatch", .object(JSONObject([("tools", .bool(on))])))])))
@@ -271,8 +271,8 @@
       let told = await wait(seconds: 60) { FileManager.default.fileExists(atPath: messageFile) }
       let offGot = (try? String(contentsOfFile: messageFile, encoding: .utf8)) ?? ""
       check(
-        "with dispatch off, an amp leader is typed the instruction-only leader prompt",
-        offLeader != nil && told && offGot == Dispatch.leaderPromptInstructionOnly,
+        "with dispatch off, an amp leader is typed the leader prompt that names no wavi",
+        offLeader != nil && told && offGot == Dispatch.leaderPromptWithoutDispatch,
         "leader \(offLeader ?? "none") told \(told) got \(offGot.prefix(160).debugDescription)")
       if let offLeader { closeLeader(offLeader) }
       await setTools(true)
