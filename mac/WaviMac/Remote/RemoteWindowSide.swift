@@ -233,7 +233,7 @@ final class RemoteWindowSide {
         checks: RemoteWindow.checks(facts?.checks[s.id]),
         context: usage.contexts[s.id] ?? guis.session(s.id)?.context,
         usageVendor: RemoteWindow.usageVendor(s.kind, running: nil, offPlan: usage.offPlan.contains(s.id)),
-        gui: s.gui)
+        terminal: RemoteWindow.showsTerminal(s.kind, gui: s.gui))
     }
     var ships: [String: RemoteRunningExit] = [:]
     for (path, step) in gitButtons.running {

@@ -1,7 +1,7 @@
 // The terminals phones show (PRD F22; design docs/prd/2026-12-22-design-phone-terminal.md): each takes the phone's size
 // while one shows it and its own again after; ten times a second its screen, and the lines that left it since, are read
 // and handed to the phone server, which sends each phone what it does not have. The phone's keys go in as the user's.
-import Foundation
+import AppKit
 import SwiftTerm
 import WaviKit
 
@@ -14,6 +14,7 @@ final class PhoneTerminals {
     var full = false
     var cols = 0
     var end = 0
+    var clears = 0
   }
 
   private let terminals: Terminals
@@ -24,6 +25,10 @@ final class PhoneTerminals {
   init(_ terminals: Terminals, read: @escaping (String, RemoteTerminal) -> Void) {
     self.terminals = terminals
     self.read = read
+    // The processes outlive the app: they get their own size back while it can still say so.
+    NotificationCenter.default.addObserver(
+      forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+    ) { [weak self] _ in MainActor.assumeIsolated { self?.show([:]) } }
   }
 
   func show(_ sizes: [String: (cols: Int, rows: Int)]) {
@@ -57,7 +62,7 @@ final class PhoneTerminals {
   func scroll(_ id: String, rows: Int) -> Bool {
     guard let terminal = terminal(id) else { return false }
     guard terminal.isCurrentBufferAlternate || terminal.mouseMode != .off else { return true }
-    return terminals.typeFromPhone(id, terminals.wheel(terminal, rows: rows))
+    return terminals.wheel(id, terminal, rows: rows)
   }
 
   private func terminal(_ id: String) -> Terminal? {
@@ -73,13 +78,17 @@ final class PhoneTerminals {
       // Another size, another screen or a cleared scrollback: its rows are numbered anew.
       let reset =
         state.from.map { $0 < all.lowerBound || $0 > screen.lowerBound } ?? true || state.cols != terminal.cols
-        || state.full != full || all.upperBound < state.end
-      let from = reset ? max(all.lowerBound, screen.upperBound - RemoteTerminal.kept) : state.from!
+        || state.full != full || all.upperBound < state.end || state.clears != terminal.scrollbackClears
+      // Never more than a phone keeps: a program can print thousands of lines between two reads.
+      let newest = max(all.lowerBound, screen.upperBound - RemoteTerminal.kept)
+      let from = reset ? newest : max(state.from ?? newest, newest)
       let rows = (from..<screen.upperBound).map { row in
         terminal.getScrollInvariantLine(row: row).map { Self.runs($0, terminal) } ?? []
       }
       state.from = screen.lowerBound
-      (state.full, state.cols, state.end) = (full, terminal.cols, all.upperBound)
+      (state.full, state.cols, state.end, state.clears) = (
+        full, terminal.cols, all.upperBound, terminal.scrollbackClears
+      )
       shown[id] = state
       read(
         id,

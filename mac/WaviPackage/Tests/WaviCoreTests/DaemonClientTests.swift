@@ -430,6 +430,18 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   }
 }
 
+/// A phone may show a session while its process is still being spawned: the size it asks for then is not lost.
+@MainActor
+@Test func aResizeWhileItIsSpawnedReachesTheProcess() async throws {
+  try await withDaemon { daemon in
+    let terminal = daemon.terminals.terminal("early")
+    let screen = Screen(terminal)
+    terminal.start(script("early", "sleep 1; stty size; sleep 30", cols: 40, rows: 8), held: false)
+    terminal.resize(cols: 51, rows: 42)
+    try await waitFor("the size asked for meanwhile") { screen.text.contains("42 51") }
+  }
+}
+
 @MainActor
 @Test func writeIsEchoed() async throws {
   try await withDaemon { daemon in

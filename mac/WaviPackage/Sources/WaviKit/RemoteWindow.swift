@@ -68,14 +68,15 @@ public struct RemoteWindowSession: Hashable, Sendable {
   public var checks: RemoteChecks?
   public var context: ContextUsage?
   public var usageVendor: CliAgent?
-  public var gui: Bool
+  /// Its page on the phone is its terminal (`showsTerminal`).
+  public var terminal: Bool
 
   public init(
     id: String, worktreeId: String, kind: AgentKind, title: String, status: SessionStatus, starting: Bool = false,
     lastActivityAt: Double, currentAction: String? = nil, statusSince: Double? = nil, lastReply: String? = nil,
     agentSessionId: String? = nil, github: GitHubLink? = nil, dispatchedBy: String? = nil, askingAgents: [String] = [],
     settings: SessionSettings? = nil, checks: RemoteChecks? = nil, context: ContextUsage? = nil,
-    usageVendor: CliAgent? = nil, gui: Bool = false
+    usageVendor: CliAgent? = nil, terminal: Bool = false
   ) {
     self.id = id
     self.worktreeId = worktreeId
@@ -95,7 +96,7 @@ public struct RemoteWindowSession: Hashable, Sendable {
     self.checks = checks
     self.context = context
     self.usageVendor = usageVendor
-    self.gui = gui
+    self.terminal = terminal
   }
 
   /// `glyphStatus`: a starting agent counts as running.
@@ -294,6 +295,12 @@ public enum RemoteWindowText: Hashable, Sendable {
 }
 
 public enum RemoteWindow {
+  /// Whether a session has no conversation for the phone to read: Claude's and Codex's transcripts are (FeedHub), a GUI
+  /// session's is the window's own; any other agent's terminal has only its screen.
+  public static func showsTerminal(_ kind: AgentKind, gui: Bool) -> Bool {
+    !gui && kind != .agent(.claude) && kind != .agent(.codex)
+  }
+
   /// The most a group lists: the fold shows one level and the wire validates the same bound.
   static let maxMembers = 200
 
@@ -460,8 +467,7 @@ public enum RemoteWindow {
       row.checks = s.checks
       row.context = s.context.map(context)
       row.usageVendor = s.usageVendor
-      // Claude's and Codex's transcripts are read (FeedHub); no other agent's terminal has a conversation to show.
-      row.terminal = !s.gui && s.kind != .agent(.claude) && s.kind != .agent(.codex)
+      row.terminal = s.terminal
       let added = w.added ?? 0
       let removed = w.removed ?? 0
       if added + removed > 0 { row.stat = (added, removed) }

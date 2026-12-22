@@ -379,16 +379,22 @@ final class Terminals {
     return true
   }
 
-  /// What a full-screen program gets for `rows` rows of the wheel (up when negative), as TerminalWheel sends them.
-  func wheel(_ terminal: Terminal, rows: Int) -> String {
-    let count = abs(rows)
-    if terminal.mouseMode != .off, terminal.mouseMode != .x10 {
-      // SGR reports (1006), which every program that asks for the wheel today turns on; at the middle of the screen.
-      let button = rows < 0 ? 64 : 65
-      return String(repeating: "\u{1b}[<\(button);\(terminal.cols / 2);\(terminal.rows / 2)M", count: count)
+  /// What a full-screen program gets for `rows` rows of the wheel (up when negative), as TerminalWheel sends them: a
+  /// report per row in the encoding it asked for, at the middle of the screen; ↑ / ↓ when it asked for none.
+  func wheel(_ id: String, _ terminal: Terminal, rows: Int) -> Bool {
+    guard terminal.mouseMode != .off, terminal.mouseMode != .x10 else {
+      let arrow = (rows < 0 ? TerminalKey.up : .down).bytes(application: terminal.applicationCursor)
+      return typeFromPhone(id, String(repeating: arrow, count: abs(rows)))
     }
-    return String(
-      repeating: (rows < 0 ? TerminalKey.up : .down).bytes(application: terminal.applicationCursor), count: count)
+    // A terminal with a view sends through it; one with none answers its program nothing but this.
+    let mirror = mirrors[id]
+    var sent = ""
+    mirror?.answer = { sent += $0 }
+    let flags = terminal.encodeButton(
+      button: rows < 0 ? 4 : 5, release: false, shift: false, meta: false, control: false)
+    for _ in 0..<abs(rows) { terminal.sendEvent(buttonFlags: flags, x: terminal.cols / 2, y: terminal.rows / 2) }
+    mirror?.answer = nil
+    return sent.isEmpty || typeFromPhone(id, sent)
   }
 
   /// A session with no pane: its live screen and up to `scrollback` lines above it (`terminalLiveText`), and whether
@@ -521,5 +527,10 @@ private final class HeadlessScreen: TerminalDelegate {
 
   func feed(_ text: String) { terminal.feed(text: text) }
 
-  nonisolated func send(source: Terminal, data: ArraySlice<UInt8>) {}
+  /// Set while the phone's wheel is turned into reports.
+  var answer: ((String) -> Void)?
+
+  nonisolated func send(source: Terminal, data: ArraySlice<UInt8>) {
+    MainActor.assumeIsolated { answer?(String(decoding: data, as: UTF8.self)) }
+  }
 }

@@ -35,6 +35,9 @@ final class AppModel {
   private(set) var conversation: Conversation?
   /// The terminal of the session on screen, when that is what its page shows; as last seen without a link.
   private(set) var terminal: TerminalScreen?
+  /// The app is in the background and said so.
+  @ObservationIgnored private var away = false
+  @ObservationIgnored private var pressing: Task<Void, Never>?
   /// The size this phone shows it at, asked of the Mac again on every new link.
   @ObservationIgnored private var terminalSize: (session: String, cols: Int, rows: Int)?
   /// Messages sent from this phone that the session's transcript has not shown yet (the agent writes a message there
@@ -425,6 +428,29 @@ final class AppModel {
     if conversation?.loading == false { await askTerminal() }
   }
 
+  /// The app went to the background: the Mac is told nobody watches; what is on screen stays.
+  func lookedAway() {
+    guard watching != nil else { return }
+    away = true
+    Task { _ = await call(.watch(session: nil)) }
+  }
+
+  func looksAgain() {
+    guard away else { return }
+    away = false
+    // A new link asks by itself (`changed`).
+    if isOpen, let watching { Task { await watch(watching) } }
+  }
+
+  /// A key of the key row: each goes once the one before it was taken, so they arrive in order.
+  func press(_ key: String, in session: String) {
+    let before = pressing
+    pressing = Task {
+      await before?.value
+      _ = await call(.terminalKey(session: session, key: key))
+    }
+  }
+
   private func askTerminal() async {
     guard isOpen, let size = terminalSize, size.session == watching else { return }
     _ = await call(.terminal(session: size.session, cols: size.cols, rows: size.rows))
@@ -563,7 +589,7 @@ final class AppModel {
     Task {
       await refresh()
       // Wavi keeps who watches what per connection: a new one has to say it again.
-      if let watching { await watch(watching) }
+      if let watching, !away { await watch(watching) }
     }
   }
 

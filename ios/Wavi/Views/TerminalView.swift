@@ -12,6 +12,8 @@ struct TerminalFeed: View {
   @State private var keys = false
   /// The page's room at rest: the keyboard and the key row lie over the terminal, they do not resize it.
   @State private var room = CGSize.zero
+  @State private var typing = false
+  @State private var asked = false
   /// The rows of the drag under way that were sent.
   @State private var turned = 0
   @State private var turning = false
@@ -64,12 +66,21 @@ struct TerminalFeed: View {
     }
     // The agent asks in its own screen: the keys that answer are there (T3).
     .onChange(of: waiting, initial: true) { _, waits in if waits { keys = true } }
-    .task(id: size) { if let size { await model.showTerminal(session.id, cols: size.cols, rows: size.rows) } }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in typing = true }
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in typing = false }
+    .task(id: size) {
+      guard let size else { return }
+      // Once it settles: every size on the way would have the program draw itself again.
+      if asked { try? await Task.sleep(for: .milliseconds(350)) }
+      guard !Task.isCancelled else { return }
+      asked = true
+      await model.showTerminal(session.id, cols: size.cols, rows: size.rows)
+    }
   }
 
-  /// Another width (the phone turned) is another room; the same width only ever gets taller, as the keyboard goes.
+  /// Less height while the keyboard or the key row is up is not another room; anything else is.
   private func settle(_ next: CGSize) {
-    guard next.width != room.width || next.height > room.height else { return }
+    guard next.width != room.width || next.height > room.height || !(typing || keys) else { return }
     room = next
   }
 
@@ -222,6 +233,6 @@ struct TerminalKeys: View {
 
   private func press(_ name: String) {
     presses += 1
-    Task { _ = await model.call(.terminalKey(session: session, key: name)) }
+    model.press(name, in: session)
   }
 }
