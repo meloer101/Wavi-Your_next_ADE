@@ -25,6 +25,8 @@ struct StateButtonStyle: ButtonStyle {
   var minSide: CGFloat = 0
   /// No pane and no shrink: the label itself grows stronger under the pointer (`stateQuiet`).
   var quiet = false
+  /// The label has an opaque fill of its own, which would hide a pane behind it: the pane is laid over it.
+  var onFill = false
 
   func makeBody(configuration: Configuration) -> some View {
     StateButton(configuration: configuration, style: self)
@@ -107,7 +109,8 @@ private struct StateButton: View {
       .padding(style.inset)
       .frame(minHeight: style.minHeight)
       .contentShape(StateButtonStyle.HitShape(shape: style.shape))
-      .background { pane(hovered: hovered && enabled, pressed: pressed) }
+      .background { if !style.onFill { pane(hovered: hovered && enabled, pressed: pressed) } }
+      .overlay { if style.onFill { pane(hovered: hovered && enabled, pressed: pressed).allowsHitTesting(false) } }
       .opacity(enabled ? 1 : 0.45)
       .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
       .animation(.easeOut(duration: 0.12), value: hovered)
