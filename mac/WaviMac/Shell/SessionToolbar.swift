@@ -23,12 +23,17 @@ final class ToolbarSource {
   var show: (String) -> Void = { _ in }
   /// The + menu's choice: a new tab of that agent, in that 界面, in a session's worktree.
   var startTab: (String, AgentKind, SessionUi?) -> Void = { _, _, _ in }
+  /// What the right panel's views work on, and what they may ask of the window (InspectorBar).
+  var inspector: () -> InspectorContext? = { nil }
+  var inspectorActions = InspectorActions()
 }
 
 /// The toolbar's content. Its inputs stay the same across switches and its body reads no session: each item reads the
 /// shown session (`PaneLayout.current`) itself, so a switch updates only the items whose content changes.
 struct SessionToolbar: ToolbarContent {
   let panes: PaneLayout
+  /// The right panel's width and simulator.
+  let panel: InspectorFrame
   let source: ToolbarSource
   let store: WorkspaceStore
   let status: StatusStore
@@ -40,6 +45,7 @@ struct SessionToolbar: ToolbarContent {
     #endif
     ToolbarItem(placement: .navigation) {
       ShownTabBar(panes: panes, source: source)
+        .modifier(SessionRoom(panes: panes, source: source))
     }
     ShownChips(panes: panes, source: source)
     ToolbarSpacer(.flexible)
@@ -49,6 +55,7 @@ struct SessionToolbar: ToolbarContent {
       // The git split button (GitButtonView.swift): two controls in one item, so the glass is one capsule with no
       // divider (Menu's own split style draws one).
       ShownGitButton(panes: panes)
+        .modifier(SessionRoom(panes: panes, source: source))
     }
     ToolbarSpacer(.fixed, placement: .primaryAction)
     // The worktree's `run` script (PRD F4, Figma 144D / 144E), only when its `.tr/settings.toml` has one.
@@ -56,6 +63,33 @@ struct SessionToolbar: ToolbarContent {
     ToolbarItem(placement: .primaryAction) {
       MoreButton(panes: panes, source: source)
     }
+    ShownInspectorBar(panes: panes, panel: panel, source: source)
+  }
+}
+
+extension EnvironmentValues {
+  /// How many words the session's toolbar items have room for.
+  @Entry var toolbarRoom = ToolbarRoom.full
+}
+
+/// Gives a session item its `toolbarRoom`: full while the right panel is closed, since the row is then the session's
+/// alone; else what fits over the session column.
+private struct SessionRoom: ViewModifier {
+  let panes: PaneLayout
+  let source: ToolbarSource
+  @Environment(SessionTabs.self) private var sessions
+
+  func body(content: Content) -> some View {
+    content.environment(\.toolbarRoom, room)
+  }
+
+  private var room: ToolbarRoom {
+    guard InspectorPanels.shared.view(panes.current) != nil else { return .full }
+    let tabs = sessions.open(source.state().worktree(of: panes.current).tabs)
+    let font = NSFont.systemFont(ofSize: 13, weight: .medium)
+    // Each tab is its title and 44 (glyph 16, gap 6, sides 10 and 12); + is 32, the strip's sides 4.
+    let strip = tabs.reduce(36.0) { $0 + 44 + Double(($1.title as NSString).size(withAttributes: [.font: font]).width) }
+    return ToolbarRoom.fitting(width: Double(panes.outer.width), tabs: strip)
   }
 }
 
@@ -164,6 +198,7 @@ private struct ShownMeters: ToolbarContent {
     if UsageMeter.face(session: id, kind: kind, now: now) != nil {
       ToolbarItem(placement: .primaryAction) {
         UsageMeter(session: id, kind: kind)
+          .modifier(SessionRoom(panes: panes, source: source))
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
       if CompactButton.shows(id) {
@@ -196,6 +231,27 @@ private struct ShownRunScript: ToolbarContent {
         RunScriptButton(session: id) { [panes] in panes.current = $0 }
       }
       ToolbarSpacer(.fixed, placement: .primaryAction)
+    }
+  }
+}
+
+/// The open right panel's tabs, actions and × over its block (Figma 174D).
+private struct ShownInspectorBar: ToolbarContent {
+  let panes: PaneLayout
+  let panel: InspectorFrame
+  let source: ToolbarSource
+
+  var body: some ToolbarContent {
+    let id = panes.current
+    if let view = InspectorPanels.shared.view(id), let context = source.inspector() {
+      ToolbarSpacer(.fixed, placement: .primaryAction)
+      ToolbarItem(placement: .primaryAction) {
+        InspectorBar(view: view, context: context, frame: panel, panes: panes) {
+          InspectorPanels.shared.set(id, nil)
+        }
+        .environment(\.inspectorActions, source.inspectorActions)
+      }
+      .sharedBackgroundVisibility(.hidden)
     }
   }
 }
@@ -441,6 +497,7 @@ private struct SessionTab: View {
   let canMoveOut: Bool
   let actions: TabActions
   @State private var hovering = false
+  @Environment(\.toolbarRoom) private var room
   @Environment(StatusStore.self) private var status
   @Environment(SessionTabs.self) private var sessions
   @Environment(WorkspaceStore.self) private var store
@@ -481,6 +538,9 @@ private struct SessionTab: View {
 
   private func close(_ ids: [String]) { actions.close(ids) }
 
+  /// Its title is drawn: always the selected tab's, the others' while there is room.
+  private var titled: Bool { selected || room > .glyphs }
+
   private var button: some View {
     Button { [actions, id = tab.id] in
       actions.select(id)
@@ -488,13 +548,15 @@ private struct SessionTab: View {
       HStack(spacing: 6) {
         StatusGlyph(status: status.live(tab.id).glyph)
           .opacity(hovering ? 0 : 1)
-        Text(verbatim: tab.title)
-          .font(.system(size: 13, weight: .medium))
-          .lineLimit(1)
-        LoopMark(session: tab.id)
+        if titled {
+          Text(verbatim: tab.title)
+            .font(.system(size: 13, weight: .medium))
+            .lineLimit(1)
+          LoopMark(session: tab.id)
+        }
       }
       .padding(.leading, 10)
-      .padding(.trailing, 12)
+      .padding(.trailing, titled ? 12 : 10)
       .frame(height: 32)
       .background {
         if selected {
@@ -506,6 +568,8 @@ private struct SessionTab: View {
       .contentShape(.capsule)
     }
     .buttonStyle(.stateChip)
+    .help(Text(verbatim: tab.title))
+    .accessibilityLabel(Text(verbatim: tab.title))
     .overlay(alignment: .leading) {
       if hovering {
         Button {

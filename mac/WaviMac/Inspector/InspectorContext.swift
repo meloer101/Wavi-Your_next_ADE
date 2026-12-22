@@ -8,7 +8,6 @@ import WaviKit
 struct InspectorContext: Equatable {
   /// The session shown.
   var sessionId: String
-  var projectName: String?
   /// The project's main checkout.
   var projectRoot: String?
   /// The session's worktree folder (the main checkout for a session there).

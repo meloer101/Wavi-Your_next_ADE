@@ -17,6 +17,7 @@ struct UsageMeter: View {
   let kind: AgentKind?
   @State private var open = false
   @Environment(Overlays.self) private var overlays
+  @Environment(\.toolbarRoom) private var room
 
   private var model: UsageModel { .shared }
 
@@ -77,12 +78,12 @@ struct UsageMeter: View {
           } else {
             Text(verbatim: UsageDisplay.percentText(w.percent))
               .fontWeight(UsageDisplay.isHigh(w.percent) ? .semibold : .regular)
-            Text(verbatim: windowName(face)).foregroundStyle(.secondary)
+            if room == .full { Text(verbatim: windowName(face)).foregroundStyle(.secondary) }
           }
         case .context(let context):
           Text(verbatim: UsageDisplay.percentText(context.percent))
             .fontWeight(UsageDisplay.contextHigh(context) ? .semibold : .regular)
-          Text("上下文").foregroundStyle(.secondary)
+          if room == .full { Text("上下文").foregroundStyle(.secondary) }
         }
       }
       .monospacedDigit()
