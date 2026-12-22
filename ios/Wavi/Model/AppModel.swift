@@ -92,8 +92,11 @@ final class AppModel {
     let shown = watching == session ? conversation : nil
     let item = ChatItem(kind: "user", id: id, at: Date().timeIntervalSince1970 * 1000, text: text, images: photos,
       attached: files.isEmpty ? nil : files)
-    sending[session, default: []].append(Outgoing(item: item, after: shown?.feed.items.last { $0.kind == "user" }?.at ?? 0,
-      queued: Set(shown?.now.queued.map(\.id) ?? [])))
+    let known = shown.flatMap { shown in
+      shown.loading && shown.feed.items.isEmpty ? nil
+        : Set(shown.feed.items.filter { $0.kind == "user" }.map(\.id) + shown.now.queued.map(\.id))
+    }
+    sending[session, default: []].append(Outgoing(item: item, known: known))
     launch = from.map { (id, $0) }
     return id
   }
@@ -135,7 +138,9 @@ final class AppModel {
   /// The conversation caught up (`stillSending`).
   private func arrived(_ session: String, _ items: [ChatItem], _ now: FeedNow) {
     guard let waiting = sending[session], !waiting.isEmpty else { return }
-    sending[session] = stillSending(waiting, items: items, queued: now.queued)
+    // One whose turn is over and that the conversation does not name (a / command) is only kept where there is none.
+    let shown = conversation?.feed.items.isEmpty == false
+    sending[session] = stillSending(waiting, items: items, queued: now.queued).filter { !($0.over && shown) }
   }
 
   /// A session to open as soon as the list has it (one just created from the phone).
@@ -496,7 +501,8 @@ final class AppModel {
       let feed = applyFeed(conversation?.feed, start: update.start, items: update.items, reset: update.reset ?? false)
       conversation = Conversation(feed: feed, total: feed.start + feed.items.count, loading: false, now: update.now)
       arrived(update.session, update.items, update.now)
-      cacheConversation(update.session, conversation)
+      // Words still being written change no item: nothing to write.
+      if !update.items.isEmpty || update.reset == true { cacheConversation(update.session, conversation) }
     }
   }
 

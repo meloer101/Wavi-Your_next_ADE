@@ -168,19 +168,23 @@ private func session(_ id: String = "s", project: String = "p1", status: Session
   }
 
   @Test func aSentMessageIsWaitedForUntilTheMacShowsIt() {
-    func mine(_ id: String, _ at: Double) -> ChatItem { ChatItem(kind: "user", id: id, at: at, text: id) }
-    // The phone's clock is an hour ahead of the Mac's: only the Mac's own times count.
-    let first = Outgoing(item: mine("sending-1", 3_700_000), after: 100, queued: ["q0"])
-    let second = Outgoing(item: mine("sending-2", 3_700_001), after: 100, queued: ["q0"])
-    #expect(stillSending([first], items: [mine("old", 100)], queued: []).count == 1)
-    #expect(stillSending([first], items: [mine("old", 100), mine("new", 200)], queued: []).isEmpty)
-    // One arrival takes one; the same item pushed again takes no other.
-    let left = stillSending([first, second], items: [mine("new", 200)], queued: [])
-    #expect(left.map(\.id) == ["sending-2"])
-    #expect(stillSending(left, items: [mine("new", 200)], queued: []).count == 1)
-    // Queued behind a running turn counts as shown; what was queued before does not.
-    #expect(stillSending([first], items: [], queued: [.init(id: "q0", text: "x")]).count == 1)
-    #expect(stillSending([first], items: [], queued: [.init(id: "q0", text: "x"), .init(id: "q1", text: "y")]).isEmpty)
+    func mine(_ id: String, _ text: String) -> ChatItem { ChatItem(kind: "user", id: id, at: 0, text: text) }
+    let a = Outgoing(item: mine("sending-a", "继续"), known: ["old", "q0"])
+    let b = Outgoing(item: mine("sending-b", "再跑测试"), known: ["old", "q0"])
+    // The same words said before are not this message; a new one is, whatever follows its words.
+    #expect(stillSending([a], items: [mine("old", "继续")], queued: []).count == 1)
+    #expect(stillSending([a], items: [mine("new", "继续\n\n/tmp/a.png")], queued: []).isEmpty)
+    // A message of someone at the Mac takes none; one arrival takes one, however often it is pushed.
+    #expect(stillSending([a, b], items: [mine("mac", "在 Mac 上说的")], queued: []).count == 2)
+    let again = Outgoing(item: mine("sending-c", "继续"), known: ["old", "q0"])
+    let left = stillSending([a, again], items: [], queued: [.init(id: "q1", text: "继续")])
+    #expect(left.map(\.id) == ["sending-c"])
+    #expect(stillSending(left, items: [], queued: [.init(id: "q1", text: "继续")]).count == 1)
+    // Sent before the conversation was read: its history is not the message, unless it ends with it.
+    let early = Outgoing(item: mine("sending-d", "继续"), known: nil)
+    let waits = stillSending([early], items: [mine("h1", "继续"), mine("h2", "别的")], queued: [])
+    #expect(waits.first?.known == ["h1", "h2"])
+    #expect(stillSending([early], items: [mine("h1", "继续"), mine("h2", "继续")], queued: []).isEmpty)
   }
 
   @Test func turnStartHoldsThroughAnAnswerAndEndsWithTheTurn() {

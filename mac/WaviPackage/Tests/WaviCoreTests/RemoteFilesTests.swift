@@ -465,6 +465,10 @@ private func data(_ event: OrderedJSON?) -> JSONObject? { event?.object?["data"]
   #expect(h.open == 0)
   let older = try #require(await h.hub.page("s1", before: 50))
   #expect(older.start == 0 && older.items.map(text).first == "m0")
+  // Rewound to before what a phone may have: the newest page anew, never an empty one.
+  await h.hub.gui("s1", RemoteGuiFeed(items: Array(many.prefix(20))))
+  let rewound = try #require(data(h.events.last))
+  #expect(rewound["reset"] == .bool(true) && rewound["start"]?.number == 0 && rewound["items"]?.array?.count == 20)
   // Its hooks and its file have no more say.
   let count = h.events.count
   await h.hub.nudge("s1")

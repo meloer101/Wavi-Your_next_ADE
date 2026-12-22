@@ -501,7 +501,11 @@ final class GuiSessions {
   func feed(_ id: String) -> RemoteGuiFeed? {
     _ = openings
     guard isGui(id) else { return nil }
-    guard let entry = entries[id], let session = entry.session else { return RemoteGuiFeed(starting: true) }
+    guard let entry = entries[id], let session = entry.session else {
+      // No folder to open it in: `open` starts nothing.
+      guard store.worktree(of: id) != nil else { return RemoteGuiFeed(failure: GuiHostTextUnavailable.reason) }
+      return RemoteGuiFeed(starting: true)
+    }
     let state = session.state
     let failure = entry.failure ?? state.failure
     return RemoteGuiFeed(

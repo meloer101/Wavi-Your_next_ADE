@@ -90,7 +90,7 @@ struct SessionView: View {
           }
           .onAppear { if index == 0 { Task { await model.loadOlder() } } }
         }
-        let sending = model.sending[id] ?? []
+        let sending = (model.sending[id] ?? []).filter { !$0.over || items.isEmpty }
         // Away while the agent writes: its words are the sign (the Mac's `runRow`).
         let run = now.live?.kind == "text" ? nil : runRow(session: session, turnStart: model.turnStarts[id],
           sending: sending.filter { !$0.over }.map(\.item), lastIsUser: blocks.last.map(isUser) ?? true)

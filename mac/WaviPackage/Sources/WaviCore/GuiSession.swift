@@ -206,6 +206,8 @@ public final class GuiSession {
   @ObservationIgnored private var closed = false
   @ObservationIgnored private var dormant = false
   @ObservationIgnored private var contextSeen = false
+  /// The agent said it replays nothing (`noReplay`): so for every run of it, one that fails before saying so included.
+  @ObservationIgnored private var replaysNothing = false
   /// The prompts last handed to `deps.prompts`.
   @ObservationIgnored private var reportedPrompts: [GuiPrompt] = []
   /// A wake in progress, so two actions on one released session start one agent.
@@ -245,7 +247,7 @@ public final class GuiSession {
     closed = false
     if let id = agentSessionId { launch.resumeAgentSessionId = id }
     // An agent that replays nothing and has no transcript Wavi reads (DeepSeek Harness): what was drawn is all there is.
-    let kept = proto == .acp && run?.replays == false && agentSessionId != nil ? model.items : nil
+    let kept = proto == .acp && replaysNothing && agentSessionId != nil ? model.items : nil
     if run != nil { reset() }
     if let link = deps.link?(), let reattached = await reattach(link) { return reattached }
     return await spawn(resume: agentSessionId, kept: kept)
@@ -658,7 +660,10 @@ public final class GuiSession {
     status([.workflows(runs)])
   }
 
-  fileprivate func noReplay(_ run: Run) { run.replays = false }
+  fileprivate func noReplay(_ run: Run) {
+    run.replays = false
+    replaysNothing = true
+  }
 
   /// `backgroundWork()` may have changed: the idle timer is looked at again.
   fileprivate func backgroundChanged(_ run: Run) { updateIdle(run) }

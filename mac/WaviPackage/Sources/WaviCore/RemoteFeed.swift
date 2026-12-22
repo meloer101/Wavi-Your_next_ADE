@@ -149,7 +149,9 @@ public actor FeedHub {
     let items = feed.items
     let old = wasShown ? before?.items ?? [] : []
     let same = zip(old, items).prefix { $0 == $1 }.count
-    let reset = !wasShown || items.count - same > Remote.Limits.feedPage
+    // Cut back to before the newest page (a rewind), a phone may have nothing left: it gets the newest page anew.
+    let reset =
+      !wasShown || items.count - same > Remote.Limits.feedPage || same < old.count - Remote.Limits.feedPage
     let start = reset ? max(0, items.count - Remote.Limits.feedPage) : same
     let event = Self.feedEvent(
       sessionId, items: TranscriptChat.forPhone(items[start...]), start: start, reset: reset ? true : nil,
