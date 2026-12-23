@@ -14,13 +14,14 @@
 
 ## 方案：原地 exec
 1. **触发**（app）：握手后 app 用同一个函数（挪到 WaviKit）算自带 `Contents/MacOS/WaviDaemon` 的 `buildId`；不同且 daemon 支持升级时，发新消息 `upgrade(path:)`。daemon 不认识这条消息（旧版）时 app 什么都不做，照常用旧 daemon。
-2. **daemon 升级**：校验 path（绝对路径、名为 `WaviDaemon`、在 `.app/Contents/MacOS/` 里、可执行）→ 停止接新连接和新请求，冲刷磁盘快照、hook 日志、派发状态 → 写检查点（版本号；每个终端会话的 id、pid、主端 fd、大小、cwd、元数据、最近输出尾巴；每个 GUI 管道会话的 pid 和 fd；daemon socket 和 hook socket 的监听 fd；token、wake）→ 用 `新程序 --check-checkpoint <文件>` 试解码，失败则回 app 原因、恢复服务、不升级 → 去掉这些 fd 的 close-on-exec → `execve(新程序, --dir … --socket … --resume <检查点>)`。
-3. **新程序 `--resume`**：读检查点，用带过来的 fd 重建读写、屏幕（最近输出尾巴回放进新镜像，再缩放一次让全屏程序重画）、子进程回收（仍是父进程），接管监听 socket，删掉检查点文件，然后照常 `accept`。派发托管状态从 `dispatch/daemon-state.json` 恢复（P2a 已有）。
+2. **daemon 升级**：校验 path（绝对路径、名为 `WaviDaemon`、在 `.app/Contents/MacOS/` 里、可执行）→ 停止接新连接和新请求，冲刷磁盘快照、hook 日志、派发状态 → 写检查点（版本号；每个终端会话的 id、pid、主端 fd、大小、cwd、元数据、屏幕快照（最多 2000 行历史、输入模式、标题）、已回收但还没报出的退出码；每个 GUI 管道会话的 pid 和 fd；daemon socket 和 hook socket 的监听 fd；token、wake）→ 用 `新程序 --check-checkpoint <文件>` 试解码，失败则回 app 原因、恢复服务、不升级 → 去掉这些 fd 的 close-on-exec → `execve(新程序, --dir … --socket … --resume <检查点>)`。
+3. **新程序 `--resume`**：读检查点，用带过来的 fd 重建读写、屏幕（快照写进新镜像，再缩放一次让全屏程序重画）、子进程回收（仍是父进程），接管监听 socket，删掉检查点文件，然后照常 `accept`。派发托管状态从 `dispatch/daemon-state.json` 恢复（P2a 已有）。
 4. **app 侧**：发出 `upgrade` 后连接会断开，app 按「升级中」处理：不标记会话丢失、不另起 daemon，重连同一个 socket；重连后 `buildId` 应等于自带的，否则记日志并停止重试升级。
 
 ## 失败与取舍
 - exec 前任何一步失败：旧 daemon 继续服务，会话不受影响；exec 后重建失败：会话丢失（同 tmux 提案，靠试解码把概率压低）。
-- 屏幕按输出尾巴重建，全屏程序可能要重画一次（Herdr、herdr-core 同样做法）；字节级屏幕状态不序列化。
+- 屏幕按快照重建，和 app 重新连上时用的是同一份（2026-12-22 起；原来回放最近 256K 输出，更早设置的输入模式会丢，第二次升级后屏幕几乎为空）；全屏程序可能要重画一次。
+- 某个终端恢复失败：app 报告进程结束，不重新执行启动命令（可能带着已经发过的首条任务）。
 - 第一次没法无损：现在跑的 daemon 是旧版，不认识 `upgrade`。作者需要手动重启一次，之后的升级都无损。
 - 没做：holder/core 拆分、跨机器、降级到更旧的 daemon（试解码失败即拒绝）。
 

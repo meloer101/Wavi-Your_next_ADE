@@ -120,9 +120,11 @@ final class PipeProcess {
   }
 
   /// Takes over a child and the pipes a previous daemon process left open across an in-place upgrade. A descriptor of
-  /// -1 was already closed before the upgrade (its stream saw EOF, or stdin was closed).
+  /// -1 was already closed before the upgrade (its stream saw EOF, or stdin was closed). `reaped` is how it ended when the previous process already
+  /// reaped it.
   init(
-    adopting pid: pid_t, stdinFd: Int32, stdoutFd: Int32, stderrFd: Int32, inputClosed: Bool, endingInput: Bool
+    adopting pid: pid_t, stdinFd: Int32, stdoutFd: Int32, stderrFd: Int32, inputClosed: Bool, endingInput: Bool,
+    reaped: ReapedStatus? = nil
   ) {
     self.pid = pid
     self.stdinFd = stdinFd
@@ -161,6 +163,7 @@ final class PipeProcess {
     }
     outputs = adopted
     openOutputs = adopted.count
+    if let reaped { status = (reaped.code, reaped.signal.map(Int32.init)) }
     keepAlive = self
     stdinSource?.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
     exitSource.setEventHandler { MainActor.assumeIsolated { self.reap(exitSeen: true) } }
@@ -170,7 +173,16 @@ final class PipeProcess {
 
   /// Looks once for a child that exited before its callbacks were set (an adopted process; a freshly spawned one
   /// already did this at the end of its initializer).
-  func resumeReaping() { reap(exitSeen: false) }
+  func resumeReaping() {
+    guard status == nil else {
+      exitSource.cancel()
+      return finish()
+    }
+    reap(exitSeen: false)
+  }
+
+  /// How the process ended, while its close still waits for the output pipes (for the live upgrade's checkpoint).
+  var reaped: ReapedStatus? { status.map { ReapedStatus(code: $0.code, signal: $0.signal.map(Int.init)) } }
 
   /// What the next daemon process needs to take this process over: its descriptors still open (-1 for a closed one)
   /// and whether stdin had already ended.

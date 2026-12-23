@@ -76,6 +76,12 @@ public final class DaemonTerminals {
   }
 
   private func route(_ event: HostEvent) {
+    var event = event
+    // Asked again after a live upgrade, and the new daemon could not take the session over: its process is lost. Never
+    // start its launch again, which may carry a first prompt already sent.
+    if case .attachMiss(let id) = event, let terminal = terminals[id], case .running = terminal.state {
+      event = .exit(id: id, exit: HostExit(exitCode: -1))
+    }
     // Pipe sessions' events first (a spawn error or attach miss is theirs only while a pipe request waits for it).
     if pipes.handleEvent(event) { return }
     let id: String
@@ -314,7 +320,8 @@ public final class DaemonTerminal {
       }
     case .attachMiss:
       // Gone from the daemon (it restarted, or the session ended and was shown once): start it again, once its launch
-      // is there.
+      // is there. Only the first miss counts: a live upgrade asks again for a session that was still attaching.
+      guard state == .attaching else { return }
       held.removeAll()
       if launchPending {
         spawnOnLaunch = true

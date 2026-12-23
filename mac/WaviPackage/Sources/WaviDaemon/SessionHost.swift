@@ -4,9 +4,6 @@
 import Foundation
 import WaviKit
 
-/// How much recent decoded output each session keeps for the live upgrade's checkpoint (the new mirror replays it).
-let outputTailMaxChars = 256 * 1024
-
 @MainActor
 private final class PtySession {
   let pid: Int
@@ -29,9 +26,6 @@ private final class PtySession {
   var tail = EscapeTail()
   /// The client attached inside a sequence too long to replay: the live output drops the rest of it.
   var skipCut = false
-  /// Recent decoded chunks, bounded, for a resumed daemon's mirror.
-  private var tailChunks: [String] = []
-  private var tailChars = 0
 
   init(pid: Int, proc: PtyProcess?, agent: String?, mirror: HeadlessMirror?, attached: Bool = true) {
     self.pid = pid
@@ -40,22 +34,6 @@ private final class PtySession {
     self.mirror = mirror
     self.attached = attached
   }
-
-  func appendTail(_ text: String) {
-    guard !text.isEmpty else { return }
-    tailChunks.append(text)
-    tailChars += text.utf16.count
-    while tailChars > outputTailMaxChars, tailChunks.count > 1 {
-      tailChars -= tailChunks.removeFirst().utf16.count
-    }
-    if tailChars > outputTailMaxChars, let first = tailChunks.first {
-      let units = Array(first.utf16).suffix(outputTailMaxChars)
-      tailChunks = [String(decoding: units, as: UTF16.self)]
-      tailChars = tailChunks[0].utf16.count
-    }
-  }
-
-  var outputTail: String { tailChunks.joined() }
 }
 
 @MainActor
@@ -255,7 +233,6 @@ final class SessionHost {
     session.batcher = OutputBatcher { [weak self, unowned session] data in self?.emitData(id, session, data) }
     proc.onData = { [weak self, unowned session] data, count in
       session.seq += count
-      session.appendTail(data)
       session.mirror?.write(data, utf16Count: count)
       let finish = session.tail.feed(data)
       guard session.attached else {
@@ -299,21 +276,25 @@ final class SessionHost {
     }
   }
 
-  /// Everything a live upgrade's checkpoint needs from the terminal sessions.
-  func snapshotTerminals() -> [TerminalCheckpoint] {
-    order.compactMap { id in
+  /// Everything a live upgrade's checkpoint needs from the terminal sessions. Throws while a session's PTY has closed
+  /// and its process has not ended yet: there is no descriptor to pass on, and its exit is about to come.
+  func snapshotTerminals() throws -> [TerminalCheckpoint] {
+    try order.compactMap { id in
       guard let session = sessions[id] else { return nil }
       if let exit = session.exit {
         let last = session.last
         return TerminalCheckpoint(
           id: id, pid: Int32(session.pid), fd: -1, cols: last?.screen.cols ?? 80, rows: last?.screen.rows ?? 24,
-          cwd: "", agent: session.agent, seq: last?.seq ?? session.seq, tail: "", exit: exit,
+          cwd: "", agent: session.agent, seq: last?.seq ?? session.seq, replay: "", exit: exit,
           lastScreen: last?.screen, pendingInput: Data(), decoderCarry: Data())
       }
       guard let proc = session.proc else { return nil }
+      guard !proc.closed else { throw UpgradeError.invalid("terminal \(id) is ending") }
+      let screen = session.mirror?.capture().screen
       return TerminalCheckpoint(
         id: id, pid: Int32(session.pid), fd: proc.fileDescriptor, cols: proc.sizeCols, rows: proc.sizeRows,
-        cwd: proc.workingDirectory, agent: session.agent, seq: session.seq, tail: session.outputTail, exit: nil,
+        cwd: proc.workingDirectory, agent: session.agent, seq: session.seq,
+        replay: screen.map { mirrorReplay($0, cut: session.tail.cut) } ?? "", exit: nil, reaped: proc.reaped,
         lastScreen: nil, pendingInput: proc.pendingInput, decoderCarry: proc.decoderCarry)
     }
   }
@@ -330,7 +311,7 @@ final class SessionHost {
 
   /// Rebuilds every session around the descriptors the previous daemon process left open (the live upgrade's
   /// `--resume`): PTY processes are still our children, pipe processes keep their descriptors, and each screen is
-  /// replayed from its output tail. A session that cannot be rebuilt is closed and reported lost; the others go on.
+  /// replayed from its checkpoint. A session that cannot be rebuilt is closed and reported lost; the others go on.
   func restore(terminals: [TerminalCheckpoint], pipes checkpoints: [PipeCheckpoint]) {
     for checkpoint in terminals {
       do {
@@ -360,18 +341,15 @@ final class SessionHost {
     guard let mirror = HeadlessMirror(cols: checkpoint.cols, rows: checkpoint.rows) else {
       throw UpgradeError.invalid("could not make the screen for terminal \(checkpoint.id)")
     }
-    if !checkpoint.tail.isEmpty {
-      mirror.write(checkpoint.tail, utf16Count: checkpoint.tail.utf16.count)
-    }
+    mirror.write(checkpoint.replay, utf16Count: checkpoint.replay.utf16.count)
     mirror.restorePosition(checkpoint.seq)
     let proc = PtyProcess(
       adopting: checkpoint.pid, master: checkpoint.fd, cwd: checkpoint.cwd, cols: checkpoint.cols,
-      rows: checkpoint.rows)
+      rows: checkpoint.rows, reaped: checkpoint.reaped)
     let session = PtySession(
       pid: Int(checkpoint.pid), proc: proc, agent: checkpoint.agent, mirror: mirror, attached: false)
     session.seq = checkpoint.seq
-    session.appendTail(checkpoint.tail)
-    if !checkpoint.tail.isEmpty { _ = session.tail.feed(checkpoint.tail) }
+    _ = session.tail.feed(checkpoint.replay)
     sessions[checkpoint.id] = session
     order.append(checkpoint.id)
     wire(checkpoint.id, session, proc)
@@ -379,7 +357,7 @@ final class SessionHost {
     if !checkpoint.pendingInput.isEmpty { proc.writePending(checkpoint.pendingInput) }
     proc.resumeReaping()
     // Nudge the window size and put it back: the signal makes a full-screen program redraw for the size it has, and
-    // the mirror already replays its output tail at that size.
+    // the mirror already shows its screen at that size.
     if checkpoint.rows > 1 {
       proc.resize(cols: checkpoint.cols, rows: checkpoint.rows - 1)
     } else if checkpoint.cols > 1 {
@@ -452,6 +430,13 @@ final class SessionHost {
     session.batcher.dispose()
     if session.exit == nil { session.proc?.kill() }
   }
+}
+
+/// A mirror's screen as output for a fresh terminal of its size; `cut` last, the start of a sequence the output goes on
+/// to complete.
+func mirrorReplay(_ screen: HostScreen, cut: String?) -> String {
+  let title = screen.title.map { "\u{1b}]2;\($0)\u{07}" } ?? ""
+  return screen.data + screen.modes + title + (cut ?? "")
 }
 
 /// Terminal output with its escape sequences removed, leaving the visible text.

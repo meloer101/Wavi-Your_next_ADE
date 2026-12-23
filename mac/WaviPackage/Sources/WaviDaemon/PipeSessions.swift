@@ -306,7 +306,8 @@ final class PipeHost {
         stdoutFd: process?.outputDescriptor ?? -1, stderrFd: process?.errorDescriptor ?? -1,
         inputClosed: stdinFd < 0, inputEnded: process?.inputEnded ?? false, lines: session.keptLines,
         truncated: session.truncated, seq: session.seq, stderr: session.stderr, exit: session.exit,
-        answered: session.answered, carry: session.carry, carryChars: session.carryChars, skipped: session.skipped,
+        reaped: process?.reaped, answered: session.answered, carry: session.carry, carryChars: session.carryChars,
+        skipped: session.skipped,
         pendingInput: process?.pendingInput ?? Data(), stdoutCarry: process?.stdoutDecoderCarry ?? Data(),
         stderrCarry: process?.stderrDecoderCarry ?? Data(), pendingAnswered: session.pendingAnswered)
     }
@@ -345,7 +346,8 @@ final class PipeHost {
     }
     let process = PipeProcess(
       adopting: checkpoint.pid, stdinFd: checkpoint.stdinFd, stdoutFd: checkpoint.stdoutFd,
-      stderrFd: checkpoint.stderrFd, inputClosed: checkpoint.inputClosed, endingInput: checkpoint.inputEnded)
+      stderrFd: checkpoint.stderrFd, inputClosed: checkpoint.inputClosed, endingInput: checkpoint.inputEnded,
+      reaped: checkpoint.reaped)
     let session = PipeSession(id: checkpoint.id, pid: Int(checkpoint.pid), process: process)
     session.restore(
       lines: checkpoint.lines, truncated: checkpoint.truncated, seq: checkpoint.seq, stderr: checkpoint.stderr,

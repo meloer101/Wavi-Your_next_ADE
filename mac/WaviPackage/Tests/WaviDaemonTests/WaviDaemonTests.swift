@@ -887,6 +887,70 @@ private func waitForData(_ client: Client, id: String, containing text: String, 
   daemon.process.waitUntilExit()
 }
 
+/// Two upgrades in a row keep a terminal's history and the modes it set long before (its last output is far longer than
+/// what any tail would hold), and a GUI process that ended while a child of its own still held its output keeps its
+/// exit code.
+@Test func liveUpgradesKeepScreenModesAndAReapedExitCode() throws {
+  let daemon = try RunningDaemon()
+  let link = try upgradePath(to: realDaemonExecutable())
+  defer { try? FileManager.default.removeItem(atPath: link.root) }
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  try client.request(
+    spawn(
+      "modes",
+      #"printf '\033[?2004h\033]2;kept title\007'; /usr/bin/seq -f 'line%g-padding-padding-padding-padding' 1 9000; echo DONE; exec sleep 60"#
+    ))
+  _ = try client.event { if case .spawned("modes", _) = $0 { true } else { false } }
+  #expect(try waitForData(client, id: "modes", containing: "DONE"))
+  try client.request(pipeScript("ended", "echo up; sleep 6 & exit 3", home: daemon.profile))
+  #expect(try client.event { if case .pipeLine("ended", "up", _) = $0 { true } else { false } } != nil)
+  usleep(500_000)
+
+  var current = client
+  for _ in 0..<2 {
+    try current.send(.upgrade(path: link.path))
+    current = try reconnectAfterUpgrade(daemon).client
+    let screen = try #require(try attached(current, "modes")).screen
+    #expect(screen.modes.contains("\u{1b}[?2004h"))
+    #expect(screen.title == "kept title")
+    #expect(screen.data.contains("line8000-") && screen.data.contains("DONE"))
+  }
+
+  try current.request(.pipeAttach(id: "ended"))
+  let end = try current.event(timeout: 12) {
+    switch $0 {
+    case .pipeExit("ended", _): true
+    case .pipeAttached(let a): a.id == "ended" && a.exit != nil
+    default: false
+    }
+  }
+  switch try #require(end) {
+  case .pipeExit(_, let exit): #expect(exit.exitCode == 3)
+  case .pipeAttached(let a): #expect(a.exit?.exitCode == 3)
+  default: break
+  }
+  try current.send(.shutdown(killSessions: true))
+  daemon.process.waitUntilExit()
+}
+
+/// A terminal reaped by the previous daemon, its PTY still open, reports that status and not a lost one.
+@Test @MainActor func anAdoptedTerminalKeepsTheStatusItWasReapedWith() async throws {
+  var master: Int32 = -1
+  var other: Int32 = -1
+  try #require(openpty(&master, &other, nil, nil, nil) == 0)
+  defer { close(other) }
+  // No child of this process has pid 1: asking waitpid again would lose the status.
+  let process = PtyProcess(
+    adopting: 1, master: master, cwd: "/tmp", cols: 80, rows: 24, reaped: ReapedStatus(code: 3, signal: nil))
+  var exit: Int?
+  process.onExit = { code, _ in exit = code }
+  #expect(process.reaped == ReapedStatus(code: 3, signal: nil))
+  process.resumeReaping()
+  for _ in 0..<100 where exit == nil { try await Task.sleep(for: .milliseconds(20)) }
+  #expect(exit == 3)
+}
+
 @Test func normalStartRemovesAStaleUpgradeCheckpoint() throws {
   let daemon = try RunningDaemon(setup: { dir in
     try Data("stale".utf8).write(to: URL(fileURLWithPath: dir + "/" + liveUpgradeCheckpointFile))

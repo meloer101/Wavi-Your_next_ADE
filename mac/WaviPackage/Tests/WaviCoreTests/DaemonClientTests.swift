@@ -334,6 +334,31 @@ private func script(_ id: String, _ body: String, cols: Int = 40, rows: Int = 8)
   }
 }
 
+/// After a live upgrade every live terminal is attached again. One the new daemon could not take over has lost its
+/// process and says so: its launch, which may carry a first prompt already sent, is not started again. One that was
+/// still attaching hears two misses and is started once.
+@MainActor
+@Test func aMissAfterAnUpgradeNeverStartsALaunchTwice() async throws {
+  try await withDaemon { daemon in
+    var seen: [String: [DaemonTerminals.Lifecycle]] = [:]
+    daemon.terminals.onLifecycle = { id, event in seen[id, default: []].append(event) }
+    let running = daemon.terminals.terminal("running")
+    running.start(script("running", "sleep 30"), held: false)
+    try await waitFor("running") { if case .running = running.state { true } else { false } }
+    daemon.connection.onEvent?(.attachMiss(id: "running"))
+    #expect(running.state == .exited(HostExit(exitCode: -1)))
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(seen["running"] == [.spawned, .exited(HostExit(exitCode: -1))])
+
+    let attaching = daemon.terminals.terminal("attaching")
+    attaching.start(script("attaching", "sleep 30"), held: true)
+    daemon.connection.post(.attach(id: "attaching"))
+    try await waitFor("spawned") { if case .running = attaching.state { true } else { false } }
+    try await Task.sleep(for: .milliseconds(500))
+    #expect(seen["attaching"] == [.spawned])
+  }
+}
+
 /// The launch gives up before the attach starts (the pane's preparation gave up before its view had a size): the miss
 /// that follows goes back to idle and says so, spawning nothing; a hit keeps its process and never says so, as a hit
 /// does when the launch gives up after the attach started.

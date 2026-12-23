@@ -44,6 +44,14 @@ struct HooksCheckpoint: Codable {
   var journal: [String: [HookJournalEntry]]
 }
 
+/// How a child already reaped ended, while its session still waited for its output to close: the next process cannot
+/// ask waitpid again.
+struct ReapedStatus: Codable, Equatable {
+  /// The exit code, nil when a signal ended it.
+  var code: Int?
+  var signal: Int?
+}
+
 struct TerminalCheckpoint: Codable {
   var id: String
   var pid: Int32
@@ -54,9 +62,12 @@ struct TerminalCheckpoint: Codable {
   var cwd: String
   var agent: String?
   var seq: Int
-  /// A recent tail of the decoded output, replayed into the new mirror.
-  var tail: String
+  /// The mirror's screen as terminal output (history, screen, input modes, title, an unfinished sequence), written
+  /// into the new mirror.
+  var replay: String
   var exit: HostExit?
+  /// Set for a live session whose process was reaped before its PTY closed.
+  var reaped: ReapedStatus?
   var lastScreen: HostScreen?
   /// Bytes accepted for the PTY's input that were still queued in the old process.
   var pendingInput: Data
@@ -78,6 +89,8 @@ struct PipeCheckpoint: Codable {
   var seq: Int
   var stderr: String
   var exit: HostPipeExit?
+  /// Set for a live session whose process was reaped before its output pipes closed.
+  var reaped: ReapedStatus?
   var answered: [String]
   var carry: String
   var carryChars: Int

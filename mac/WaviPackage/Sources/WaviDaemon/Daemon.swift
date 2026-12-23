@@ -430,6 +430,13 @@ final class Daemon {
     dispatchHost.stop()
     host.flushOutgoingForUpgrade()
 
+    let terminals: [TerminalCheckpoint]
+    do {
+      terminals = try host.snapshotTerminals()
+    } catch {
+      resumeService(after: wasAccepting, hosting: wasHosting)
+      return "\(error)"
+    }
     let hookFd = hooks.listeningDescriptor ?? -1
     let hookIdentity = hooks.socketIdentity
     let checkpoint = UpgradeCheckpoint(
@@ -441,7 +448,7 @@ final class Daemon {
         running: hooks.running && hookFd >= 0, fd: hookFd,
         dev: hookIdentity.map { Int64($0.dev) }, ino: hookIdentity.map { UInt64($0.ino) }, socketDir: hooks.socketDir,
         socketPath: hooks.socketPath, token: hooks.token, journal: hooks.journal.snapshot()),
-      terminals: host.snapshotTerminals(), pipes: host.snapshotPipes(),
+      terminals: terminals, pipes: host.snapshotPipes(),
       wake: wake.current().map { WakeCheckpoint(at: $0.at, app: $0.app) })
     let checkpointPath = (dir as NSString).appendingPathComponent(liveUpgradeCheckpointFile)
     do {

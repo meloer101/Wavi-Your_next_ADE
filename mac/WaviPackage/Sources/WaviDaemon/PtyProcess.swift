@@ -27,7 +27,7 @@ final class PtyProcess {
   private var outgoing: [Data] = []
   private var writing = false
   private var readSuspended = false
-  private var closed = false
+  private(set) var closed = false
   private var status: (exitCode: Int, signal: Int)?
   private var exited = false
 
@@ -105,8 +105,8 @@ final class PtyProcess {
   }
 
   /// Takes over a child and its PTY that a previous daemon process left running across an in-place upgrade: the pid
-  /// is ours to reap (we are still its parent) and the master descriptor came through execve.
-  init(adopting pid: pid_t, master: Int32, cwd: String, cols: Int, rows: Int) {
+  /// is ours to reap (we are still its parent) and the master descriptor came through execve. `reaped` is how it ended when the previous process already reaped it.
+  init(adopting pid: pid_t, master: Int32, cwd: String, cols: Int, rows: Int, reaped: ReapedStatus? = nil) {
     self.pid = pid
     self.master = master
     workingDirectory = cwd
@@ -123,13 +123,21 @@ final class PtyProcess {
     writeSource.setCancelHandler { sources.cancelled() }
     writeSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
     exitSource.setEventHandler { MainActor.assumeIsolated { self.reap(exitSeen: true) } }
+    if let reaped { status = (reaped.code ?? 0, reaped.signal ?? 0) }
     readSource.resume()
     exitSource.resume()
   }
 
   /// Looks once for a child that exited before its callbacks were set (an adopted process; a freshly spawned one
   /// already did this at the end of its initializer).
-  func resumeReaping() { reap(exitSeen: false) }
+  func resumeReaping() {
+    if status != nil { processEnded() } else { reap(exitSeen: false) }
+  }
+
+  /// How the process ended, while its exit still waits for the PTY to close (for the live upgrade's checkpoint).
+  var reaped: ReapedStatus? {
+    status.map { ReapedStatus(code: $0.signal == 0 ? $0.exitCode : nil, signal: $0.signal == 0 ? nil : $0.signal) }
+  }
 
   /// The PTY's master descriptor, for the next daemon process to inherit across an in-place upgrade.
   var fileDescriptor: Int32 { master }
@@ -281,6 +289,10 @@ final class PtyProcess {
     case .running:
       return
     }
+    processEnded()
+  }
+
+  private func processEnded() {
     exited = true
     exitSource.cancel()
     // Output can still be on its way: report the exit once the PTY has closed, or after node-pty's grace period.
