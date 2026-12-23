@@ -214,9 +214,9 @@ private struct VersionSwitch: View {
 }
 
 extension NSColor {
-  /// Figma 175A: your bubble, a neutral grey that stands clear of the column; the system's quinary fill is all but
-  /// the background's colour.
-  fileprivate static let yourBubbleFill = NSColor.dynamic(
+  /// Figma 175A: your bubble and the file chips above it, a neutral grey that stands clear of the column; the system's
+  /// quinary fill is all but the background's colour.
+  static let yourBubbleFill = NSColor.dynamic(
     light: NSColor(srgbRed: 0, green: 0, blue: 0, alpha: 0.06),
     dark: NSColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.10))
 }
