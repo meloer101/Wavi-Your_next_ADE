@@ -30,8 +30,8 @@ final class GuiSessions {
   @ObservationIgnored private var waiting: [CheckedContinuation<Void, Never>] = []
   /// Sessions 创建 made in this run: their agent starts (`launch`), a saved one's is reattached or resumed.
   @ObservationIgnored private var created: Set<String> = []
-  /// Sessions whose composer shows a model before their agent is attached: another one picked there is taken by `open`.
-  @ObservationIgnored private var drawnEarly: Set<String> = []
+  /// The model a session was first drawn with, before its agent is attached: another one picked there is taken by `open`.
+  @ObservationIgnored private var drawnEarly: [String: String] = [:]
   /// 创建's first message, by session, sent once its agent is up.
   @ObservationIgnored private var firstMessages: [String: String] = [:]
   /// Sessions moving to another agent or project (Figma 147K): opened again only once the old agent is gone.
@@ -135,7 +135,7 @@ final class GuiSessions {
       let chat = chats.session(id)
       chat.models = known.models.map { PickOption(value: $0.value, label: $0.label) }
       chat.picks.model = known.current ?? ""
-      drawnEarly.insert(id)
+      drawnEarly[id] = chat.picks.model
     }
     if let task = request.task, !task.isEmpty {
       let agent = request.agent.agent
@@ -164,8 +164,8 @@ final class GuiSessions {
     entry.session = session
     entry.catalog = startModels(launch)
     // Picked while the worktree was being made, before there was an agent to take it.
-    let drawn = chats.session(id).picks.model
-    let early = drawnEarly.remove(id) != nil && entry.catalog?.current != drawn ? drawn : nil
+    let shown = chats.session(id).picks.model
+    let early = drawnEarly.removeValue(forKey: id).flatMap { $0 != shown ? shown : nil }
     entry.chat = chats.attach(id, backend: entry)
     entry.chat?.switching = false
     entry.chat?.project = store.project(of: id)?.name
@@ -321,8 +321,8 @@ final class GuiSessions {
   private func apply(_ entry: GuiEntry) {
     guard let session = entry.session, let chat = entry.chat else { return }
     var state = session.state
-    if let early = session.earlyModel, session.phase != .ended {
-      // Picked before the agent was up: shown until it has taken it.
+    if let early = session.earlyModel {
+      // Picked before the agent was up: shown until it has taken it (after a failed start, once it is restarted).
       entry.catalog?.current = early
       if let at = state.config.firstIndex(where: { $0.category == .model }) { state.config[at].current = early }
     }
@@ -578,7 +578,7 @@ final class GuiSessions {
   /// The session was closed: its agent is ended (in the daemon too), its chat and prompts go.
   func close(_ id: String) {
     created.remove(id)
-    drawnEarly.remove(id)
+    drawnEarly[id] = nil
     retargeting.remove(id)
     firstMessages[id] = nil
     prompts.set(id, [])

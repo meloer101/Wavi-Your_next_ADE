@@ -264,6 +264,8 @@ public final class GuiSession {
     if !run.ready && !model.busy && model.queued.isEmpty {
       let up = await whenReady(run)
       await run.picked?.value
+      // The picks restarted the agent (Pi): the message goes to the new one.
+      if up, self.run !== run, !closed { return await send(text, attachments: attachments) }
       if !up || run.exited { return .failed(reason: model.failure ?? GuiHostText.exited(deps.lang)) }
     }
     if !run.ready || model.busy || !model.queued.isEmpty {
@@ -992,7 +994,8 @@ public final class GuiSession {
     guard let old = run else { return .failed(reason: GuiHostText.closed(deps.lang)) }
     var next = withCurrentPicks(next)
     if let id = agentSessionId { next.resumeAgentSessionId = id }
-    next.initialPrompt = nil
+    // Pi restarts to take a model picked early, before the first message went: the new run sends it.
+    if old.initialSent || old.reattached { next.initialPrompt = nil }
     next.resumeAt = nil
     stopRun(old, replaced: quiet)
     launch = next

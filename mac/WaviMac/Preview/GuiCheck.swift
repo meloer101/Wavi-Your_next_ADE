@@ -439,6 +439,25 @@
         c.guis.close(id)
         c.store.remove([id])
       }
+      // Picked in another session between a session's making and its agent's start: no pick of this one's.
+      if let was,
+        let id = c.guis.create(
+          NewSessionRequest(project: project, plan: .current, agent: .agent(.claude), ui: .gui, task: nil))
+      {
+        var picks = was
+        picks.model = other
+        c.store.noteGuiPicks(.claude, picks)
+        Task { await c.guis.open(id) }
+        let runs = await wait(seconds: 30) {
+          c.guis.session(id)?.phase == .ready && current(c.guis.session(id), .model) == other
+        }
+        c.check(
+          "a model picked elsewhere while a session is made is not undone by it",
+          runs && c.store.file.guiPicks[key]?.model == other,
+          "runs \(runs), remembered \(c.store.file.guiPicks[key]?.model ?? "none")")
+        c.guis.close(id)
+        c.store.remove([id])
+      }
       if let was { c.store.noteGuiPicks(.claude, was) }
     }
 
