@@ -48,10 +48,11 @@ cd "$src/mac"
 ./fetch-vendor.sh
 identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
 xcodegen --quiet
+# No update key: with it Sparkle would replace this build with the published Wavi Preview (same bundle id and feed).
 start=$(date +%s)
 xcodebuild build -quiet -project WaviMac.xcodeproj -scheme WaviMac -configuration Release \
   -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath "$root/DerivedData" \
-  CODE_SIGN_STYLE=Manual ENABLE_HARDENED_RUNTIME=YES "CODE_SIGN_IDENTITY=${identity:--}"
+  CODE_SIGN_STYLE=Manual ENABLE_HARDENED_RUNTIME=YES "CODE_SIGN_IDENTITY=${identity:--}" WAVI_SPARKLE_PUBLIC_KEY=
 built="$root/DerivedData/Build/Products/Release/WaviMac.app"
 codesign --verify --deep --strict "$built"
 echo "built main $commit in $(($(date +%s) - start)) s" | tee -a "$root/log"

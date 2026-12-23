@@ -9,10 +9,11 @@ cd "$(dirname "$0")"
 
 identity=$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: [^"]*\)".*/\1/p' | head -1)
 sign=(CODE_SIGN_STYLE=Manual ENABLE_HARDENED_RUNTIME=YES "CODE_SIGN_IDENTITY=${identity:--}")
+# No update key, so this build never updates itself.
 
 xcodegen --quiet
 xcodebuild build -quiet -project WaviMac.xcodeproj -scheme WaviMac -configuration Release \
-  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath DerivedData "${sign[@]}"
+  -destination "platform=macOS,arch=$(uname -m)" -derivedDataPath DerivedData "${sign[@]}" WAVI_SPARKLE_PUBLIC_KEY=
 built=DerivedData/Build/Products/Release/WaviMac.app
 codesign --verify --deep --strict "$built"
 
