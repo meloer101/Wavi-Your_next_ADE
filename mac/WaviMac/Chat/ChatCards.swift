@@ -20,7 +20,7 @@ struct FileChip: View {
       .padding(.leading, 6)
       .padding(.trailing, 8)
       .padding(.vertical, 3)
-      .background(.fill.quinary, in: .rect(cornerRadius: 6))
+      .background(Color(nsColor: .yourBubbleFill), in: .rect(cornerRadius: 6))
       .contentShape(.rect)
     }
     .buttonStyle(StateButtonStyle(shape: .rounded(6)))
