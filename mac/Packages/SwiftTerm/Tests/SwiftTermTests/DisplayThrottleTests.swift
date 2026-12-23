@@ -9,11 +9,19 @@ import XCTest
 
 @MainActor
 final class DisplayThrottleTests: XCTestCase {
-  private func spin(_ seconds: TimeInterval = 0.003) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+  /// A frame far longer than a spin, so a slow machine does not reach its end while a test expects to be within it.
+  private let frame: TimeInterval = 2
+
+  private func spin(_ seconds: TimeInterval = 0.05) { RunLoop.main.run(until: Date().addingTimeInterval(seconds)) }
+
+  private func makeView() -> TerminalView {
+    let view = TerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+    view.displayFrame = UInt64(frame * 1_000_000_000)
+    return view
+  }
 
   func testOutputAfterAQuietFrameUpdatesOnTheNextTurn() {
-    let view = TerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
-    spin(0.02)
+    let view = makeView()
     view.feed(text: "a")
     XCTAssertTrue(view.pendingDisplay)
     spin()
@@ -21,7 +29,7 @@ final class DisplayThrottleTests: XCTestCase {
   }
 
   func testOutputWithinAFrameOfEarlierOutputWaitsForTheFrame() {
-    let view = TerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+    let view = makeView()
     view.feed(text: "a")
     view.feed(text: "b")
     spin()
@@ -30,12 +38,12 @@ final class DisplayThrottleTests: XCTestCase {
     XCTAssertTrue(view.pendingDisplay)
     spin()
     XCTAssertTrue(view.pendingDisplay)
-    spin(0.03)
+    spin(frame + 0.1)
     XCTAssertFalse(view.pendingDisplay)
   }
 
   func testOutputRightAfterInputIsNotHeldForTheFrame() {
-    let view = TerminalView(frame: CGRect(x: 0, y: 0, width: 400, height: 300))
+    let view = makeView()
     view.feed(text: "a")
     view.send(txt: "k")
     view.feed(text: "k")

@@ -101,6 +101,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     var echoUntil: UInt64 = 0
     var echoArmed = false
     var pendingEchoDisplay = false
+    // Wavi: how long data within a frame of earlier data waits (ns); the throttle's tests make it longer.
+    var displayFrame: UInt64 = 16_670_000
     // Wavi: how many times the view drew itself (the app's checks count redraws).
     public private(set) var drawCount = 0
     

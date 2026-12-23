@@ -1459,9 +1459,8 @@ extension TerminalView {
     // last update, so typing into a flood adds at most one update per key.
     func queuePendingDisplay ()
     {
-        let fps60: UInt64 = 16670000
         let now = DispatchTime.now().uptimeNanoseconds
-        let quiet = now &- lastQueuedDisplay >= fps60
+        let quiet = now &- lastQueuedDisplay >= displayFrame
         lastQueuedDisplay = now
         if echoArmed && now < echoUntil {
             echoArmed = false
@@ -1482,7 +1481,7 @@ extension TerminalView {
             if quiet {
                 DispatchQueue.main.async(execute: updateDisplay)
             } else {
-                DispatchQueue.main.asyncAfter(deadline: DispatchTime (uptimeNanoseconds: now &+ fps60), execute: updateDisplay)
+                DispatchQueue.main.asyncAfter(deadline: DispatchTime (uptimeNanoseconds: now &+ displayFrame), execute: updateDisplay)
             }
         }
     }
