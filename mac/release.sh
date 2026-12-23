@@ -131,7 +131,7 @@ else
   for name in NOTARY_KEY_PATH APPLE_API_KEY_ID APPLE_API_ISSUER SPARKLE_ED_PRIVATE_KEY; do
     [ -n "${!name:-}" ] || fail "$name is not set"
   done
-  security find-identity -v -p codesigning | grep -q "\"Developer ID Application: .*($TEAM)\"" ||
+  grep -q "\"Developer ID Application: .*($TEAM)\"" <<<"$(security find-identity -v -p codesigning)" ||
     fail "no Developer ID Application identity of team $TEAM in the keychain"
   identity="Developer ID Application"
   feed_url="https://wavi.autos/appcast/preview.xml"
@@ -194,7 +194,8 @@ step "every Mach-O: both architectures, signature"
 codesign --verify --deep --strict "$app" || fail "codesign --verify --deep --strict failed"
 count=0
 while IFS= read -r -d '' file; do
-  file -b "$file" | grep -q 'Mach-O' || continue
+  # Not `| grep -q`: with pipefail a match can end in SIGPIPE, and the file would be skipped.
+  [[ "$(file -b "$file")" == *Mach-O* ]] || continue
   count=$((count + 1))
   archs="$(lipo -archs "$file")"
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || fail "$file: architectures $archs"

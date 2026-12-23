@@ -24,27 +24,31 @@ check_signer() {
   if [ -z "$team" ]; then team="$id"; elif [ "$id" != "$team" ]; then fail "$path: team $id, expected $team"; fi
 }
 
+# Read whole, never `… | grep -q`: grep stops at the match, the writer dies of SIGPIPE and pipefail makes that a "no".
+is_mach_o() { [[ "$(file -b "$1")" == *Mach-O* ]]; }
+check_runtime() { grep -q 'flags=.*runtime' <<<"$(codesign -dv "$1" 2>&1)" || fail "$1: hardened runtime is off"; }
+
 check_app() {
   local app="$1" assessment
   echo "== $app"
   codesign --verify --deep --strict --verbose=2 "$app" || fail "$app: codesign --verify --deep --strict failed"
   check_signer "$app"
-  codesign -dv "$app" 2>&1 | grep -q 'flags=.*runtime' || fail "$app: hardened runtime is off"
+  check_runtime "$app"
   # The Mach-O files outside the frameworks, which electron-builder signs from the bundle walk.
   while IFS= read -r -d '' file; do
-    if file -b "$file" | grep -q 'Mach-O'; then
+    if is_mach_o "$file"; then
       codesign --verify --strict "$file" || fail "$file: bad signature"
       check_signer "$file"
-      codesign -dv "$file" 2>&1 | grep -q 'flags=.*runtime' || fail "$file: hardened runtime is off"
+      check_runtime "$file"
     fi
   done < <(find "$app/Contents/Resources" "$app/Contents/MacOS" -type f -print0)
   # The native app's Sparkle.framework, whose helpers (Autoupdate, Updater.app, XPC services) are signed one by one.
   if [ -d "$app/Contents/Frameworks/Sparkle.framework" ]; then
     while IFS= read -r -d '' file; do
-      if file -b "$file" | grep -q 'Mach-O'; then
+      if is_mach_o "$file"; then
         codesign --verify --strict "$file" || fail "$file: bad signature"
         check_signer "$file"
-        codesign -dv "$file" 2>&1 | grep -q 'flags=.*runtime' || fail "$file: hardened runtime is off"
+        check_runtime "$file"
       fi
     done < <(find "$app/Contents/Frameworks/Sparkle.framework/Versions" -type f -print0)
   fi
