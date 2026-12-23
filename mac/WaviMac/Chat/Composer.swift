@@ -450,7 +450,7 @@ struct WelcomeLine: View {
 private struct PickerAnchor: View {
   var body: some View {
     // The chip's 8 of padding, the icon's 16 and as much again: its centre is the icon's.
-    Color.clear.frame(width: 32)
+    Color.clear.frame(width: 16 + ComposerView.markSize)
   }
 }
 

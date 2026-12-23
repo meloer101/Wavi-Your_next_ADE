@@ -40,6 +40,7 @@ struct ComposerEditor: NSViewRepresentable {
     view.drawsBackground = false
     let font = ComposerTextView.font(weight, size)
     view.font = font
+    view.chatSize = size
     view.textColor = ComposerTextView.textColor
     view.textContainerInset = ComposerTextView.inset(font, size)
     view.textContainer?.lineFragmentPadding = 0
@@ -298,7 +299,7 @@ final class ComposerTextView: NSTextView {
   }
 
   /// The size the text is drawn at.
-  private var chatSize = ChatSize.standard
+  fileprivate var chatSize = ChatSize.standard
 
   override func draw(_ dirtyRect: NSRect) {
     super.draw(dirtyRect)
@@ -360,7 +361,7 @@ final class ComposerTextView: NSTextView {
   /// The height the text takes at `width`: one line at least, `maxLines` at most. Measured on the text, not the view's
   /// own container, which tracks the view's width (SwiftUI also asks about widths it never gives, 0 among them).
   func fittingHeight(width: CGFloat) -> CGFloat {
-    guard width > 0, let text = textStorage, text.length > 0 else { return 19 }
+    guard width > 0, let text = textStorage, text.length > 0 else { return ChatSize.lineHeight(chatSize) }
     var height = text.boundingRect(
       with: NSSize(width: width, height: .greatestFiniteMagnitude),
       options: [.usesLineFragmentOrigin, .usesFontLeading]
