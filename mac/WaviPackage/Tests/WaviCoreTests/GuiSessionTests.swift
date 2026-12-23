@@ -37,6 +37,8 @@ private final class FakeDriver: GuiDriver {
   var configSet: [(String, String)] = []
   var closedCount = 0
   var background = false
+  /// A model change restarts the agent, as Pi's does.
+  var relaunchesForModel = false
   private var next = 0
   private var waiting: String?
 
@@ -118,6 +120,9 @@ private final class FakeDriver: GuiDriver {
     configSet.append((id, value))
     config[at].current = value
     io?.emit([.config(config)])
+    if id == "model", relaunchesForModel {
+      return await io?.relaunch(RelaunchChange(permission: .ask, plan: false)) ?? false
+    }
     return true
   }
 
@@ -382,6 +387,64 @@ struct GuiSessionTests {
     #expect(h.driver.configSet.map { "\($0.0)=\($0.1)" } == ["effort=high"])
     #expect(h.driver.sent.map(\.text) == ["first"])
     #expect(h.state.config.first { $0.id == "effort" }?.current == "high")
+  }
+
+  @Test func aModelPickedBeforeTheAgentIsUpGoesBeforeTheOtherPicksAndTheFirstMessage() async throws {
+    let h = try Harness(
+      launch(.claude) {
+        $0.initialPrompt = "first"
+        $0.effort = "high"
+      })
+    h.holdPrepare = true
+    h.s.pickEarly(model: "a")
+    h.s.pickEarly(model: "b")
+    let started = Task { await h.s.start() }
+    try await until { h.gate != nil }
+    h.driver.config.append(
+      GuiConfigOption(
+        id: "model", category: .model, label: "Model", current: "a",
+        values: ["a", "b"].map { GuiConfigValue(value: $0, label: $0) }))
+    h.gate?.resume()
+    _ = await started.value
+    #expect(h.s.earlyModel == "b")
+    try await h.turnDone("text:Hello: first")
+    #expect(h.driver.configSet.map { "\($0.0)=\($0.1)" } == ["model=b", "effort=high"])
+    #expect(h.s.earlyModel == nil)
+    #expect(h.state.config.first { $0.id == "model" }?.current == "b")
+  }
+
+  /// Pi takes a model by restarting: 创建's first message, or one sent meanwhile, goes to the new process, once.
+  @Test(arguments: [true, false])
+  func anEarlyModelThatRestartsTheAgentKeepsTheFirstMessage(created: Bool) async throws {
+    let h = try Harness(launch(.pi) { if created { $0.initialPrompt = "first" } })
+    h.holdPrepare = true
+    h.s.pickEarly(model: "b")
+    let started = Task { await h.s.start() }
+    try await until { h.gate != nil }
+    h.driver.relaunchesForModel = true
+    h.driver.config.append(
+      GuiConfigOption(
+        id: "model", category: .model, label: "Model", current: "a",
+        values: ["a", "b"].map { GuiConfigValue(value: $0, label: $0) }))
+    h.holdPrepare = false
+    h.gate?.resume()
+    _ = await started.value
+    if !created { #expect(await h.s.send("first") == .ok(queued: false)) }
+    try await h.turnDone("text:Hello: first")
+    #expect(h.drivers.count == 2)
+    #expect(h.prepared.last?.launch.model == "b")
+    #expect(h.drivers.flatMap(\.sent).map(\.text) == ["first"])
+    #expect(h.s.earlyModel == nil)
+  }
+
+  /// The agent lists no such model: the pick is dropped, the session goes on.
+  @Test func aModelPickedEarlyThatTheAgentDoesNotOfferIsDropped() async throws {
+    let h = try Harness(launch(.claude) { $0.initialPrompt = "first" })
+    h.s.pickEarly(model: "gone")
+    _ = await h.s.start()
+    try await h.turnDone("text:Hello: first")
+    #expect(h.driver.configSet.isEmpty)
+    #expect(h.s.earlyModel == nil)
   }
 
   @Test func aSendWhileStartingWaitsForTheAgentInsteadOfQueueing() async throws {
