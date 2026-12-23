@@ -843,3 +843,47 @@ private struct DDHarness {
     return condition()
   }
 }
+
+@Test func waviDispatchStillAnswersAfterALiveUpgrade() throws {
+  var profile = ""
+  let daemon = try RunningDaemon { dir in
+    profile = (dir as NSString).deletingLastPathComponent
+    let file = ddWorkspaceJSON(
+      projectRoot: profile,
+      sessions: [
+        ddSession(id: "s-lead", title: "Lead"), ddSession(id: "s-child", title: "Child", dispatchedBy: "s-lead"),
+      ])
+    try file.write(to: URL(fileURLWithPath: profile + "/workspace.json"))
+  }
+  defer { try? FileManager.default.removeItem(atPath: ddRequestsRoot(profile)) }
+  let link = try upgradePath(to: realDaemonExecutable())
+  defer { try? FileManager.default.removeItem(atPath: link.root) }
+  let secret = try ddSecret(profile)
+  let pid = daemon.process.processIdentifier
+  let client = try daemon.connect()
+  _ = try welcome(client)
+  try client.send(.upgrade(path: link.path))
+
+  // The new daemon has no app attached, so it hosts dispatch again from the flushed state: `wavi ls` is answered.
+  var answer: DDResponse?
+  let deadline = Date().addingTimeInterval(10)
+  while Date() < deadline {
+    if let reply = try? ddRequest(
+      profile: profile, session: "s-lead", secret: secret, command: .ls(all: false), timeout: 1)
+    {
+      answer = reply
+      break
+    }
+    usleep(100_000)
+  }
+  let ls = try #require(answer)
+  #expect(ls.ok)
+  #expect(ls.text.contains("id s-child"))
+  #expect(daemon.process.processIdentifier == pid)
+  #expect(daemon.process.isRunning)
+
+  let (next, resumed) = try reconnectAfterUpgrade(daemon)
+  #expect(resumed.pid == Int(pid))
+  try next.send(.shutdown(killSessions: true))
+  daemon.process.waitUntilExit()
+}

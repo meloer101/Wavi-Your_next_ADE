@@ -27,6 +27,7 @@ private func roundTrip<Message: Codable & Equatable>(_ json: String, as type: Me
   #"{"type":"wake","at":1765300000000,"app":"/Applications/Wavi.app"}"#,
   #"{"type":"wake","at":null,"app":null}"#,
   #"{"type":"hook-reply","rid":7,"status":200,"body":"{}"}"#,
+  #"{"type":"upgrade","path":"/Applications/Wavi.app/Contents/MacOS/WaviDaemon"}"#,
   #"{"type":"spawn","id":"s1","cwd":"~/code","command":"/bin/zsh","args":["-l","-i","-c","claude"],"env":{"TR_PORT":"3001"},"baseEnv":{"PATH":"/usr/bin"},"cols":120,"rows":40}"#,
   #"{"type":"spawn","id":"s2","cwd":"/tmp","agent":"shell","cols":80,"rows":24}"#,
   #"{"type":"write","id":"s1","data":"中文 🙂\r\u001b[A"}"#,
@@ -50,6 +51,7 @@ func clientMessagesRoundTrip(json: String) throws {
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"0123456789ab","sessions":[{"id":"s1","pid":43,"agent":"claude"},{"id":"s2","pid":44,"exit":{"exitCode":0,"signal":1}},{"id":"g1","pid":45,"pipe":true}],"hooks":{"socketPath":"/tmp/h.sock","token":"t","permissionRelayMs":125000},"pipes":true,"spawnHelper":"/x/spawn-helper"}"#,
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null,"spawnHelper":null}"#,
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null,"pipes":true,"spawnHelper":null,"kind":"swift"}"#,
+  #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null,"pipes":true,"spawnHelper":null,"kind":"swift","features":["upgrade"]}"#,
   #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null}"#,
   #"{"type":"refused","reason":"bad hello"}"#,
   #"{"type":"hook","rid":3,"sessionId":"s1","event":"Stop","agent":"claude","payload":{"a":[1,"x",true,null]}}"#,
@@ -85,6 +87,22 @@ func daemonMessagesRoundTrip(json: String) throws {
   // `hooks: null` is written: the TS type is `HookEndpointInfo | null`, not optional.
   let welcome = DaemonWelcome(protocol: 1, pid: 1, buildId: "b", sessions: [], hooks: nil)
   #expect(try object(Wire.frame(DaemonMessage.welcome(welcome)))["hooks"] as? NSNull != nil)
+}
+
+@Test func welcomeFeaturesDefaultToEmptyAndStayOutOfTheOldShape() throws {
+  let old =
+    #"{"type":"welcome","protocol":1,"pid":42,"buildId":"b","sessions":[],"hooks":null,"pipes":true,"spawnHelper":null,"kind":"swift"}"#
+  let decoded = try JSONDecoder().decode(DaemonMessage.self, from: Data(old.utf8))
+  guard case .welcome(let welcome) = decoded else {
+    Issue.record("not a welcome")
+    return
+  }
+  #expect(welcome.features == [])
+  #expect(try object(Wire.frame(decoded)) == object(Data(old.utf8)))
+  let current = DaemonWelcome(
+    protocol: 1, pid: 42, buildId: "b", sessions: [], hooks: nil, pipes: true, spawnHelper: .some(nil), kind: "swift",
+    features: ["upgrade"])
+  #expect(try object(Wire.frame(DaemonMessage.welcome(current)))["features"] as? [String] == ["upgrade"])
 }
 
 @Test func lineReaderSplitsFramesAcrossChunks() throws {

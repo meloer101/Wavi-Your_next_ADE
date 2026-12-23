@@ -1,6 +1,7 @@
 // The pty daemon's socket protocol, ported from src/pty-daemon/wire.ts: newline-delimited JSON over a Unix socket under
 // <userData>/daemon/. `hello` / `welcome` / `shutdown` are frozen across protocol versions, so a newer app can always
 // retire an older daemon. The request and event types are in Protocol.swift.
+import CryptoKit
 import Foundation
 
 public enum Wire {
@@ -10,6 +11,27 @@ public enum Wire {
   public static let recordFile = "daemon.json"
   /// A frame larger than this ends the connection (a screen snapshot is capped far below it).
   public static let maxFrameBytes = 64 * 1024 * 1024
+
+  /// The executable's hash, as the TS daemon hashes its script: the first 12 hex digits of its SHA1, read in chunks
+  /// (the universal binary is ~10 MB, which a whole read would keep in the footprint until the first turn of the run
+  /// loop). Both the daemon (in its welcome) and the app (for its bundled daemon, to decide on a live upgrade) compute
+  /// it with this function.
+  public static func buildId(of path: String?) -> String {
+    guard let path, let file = FileHandle(forReadingAtPath: path) else { return "unknown" }
+    defer { try? file.close() }
+    var hash = Insecure.SHA1()
+    do {
+      // `read` gives nil or empty data at the end.
+      while try autoreleasepool(invoking: {
+        guard let chunk = try file.read(upToCount: 256 * 1024), !chunk.isEmpty else { return false }
+        hash.update(data: chunk)
+        return true
+      }) {}
+    } catch {
+      return "unknown"
+    }
+    return hash.finalize().map { String(format: "%02x", $0) }.joined().prefix(12).description
+  }
 
   /// One message as a frame: compact JSON and a newline (`frame` in wire.ts).
   public static func frame<Message: Encodable>(_ message: Message) throws -> Data {
@@ -61,10 +83,13 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
   public var spawnHelper: String??
   /// Which daemon answers: `swift` for WaviDaemon; left out by the Node daemon. The app never adopts the other kind.
   public var kind: String?
+  /// What the daemon can do besides serving its protocol (`upgrade`: it can replace itself in place on the app's
+  /// `upgrade` request). Absent in older daemons, which decode as none.
+  public var features: [String]
 
   public init(
     protocol version: Int, pid: Int, buildId: String, sessions: [HostSessionInfo], hooks: HookEndpointInfo?,
-    pipes: Bool? = nil, spawnHelper: String?? = nil, kind: String? = nil
+    pipes: Bool? = nil, spawnHelper: String?? = nil, kind: String? = nil, features: [String] = []
   ) {
     self.protocol = version
     self.pid = pid
@@ -74,6 +99,7 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
     self.pipes = pipes
     self.spawnHelper = spawnHelper
     self.kind = kind
+    self.features = features
   }
 
   public init(from decoder: Decoder) throws {
@@ -86,6 +112,7 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
     pipes = try c.decodeIfPresent(Bool.self, forKey: "pipes")
     spawnHelper = c.contains("spawnHelper") ? .some(try c.decodeIfPresent(String.self, forKey: "spawnHelper")) : .none
     kind = try c.decodeIfPresent(String.self, forKey: "kind")
+    features = try c.decodeIfPresent([String].self, forKey: "features") ?? []
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -100,6 +127,7 @@ public struct DaemonWelcome: Codable, Equatable, Sendable {
       if let helper { try c.encode(helper, forKey: "spawnHelper") } else { try c.encodeNil(forKey: "spawnHelper") }
     }
     try c.encodeIfPresent(kind, forKey: "kind")
+    if !features.isEmpty { try c.encode(features, forKey: "features") }
   }
 }
 
@@ -113,6 +141,9 @@ public enum ClientMessage: Codable, Equatable, Sendable {
   case wake(at: Double?, app: String?)
   /// The app's answer to a relayed hook.
   case hookReply(rid: Int, status: Int, body: String)
+  /// Replace the daemon in place with the bundled executable at `path` (the app's live upgrade). A daemon that does
+  /// not know the message ignores it; one that cannot upgrade answers `refused` and keeps serving.
+  case upgrade(path: String)
   case request(HostRequest)
 
   public init(from decoder: Decoder) throws {
@@ -131,6 +162,8 @@ public enum ClientMessage: Codable, Equatable, Sendable {
       self = .hookReply(
         rid: try c.decode(Int.self, forKey: "rid"), status: try c.decode(Int.self, forKey: "status"),
         body: try c.decode(String.self, forKey: "body"))
+    case "upgrade":
+      self = .upgrade(path: try c.decode(String.self, forKey: "path"))
     default: self = .request(try HostRequest(from: decoder))
     }
   }
@@ -156,6 +189,9 @@ public enum ClientMessage: Codable, Equatable, Sendable {
       try c.encode(rid, forKey: "rid")
       try c.encode(status, forKey: "status")
       try c.encode(body, forKey: "body")
+    case .upgrade(let path):
+      try c.encode("upgrade", forKey: "type")
+      try c.encode(path, forKey: "path")
     case .request(let request): try request.encode(to: encoder)
     }
   }

@@ -55,6 +55,11 @@ final class Terminals {
   @ObservationIgnored private var connecting = false
   /// What runs once the daemon is connected again after it died (GuiSessions takes the new one).
   @ObservationIgnored var onReconnected: (() async -> Void)?
+  /// A live upgrade was attempted in this run of the app (the daemon refused, or the connection is being swapped): it
+  /// is never asked for twice in one run.
+  @ObservationIgnored private var upgradeAttempted = false
+  /// The app asked the daemon to upgrade and expects the disconnect that follows.
+  @ObservationIgnored private var upgrading = false
   /// The daemon refused to start a session (WorkspaceStore drops its launch, so no pane starts it again by itself).
   @ObservationIgnored var onRefused: ((String) -> Void)?
 
@@ -106,17 +111,70 @@ final class Terminals {
       }
       signals.write = { [weak terminals] id, data in terminals?.terminal(id).write(data) }
       hooks.connected(connection)
+      connection.onRefused = { [weak self] reason in
+        if self?.upgrading == true { self?.upgrading = false }
+        print("[pty] the daemon refused: \(reason)")
+      }
       connection.onLost = { [weak self, weak terminals] in
-        // GUI sessions' agents in the daemon: their pending requests fail and their transports end (PipeLink).
-        terminals?.pipes.lost()
         guard let self, let terminals else { return }
+        // A live upgrade closes the connection on purpose: no session is lost and no daemon is spawned; reconnect
+        // to the same socket and reattach what the daemon still holds.
+        if self.upgrading {
+          self.reconnectAfterUpgrade(terminals)
+          return
+        }
+        // GUI sessions' agents in the daemon: their pending requests fail and their transports end (PipeLink).
+        terminals.pipes.lost()
         daemonLost(terminals)
       }
       phase = .ready(terminals)
       panel.connected(self, terminals)
+      maybeUpgrade(connection: connection, executable: executable)
     } catch {
       hooks.connected(nil)
       phase = .failed(reason: String(ui: "连不上终端服务。"), detail: "\(error)")
+    }
+  }
+
+  // MARK: - Live upgrade
+
+  /// The daemon is running a different build and can replace itself in place (its welcome says so): ask it to exec
+  /// this app's bundled daemon. An old daemon lacks the feature and is left alone.
+  private func maybeUpgrade(connection: DaemonConnection, executable: String) {
+    guard let welcome = connection.welcome, welcome.features.contains("upgrade"), !upgradeAttempted else { return }
+    let bundled = Wire.buildId(of: executable)
+    guard bundled != welcome.buildId else { return }
+    upgradeAttempted = true
+    upgrading = true
+    connection.upgrade(path: executable)
+  }
+
+  /// The connection closed because the daemon execve()d the new build: reconnect the same connection to the same
+  /// socket (a short retry; never spawn a daemon), log once when the build is still not the bundled one, and ask the
+  /// new daemon to reattach every session the panes were streaming.
+  private func reconnectAfterUpgrade(_ daemon: DaemonTerminals) {
+    let connection = daemon.connection
+    let expected = Bundle.main.url(forAuxiliaryExecutable: "WaviDaemon").map { Wire.buildId(of: $0.path) }
+    Task { @MainActor [weak self, weak daemon] in
+      do {
+        let welcome = try await connection.reconnect(to: Self.location)
+        guard let self else { return }
+        self.upgrading = false
+        if let expected, welcome.buildId != expected {
+          print("[pty] the daemon still reports build \(welcome.buildId) after the upgrade (bundled \(expected))")
+        }
+        guard let daemon else { return }
+        for id in daemon.live { connection.post(.attach(id: id)) }
+        daemon.pipes.reattachAfterUpgrade()
+      } catch {
+        guard let self else { return }
+        self.upgrading = false
+        print("[pty] could not reconnect after the live upgrade: \(error)")
+        if let daemon {
+          daemon.pipes.lost()
+          self.daemonLost(daemon)
+        }
+      }
     }
   }
 

@@ -106,6 +106,8 @@ public final class HostPipeLink: PipeLink {
   private var abandoned: Set<String> = []
   private var lists: [Pending<[PipeSessionInfo]>] = []
   private var gone = false
+  /// Pipe sessions being reattached after the connection to the daemon was replaced in a live upgrade.
+  private var reattaching: Set<String> = []
 
   public init(
     post: @escaping @MainActor (HostRequest) -> Void, durable: Bool, timeouts: Timeouts = .standard,
@@ -199,11 +201,23 @@ public final class HostPipeLink: PipeLink {
       handlers[id]?.line(line, seq)
       return true
     case .pipeExit(let id, let exit):
+      reattaching.remove(id)
       let taken = handlers.removeValue(forKey: id)
       taken?.exit(GuiProcessExit(exitCode: exit.exitCode, signal: exit.signal, stderr: exit.stderr))
       return true
     case .pipeAttached(let attached):
       guard let (pending, handlers) = takeAttach(attached.id) else {
+        if reattaching.remove(attached.id) != nil {
+          guard let handler = self.handlers[attached.id] else { return true }
+          if let exit = attached.exit {
+            self.handlers[attached.id] = nil
+            handler.exit(GuiProcessExit(exitCode: exit.exitCode, signal: exit.signal, stderr: exit.stderr))
+          } else if !attached.lines.isEmpty {
+            let startSeq = attached.seq - attached.lines.count + 1
+            for (index, line) in attached.lines.enumerated() { handler.line(line, startSeq + index) }
+          }
+          return true
+        }
         // Nobody waits for it any more (timed out, replaced): leave it running, unwatched.
         if attached.exit == nil { post(.detach(id: attached.id)) }
         return true
@@ -216,6 +230,12 @@ public final class HostPipeLink: PipeLink {
           hooks: attached.hooks ?? [], answered: attached.answered ?? []))
       return true
     case .attachMiss(let id):
+      if reattaching.remove(id) != nil {
+        if let handler = handlers.removeValue(forKey: id) {
+          handler.exit(GuiProcessExit(exitCode: -1, stderr: "the agent host no longer has this session"))
+        }
+        return true
+      }
       guard let (pending, _) = takeAttach(id) else { return false }
       pending.settle(nil)
       return true
@@ -230,10 +250,22 @@ public final class HostPipeLink: PipeLink {
     }
   }
 
+  /// The daemon replaced itself in place (a live upgrade) and the app's connection came back: asks for each streamed
+  /// session's kept lines again. The client skips lines it already has by their sequence number, so output printed
+  /// during the upgrade is replayed and the stream continues.
+  public func reattachAfterUpgrade() {
+    guard !gone else { return }
+    for id in handlers.keys {
+      reattaching.insert(id)
+      post(.pipeAttach(id: id))
+    }
+  }
+
   /// The host died, and its pipe sessions with it: every waiter is answered and every session reports its end.
   public func lost() {
     guard !gone else { return }
     gone = true
+    reattaching.removeAll()
     for id in Array(spawns.keys) { takeSpawn(id)?.settle(.failed(Self.hostGone)) }
     for id in Array(attaches.keys) { takeAttach(id)?.pending.settle(nil) }
     let waiting = lists

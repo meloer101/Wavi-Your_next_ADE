@@ -88,6 +88,12 @@ final class HeadlessMirror {
     self.terminal = terminal
   }
 
+  /// Restores the stream position after replaying a checkpoint's output tail into a fresh mirror: the session's
+  /// `seq` is the position the previous daemon counted to, not the tail's length.
+  func restorePosition(_ position: Int) {
+    self.position = position
+  }
+
   /// `text` is the decoded PTY output; `utf16Count` its length in UTF-16 units.
   func write(_ text: String, utf16Count: Int) {
     guard let terminal, utf16Count > 0 else { return }

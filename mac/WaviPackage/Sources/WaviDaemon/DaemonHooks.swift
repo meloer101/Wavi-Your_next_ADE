@@ -58,6 +58,11 @@ final class HookJournal {
   func retain(_ live: Set<String>) {
     for id in entries.keys where !live.contains(id) { entries[id] = nil }
   }
+
+  /// Everything the journal holds, for the live upgrade's checkpoint.
+  func snapshot() -> [String: [HookJournalEntry]] { entries }
+
+  func restore(_ saved: [String: [HookJournalEntry]]) { entries = saved }
 }
 
 struct RelayReply {
@@ -132,9 +137,35 @@ final class DaemonHooks {
 
   var socketPath: String { (socketDir as NSString).appendingPathComponent(hookSocketName) }
   var running: Bool { server != nil }
+  /// The listening hook socket's descriptor and file identity, for the live upgrade's checkpoint.
+  var listeningDescriptor: Int32? { server?.listeningDescriptor }
+  var socketIdentity: (dev: dev_t, ino: ino_t)? { server?.socketIdentity }
 
   func start() throws {
     try restart()
+    startTimer()
+  }
+
+  /// Takes over the hook socket of the previous daemon process across an in-place upgrade: the listening descriptor
+  /// came through execve, the socket file is still in place, and the journal is the one from the checkpoint.
+  func adopt(
+    fd: Int32, socketPath: String, identity: (dev: dev_t, ino: ino_t)?, journal saved: [String: [HookJournalEntry]]
+  ) {
+    timer?.cancel()
+    timer = nil
+    server?.close()
+    server = nil
+    journal.restore(saved)
+    server = HookServer(
+      token: token, adopting: fd, socketPath: socketPath, identity: identity
+    ) { [weak self] request, respond in
+      guard let self else { return respond(.body("")) }
+      handle(request, respond)
+    }
+    startTimer()
+  }
+
+  private func startTimer() {
     let timer = DispatchSource.makeTimerSource(queue: .main)
     timer.schedule(deadline: .now() + .milliseconds(checkIntervalMs), repeating: .milliseconds(checkIntervalMs))
     timer.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.check() } }

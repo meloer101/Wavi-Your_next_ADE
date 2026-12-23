@@ -13,6 +13,11 @@ private let reapRetryMs = 10
 final class PtyProcess {
   let pid: pid_t
   private let master: Int32
+  /// Where the child was started (kept for a resumed daemon's checkpoint: nothing in this process uses it afterwards).
+  let workingDirectory: String
+  /// The size last set on the PTY.
+  private(set) var sizeCols: Int
+  private(set) var sizeRows: Int
   private let readSource: DispatchSourceRead
   private let writeSource: DispatchSourceWrite
   private let exitSource: DispatchSourceProcess
@@ -76,6 +81,9 @@ final class PtyProcess {
 
     self.pid = pid
     self.master = master
+    workingDirectory = cwd
+    sizeCols = cols
+    sizeRows = rows
     _ = fcntl(master, F_SETFD, FD_CLOEXEC)
     _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
     readSource = DispatchSource.makeReadSource(fileDescriptor: master, queue: .main)
@@ -96,6 +104,36 @@ final class PtyProcess {
     reap(exitSeen: false)
   }
 
+  /// Takes over a child and its PTY that a previous daemon process left running across an in-place upgrade: the pid
+  /// is ours to reap (we are still its parent) and the master descriptor came through execve.
+  init(adopting pid: pid_t, master: Int32, cwd: String, cols: Int, rows: Int) {
+    self.pid = pid
+    self.master = master
+    workingDirectory = cwd
+    sizeCols = cols
+    sizeRows = rows
+    _ = fcntl(master, F_SETFD, FD_CLOEXEC)
+    _ = fcntl(master, F_SETFL, fcntl(master, F_GETFL) | O_NONBLOCK)
+    readSource = DispatchSource.makeReadSource(fileDescriptor: master, queue: .main)
+    writeSource = DispatchSource.makeWriteSource(fileDescriptor: master, queue: .main)
+    exitSource = DispatchSource.makeProcessSource(identifier: pid, eventMask: .exit, queue: .main)
+    readSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readAvailable() } }
+    let sources = CancelCount { close(master) }
+    readSource.setCancelHandler { sources.cancelled() }
+    writeSource.setCancelHandler { sources.cancelled() }
+    writeSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
+    exitSource.setEventHandler { MainActor.assumeIsolated { self.reap(exitSeen: true) } }
+    readSource.resume()
+    exitSource.resume()
+  }
+
+  /// Looks once for a child that exited before its callbacks were set (an adopted process; a freshly spawned one
+  /// already did this at the end of its initializer).
+  func resumeReaping() { reap(exitSeen: false) }
+
+  /// The PTY's master descriptor, for the next daemon process to inherit across an in-place upgrade.
+  var fileDescriptor: Int32 { master }
+
   /// UTF-8 of `text` to the child; what the PTY cannot take now waits in order.
   func write(_ text: String) {
     guard !closed, !text.isEmpty else { return }
@@ -103,8 +141,58 @@ final class PtyProcess {
     flush()
   }
 
+  /// Tries for up to `timeoutMs` to write what is still queued to the PTY (a live upgrade is about to exec). What
+  /// remains stays in `outgoing` and goes into the checkpoint for the new process to write first.
+  func flushForUpgrade(timeoutMs: Int = 200) {
+    guard !closed else { return }
+    let deadline = DispatchTime.now().uptimeNanoseconds + UInt64(max(0, timeoutMs)) * 1_000_000
+    while let first = outgoing.first {
+      let n = first.withUnsafeBytes { Darwin.write(master, $0.baseAddress, $0.count) }
+      if n > 0 {
+        if n == first.count { outgoing.removeFirst() } else { outgoing[0] = Data(first.dropFirst(n)) }
+        continue
+      }
+      if n < 0 && errno == EINTR { continue }
+      if n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) {
+        let now = DispatchTime.now().uptimeNanoseconds
+        guard now < deadline else { break }
+        let left = Int32(min(50, max(1, (deadline - now) / 1_000_000)))
+        var pfd = pollfd(fd: master, events: Int16(POLLOUT), revents: 0)
+        _ = poll(&pfd, 1, left)
+        continue
+      }
+      // EIO: the child closed its end; input can no longer be delivered.
+      outgoing.removeAll()
+      break
+    }
+    let wantsWrite = !outgoing.isEmpty && !closed
+    if wantsWrite != writing {
+      writing = wantsWrite
+      if wantsWrite { writeSource.resume() } else { writeSource.suspend() }
+    }
+  }
+
+  /// Input still queued for the child, for the live upgrade's checkpoint.
+  var pendingInput: Data { outgoing.reduce(into: Data()) { $0.append($1) } }
+
+  /// Queues input a previous daemon process accepted but did not write, and writes it before anything else.
+  func writePending(_ data: Data) {
+    guard !closed, !data.isEmpty else { return }
+    outgoing.insert(data, at: 0)
+    flush()
+  }
+
+  /// Incomplete UTF-8 bytes left in the output decoder, for the live upgrade's checkpoint.
+  var decoderCarry: Data { Data(decoder.pendingBytes) }
+
+  func restoreDecoderCarry(_ bytes: Data) {
+    decoder.restorePending([UInt8](bytes))
+  }
+
   func resize(cols: Int, rows: Int) {
     guard !closed else { return }
+    sizeCols = cols
+    sizeRows = rows
     var size = winsize(ws_row: UInt16(clamping: rows), ws_col: UInt16(clamping: cols), ws_xpixel: 0, ws_ypixel: 0)
     _ = ioctl(master, TIOCSWINSZ, &size)
   }
@@ -329,6 +417,11 @@ struct UTF8Stream {
     defer { carry = [] }
     return carry.isEmpty ? "" : String(decoding: carry, as: UTF8.self)
   }
+
+  /// The partial UTF-8 sequence waiting for its continuation (the live upgrade carries it into the new process).
+  var pendingBytes: [UInt8] { carry }
+
+  mutating func restorePending(_ bytes: [UInt8]) { carry = bytes }
 
   /// The length of `bytes` without a trailing sequence that more bytes could still complete.
   private func completeLength<Bytes: RandomAccessCollection<UInt8>>(_ bytes: Bytes) -> Int where Bytes.Index == Int {

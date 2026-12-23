@@ -16,18 +16,32 @@ public final class DaemonConnection {
   /// A hook the daemon relays from an agent of an attached session (`HookRelay.handle`); the reply goes back once.
   /// Unset, every hook is answered 200 with an empty body, which lets the agent go on.
   public var onHook: ((RelayedHook, @escaping HookReply) -> Void)?
+  /// The daemon refused a message after the handshake (a live upgrade it could not carry out, or a bad request):
+  /// the connection stays open.
+  public var onRefused: ((String) -> Void)?
 
-  private let fd: Int32
-  private let readSource: DispatchSourceRead
-  private let writeSource: DispatchSourceWrite
+  private var fd: Int32 = -1
+  private var readSource: DispatchSourceRead?
+  private var writeSource: DispatchSourceWrite?
   private var reader = LineReader()
   /// One read buffer for the connection's life: reads run on the main queue one at a time.
   private let buffer = ReadBuffer()
   private let decoder = JSONDecoder()
   private var outgoing: [Data] = []
+  /// Complete frames the app sent while an upgrade (or its reconnect) was under way; written to the new connection
+  /// right after its welcome.
+  private var queuedDuringUpgrade: [Data] = []
   private var writing = false
   private var closed = false
   private var closedByUs = false
+  /// The app sent `upgrade` and the daemon is expected to close this connection (and replace itself): messages sent
+  /// until the reconnect finishes are queued instead of written to the old connection or dropped.
+  private var upgradePending = false
+  /// A reconnect after a live upgrade is running (the hello handshake still goes out directly).
+  private var reconnecting = false
+  /// Keep the callbacks set across the expected upgrade disconnect so the same connection object can serve events
+  /// again after `reconnect`; normal closes clear them.
+  private var preserveCallbacks = false
   private var greeting: CheckedContinuation<DaemonWelcome, any Error>?
   private var closeWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -35,6 +49,10 @@ public final class DaemonConnection {
 
   /// Connects to `socketPath`. `DaemonError.nobodyThere` means a daemon may be launched in its place.
   public static func connect(to socketPath: String) throws -> DaemonConnection {
+    DaemonConnection(fd: try openSocket(socketPath))
+  }
+
+  private static func openSocket(_ socketPath: String) throws -> Int32 {
     let fd = socket(AF_UNIX, SOCK_STREAM, 0)
     guard fd >= 0 else { throw DaemonError.unreachable(errno) }
     var address = sockaddr_un()
@@ -58,23 +76,29 @@ public final class DaemonConnection {
       Darwin.close(fd)
       throw code == ENOENT || code == ECONNREFUSED ? DaemonError.nobodyThere(code) : DaemonError.unreachable(code)
     }
-    return DaemonConnection(fd: fd)
+    return fd
   }
 
   private init(fd: Int32) {
+    installTransport(fd: fd)
+  }
+
+  private func installTransport(fd: Int32) {
     self.fd = fd
     _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
     _ = fcntl(fd, F_SETFD, FD_CLOEXEC)
     var on: Int32 = 1
     _ = setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
-    readSource = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
-    writeSource = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: .main)
+    let read = DispatchSource.makeReadSource(fileDescriptor: fd, queue: .main)
+    let write = DispatchSource.makeWriteSource(fileDescriptor: fd, queue: .main)
     let pending = SourcePair { Darwin.close(fd) }
-    readSource.setCancelHandler { pending.cancelled() }
-    writeSource.setCancelHandler { pending.cancelled() }
-    readSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readAvailable() } }
-    writeSource.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
-    readSource.resume()
+    read.setCancelHandler { pending.cancelled() }
+    write.setCancelHandler { pending.cancelled() }
+    read.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readAvailable() } }
+    write.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.flush() } }
+    readSource = read
+    writeSource = write
+    read.resume()
   }
 
   /// Sends `hello` and waits for `welcome`; throws on `refused`, another protocol, a first frame that is neither, or
@@ -87,7 +111,11 @@ public final class DaemonConnection {
     defer { timeout.cancel() }
     return try await withCheckedThrowingContinuation { continuation in
       greeting = continuation
-      send(.hello(token: token, protocol: Wire.protocolVersion))
+      if let data = try? Wire.frame(ClientMessage.hello(token: token, protocol: Wire.protocolVersion)) {
+        guard !closed else { return }
+        outgoing.insert(data, at: 0)
+        flush()
+      }
     }
   }
 
@@ -97,14 +125,81 @@ public final class DaemonConnection {
   /// nil clears it (src/main/pty/index.ts `setDaemonWake`).
   public func wake(at: Double?, app: String?) { send(.wake(at: at, app: app)) }
 
+  /// Asks the daemon to replace itself with its bundled executable at `path` (it answers `refused` when it cannot, or
+  /// closes the connection when it execve()s the new build). What the app sends until the outcome is queued.
+  public func upgrade(path: String) {
+    guard !closed, !upgradePending else { return }
+    upgradePending = true
+    preserveCallbacks = true
+    if let data = try? Wire.frame(ClientMessage.upgrade(path: path)) { sendFrame(data) }
+  }
+
   /// A logout, restart or shutdown is under way (src/main/pty/index.ts `notifySystemShutdown`): the daemon writes its
   /// screens now and ends its sessions on the SIGTERM that follows instead of keeping them.
   public func systemShutdown() { send(.systemShutdown) }
+
+  /// Reconnects the same connection object after an in-place upgrade closed it: retries the same socket with a short
+  /// delay until the new daemon answers its welcome (never launches one). The callbacks stay set on this object, so
+  /// its terminals and pipe link keep receiving events once the new daemon serves them again.
+  public func reconnect(to location: DaemonLocation, timeout: Duration = .seconds(5)) async throws -> DaemonWelcome {
+    let token = try DaemonLocation.readOrCreateToken(dir: location.dir)
+    let deadline = ContinuousClock.now + timeout
+    var lastError: any Error = DaemonError.nobodyThere(ENOENT)
+    upgradePending = true
+    preserveCallbacks = true
+    reconnecting = true
+    while ContinuousClock.now < deadline {
+      do {
+        let newFd = try Self.openSocket(location.socketPath)
+        reader = LineReader()
+        outgoing.removeAll()
+        writing = false
+        closed = false
+        closedByUs = false
+        greeting = nil
+        welcome = nil
+        installTransport(fd: newFd)
+        closedByUs = true
+        do {
+          let welcome = try await handshake(token: token)
+          closedByUs = false
+          reconnecting = false
+          upgradePending = false
+          preserveCallbacks = false
+          // What the app sent during the upgrade/reconnect window goes to the new daemon now.
+          let queued = queuedDuringUpgrade
+          queuedDuringUpgrade = []
+          if !queued.isEmpty {
+            outgoing.append(contentsOf: queued)
+            flush()
+          }
+          return welcome
+        } catch {
+          lastError = error
+          destroy()
+        }
+      } catch {
+        lastError = error
+      }
+      try? await Task.sleep(for: .milliseconds(50))
+    }
+    reconnecting = false
+    upgradePending = false
+    preserveCallbacks = false
+    outgoing.removeAll()
+    queuedDuringUpgrade.removeAll()
+    clearCallbacks()
+    throw lastError
+  }
 
   /// Disconnects; the daemon keeps every session running, detached.
   public func close() {
     guard !closed else { return }
     closedByUs = true
+    upgradePending = false
+    reconnecting = false
+    preserveCallbacks = false
+    queuedDuringUpgrade.removeAll()
     end()
   }
 
@@ -112,6 +207,10 @@ public final class DaemonConnection {
   public func shutdown(killSessions: Bool) async {
     guard !closed else { return }
     closedByUs = true
+    upgradePending = false
+    reconnecting = false
+    preserveCallbacks = false
+    queuedDuringUpgrade.removeAll()
     send(.shutdown(killSessions: killSessions))
     await withCheckedContinuation { closeWaiters.append($0) }
   }
@@ -119,7 +218,18 @@ public final class DaemonConnection {
   // MARK: - Frames
 
   private func send(_ message: ClientMessage) {
-    guard !closed, let data = try? Wire.frame(message) else { return }
+    guard let data = try? Wire.frame(message) else { return }
+    if upgradePending || reconnecting {
+      queuedDuringUpgrade.append(data)
+      return
+    }
+    guard !closed else { return }
+    sendFrame(data)
+  }
+
+  /// Writes one frame now, without the upgrade/reconnect queueing of `send`.
+  private func sendFrame(_ data: Data) {
+    guard !closed else { return }
     outgoing.append(data)
     flush()
   }
@@ -166,7 +276,21 @@ public final class DaemonConnection {
       }
       let hook = RelayedHook(sessionId: sessionId, event: event, agent: agent, payload: payload)
       onHook(hook) { [weak self] status, body in self?.send(.hookReply(rid: rid, status: status, body: body)) }
-    case .welcome, .refused: break
+    case .refused(let reason):
+      let refusedUpgrade = upgradePending
+      upgradePending = false
+      reconnecting = false
+      preserveCallbacks = false
+      onRefused?(reason)
+      if refusedUpgrade, !closed {
+        let queued = queuedDuringUpgrade
+        queuedDuringUpgrade = []
+        if !queued.isEmpty {
+          outgoing.append(contentsOf: queued)
+          flush()
+        }
+      }
+    case .welcome: break
     }
   }
 
@@ -193,7 +317,7 @@ public final class DaemonConnection {
     let wantsWrite = !outgoing.isEmpty
     if wantsWrite != writing {
       writing = wantsWrite
-      if wantsWrite { writeSource.resume() } else { writeSource.suspend() }
+      if wantsWrite { writeSource?.resume() } else { writeSource?.suspend() }
     }
   }
 
@@ -216,9 +340,12 @@ public final class DaemonConnection {
     guard !closed else { return }
     closed = true
     outgoing.removeAll()
-    readSource.cancel()
-    if !writing { writeSource.resume() }
-    writeSource.cancel()
+    // Input queued while the upgrade's reconnect is under way survives the expected disconnect; a normal close drops
+    // everything.
+    if !upgradePending { queuedDuringUpgrade.removeAll() }
+    readSource?.cancel()
+    if !writing { writeSource?.resume() }
+    writeSource?.cancel()
     for waiter in closeWaiters { waiter.resume() }
     closeWaiters.removeAll()
     if let greeting {
@@ -226,9 +353,14 @@ public final class DaemonConnection {
       greeting.resume(throwing: DaemonError.closed)
     }
     if !closedByUs { onLost?() }
+    if !preserveCallbacks { clearCallbacks() }
+  }
+
+  private func clearCallbacks() {
     onEvent = nil
     onLost = nil
     onHook = nil
+    onRefused = nil
   }
 }
 
