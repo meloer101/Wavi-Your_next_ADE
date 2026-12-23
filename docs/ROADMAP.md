@@ -1,6 +1,6 @@
 # Wavi 路线图与进度
 
-> 最后更新：2026-12-21
+> 最后更新：2026-12-23
 > 本文记**大的路线**：技术栈、重要架构、阶段。产品最终长什么样写在 [PRD](prd/PRD.md)。
 > 维护规则（2026-12-17 起）：只在路线有重大变化时改这里（例如更换技术栈、改变重要架构），同时更新顶部日期；单个功能、修复、小调整做完不改本文。不要另建任务单、验收记录或计划文档。
 
@@ -8,6 +8,7 @@
 
 ## 当前位置
 
+- 2026-12-23：原生版第一次公开发布：Wavi Preview 0.1.0-rc.1 和 rc.2（GitHub prerelease，build 2698 / 2699），和 Electron 版 v0.26.0 并存；官网下载链接和 Latest 不变，N5 切换还没做。
 - 2026-12-21：WaviDaemon 原地升级（`execve` 新程序，终端 fd 和子进程不变），新版 app 发现旧 daemon 时无损换掉；设计见 [prd/2026-12-21-design-daemon-live-upgrade.md](prd/2026-12-21-design-daemon-live-upgrade.md)（PRD v1.379）。
 - 2026-12-20：派发（`wavi`）从 app 挪到常驻后台进程 `WaviDaemon`，关掉 Wavi 也照常派发和汇报，同 herdr-core 的分工；分 3 期，设计见 [prd/2026-12-20-design-dispatch-in-daemon.md](prd/2026-12-20-design-dispatch-in-daemon.md)（PRD v1.370）。WaviDaemon 将依赖 WaviCore。
 - 2026-12-19：项目按纯 Swift 项目推进（PRD v1.374）：Mac 端 `mac/`、手机端 `ios/`；Electron 版不再是备用版，只作参考实现，不做功能、不修 bug、不安装。由 TS 生成给 Swift 用的 vectors、wire samples 和手机资源暂时保留。
@@ -453,7 +454,7 @@
 - [x] 智能体标志恢复品牌色（2026-12-15，PRD v1.336）：图标包有彩色版的 11 个 agent 原样画彩色版，只有单色版的 6 个仍跟文字色；`mac/WaviMac/Assets.xcassets/Agents` 由 `src/main/remote/phone-assets.test.ts` 从 `src/shared/agent-icon-color-svg.ts` 写出（渲染方式 original，Kimi 另有深色版），`-WaviNewSessionCheck` 查 agent 菜单里哪些是彩色。手机、Electron、官网不变。
 
 ### N5 · 切换
-- [ ] 发版流程（PRD v1.337）：代码已就位——`mac/release.sh`（universal archive、Developer ID 导出、公证和 staple、dmg、Sparkle zip、EdDSA 签名）、`release-mac.yml`（`mac-v*` tag → 草稿 prerelease）、`publish-mac-feed.yml`（发布草稿 → `mac-appcast` 的 `preview.xml`）、Sparkle 2.11.0 和「检查更新…」、`Wavi Preview` 身份、`wavi.autos/appcast/preview.xml` 重定向。本机 `mac/release.sh --dry-run` 通过（2026-12-16，build 2331，本机 Developer ID 签名、不公证）：7 个 Mach-O 都是 arm64 + x86_64、Developer ID、hardened runtime、安全时间戳；dmg 里只有 app 和 Applications 链接；zip 保留符号链接；sparkle-cli 从 127.0.0.1 上签过名的 feed 把 build 2330 的副本升到 2331。还差：作者生成 EdDSA 密钥（公钥写进 `mac/project.yml` 的 `WAVI_SPARKLE_PUBLIC_KEY`，私钥存 secret `SPARKLE_ED_PRIVATE_KEY`）、确认 Apple 开发者协议有效、推 `mac-v0.1.0-rc.1` 和 `rc.2` 两个真 tag 验证签名、公证、Gatekeeper 和 N→N+1 更新；真 tag 通过后勾选。
+- [x] 发版流程（PRD v1.337）：代码已就位——`mac/release.sh`（universal archive、Developer ID 导出、公证和 staple、dmg、Sparkle zip、EdDSA 签名）、`release-mac.yml`（`mac-v*` tag → 草稿 prerelease）、`publish-mac-feed.yml`（发布草稿 → `mac-appcast` 的 `preview.xml`）、Sparkle 2.11.0 和「检查更新…」、`Wavi Preview` 身份、`wavi.autos/appcast/preview.xml` 重定向。本机 `mac/release.sh --dry-run` 通过（2026-12-16，build 2331，本机 Developer ID 签名、不公证）：7 个 Mach-O 都是 arm64 + x86_64、Developer ID、hardened runtime、安全时间戳；dmg 里只有 app 和 Applications 链接；zip 保留符号链接；sparkle-cli 从 127.0.0.1 上签过名的 feed 把 build 2330 的副本升到 2331。2026-12-23 真 tag 通过：`mac-v0.1.0-rc.1`、`rc.2` 的签名、公证、Gatekeeper；从 `wavi.autos/appcast/preview.xml` 把 rc.1 更新到 rc.2；rc.1 的 WaviDaemon 带着一个运行中的会话原地升级到 rc.2 的（进程、屏幕、输入模式都在）。未验证：在 app 里点「检查更新…」走一遍（App Management 只让同一签名者改运行过的 app，`sparkle-cli` 替代不了）。
 - [ ] 追平清单全部通过 · 默认版本换成原生（先问作者；N5 时的 bundle id、macOS 26 以下的 Electron 用户两个决定，PRD §6.21）· 删掉 TS 桌面端代码（`site/` 保留）
 
 ### N6 · Electron 未完成项迁到原生版（2026-12-16 定，PRD v1.339）
