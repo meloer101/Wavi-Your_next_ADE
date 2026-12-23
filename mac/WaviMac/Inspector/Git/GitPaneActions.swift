@@ -1,6 +1,37 @@
-// Git's actions in the right panel's pane header (Figma 138H; GitView.tsx): 拉取 (`git fetch --all --prune`), 刷新
-// (the graph from the top) and 更多, whose menu shows or hides the remote-tracking branches of 全部分支.
+// Git's items in the toolbar over the right panel (Figma 138H, 174D; GitView.tsx): the graph's scope, 拉取
+// (`git fetch --all --prune`), 刷新 (the graph from the top) and 更多, whose menu shows or hides the remote-tracking
+// branches of 全部分支.
 import SwiftUI
+
+/// The graph's scope as a pop-up (Figma 138H Graph Bar, 174D).
+struct GitScopePicker: View {
+  /// The worktree whose graph it is; nil in the preview, where a choice does nothing.
+  let root: String?
+
+  @Environment(GitGraphStore.self) private var store
+
+  var body: some View {
+    let state = root.map(store.state) ?? RootGraph()
+    Menu {
+      Picker(
+        selection: Binding(get: { state.scope }, set: { scope in if let root { store.setScope(root, scope) } })
+      ) {
+        ForEach(GitScope.allCases) { Text($0.title).tag($0) }
+      } label: {
+        EmptyView()
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      PanePopUpLabel(text: Text(state.scope.title))
+    }
+    .menuStyle(.button)
+    .buttonStyle(.stateChip)
+    .menuIndicator(.hidden)
+    .fixedSize()
+    .glassEffect(.regular, in: .capsule)
+  }
+}
 
 struct GitPaneActions: View {
   /// The worktree the actions work on; nil in the preview, where they do nothing.
@@ -16,7 +47,7 @@ struct GitPaneActions: View {
       ProgressView()
         .controlSize(.small)
         .scaleEffect(0.8)
-        .frame(width: 16, height: 24)
+        .frame(width: 32, height: 32)
         .help(Text("正在拉取…"))
         .accessibilityLabel(Text("正在拉取…"))
     } else {
@@ -36,10 +67,7 @@ struct GitPaneActions: View {
       )
       .disabled(state.scope != .all)
     } label: {
-      Image(systemName: "ellipsis")
-        .foregroundStyle(.secondary)
-        .frame(minWidth: 16, minHeight: 24)
-        .contentShape(.rect)
+      PaneIcon(symbol: "ellipsis")
     }
     .menuStyle(.button)
     .buttonStyle(.stateIcon)

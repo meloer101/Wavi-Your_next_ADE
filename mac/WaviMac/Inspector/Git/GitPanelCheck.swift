@@ -100,7 +100,7 @@
         seen && ms <= liveLimitMs && rows() == after,
         "\(made.prefix(8)) shown \(seen) after \(ms) ms, rows equal git log \(rows() == after)")
 
-      // (4) 刷新 reloads from the top (the header button's action).
+      // (4) 刷新 reloads from the top (the toolbar button's action).
       loads = graphs.state(root).loads
       Task { await graphs.refresh(root) }
       let reloaded = await wait(seconds: 10) { graphs.state(root).loads > loads }

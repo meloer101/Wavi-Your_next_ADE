@@ -18,14 +18,14 @@ private func isOuterClaudeSessionVar(_ key: String, _ value: String) -> Bool {
   return key == "AI_AGENT" || key == "BAGGAGE" || (key == "GIT_EDITOR" && value == "true")
 }
 
+/// `env` without what an outer Claude Code session put there; `env` itself when there is none.
+public func withoutOuterClaudeSession(_ env: [String: String]) -> [String: String] {
+  guard env["CLAUDECODE"] != nil else { return env }
+  return env.filter { $0.key != "CLAUDECODE" && !isOuterClaudeSessionVar($0.key, $0.value) }
+}
+
 public func buildPtyEnv(_ base: [String: String], _ extra: [String: String] = [:]) -> [String: String] {
-  var env: [String: String] = [:]
-  let insideClaude = base["CLAUDECODE"] != nil
-  for (key, value) in base {
-    if stripped.contains(key) { continue }
-    if insideClaude && isOuterClaudeSessionVar(key, value) { continue }
-    env[key] = value
-  }
+  var env = withoutOuterClaudeSession(base).filter { !stripped.contains($0.key) }
   env.merge(extra) { _, new in new }
 
   func isUTF8(_ value: String?) -> Bool {

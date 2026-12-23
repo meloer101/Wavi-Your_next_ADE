@@ -119,8 +119,8 @@ enum ChatTypeface {
   }
 }
 
-/// 对话字号 (12–18, PRD F23 v1.127): the transcript's and composer's body in points, as Electron draws it in px; the
-/// default 13 is 138A2's 13 pt (PRD v1.323); lines keep 138A2's 19 / 13 leading.
+/// 对话字号 (12–18, PRD F23 v1.127): the transcript's body in points, as Electron draws it in px (the composer draws
+/// under it, `composer`); the default 13 is 138A2's 13 pt (PRD v1.323); lines keep 138A2's 19 / 13 leading.
 enum ChatSize {
   static let key = "appearance.chat.fontSize"
   /// The native app's default (PRD v1.351: 14, the body size the chat's type scale is drawn at); the settings file's
@@ -132,6 +132,9 @@ enum ChatSize {
   }
 
   static func lineHeight(_ size: Double) -> CGFloat { (points(size) * 19 / 13).rounded() }
+
+  /// The composer's size: 2 under 对话字号, never under the range's smallest (PRD v1.394).
+  static func composer(_ size: Double) -> Double { max(points(size) - 2, AppSettings.chatFontSizeRange.lowerBound) }
 }
 
 /// 对话 · 行高 (PRD v1.355): the agent's body lines as a multiple of 对话字号, v1.351's 1.65 by default; the user's

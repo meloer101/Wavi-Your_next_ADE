@@ -876,9 +876,9 @@
       pages.agentOf = { [store] id in store.session(id)?.kind }
       var size = NSSize(width: 320, height: 836)
       func host(_ appearance: NSAppearance.Name) -> (NSWindow, NSHostingView<AnyView>) {
-        // The panel's title row is the tab strip (InspectorPanel's PaneHeader, Figma 160E).
+        // The tabs are in the toolbar over the panel's block (InspectorBar, Figma 174D).
         let view = VStack(alignment: .leading, spacing: 12) {
-          BrowserTabStrip(worktree: worktree).frame(height: 24)
+          BrowserTabStrip(worktree: worktree)
           BrowserWorktreeView(worktree: worktree, session: session, preview: false)
         }
         .padding(12)

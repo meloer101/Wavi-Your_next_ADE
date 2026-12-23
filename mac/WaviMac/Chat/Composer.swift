@@ -12,6 +12,7 @@ struct ComposerView: View {
   @Environment(ChatStore.self) private var chats
   @Environment(PromptStore.self) private var prompts
   @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.chatSize) private var chatSize
   /// Where the text view is. Made once the composer is on screen: a class instance as `@State`'s initial value differs
   /// every time the chat makes this view, which runs it again each time (ROADMAP P14).
   @State private var anchor: ComposerAnchor?
@@ -64,7 +65,7 @@ struct ComposerView: View {
   }
 
   private var composer: some View {
-    VStack(alignment: .leading, spacing: 6) {
+    VStack(alignment: .leading, spacing: 4) {
       if !session.draft.attachments.isEmpty {
         ScrollView(.horizontal) {
           HStack(spacing: 6) {
@@ -77,17 +78,17 @@ struct ComposerView: View {
         .scrollIndicators(.hidden)
       }
       ComposerEditor(text: text, placeholder: placeholder, actions: actions)
-        .padding(.horizontal, 7)
-        .padding(.bottom, 4)
+        .padding(.horizontal, 6)
+        .padding(.bottom, 2)
       HStack(spacing: 2) {
         Button(action: pickFiles) {
-          Image(systemName: "plus").frame(width: 28, height: 28).contentShape(.circle)
+          Image(systemName: "plus").frame(width: 24, height: 24).contentShape(.circle)
         }
         .buttonStyle(.stateIcon)
         .help(Text("添加附件"))
         if session.models.isEmpty && !session.switchesAgent {
           // Before the agent lists its models (or one that lists none): its mark alone.
-          AgentMark(agent: agent).padding(.horizontal, 8)
+          AgentMark(agent: agent, size: Self.markSize).padding(.horizontal, 8)
         } else {
           ModelMenu(session: session, agent: agent)
         }
@@ -111,10 +112,15 @@ struct ComposerView: View {
       .chatBodyFont()
     }
     .padding(.horizontal, 10)
-    .padding(.top, 14)
-    .padding(.bottom, 10)
+    .padding(.top, 10)
+    .padding(.bottom, 8)
+    // The composer's own type, one size under the chat's (PRD v1.394): the text and the pickers.
+    .environment(\.chatSize, ChatSize.composer(chatSize))
     .composerGlass(colorScheme)
   }
+
+  /// The agent's mark on the model chip, 2 under `AgentMark`'s own 16.
+  static let markSize: CGFloat = 14
 
   /// Figma 147K: 「想做什么？」 before the first message, 「回复」 after.
   private var placeholder: String { session.isEmpty ? String(ui: "想做什么？") : String(ui: "回复") }
@@ -273,7 +279,7 @@ struct ModelMenu: View {
       open.toggle()
     } label: {
       PickerLabel {
-        AgentMark(agent: agent)
+        AgentMark(agent: agent, size: ComposerView.markSize)
         if let label = session.models.first(where: { $0.value == session.picks.model })?.label
           ?? (session.picks.model.isEmpty ? nil : session.picks.model)
         {
@@ -444,7 +450,7 @@ struct WelcomeLine: View {
 private struct PickerAnchor: View {
   var body: some View {
     // The chip's 8 of padding, the icon's 16 and as much again: its centre is the icon's.
-    Color.clear.frame(width: 32)
+    Color.clear.frame(width: 16 + ComposerView.markSize)
   }
 }
 
@@ -455,12 +461,12 @@ private struct PickerLabel<Content: View>: View {
     HStack(spacing: 4) {
       content
       Image(systemName: "chevron.up.chevron.down")
-        .font(.system(size: 9, weight: .semibold))
+        .font(.system(size: 8, weight: .semibold))
         .foregroundStyle(.secondary)
     }
     .foregroundStyle(.primary)
     .padding(.horizontal, 8)
-    .padding(.vertical, 6)
+    .padding(.vertical, 4)
     .contentShape(.capsule)
   }
 }
@@ -483,12 +489,13 @@ private struct SendButton: View {
     Button(action: action) {
       // White in both schemes, as Figma 138A; left to the prominent glass it took a light tint of the button's blue.
       Image(systemName: busy ? "stop.fill" : "arrow.up")
-        .font(.system(size: 12, weight: .bold))
+        .font(.system(size: 10, weight: .bold))
         .foregroundStyle(.white)
-        .frame(width: 16, height: 16)
+        .frame(width: 14, height: 14)
     }
     .buttonStyle(.glassProminent)
     .buttonBorderShape(.circle)
+    .controlSize(.small)
     .tint(tint)
     .disabled(!busy && empty)
     .help(busy ? Text("停止 ⎋") : Text("发送 ↵"))

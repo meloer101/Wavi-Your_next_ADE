@@ -9,8 +9,8 @@ import Foundation
 import Synchronization
 import WaviKit
 
-/// The app's environment for its children: this process's environment, without a Wavi session's identity, with the
-/// followed proxy over it. Use it, not `ProcessInfo.processInfo.environment`, as the base of a child's environment.
+/// The app's environment for its children: this process's environment, without a Wavi session's identity or an outer
+/// Claude Code session's variables, with the followed proxy over it. Use it, not `ProcessInfo.processInfo.environment`, as the base of a child's environment.
 public enum AppEnvironment {
   /// One Wavi session's identity, in this process's environment when the app was opened from inside a session
   /// (install-test.sh's waiter does). Passed on, a launch that sets none of its own would act as that session: its
@@ -23,9 +23,15 @@ public enum AppEnvironment {
   /// Variables set (a value) or taken out (nil) over the process environment; only the follower writes it.
   static let overlay = Mutex<[String: String?]>([:])
 
+  /// What of the process environment goes on to children. The outer Claude session's variables go here, not only in
+  /// `buildPtyEnv`: a GUI launch sends this environment as its own variables too, which `buildPtyEnv` never strips, and
+  /// an inherited CLAUDE_CODE_DISABLE_TERMINAL_TITLE keeps Claude from naming the session.
+  static func inherited(_ process: [String: String]) -> [String: String] {
+    withoutOuterClaudeSession(process).filter { !sessionIdentity.contains($0.key) }
+  }
+
   public static func current() -> [String: String] {
-    var env = ProcessInfo.processInfo.environment
-    for key in sessionIdentity { env[key] = nil }
+    var env = inherited(ProcessInfo.processInfo.environment)
     for (key, value) in overlay.withLock({ $0 }) { env[key] = value }
     return env
   }

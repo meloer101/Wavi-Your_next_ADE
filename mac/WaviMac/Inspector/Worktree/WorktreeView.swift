@@ -27,7 +27,7 @@ struct WorktreeView: View {
   }
 }
 
-/// The pane header's + (WorktreeView.tsx: 新建会话 · ⌘N on the project).
+/// The toolbar's + (WorktreeView.tsx: 新建会话 · ⌘N on the project).
 struct WorktreePaneActions: View {
   let context: InspectorContext
   @Environment(\.inspectorActions) private var actions
