@@ -796,8 +796,11 @@ private func waitForData(_ client: Client, id: String, containing text: String, 
   let (next, resumed) = try reconnectAfterUpgrade(daemon)
   #expect(resumed.sessions.contains { $0.id == "ptyInput" })
   #expect(resumed.sessions.contains { $0.id == "pipeInput" })
-  _ = try #require(try attached(next, "ptyInput"))
-  #expect(try waitForData(next, id: "ptyInput", containing: "PTY-INPUT-END", timeout: 10))
+  // On a slow machine either child has answered before the attach: its text is then in what the attach returns.
+  let pty = try #require(try attached(next, "ptyInput"))
+  if !pty.screen.data.contains("PTY-INPUT-END") {
+    #expect(try waitForData(next, id: "ptyInput", containing: "PTY-INPUT-END", timeout: 10))
+  }
 
   try next.request(.pipeAttach(id: "pipeInput"))
   guard case .pipeAttached(let attachedPipe) = try next.event({ if case .pipeAttached = $0 { true } else { false } })
@@ -806,7 +809,7 @@ private func waitForData(_ client: Client, id: String, containing text: String, 
     return
   }
   #expect(attachedPipe.pid > 0)
-  var gotPipeMarker = false
+  var gotPipeMarker = attachedPipe.lines.contains { $0.contains("PIPE-INPUT-END") }
   let deadline = Date().addingTimeInterval(10)
   while !gotPipeMarker, Date() < deadline {
     if case .pipeLine("pipeInput", let line, _) = try next.event(
