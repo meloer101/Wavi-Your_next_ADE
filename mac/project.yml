@@ -147,9 +147,9 @@ targets:
         CODE_SIGN_ENTITLEMENTS: WaviMac/WaviMac.entitlements
         WAVI_APP_NAME: Wavi
         WAVI_FEED_URL: ""
-        # The EdDSA public key `generate_keys` prints (CONTRIBUTING.md, 原生版发版). Empty until the author makes the
-        # key: mac/release.sh refuses to package a release without it.
-        WAVI_SPARKLE_PUBLIC_KEY: ""
+        # The EdDSA public key `generate_keys` prints (CONTRIBUTING.md, 原生版发版); its private key is the repository
+        # secret SPARKLE_ED_PRIVATE_KEY. mac/release.sh refuses to package a release without it.
+        WAVI_SPARKLE_PUBLIC_KEY: "ejSQ09Uw6yVQ/4dEX2lWDis4zzSMBLw6rwljQYGPxIM="
         # The app icon (a W-shaped wave under liquid glass, PRD v1.386): Assets.xcassets/AppIcon.appiconset, written by
         # scripts/app-icon/render.py appicon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
